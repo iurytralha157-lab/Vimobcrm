@@ -3,6 +3,7 @@
 import { ReactNode } from "react";
 import { BackendRealtimeBus } from "@/contexts/BackendRealtimeBus";
 import { FloatingChatProvider } from "@/contexts/FloatingChatContext";
+import { WhatsAppCallProvider } from "@/contexts/WhatsAppCallContext";
 import { ScopedFilterPanelLayoutProvider } from "./filter-panel-layout-provider";
 import { LanguageProvider } from "@/contexts/LanguageContext";
 import { SidebarProvider } from "@/contexts/SidebarContext";
@@ -28,7 +29,9 @@ export function ProtectedProvider({ children }: { children: ReactNode }) {
           <SidebarProvider>
             <FloatingChatProvider>
               <ScopedFilterPanelLayoutProvider>
-                <FilterProviderWrapper>{children}</FilterProviderWrapper>
+                <FilterProviderWrapper>
+                  <WhatsAppCallProvider>{children}</WhatsAppCallProvider>
+                </FilterProviderWrapper>
               </ScopedFilterPanelLayoutProvider>
             </FloatingChatProvider>
           </SidebarProvider>

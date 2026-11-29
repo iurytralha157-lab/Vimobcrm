@@ -1,0 +1,2 @@
+# The vendor patches preserve their context and embedded binary diffs byte for byte.
+*.patch -text -whitespace

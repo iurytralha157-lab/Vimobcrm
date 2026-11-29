@@ -403,6 +403,12 @@ func (repo Repository) AcceptEvolutionWebhook(ctx context.Context, envelope evol
 		terminalTombstoneKeyMatches = true
 	}
 	envelope.EventKey = eventKey
+	if evolutionCallEventKind(envelope.EventType) != "" {
+		receipt, err := repo.acceptPilotCallWebhook(ctx, session, envelope)
+		if !errors.Is(err, errCallStateNotYetReceived) {
+			return receipt, err
+		}
+	}
 	if evolutionWebhookIsHistorySyncControl(pendingEvolutionWebhook{
 		EventType: envelope.EventType,
 		Payload:   envelope.Payload,

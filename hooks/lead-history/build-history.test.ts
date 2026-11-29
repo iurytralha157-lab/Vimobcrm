@@ -564,3 +564,24 @@ test('cria fallbacks ausentes e ordena todo o historico do mais antigo ao mais n
   assert.equal(history[2]?.label, 'Atribuído a Ana');
   assert.equal(history[2]?.content, 'Registro sem fila de distribuição vinculada');
 });
+
+test('projects the direction, result, and recording readiness of WhatsApp calls', () => {
+  const metadata = {
+    whatsapp_call_id: '33333333-3333-4333-8333-333333333333',
+    direction: 'outgoing',
+    state: 'ended',
+    recording_status: 'partial',
+  };
+  const [event] = buildLeadHistory({
+    timelineEvents: [{
+      id: 'timeline-call',
+      event_type: 'whatsapp_call',
+      created_at: '2026-11-28T15:00:00.000Z',
+      metadata,
+    }],
+  }, 'lead-1', formatters);
+
+  assert.equal(event?.label, 'Ligação de saída pelo WhatsApp · Encerrada');
+  assert.equal(event?.content, 'Gravação parcial');
+  assert.equal(event?.metadata?.whatsapp_call_id, metadata.whatsapp_call_id);
+});

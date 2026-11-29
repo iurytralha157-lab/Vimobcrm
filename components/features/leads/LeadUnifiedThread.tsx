@@ -1,7 +1,7 @@
 import { useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { format, isSameDay } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
-import { Bot, Loader2, MessageCircle, RefreshCw, Timer } from 'lucide-react';
+import { Bot, Loader2, MessageCircle, RefreshCw, Timer, Volume2 } from 'lucide-react';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { MessageBubble as WhatsAppMessageBubble } from '@/components/features/whatsapp/MessageBubble';
 import { MessageErrorBoundary } from '@/components/features/whatsapp/MessageErrorBoundary';
@@ -23,11 +23,13 @@ import { useWhatsAppConversations, useWhatsAppLeadRealtime, type WhatsAppMessage
 import { useLeadMessages, type LeadMessage } from '@/hooks/use-lead-messages';
 import { useWhatsAppQueryScope } from '@/hooks/use-whatsapp-query-scope';
 import { useAuth } from '@/contexts/AuthContext';
+import { useWhatsAppCallContext } from '@/contexts/WhatsAppCallContext';
 import { useUserPermissions } from '@/hooks/use-user-permissions';
 import { useOrganizationModules } from '@/hooks/use-organization-modules';
 import { toast } from 'sonner';
 import { whatsappAPI } from '@/lib/api/whatsapp';
 import { groupLatestWhatsAppReactions } from '@/lib/whatsapp-reactions';
+import { whatsappCallIdSchema } from '@/lib/validation/whatsapp-calls';
 
 type LeadUnifiedThreadProps = {
   leadId: string;
@@ -172,6 +174,7 @@ function getLostReason(event: UnifiedHistoryEvent) {
 }
 
 function getEventDetail(event: UnifiedHistoryEvent) {
+  if (event.type === 'whatsapp_call') return event.content?.trim() || null;
   // Agenda context is projected once by the history builder. Re-reading raw
   // notes or timestamps here would bypass that projection and its timezone.
   if (event.type.startsWith('agenda_') || ['visit_scheduled', 'visit_made', 'visit_confirmed',
@@ -266,6 +269,7 @@ function isAttachmentEvent(event: UnifiedHistoryEvent) {
 }
 
 function normalizeEventLabel(event: UnifiedHistoryEvent) {
+  if (event.type === 'whatsapp_call') return event.label;
   if (event.type.startsWith('agenda_') || ['visit_scheduled', 'visit_made', 'visit_confirmed',
     'meeting_scheduled', 'meeting_made', 'meeting_held'].includes(event.type)) {
     return event.label;
@@ -489,7 +493,15 @@ function getManualTransfer(event: UnifiedHistoryEvent) {
   return { recipient, actor, isRedistribution };
 }
 
-function EventBubble({ event, plainHistory }: { event: UnifiedHistoryEvent; plainHistory: boolean }) {
+function EventBubble({ event, plainHistory, onPlayRecording }: {
+  event: UnifiedHistoryEvent;
+  plainHistory: boolean;
+  onPlayRecording?: (callId: string) => void;
+}) {
+  const recordingStatus = event.metadata?.recording_status;
+  const recordingCallId = event.type === 'whatsapp_call' && (recordingStatus === 'ready' || recordingStatus === 'partial')
+    ? whatsappCallIdSchema.safeParse(event.metadata?.whatsapp_call_id).data
+    : undefined;
   const pendingDistribution = getPendingDistribution(event);
   if (pendingDistribution) {
     return (
@@ -674,6 +686,12 @@ function EventBubble({ event, plainHistory }: { event: UnifiedHistoryEvent; plai
           {detail}
         </div>
       )}
+      {recordingCallId && onPlayRecording && (
+        <button type="button" onClick={() => onPlayRecording(recordingCallId)}
+          className="mt-1 inline-flex items-center gap-1 rounded-[5px] px-1.5 py-0.5 text-[10px] underline-offset-2 hover:underline">
+          <Volume2 className="h-3 w-3" aria-hidden="true" /> Ouvir gravação
+        </button>
+      )}
       <div className={cn('mt-1 flex items-center gap-1 text-[10px] leading-none', isFirstResponse ? 'text-amber-950/65' : isSolidTone ? 'text-primary-foreground/70' : 'text-[var(--app-text-tertiary)]', alignment === 'center' ? 'justify-center' : 'justify-end')}>
         <span>{formatEventTime(event.timestamp)}</span>
         {event.isAutomation && <Bot aria-hidden="true" className="h-3 w-3 shrink-0" />}
@@ -725,6 +743,7 @@ export function LeadUnifiedThread({ leadId, leadName, leadAvatarUrl, leadCreated
   const bottomRef = useRef<HTMLDivElement | null>(null);
   const { activeOrganization, profile, user } = useAuth();
   const whatsappScope = useWhatsAppQueryScope();
+  const calls = useWhatsAppCallContext();
   const currentUserId = profile?.id || user?.id || null;
   const { hasPermission } = useUserPermissions();
   const { hasModule } = useOrganizationModules();
@@ -1059,7 +1078,8 @@ export function LeadUnifiedThread({ leadId, leadName, leadAvatarUrl, leadCreated
                   isFeedbackEvent(item.event) ? (
                     <FeedbackBubble event={item.event} plainHistory />
                   ) : (
-                    <EventBubble event={item.event} plainHistory />
+                    <EventBubble event={item.event} plainHistory
+                      onPlayRecording={canViewWhatsApp && calls.canViewHistory ? calls.openRecording : undefined} />
                   )
                 ) : (
                   <MessageErrorBoundary messageId={item.message.id}>

@@ -20,6 +20,9 @@ type functionsClient struct {
 	apiKey                     string
 	evolutionGoAPIURL          string
 	evolutionGoAPIKey          string
+	callPilotSessionID         string
+	callMediaHMACSecret        string
+	callMediaPublicURL         string
 	evolutionGoImageDigest     string
 	evolutionWebhookURL        string
 	evolutionBackendWebhookURL string
@@ -36,6 +39,9 @@ func newFunctionsClient(config StorageConfig, db *dbpkg.Postgres) functionsClien
 		apiKey:                     strings.TrimSpace(config.APIKey),
 		evolutionGoAPIURL:          strings.TrimRight(strings.TrimSpace(config.EvolutionGo.APIURL), "/"),
 		evolutionGoAPIKey:          strings.TrimSpace(config.EvolutionGo.APIKey),
+		callPilotSessionID:         config.EvolutionGo.CallPilotSessionID,
+		callMediaHMACSecret:        config.EvolutionGo.CallMediaHMACSecret,
+		callMediaPublicURL:         config.EvolutionGo.CallMediaPublicURL,
 		evolutionGoImageDigest:     strings.ToLower(strings.TrimSpace(config.EvolutionGo.ImageDigest)),
 		evolutionWebhookURL:        strings.TrimRight(strings.TrimSpace(config.EvolutionGo.WebhookURL), "/"),
 		evolutionBackendWebhookURL: strings.TrimRight(strings.TrimSpace(config.EvolutionGo.BackendWebhookURL), "/"),
@@ -45,6 +51,10 @@ func newFunctionsClient(config StorageConfig, db *dbpkg.Postgres) functionsClien
 		httpClient:                 newEvolutionHTTPClient(),
 		runtimeStats:               &whatsappRuntimeCounters{},
 	}
+}
+
+func (client functionsClient) callPilotContains(sessionID string) bool {
+	return client.callPilotSessionID != "" && sessionID == client.callPilotSessionID
 }
 
 func canonicalWhatsAppSessionScope(values []string) []string {

@@ -94,6 +94,19 @@ func (client functionsClient) invokeEvolutionDirectWithResponseLimit(
 	instanceKey := client.evolutionInstanceKey(session, payload, body)
 	token := client.evolutionSessionToken(session, payload)
 
+	if strings.HasPrefix(action, "call.") {
+		if !client.callPilotContains(session.ID) || token == "" || token == client.evolutionGoAPIKey {
+			return nil, ErrFeatureUnavailable
+		}
+		baseClient := client.httpClient
+		if baseClient == nil {
+			baseClient = newEvolutionHTTPClient()
+		}
+		noRedirect := *baseClient
+		noRedirect.CheckRedirect = func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }
+		client.httpClient = &noRedirect
+	}
+
 	if action != "instance.create" && action != "instance.all" && instanceKey == "" {
 		return nil, fmt.Errorf("%w: Evolution Go instance key missing", ErrProviderFailed)
 	}
@@ -444,6 +457,10 @@ func evolutionActionMayCommitMutation(action string) bool {
 		"chat.historySync",
 		"label.addChat",
 		"label.removeChat",
+		"call.start",
+		"call.accept",
+		"call.reject",
+		"call.end",
 		"group.setName",
 		"group.setDescription",
 		"group.setPhoto",
@@ -846,6 +863,22 @@ func evolutionEndpointFor(action string, body map[string]any, instanceKey string
 		return evolutionEndpoint{Method: http.MethodPost, Path: "/user/check", Body: body}, nil
 	case "user.contacts":
 		return evolutionEndpoint{Method: http.MethodGet, Path: "/user/contacts"}, nil
+	case "call.start":
+		return evolutionEndpoint{Method: http.MethodPost, Path: "/call/start", Body: map[string]any{
+			"peerJid": body["peerJid"],
+		}}, nil
+	case "call.accept":
+		return evolutionEndpoint{Method: http.MethodPost, Path: "/call/accept", Body: map[string]any{
+			"callId": body["callId"],
+		}}, nil
+	case "call.reject":
+		return evolutionEndpoint{Method: http.MethodPost, Path: "/call/reject", Body: map[string]any{
+			"callId": body["callId"],
+		}}, nil
+	case "call.end":
+		return evolutionEndpoint{Method: http.MethodPost, Path: "/call/end", Body: map[string]any{
+			"callId": body["callId"],
+		}}, nil
 	default:
 		return evolutionEndpoint{}, fmt.Errorf("%w: unsupported Evolution Go action: %s", ErrProviderFailed, action)
 	}

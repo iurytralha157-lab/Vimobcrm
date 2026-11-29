@@ -121,6 +121,10 @@ services:
       EVOLUTION_GO_API_URL: ''
       EVOLUTION_GO_API_KEY: ''
       EVOLUTION_GO_IMAGE_DIGEST: ''
+      EVOLUTION_GO_CALL_PRODUCTION_CANARY: 'false'
+      EVOLUTION_GO_CALL_PILOT_SESSION_ID: ''
+      EVOLUTION_GO_CALL_MEDIA_PUBLIC_URL: ''
+      EVOLUTION_GO_CALL_MEDIA_HMAC_SECRET: ''
       EVOLUTION_GO_WEBHOOK_URL: ''
       EVOLUTION_GO_BACKEND_WEBHOOK_URL: ''
       # Read-only Marketing login. The lead OAuth below stays off in homologation.

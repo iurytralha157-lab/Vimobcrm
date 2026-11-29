@@ -9,6 +9,7 @@ import (
 	"net/netip"
 	"net/url"
 	"os"
+	"regexp"
 	"strconv"
 	"strings"
 	"time"
@@ -68,6 +69,10 @@ type GoogleCalendarConfig struct {
 }
 
 type EvolutionGoConfig struct {
+	CallPilotSessionID       string
+	CallProductionCanary     bool
+	CallMediaHMACSecret      string
+	CallMediaPublicURL       string
 	APIURL                   string
 	APIKey                   string
 	ImageDigest              string
@@ -363,6 +368,10 @@ func Load() (Config, error) {
 			LiveBoundDeadBacklogBypassEnabled: parseBool("WHATSAPP_LIVE_BOUND_DEAD_BACKLOG_BYPASS_ENABLED", false),
 		},
 		EvolutionGo: EvolutionGoConfig{
+			CallPilotSessionID:       strings.ToLower(strings.TrimSpace(getEnv("EVOLUTION_GO_CALL_PILOT_SESSION_ID", ""))),
+			CallProductionCanary:     strings.EqualFold(getEnv("EVOLUTION_GO_CALL_PRODUCTION_CANARY", ""), "true"),
+			CallMediaHMACSecret:      strings.TrimSpace(getEnv("EVOLUTION_GO_CALL_MEDIA_HMAC_SECRET", "")),
+			CallMediaPublicURL:       getEnv("EVOLUTION_GO_CALL_MEDIA_PUBLIC_URL", ""),
 			APIURL:                   strings.TrimRight(getEnv("EVOLUTION_GO_API_URL", ""), "/"),
 			APIKey:                   os.Getenv("EVOLUTION_GO_API_KEY"),
 			ImageDigest:              strings.ToLower(strings.TrimSpace(getEnv("EVOLUTION_GO_IMAGE_DIGEST", ""))),
@@ -574,6 +583,39 @@ func (cfg Config) Validate() error {
 		}
 	}
 
+	if production && cfg.EvolutionGo.CallProductionCanary && cfg.EvolutionGo.CallPilotSessionID == "" {
+		validationErrors = append(validationErrors, errors.New("EVOLUTION_GO_CALL_PILOT_SESSION_ID is required for the production call canary"))
+	}
+	if cfg.EvolutionGo.CallPilotSessionID != "" {
+		var sessionID pgtype.UUID
+		if err := sessionID.Scan(cfg.EvolutionGo.CallPilotSessionID); err != nil || !sessionID.Valid ||
+			sessionID.String() != cfg.EvolutionGo.CallPilotSessionID || sessionID.Bytes == ([16]byte{}) {
+			validationErrors = append(validationErrors, errors.New("EVOLUTION_GO_CALL_PILOT_SESSION_ID must be one non-nil UUID"))
+		}
+		pilotURL, err := url.Parse(cfg.EvolutionGo.APIURL)
+		localPilot := err == nil && pilotURL != nil && cfg.Environment == "development" &&
+			pilotURL.Scheme == "http" && pilotURL.Hostname() == "127.0.0.1" && pilotURL.Port() != ""
+		if err != nil || pilotURL == nil || pilotURL.Hostname() == "" || pilotURL.User != nil || pilotURL.ForceQuery ||
+			pilotURL.RawQuery != "" || strings.Contains(cfg.EvolutionGo.APIURL, "#") || strings.TrimSpace(cfg.EvolutionGo.APIKey) == "" {
+			validationErrors = append(validationErrors, errors.New("WhatsApp calls require a clean EVOLUTION_GO_API_URL and EVOLUTION_GO_API_KEY"))
+		} else if pilotURL.Scheme != "https" && !(pilotURL.Scheme == "http" && production) && !localPilot {
+			validationErrors = append(validationErrors, errors.New("WhatsApp calls require HTTPS or development loopback for EVOLUTION_GO_API_URL outside production and HTTP(S) in production"))
+		}
+		if len(cfg.EvolutionGo.CallMediaHMACSecret) < 32 {
+			validationErrors = append(validationErrors, errors.New("EVOLUTION_GO_CALL_MEDIA_HMAC_SECRET must have at least 32 bytes"))
+		}
+		if !cfg.BackgroundWorkersEnabled || !cfg.WhatsApp.WebhookWorkerEnabled {
+			validationErrors = append(validationErrors, errors.New("WhatsApp calls require the pilot background and webhook workers"))
+		}
+		if production && !cfg.EvolutionGo.CallProductionCanary {
+			validationErrors = append(validationErrors, errors.New("WhatsApp calls in production require EVOLUTION_GO_CALL_PRODUCTION_CANARY=true"))
+		}
+		if cfg.EvolutionGo.CallMediaPublicURL != "" || (production && cfg.EvolutionGo.CallProductionCanary) {
+			if err := validateEvolutionCallMediaPublicURL(cfg.EvolutionGo.CallMediaPublicURL); err != nil {
+				validationErrors = append(validationErrors, err)
+			}
+		}
+	}
 	if cfg.EvolutionGo.APIURL != "" {
 		if _, err := url.ParseRequestURI(cfg.EvolutionGo.APIURL); err != nil {
 			validationErrors = append(validationErrors, fmt.Errorf("EVOLUTION_GO_API_URL is invalid: %w", err))
@@ -943,6 +985,27 @@ func validateEvolutionWebhookURL(name string, value string, requireHTTPS bool) e
 		case "webhook_token", "apikey", "token":
 			return fmt.Errorf("%s must not contain credentials in the query string", name)
 		}
+	}
+	return nil
+}
+
+var callMediaPublicDNS = regexp.MustCompile(`(?i)^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?(\.[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?)*\.[a-z]([a-z0-9-]{0,61}[a-z0-9])?$`)
+
+func validateEvolutionCallMediaPublicURL(value string) error {
+	parsed, err := url.Parse(value)
+	if err != nil || parsed.Scheme != "https" || parsed.User != nil || parsed.ForceQuery || parsed.RawQuery != "" ||
+		strings.Contains(value, "#") || parsed.RawPath != "" || (parsed.Path != "" && parsed.Path != "/") {
+		return errors.New("EVOLUTION_GO_CALL_MEDIA_PUBLIC_URL must be a public HTTPS origin without credentials, a path, query, or fragment")
+	}
+	host := strings.ToLower(parsed.Hostname())
+	if len(host) > 253 || !callMediaPublicDNS.MatchString(host) ||
+		(!strings.EqualFold(parsed.Host, host) && !strings.EqualFold(parsed.Host, host+":443")) {
+		return errors.New("EVOLUTION_GO_CALL_MEDIA_PUBLIC_URL requires a public DNS hostname and HTTPS port 443")
+	}
+	topLevel := host[strings.LastIndexByte(host, '.')+1:]
+	switch topLevel {
+	case "arpa", "example", "internal", "invalid", "local", "localhost", "onion", "test":
+		return errors.New("EVOLUTION_GO_CALL_MEDIA_PUBLIC_URL requires a public DNS hostname and HTTPS port 443")
 	}
 	return nil
 }

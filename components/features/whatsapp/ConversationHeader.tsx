@@ -36,6 +36,7 @@ interface ConversationHeaderProps {
   onReassignLead?: () => void;
   onToggleLeadPanel?: () => void;
   onSearch?: () => void;
+  onWhatsAppCall?: () => void;
   searchOpen?: boolean;
   showLeadPanel?: boolean;
   canOperate?: boolean;
@@ -44,7 +45,7 @@ interface ConversationHeaderProps {
   className?: string;
 }
 
-export function ConversationHeader({ contactName, contactPhone, contactPicture, contactPictureFallback, contactPresence, contactPresenceUpdatedAt, isGroup, isArchived, isArchiving, leadId, pipelineName, stageName, stageColor, remoteJid, onArchive, onDelete, onCreateLead, onReassignLead, onToggleLeadPanel, onSearch, searchOpen = false, showLeadPanel = false, canOperate = false, actionsButtonRef, searchButtonRef, className }: ConversationHeaderProps) {
+export function ConversationHeader({ contactName, contactPhone, contactPicture, contactPictureFallback, contactPresence, contactPresenceUpdatedAt, isGroup, isArchived, isArchiving, leadId, pipelineName, stageName, stageColor, remoteJid, onArchive, onDelete, onCreateLead, onReassignLead, onToggleLeadPanel, onSearch, onWhatsAppCall, searchOpen = false, showLeadPanel = false, canOperate = false, actionsButtonRef, searchButtonRef, className }: ConversationHeaderProps) {
   const phone = formatWhatsAppContactPhoneForDisplay(contactPhone, remoteJid);
   const name = formatWhatsAppContactLabel(isGroup ? contactName : formatWhatsAppPersonName(contactName), contactPhone, remoteJid);
   const presence = useWhatsAppContactPresence(contactPresence, contactPresenceUpdatedAt);
@@ -70,7 +71,7 @@ export function ConversationHeader({ contactName, contactPhone, contactPicture, 
         {showLeadPanel && <ConversationLeadBadges pipelineName={pipelineName} stageName={stageName} stageColor={stageColor} />}
         {showLeadPanel && activePresence && <p role="status" className="truncate text-[11px] font-light text-primary">{presence === "composing" ? "digitando..." : "gravando áudio..."}</p>}
       </div>
-      <ConversationHeaderActions leadId={leadId} isGroup={isGroup} isArchived={isArchived} isArchiving={isArchiving} canOperate={canOperate} showLeadPanel={showLeadPanel} searchOpen={searchOpen} phoneHref={normalizeWhatsAppContactPhoneToE164(contactPhone, remoteJid) || ""} onToggleLeadPanel={onToggleLeadPanel} onReassignLead={onReassignLead} onSearch={onSearch} onCreateLead={onCreateLead} onArchive={onArchive} onDelete={onDelete} actionsButtonRef={actionsButtonRef} searchButtonRef={searchButtonRef} />
+      <ConversationHeaderActions leadId={leadId} isGroup={isGroup} isArchived={isArchived} isArchiving={isArchiving} canOperate={canOperate} showLeadPanel={showLeadPanel} searchOpen={searchOpen} phoneHref={normalizeWhatsAppContactPhoneToE164(contactPhone, remoteJid) || ""} onToggleLeadPanel={onToggleLeadPanel} onReassignLead={onReassignLead} onSearch={onSearch} onWhatsAppCall={onWhatsAppCall} onCreateLead={onCreateLead} onArchive={onArchive} onDelete={onDelete} actionsButtonRef={actionsButtonRef} searchButtonRef={searchButtonRef} />
     </header>
   );
 }

@@ -29,6 +29,7 @@ type MobileConversationHeaderProps = {
   onArchive: () => void;
   onDelete: () => void;
   onSearch?: () => void;
+  onWhatsAppCall?: () => void;
   searchOpen?: boolean;
   onToggleLeadPanel?: () => void;
   showLeadPanel?: boolean;
@@ -36,7 +37,7 @@ type MobileConversationHeaderProps = {
   searchButtonRef?: Ref<HTMLButtonElement>;
 };
 
-export function MobileConversationHeader({ conversation, selectedLeadId, canOperateWhatsApp, isArchiving, onLinkLead, onCreateLead, onBack, onArchive, onDelete, onSearch, searchOpen, onToggleLeadPanel, showLeadPanel, actionsButtonRef, searchButtonRef }: MobileConversationHeaderProps) {
+export function MobileConversationHeader({ conversation, selectedLeadId, canOperateWhatsApp, isArchiving, onLinkLead, onCreateLead, onBack, onArchive, onDelete, onSearch, onWhatsAppCall, searchOpen, onToggleLeadPanel, showLeadPanel, actionsButtonRef, searchButtonRef }: MobileConversationHeaderProps) {
   const name = formatWhatsAppPersonName(conversation.lead?.name) || formatWhatsAppContactLabel(conversation.is_group ? conversation.contact_name : formatWhatsAppPersonName(conversation.contact_name), conversation.contact_phone, conversation.remote_jid);
   const presence = useWhatsAppContactPresence(conversation.contact_presence, conversation.presence_updated_at, !conversation.platform);
   const compactLeadAction = useSyncExternalStore(subscribeCompactHeader, compactSnapshot, desktopSnapshot);
@@ -53,7 +54,7 @@ export function MobileConversationHeader({ conversation, selectedLeadId, canOper
           {presence === "composing" ? <p role="status" className="text-[11px] font-light text-primary">digitando...</p> : presence === "recording" ? <p role="status" className="text-[11px] font-light text-primary">gravando áudio...</p> : null}
         </div>
       </div>
-      <ConversationHeaderActions leadId={selectedLeadId} compactLeadAction={compactLeadAction} isGroup={conversation.is_group} isArchived={Boolean(conversation.archived_at)} isArchiving={isArchiving} canOperate={canOperateWhatsApp} showLeadPanel={showLeadPanel} searchOpen={searchOpen} onToggleLeadPanel={onToggleLeadPanel} onReassignLead={onLinkLead} onSearch={onSearch} onCreateLead={onCreateLead} onArchive={onArchive} onDelete={onDelete} actionsButtonRef={actionsButtonRef} searchButtonRef={searchButtonRef} />
+      <ConversationHeaderActions leadId={selectedLeadId} compactLeadAction={compactLeadAction} isGroup={conversation.is_group} isArchived={Boolean(conversation.archived_at)} isArchiving={isArchiving} canOperate={canOperateWhatsApp} showLeadPanel={showLeadPanel} searchOpen={searchOpen} onToggleLeadPanel={onToggleLeadPanel} onReassignLead={onLinkLead} onSearch={onSearch} onWhatsAppCall={onWhatsAppCall} onCreateLead={onCreateLead} onArchive={onArchive} onDelete={onDelete} actionsButtonRef={actionsButtonRef} searchButtonRef={searchButtonRef} />
     </header>
   );
 }

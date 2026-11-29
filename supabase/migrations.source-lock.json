@@ -1178,6 +1178,10 @@
     {
       "file": "20261126174524_require_active_session_for_user_activity.sql",
       "sha256": "150d6e86de89e9f44f9503ba5159b1370d9e72b0b480c791736004aae8beabc6"
+    },
+    {
+      "file": "20261129162316_whatsapp_calls_contacts.sql",
+      "sha256": "580faaff372eb89a9e99be846012f160d70bfffbbb66a70177c21c75ed1ef711"
     }
   ]
 }

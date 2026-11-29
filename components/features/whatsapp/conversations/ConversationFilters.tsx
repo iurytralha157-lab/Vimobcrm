@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { MessageCircle, Search } from "lucide-react";
+import { MessageCircle, Phone, Search } from "lucide-react";
 
 import { SharedFilters } from "@/components/shared/SharedFilters";
 import { CONVERSATION_LIST_UI } from "@/components/features/whatsapp/conversation-list-ui";
@@ -24,6 +24,7 @@ type ConversationFiltersProps = {
   layout: "mobile" | "desktop";
   activePlatform: ConversationPlatform;
   onSelectWhatsApp: () => void;
+  onOpenCallHistory?: () => void;
   sessions?: WhatsAppSession[];
   currentChannelValue: string;
   onChannelChange: (value: string) => void;
@@ -78,6 +79,7 @@ export function ConversationFilters({
   layout,
   activePlatform,
   onSelectWhatsApp,
+  onOpenCallHistory,
   sessions,
   currentChannelValue,
   onChannelChange,
@@ -199,6 +201,13 @@ export function ConversationFilters({
           <MessageCircle className="h-3.5 w-3.5" />
           WhatsApp
         </Button>
+        {isWhatsApp && onOpenCallHistory && (
+          <Button type="button" variant="ghost" size="icon" aria-label="Histórico de ligações pelo WhatsApp"
+            title="Histórico de ligações pelo WhatsApp" className="h-8 w-8 shrink-0 rounded-[6px] bg-[var(--app-surface-soft)]"
+            onClick={onOpenCallHistory}>
+            <Phone className="h-3.5 w-3.5" aria-hidden="true" />
+          </Button>
+        )}
         {isWhatsApp && (
           <SharedFilters
             datePreset={datePreset}

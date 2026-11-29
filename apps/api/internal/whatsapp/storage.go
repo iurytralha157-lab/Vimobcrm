@@ -9,6 +9,7 @@ import (
 	"io"
 	"net/http"
 	"net/url"
+	"os"
 	"strings"
 	"time"
 
@@ -37,6 +38,9 @@ type StorageConfig struct {
 }
 
 type EvolutionGoConfig struct {
+	CallPilotSessionID       string
+	CallMediaHMACSecret      string
+	CallMediaPublicURL       string
 	APIURL                   string
 	APIKey                   string
 	ImageDigest              string
@@ -134,6 +138,13 @@ func (client storageClient) upload(ctx context.Context, bucket string, objectPat
 	request, err := http.NewRequestWithContext(ctx, http.MethodPost, endpoint, body)
 	if err != nil {
 		return err
+	}
+	if file, ok := body.(*os.File); ok {
+		if info, statErr := file.Stat(); statErr == nil {
+			if offset, seekErr := file.Seek(0, io.SeekCurrent); seekErr == nil {
+				request.ContentLength = info.Size() - offset
+			}
+		}
 	}
 	// Buckets with allowed_mime_types match the Content-Type verbatim, so a
 	// recorder mimetype like "audio/ogg;codecs=opus" is rejected with HTTP 400.

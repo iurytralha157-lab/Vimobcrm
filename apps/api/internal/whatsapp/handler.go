@@ -141,6 +141,9 @@ func (handler Handler) ListSessions(w http.ResponseWriter, r *http.Request) {
 		writeWhatsAppError(w, r, err)
 		return
 	}
+	for i := range sessions {
+		sessions[i] = handler.repo.withPilotCallCapability(sessions[i], tenantContext)
+	}
 	quota, err := handler.repo.GetSessionQuota(r.Context(), tenantContext.OrganizationID)
 	if err != nil {
 		writeWhatsAppError(w, r, err)
@@ -187,7 +190,7 @@ func (handler Handler) ShowSession(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	httpserver.WriteJSON(w, http.StatusOK, Envelope[Session]{Data: session})
+	httpserver.WriteJSON(w, http.StatusOK, Envelope[Session]{Data: handler.repo.withPilotCallCapability(session, tenantContext)})
 }
 
 func (handler Handler) DeleteSession(w http.ResponseWriter, r *http.Request) {
@@ -1157,6 +1160,10 @@ func writeWhatsAppError(w http.ResponseWriter, r *http.Request, err error) {
 		httpserver.WriteError(w, r, http.StatusForbidden, "whatsapp_session_access_revoked", "Você não tem mais acesso a este WhatsApp. Inicie uma nova conversa pelo seu número ou conecte um WhatsApp.")
 	case errors.Is(err, ErrMessageNotFound):
 		httpserver.WriteError(w, r, http.StatusNotFound, "whatsapp_message_not_found", "WhatsApp message was not found.")
+	case errors.Is(err, ErrCallNotFound):
+		httpserver.WriteError(w, r, http.StatusNotFound, "whatsapp_call_not_found", "Ligação não encontrada.")
+	case errors.Is(err, ErrCallAlreadyClaimed):
+		httpserver.WriteError(w, r, http.StatusConflict, "whatsapp_call_already_claimed", "Esta ligação já está sendo atendida.")
 	case errors.Is(err, ErrProviderFailed):
 		httpserver.WriteError(w, r, http.StatusBadGateway, "whatsapp_provider_failed", "WhatsApp provider request failed. Please try again.")
 	case errors.Is(err, ErrFeatureUnavailable):

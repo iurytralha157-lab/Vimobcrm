@@ -345,6 +345,28 @@ group by status;
 
 Se a primeira consulta retornar uma sessao, o corte de seguranca ainda nao terminou: confira a conectividade com a Evolution Go e os logs do supervisor. Se a segunda retornar trabalho pendente, nao troque a imagem da API ate a drenagem. Nunca imprima a URL completa de um webhook legado.
 
+### Canário de chamadas de voz
+
+O canário de voz usa uma única sessão do CRM. As stacks de produção mantêm
+`EVOLUTION_GO_CALL_PRODUCTION_CANARY=false` e deixam vazios o UUID, a URL e a
+chave da mídia por padrão. A homologação mantém o provedor e as chamadas
+desligados nos templates versionados.
+
+Quando o canário estiver autorizado e validado em ambiente isolado, configure
+na API `EVOLUTION_GO_CALL_PRODUCTION_CANARY=true`, o UUID exato em
+`EVOLUTION_GO_CALL_PILOT_SESSION_ID` e a origem HTTPS pública da mídia em
+`EVOLUTION_GO_CALL_MEDIA_PUBLIC_URL`. `EVOLUTION_GO_CALL_MEDIA_HMAC_SECRET`
+fica na configuração privada da API e do provedor. Preserve o modo atual de
+ingresso de webhooks. Use a mesma imagem da API no serviço manual de webhook
+bridge e preserve a função e os workers atuais desse serviço. A configuração de
+chamadas requer os workers de segundo plano e de webhooks ativos na API.
+
+No build Web do GitHub Actions, use a variável pública do repositório
+`VIMOB_NEXT_PUBLIC_EVOLUTION_GO_CALL_MEDIA_HOSTS` com o hostname exato da mídia.
+No build local pelo Portainer, informe `NEXT_PUBLIC_EVOLUTION_GO_CALL_MEDIA_HOSTS`.
+O argumento fica vazio quando a variável está ausente. Alterar o hostname em
+uma imagem Web já publicada requer um novo build.
+
 ### Corte definitivo das credenciais em URL
 
 Este corte deve ser executado uma unica vez e nesta ordem. Nao aplique a migration antes da convergencia das sessoes: ela possui uma trava proposital e falhara enquanto existir callback ativo fora do backend tokenless.

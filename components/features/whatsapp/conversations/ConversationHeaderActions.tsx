@@ -19,6 +19,7 @@ type ConversationHeaderActionsProps = {
   onToggleLeadPanel?: () => void;
   onReassignLead?: () => void;
   onSearch?: () => void;
+  onWhatsAppCall?: () => void;
   onCreateLead?: () => void;
   onArchive?: () => void;
   onDelete?: () => void;
@@ -26,8 +27,8 @@ type ConversationHeaderActionsProps = {
   searchButtonRef?: Ref<HTMLButtonElement>;
 };
 
-export function ConversationHeaderActions({ leadId, compactLeadAction = false, isGroup, isArchived, isArchiving = false, canOperate = false, showLeadPanel, searchOpen, phoneHref, onToggleLeadPanel, onReassignLead, onSearch, onCreateLead, onArchive, onDelete, actionsButtonRef, searchButtonRef }: ConversationHeaderActionsProps) {
-  const canMutate = Boolean((canOperate && (onArchive || onDelete || onReassignLead || phoneHref)) || (!leadId && !isGroup && onCreateLead));
+export function ConversationHeaderActions({ leadId, compactLeadAction = false, isGroup, isArchived, isArchiving = false, canOperate = false, showLeadPanel, searchOpen, phoneHref, onToggleLeadPanel, onReassignLead, onSearch, onWhatsAppCall, onCreateLead, onArchive, onDelete, actionsButtonRef, searchButtonRef }: ConversationHeaderActionsProps) {
+  const canMutate = Boolean((canOperate && (onArchive || onDelete || onReassignLead || phoneHref)) || (!isGroup && onWhatsAppCall) || (!leadId && !isGroup && onCreateLead));
   const hasMenu = canMutate || Boolean(compactLeadAction && leadId);
   const actionClass = cn(FILTER_UI.trigger, "shrink-0 bg-[var(--app-surface-soft)] px-0 text-[12px] [@media(pointer:coarse)]:relative [@media(pointer:coarse)]:h-11 [@media(pointer:coarse)]:min-w-9 [@media(pointer:coarse)]:bg-transparent! [@media(pointer:coarse)]:before:pointer-events-none [@media(pointer:coarse)]:before:absolute [@media(pointer:coarse)]:before:inset-x-0.5 [@media(pointer:coarse)]:before:h-8 [@media(pointer:coarse)]:before:rounded-[6px] [@media(pointer:coarse)]:before:bg-[var(--app-surface-soft)] [@media(pointer:coarse)]:hover:before:bg-[var(--app-surface-hover)] [@media(pointer:coarse)]:[&_svg]:relative [@media(pointer:coarse)]:[&_svg]:z-10 [@media(pointer:coarse)]:[&>span]:relative");
   const menuItemClass = "min-h-8 rounded-[6px] px-2 py-1 text-[12px] font-light";
@@ -44,6 +45,11 @@ export function ConversationHeaderActions({ leadId, compactLeadAction = false, i
           {compactLeadAction && leadId && <DropdownMenuItem className={menuItemClass} asChild><Link href={`/crm/pipelines?lead=${leadId}`}><User className="mr-2 h-3.5 w-3.5" aria-hidden="true" />Ver lead</Link></DropdownMenuItem>}
           {canOperate && onReassignLead && !isGroup && <DropdownMenuItem className={menuItemClass} onClick={onReassignLead}><User className="mr-2 h-3.5 w-3.5" aria-hidden="true" />{leadId ? "Mudar vínculo da conversa" : "Vincular a lead"}</DropdownMenuItem>}
           {!leadId && !isGroup && onCreateLead && <DropdownMenuItem className={menuItemClass} onClick={onCreateLead}><UserPlus className="mr-2 h-3.5 w-3.5" aria-hidden="true" />Criar lead</DropdownMenuItem>}
+          {!isGroup && onWhatsAppCall && (
+            <DropdownMenuItem className={menuItemClass} onClick={onWhatsAppCall}>
+              <Phone className="mr-2 h-3.5 w-3.5" aria-hidden="true" /> Ligar pelo WhatsApp
+            </DropdownMenuItem>
+          )}
           {canOperate && !leadId && !isGroup && phoneHref && <DropdownMenuItem className={menuItemClass} asChild><a href={`tel:${phoneHref}`}><Phone className="mr-2 h-3.5 w-3.5" aria-hidden="true" />Ligar para o contato</a></DropdownMenuItem>}
           {canOperate && (onArchive || onDelete) && (onReassignLead || (!leadId && onCreateLead)) && <DropdownMenuSeparator />}
           {canOperate && onArchive && <DropdownMenuItem className={menuItemClass} onClick={onArchive} disabled={isArchiving} aria-busy={isArchiving}>{isArchiving ? <Loader2 className="mr-2 h-3.5 w-3.5 animate-spin motion-reduce:animate-none" aria-hidden="true" /> : <Archive className="mr-2 h-3.5 w-3.5" aria-hidden="true" />}{isArchiving ? "Atualizando arquivo..." : isArchived ? "Desarquivar" : "Arquivar"}</DropdownMenuItem>}

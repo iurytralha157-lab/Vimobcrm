@@ -1,0 +1,4 @@
+**
+!deploy/
+!deploy/evolution-go-hardened/
+!deploy/evolution-go-hardened/*.patch

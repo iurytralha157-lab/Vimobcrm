@@ -56,6 +56,7 @@ func TestAppBackgroundWorkerStartsUseGlobalGate(t *testing.T) {
 		"whatsappHandler.StartWebhookWorker":                      1,
 		"whatsappHandler.StartMediaWorker":                        1,
 		"whatsappHandler.StartUnlinkedRetentionWorker":            1,
+		"whatsappHandler.StartCallRecordingWorker":                1,
 		"whatsappHandler.StartSessionSupervisor":                  1,
 		"metaHandler.StartWebhookWorker":                          1,
 		"metaHandler.StartConversionFeedbackWorker":               1,

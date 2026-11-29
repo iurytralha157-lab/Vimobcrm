@@ -73,6 +73,7 @@ export const TIMELINE_AUTHORITY_TYPES = new Set([
   'whatsapp_message_sent',
   'whatsapp_message_received',
   'call_initiated',
+  'whatsapp_call',
   'note_created',
   'tag_added',
   'tag_removed',
@@ -126,6 +127,18 @@ export function buildLabel(type: string, metadata: HistoryMetadata): string {
       return 'Mensagem recebida (WhatsApp)';
     case 'call_initiated':
       return 'Ligação iniciada';
+    case 'whatsapp_call': {
+      const direction = metadataString(metadata?.direction);
+      const call = direction === 'incoming' ? 'Ligação recebida pelo WhatsApp' : 'Ligação de saída pelo WhatsApp';
+      const state = metadataString(metadata?.state);
+      if (state === 'rejected') return `${call} · Recusada`;
+      if (state === 'failed') return `${call} · Falhou`;
+      if (state === 'outcome_unknown') return `${call} · Resultado incerto`;
+      if (state === 'end_pending' || state === 'reject_pending') return `${call} · Aguardando confirmação`;
+      if (state === 'active') return `${call} · Em andamento`;
+      if (state === 'ended') return `${call} · Encerrada`;
+      return call;
+    }
     case 'note_created':
     case 'note':
       return 'Nota adicionada';
@@ -272,6 +285,13 @@ export function buildContent(
   const agenda = getAgendaHistoryPresentation(type, metadata, { timeZone: formatters.timeZone });
   if (agenda) return agenda.content;
   switch (type) {
+    case 'whatsapp_call': {
+      const recordingStatus = metadataString(metadata?.recording_status);
+      if (recordingStatus === 'ready') return 'Gravação disponível';
+      if (recordingStatus === 'partial') return 'Gravação parcial';
+      if (recordingStatus === 'failed') return 'Gravação indisponível';
+      return undefined;
+    }
     case 'first_response': {
       const secs = metadataNumber(metadata?.response_seconds);
       if (secs !== null) {

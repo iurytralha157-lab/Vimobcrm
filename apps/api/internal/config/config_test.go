@@ -683,6 +683,129 @@ func validConfigForWebhookRolloutTest() Config {
 	}
 }
 
+func TestEvolutionGoCallProductionCanaryEnvRequiresExplicitTrue(t *testing.T) {
+	t.Setenv("API_ENV", "development")
+	t.Setenv("SUPABASE_PROJECT_URL", "https://supabase.example.com")
+	t.Setenv("DATABASE_URL", "postgresql://test:test@localhost:5432/test")
+	t.Setenv("SUPABASE_SERVICE_ROLE_KEY", "test-key")
+	t.Setenv("EVOLUTION_GO_CALL_PILOT_SESSION_ID", "")
+	t.Setenv("EVOLUTION_GO_CALL_MEDIA_PUBLIC_URL", " https://voice.example.com/ ")
+	for _, test := range []struct {
+		value string
+		want  bool
+	}{{"", false}, {"false", false}, {"1", false}, {"yes", false}, {"true", true}} {
+		t.Setenv("EVOLUTION_GO_CALL_PRODUCTION_CANARY", test.value)
+		cfg, err := Load()
+		if err != nil {
+			t.Fatal(err)
+		}
+		if got := cfg.EvolutionGo.CallProductionCanary; got != test.want {
+			t.Errorf("production canary env %q = %t, want %t", test.value, got, test.want)
+		}
+		if got := cfg.EvolutionGo.CallMediaPublicURL; got != "https://voice.example.com/" {
+			t.Errorf("media public origin = %q", got)
+		}
+	}
+}
+
+func TestEvolutionGoCallProductionCanaryRequiresScopedConfiguration(t *testing.T) {
+	cfg := validConfigForWebhookRolloutTest()
+	cfg.Environment = "production"
+	cfg.HTTP.CORSOrigins = []string{"https://app.example.com"}
+	cfg.Push.VAPIDPublicKey, cfg.Push.VAPIDPrivateKey = testVAPIDKeyPair(t, 1)
+	cfg.Email = EmailConfig{
+		FromEmail:            "Vimob CRM <no-reply@example.com>",
+		AppURL:               "https://app.example.com",
+		ResendAPIKey:         "resend-test-key",
+		SignupRecoverySecret: "test-signup-recovery-secret-long-enough",
+	}
+	cfg.EvolutionGo.APIURL = "http://evolution-go:8080"
+	cfg.EvolutionGo.APIKey = "provider-test-key"
+	if err := cfg.Validate(); err != nil {
+		t.Fatalf("production messaging with calls unset must still start: %v", err)
+	}
+
+	cfg.EvolutionGo.CallPilotSessionID = "13eea7e8-a74f-4bfb-bb36-024e3d26ccc9"
+	cfg.EvolutionGo.CallMediaHMACSecret = strings.Repeat("a", 32)
+	cfg.EvolutionGo.CallMediaPublicURL = "https://voice.example.com"
+	cfg.EvolutionGo.CallProductionCanary = true
+	cfg.BackgroundWorkersEnabled = true
+	cfg.WhatsApp.WebhookWorkerEnabled = true
+	cfg.WhatsApp.WebhookWorkerConcurrency = 4
+	if err := cfg.Validate(); err != nil {
+		t.Fatalf("complete production canary must start: %v", err)
+	}
+
+	for _, test := range []struct {
+		name   string
+		change func(*Config)
+		want   string
+	}{
+		{"off", func(c *Config) { c.EvolutionGo.CallProductionCanary = false }, "EVOLUTION_GO_CALL_PRODUCTION_CANARY=true"},
+		{"scope missing", func(c *Config) { c.EvolutionGo.CallPilotSessionID = "" }, "EVOLUTION_GO_CALL_PILOT_SESSION_ID"},
+		{"all sessions", func(c *Config) { c.EvolutionGo.CallPilotSessionID = "*" }, "EVOLUTION_GO_CALL_PILOT_SESSION_ID"},
+		{"two sessions", func(c *Config) { c.EvolutionGo.CallPilotSessionID += "," + c.EvolutionGo.CallPilotSessionID }, "EVOLUTION_GO_CALL_PILOT_SESSION_ID"},
+		{"media origin missing", func(c *Config) { c.EvolutionGo.CallMediaPublicURL = "" }, "EVOLUTION_GO_CALL_MEDIA_PUBLIC_URL"},
+		{"secret missing", func(c *Config) { c.EvolutionGo.CallMediaHMACSecret = "" }, "EVOLUTION_GO_CALL_MEDIA_HMAC_SECRET"},
+		{"webhook worker off", func(c *Config) { c.WhatsApp.WebhookWorkerEnabled = false }, "background and webhook workers"},
+		{"provider key missing", func(c *Config) { c.EvolutionGo.APIKey = "" }, "EVOLUTION_GO_API_KEY"},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			candidate := cfg
+			test.change(&candidate)
+			if err := candidate.Validate(); err == nil || !strings.Contains(err.Error(), test.want) {
+				t.Fatalf("want error containing %q, got %v", test.want, err)
+			}
+		})
+	}
+
+	cfg.EvolutionGo.APIURL = cfg.EvolutionGo.CallMediaPublicURL
+	if err := cfg.Validate(); err != nil {
+		t.Fatalf("an explicitly configured media origin may share the HTTPS provider host: %v", err)
+	}
+}
+
+func TestEvolutionGoCallNonProductionKeepsExistingMediaBase(t *testing.T) {
+	cfg := validConfigForWebhookRolloutTest()
+	cfg.Environment = "development"
+	cfg.EvolutionGo.CallPilotSessionID = "13eea7e8-a74f-4bfb-bb36-024e3d26ccc9"
+	cfg.EvolutionGo.CallMediaHMACSecret = strings.Repeat("a", 32)
+	cfg.EvolutionGo.APIKey = "provider-test-key"
+	cfg.BackgroundWorkersEnabled = true
+	cfg.WhatsApp.WebhookWorkerEnabled = true
+	cfg.WhatsApp.WebhookWorkerConcurrency = 4
+	for _, providerURL := range []string{"http://127.0.0.1:33283", "https://evolution.example.com"} {
+		cfg.EvolutionGo.APIURL = providerURL
+		if err := cfg.Validate(); err != nil {
+			t.Fatalf("development pilot using existing %q without a public media override: %v", providerURL, err)
+		}
+	}
+	cfg.EvolutionGo.APIURL = "http://192.168.1.5:33283"
+	if err := cfg.Validate(); err == nil || !strings.Contains(err.Error(), "EVOLUTION_GO_API_URL") {
+		t.Fatalf("development HTTP outside exact loopback must fail, got %v", err)
+	}
+}
+
+func TestEvolutionGoCallMediaPublicURLRequiresHTTPSOrigin(t *testing.T) {
+	for _, invalid := range []string{
+		"http://voice.example.com", "wss://voice.example.com", "https://voice", "https://*.example.com",
+		"https://localhost", "https://voice.local", "https://voice.internal", "https://127.0.0.1", "https://[::1]",
+		"https://0x7f.0x0.0x0.0x1", "https://bad_host.example.com", "https://voice.example.com.",
+		"https://voice.example.com:1234", "https://voice.example.com:", "https://operator:secret@voice.example.com",
+		"https://voice.example.com/call/media", "https://voice.example.com/%2F", "https://voice.example.com?", "https://voice.example.com?token=x",
+		"https://voice.example.com#", "https://voice.example.com#anchor",
+	} {
+		if err := validateEvolutionCallMediaPublicURL(invalid); err == nil || !strings.Contains(err.Error(), "EVOLUTION_GO_CALL_MEDIA_PUBLIC_URL") {
+			t.Errorf("public media origin %q must be rejected, got %v", invalid, err)
+		}
+	}
+	for _, valid := range []string{"https://voice.example.com", "https://Voice.Example.com:443/"} {
+		if err := validateEvolutionCallMediaPublicURL(valid); err != nil {
+			t.Errorf("public media origin %q must be accepted, got %v", valid, err)
+		}
+	}
+}
+
 func TestEvolutionGoImageDigestValidation(t *testing.T) {
 	valid := "sha256:" + strings.Repeat("a1", 32)
 	if !validSHA256ImageDigest(valid) {

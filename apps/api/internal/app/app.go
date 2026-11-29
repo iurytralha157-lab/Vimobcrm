@@ -2,6 +2,7 @@ package app
 
 import (
 	"context"
+	"fmt"
 	"log/slog"
 	"net/http"
 	"strings"
@@ -405,6 +406,9 @@ func New(ctx context.Context, cfg config.Config, logger *slog.Logger) (*App, err
 		ProjectURL:                           cfg.Storage.ProjectURL,
 		APIKey:                               cfg.Storage.APIKey,
 		EvolutionGo: whatsapp.EvolutionGoConfig{
+			CallPilotSessionID:       cfg.EvolutionGo.CallPilotSessionID,
+			CallMediaHMACSecret:      cfg.EvolutionGo.CallMediaHMACSecret,
+			CallMediaPublicURL:       cfg.EvolutionGo.CallMediaPublicURL,
 			APIURL:                   cfg.EvolutionGo.APIURL,
 			APIKey:                   cfg.EvolutionGo.APIKey,
 			ImageDigest:              cfg.EvolutionGo.ImageDigest,
@@ -444,6 +448,13 @@ func New(ctx context.Context, cfg config.Config, logger *slog.Logger) (*App, err
 		SessionSupervisorBatch:         cfg.WhatsApp.SessionSupervisorBatch,
 		SessionSupervisorRecoveryIDs:   cfg.WhatsApp.SessionSupervisorRecoveryIDs,
 	})
+	if cfg.EvolutionGo.CallPilotSessionID != "" {
+		if _, err := backgroundWorkers.RunWithError(func() error {
+			return whatsappHandler.StartCallRecordingWorker(ctx, logger, true, []string{cfg.EvolutionGo.CallPilotSessionID})
+		}); err != nil {
+			return nil, fmt.Errorf("start WhatsApp call recording worker: %w", err)
+		}
+	}
 	whatsappRuntimeStats = whatsappHandler.RuntimeStats
 	backgroundWorkers.Run(func() {
 		whatsappHandler.StartAIWorker(ctx, logger)

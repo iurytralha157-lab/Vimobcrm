@@ -49,6 +49,7 @@ import { flattenWhatsAppMessagePages } from "@/lib/whatsapp-query-cache";
 import { useWhatsAppMediaGallery } from "@/hooks/whatsapp/use-whatsapp-media-gallery";
 import { useWhatsAppUnread } from "@/hooks/use-whatsapp-unread";
 import { useAccessibleSessions } from "@/hooks/use-accessible-sessions";
+import { useWhatsAppCallContext } from "@/contexts/WhatsAppCallContext";
 import { useWhatsAppAttendanceGate, type WhatsAppAttendanceTarget } from "@/hooks/use-whatsapp-attendance";
 import { getWhatsAppSendFailureStatus, resolveWhatsAppConversationSessionFilter } from "@/lib/whatsapp-query-cache";
 import { usePathname, useRouter } from "next/navigation";
@@ -116,6 +117,7 @@ export default function Conversations({ initialConversationId, initialLeadId }: 
   const canStartAutomations = hasModule("automations") && hasPermission("automations_manage");
   const isMobile = useIsMobile();
   const localReadOnly = isLocalReadOnlyMode();
+  const calls = useWhatsAppCallContext();
   const router = useRouter();
   const pathname = usePathname();
   const queryClient = useQueryClient();
@@ -1006,6 +1008,24 @@ export default function Conversations({ initialConversationId, initialLeadId }: 
   const audioContextRef = useRef(audioContextKey);
   const audioGenerationRef = useRef(0);
   useLayoutEffect(() => { audioContextRef.current = audioContextKey; audioGenerationRef.current += 1; return () => { audioContextRef.current = ""; audioGenerationRef.current += 1; }; }, [audioContextKey]);
+  const callSessionId = selectedConversation?.session_id;
+  const canCallSelectedConversation = Boolean(canMutateSelectedWhatsAppConversation && selectedConversation
+    && !selectedConversation.is_group && !selectedConversation.archived_at && selectedConversation.remote_jid
+    && callSessionId && selectedAttendanceTarget?.sendSessionId === callSessionId && calls.canUseSession(callSessionId));
+  const openWhatsAppCall = async () => {
+    if (!canCallSelectedConversation || !selectedConversation?.remote_jid || !callSessionId || !selectedAttendanceTarget) return;
+    const generation = audioGenerationRef.current;
+    const joined = await attendanceGate.ensureJoined({ target: selectedAttendanceTarget });
+    if (!joined || audioContextRef.current !== audioContextKey || audioGenerationRef.current !== generation) return;
+
+    calls.openForConversation({
+      conversationId: selectedConversation.id,
+      expectedSessionId: callSessionId,
+      expectedLeadId: selectedAttendanceTarget.expectedLeadId,
+      expectedRemoteJid: selectedConversation.remote_jid,
+      contactName: selectedConversation.lead?.name || selectedConversation.contact_name || selectedConversation.contact_phone || "Contato",
+    });
+  };
   const handleResolveAudio = async (clientMessageId: string) => {
     const generation = audioGenerationRef.current;
     if (!originalOrganization || !selectedConversation || (audioContextRef.current !== audioContextKey || audioGenerationRef.current !== generation)) return "cancelled" as const;
@@ -1675,7 +1695,8 @@ export default function Conversations({ initialConversationId, initialLeadId }: 
   const whatsappInbox = isMobile || isWhatsApp;
   const conversationInbox = (
     <>
-      <ConversationFilters layout={layout} {...conversationToolbarProps} />
+      <ConversationFilters layout={layout} {...conversationToolbarProps}
+        onOpenCallHistory={calls.canViewHistory ? calls.openHistory : undefined} />
       <ConversationList
         layout={layout}
         previewCardRef={isWhatsApp ? visibleCanonicalPreviews.previewCardRef : undefined}
@@ -1743,6 +1764,7 @@ export default function Conversations({ initialConversationId, initialLeadId }: 
           onBack={handleBackToList}
           onArchive={() => handleArchive(selectedConversation)}
           onDelete={() => handleDelete(selectedConversation)}
+          onWhatsAppCall={canCallSelectedConversation ? () => void openWhatsAppCall() : undefined}
         />
       ) : (
         <ConversationHeader
@@ -1766,6 +1788,7 @@ export default function Conversations({ initialConversationId, initialLeadId }: 
           remoteJid={selectedConversation.remote_jid}
           onArchive={() => handleArchive(selectedConversation)}
           onDelete={() => handleDelete(selectedConversation)}
+          onWhatsAppCall={canCallSelectedConversation ? () => void openWhatsAppCall() : undefined}
           canOperate={canManageSelectedWhatsAppConversation}
           isArchiving={archiveConversation.isPendingFor?.(selectedConversation) ?? false}
           onCreateLead={canCreateLeads ? () => openCreateLeadForConversation(selectedConversation) : undefined}
