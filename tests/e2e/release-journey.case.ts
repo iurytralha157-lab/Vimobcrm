@@ -87,16 +87,13 @@ test('candidate revision journey writes real lead, appointment and linked WhatsA
     await signInAs(page, 'admin');
     await page.goto('/crm/pipelines');
     await page.getByRole('button', { name: 'Novo Lead', exact: true }).click();
-    const createDialog = page.getByRole('dialog', { name: 'Novo Lead', exact: true });
-    await createDialog.getByLabel('Nome completo *', { exact: true }).fill(journeyName);
+    // Formulário novo de lead (12/2026): uma página só, sem as etapas Pessoa/Interesse/Gestão.
+    const createDialog = page.getByRole('dialog', { name: 'Novo lead', exact: true });
+    await createDialog.getByLabel('Nome *', { exact: true }).fill(journeyName);
     await createDialog.getByLabel('Telefone', { exact: true }).fill('11977001234');
-    await createDialog.getByLabel('Email', { exact: true }).fill(`${target.run}@example.test`);
-    for (const tab of ['Pessoa', 'Interesse', 'Gestão']) {
-      await createDialog.getByRole('button', { name: 'Avançar', exact: true }).click();
-      await expect(createDialog.getByRole('tab', { name: tab, exact: true })).toHaveAttribute('data-state', 'active');
-    }
+    await createDialog.getByLabel('E-mail', { exact: true }).fill(`${target.run}@example.test`);
     const leadResponse = responseTo(page, target.api, 'POST', '/v1/leads');
-    await createDialog.getByRole('button', { name: 'Criar Lead', exact: true }).click();
+    await createDialog.getByRole('button', { name: 'Criar lead', exact: true }).click();
     const created = await leadResponse;
     requireStatus(created, 201, 'create lead through Pipeline');
     const { leadId, leadVisible } = apiCreateLeadResponseSchema.parse(await created.json());
@@ -116,22 +113,22 @@ test('candidate revision journey writes real lead, appointment and linked WhatsA
     expect((await db.query('select stage_id::text from public.leads where id=$1 and organization_id=$2',
       [leadId, E2E_ORGANIZATION_ID])).rows).toEqual([{ stage_id: nextStage }]);
 
-    await detail.getByRole('button', { name: 'Agendar', exact: true }).click();
-    const sheet = page.locator('[data-tour="agenda-event-sheet"]');
-    await sheet.getByRole('combobox', { name: 'Tipo da atividade' }).click();
-    await page.getByRole('option', { name: 'Reunião', exact: true }).click();
-    const title = `Reunião ${target.run}`;
-    await sheet.getByRole('textbox', { name: 'Título da atividade' }).fill(title);
+    // O card novo agenda pela tela "Agendar visita" (dia, horário e local), não mais pelo formulário geral da Agenda.
+    await detail.getByRole('button', { name: 'Agendar visita', exact: true }).click();
+    const visitForm = page.getByRole('dialog', { name: 'Agendar visita', exact: true });
+    await visitForm.getByRole('button', { name: 'Amanhã', exact: true }).click();
+    await visitForm.getByRole('button', { name: '10:00', exact: true }).click();
+    const title = `Visita · ${journeyName}`;
     const eventResponse = responseTo(page, target.api, 'POST', '/v1/schedule/events');
-    await sheet.getByRole('button', { name: 'Adicionar', exact: true }).click();
+    await visitForm.getByRole('button', { name: /^Agendar · / }).click();
     const scheduled = await eventResponse;
-    requireStatus(scheduled, 201, 'schedule meeting from lead');
-    expect(createScheduleEventInputSchema.parse(scheduled.request().postDataJSON())).toMatchObject({ lead_id: leadId, event_type: 'meeting' });
+    requireStatus(scheduled, 201, 'schedule visit from lead');
+    expect(createScheduleEventInputSchema.parse(scheduled.request().postDataJSON())).toMatchObject({ lead_id: leadId, event_type: 'visit' });
     const event = apiScheduleEventResponseSchema.parse(await scheduled.json()).data;
     expect((await db.query('select lead_id::text, title from public.schedule_events where id=$1 and organization_id=$2',
       [event.id, E2E_ORGANIZATION_ID])).rows).toEqual([{ lead_id: leadId, title }]);
     await page.goto(`/agenda?event=${event.id}`);
-    await expect(sheet.getByRole('heading', { name: title, exact: true })).toBeVisible();
+    await expect(page.locator('[data-tour="agenda-event-sheet"]').getByRole('textbox', { name: 'Título da atividade' })).toHaveValue(title);
 
     const sessionId = randomUUID();
     const conversationId = randomUUID();
