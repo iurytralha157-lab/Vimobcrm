@@ -6,6 +6,7 @@ import (
 	"errors"
 	"io"
 	"log/slog"
+	"math/rand/v2"
 	"net/http"
 	"strings"
 	"time"
@@ -231,8 +232,16 @@ func (handler Handler) MoveStage(w http.ResponseWriter, r *http.Request) {
 	})
 }
 
+// Every manual lead write takes one shared cursor lock for the instant of its
+// commit. When several land together the losers retry; the random share of each
+// wait keeps them from colliding again on the same instant, which fixed waits did.
+var leadRealtimeRetryDelays = [...]time.Duration{
+	15 * time.Millisecond, 30 * time.Millisecond, 60 * time.Millisecond, 100 * time.Millisecond,
+	150 * time.Millisecond, 200 * time.Millisecond, 250 * time.Millisecond, 300 * time.Millisecond,
+}
+
 func retryLeadRealtimeWrite[T any](ctx context.Context, write func() (T, error)) (T, error) {
-	for _, delay := range [...]time.Duration{20 * time.Millisecond, 50 * time.Millisecond, 100 * time.Millisecond} {
+	for _, delay := range leadRealtimeRetryDelays {
 		result, err := write()
 		if !errors.Is(err, errLeadRealtimeBusy) {
 			return result, err
@@ -241,7 +250,7 @@ func retryLeadRealtimeWrite[T any](ctx context.Context, write func() (T, error))
 		select {
 		case <-ctx.Done():
 			return result, ctx.Err()
-		case <-time.After(delay):
+		case <-time.After(delay + rand.N(delay)):
 		}
 	}
 	return write()
