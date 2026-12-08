@@ -7,6 +7,8 @@ export const outgoingWebhookEventSchema = z.enum([
   "lead.created",
   "lead.reentered",
 ]);
+export const webhookBacklogPolicySchema = z.enum(["hold", "cancel", "drain"]);
+export type WebhookBacklogPolicy = z.infer<typeof webhookBacklogPolicySchema>;
 
 const outgoingWebhookURLSchema = z
   .string()
@@ -89,6 +91,7 @@ export const webhookUpdateInputSchema = webhookMutationSchema
   .extend({
     id: uuidSchema,
     is_active: z.boolean().optional(),
+    backlog_policy: webhookBacklogPolicySchema.optional(),
   })
   .refine(
     (value) => Object.keys(value).length > 1,
@@ -168,6 +171,8 @@ const webhookSchema = z
     api_token: z.string(),
     is_active: z.boolean(),
     leads_received: nonNegativeIntegerSchema,
+    delivery_generation: z.number().int().positive().optional(),
+    held_deliveries: nonNegativeIntegerSchema.optional(),
     created_at: timestampSchema,
     updated_at: timestampSchema,
   })

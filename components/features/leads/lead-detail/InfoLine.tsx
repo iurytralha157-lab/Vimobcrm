@@ -10,7 +10,7 @@ export function InfoLine({
   icon?: ReactNode;
 }) {
   return (
-    <div className="flex min-w-0 items-start justify-between gap-3 text-xs leading-4">
+    <div className="flex min-w-0 items-start justify-between gap-3 text-[11.5px] font-light leading-4">
       <span className="flex min-w-0 items-center gap-1.5 text-[var(--app-text-secondary)]">
         {icon}
         {label}

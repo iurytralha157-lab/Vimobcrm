@@ -104,7 +104,7 @@ export function FollowUpTemplates({ onSelectTemplate, canCreate = true, interact
                 </span>
               </div>
 
-              <div className="rounded-[8px] bg-primary/12 p-2.5 text-primary shrink-0">
+              <div className="rounded-[8px] bg-primary/50 p-2.5 text-primary-foreground shrink-0">
                 <Zap className="h-5 w-5" />
               </div>
             </div>

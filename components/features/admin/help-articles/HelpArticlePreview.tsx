@@ -109,7 +109,7 @@ export function HelpArticlePreview({ article }: { article: PreviewableArticle })
                   {index + 1}
                 </span>
                 <div className="min-w-0">
-                  <h3 className="text-sm font-medium text-[var(--app-text-primary)]">
+                  <h3 className="text-[13px] font-normal text-[var(--app-text-primary)]">
                     {step.title || `Passo ${index + 1}`}
                   </h3>
                   <p className="mt-1 whitespace-pre-line text-sm leading-6 text-[var(--app-text-secondary)]">

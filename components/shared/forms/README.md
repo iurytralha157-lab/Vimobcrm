@@ -31,8 +31,14 @@ exportação mantêm os parsers, colunas e handlers existentes, com a execução
 somente na ação final. A prévia de importação valida uma amostra de identidade;
 destinos, permissões, reentradas e tags são confirmados pela execução original.
 
-Equipe e distribuição mostram dados do formulário na criação e seus históricos
-existentes na edição. Presença, escala e destinatário efetivo de um lead são
+Equipe e distribuição usam `EditorWorkspace` em vez de `FormWizardLayout`: um
+`Dialog` de tela inteira (`EDITOR_WORKSPACE_DIALOG_CLASS_NAME`) com cabeçalho,
+indicadores na edição, etapas com descrição e marca de concluída, formulário
+central em blocos (`EditorSection`) e a prévia à direita. No celular, as etapas
+viram uma barra de progresso e as ações ficam fixas embaixo. O histórico é uma
+etapa própria, depois da revisão, somente na edição. A escala tipográfica é
+10 px (rótulos), 11 px (apoio), 12–13 px (campos e títulos de bloco) e 14 px
+(título da página). Presença, escala e destinatário efetivo de um lead são
 conceitos distintos; ordem e peso configurados não garantem o próximo recebedor.
 
 Imóvel conserva as seções, permissões, guarda de navegação, recuperação de fotos

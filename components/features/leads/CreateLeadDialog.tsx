@@ -1,9 +1,9 @@
-import { useState, useEffect, useLayoutEffect, useCallback, useId, useMemo, useRef, type ReactNode } from 'react';
+import { useState, useEffect, useLayoutEffect, useCallback, useId, useMemo, useRef } from 'react';
 import { isValidE164Phone } from '@/lib/phone-utils';
 import { cn } from '@/lib/utils';
 import { toast } from 'sonner';
 import { leadAttachmentsAPI } from '@/lib/api/lead-attachments';
-import { buildLeadEditFields, changedLeadFields, getLeadDraftKey, shouldInitializeLeadForm, uploadLeadFiles } from '@/lib/lead-edit-session';
+import { buildLeadEditFields, changedLeadFields, getLeadDraftKey, postCreateQualification, shouldInitializeLeadForm, uploadLeadFiles } from '@/lib/lead-edit-session';
 import { LeadAttachmentRecovery } from '@/components/features/leads/LeadAttachmentRecovery';
 import { captureLeadRequestIntent } from '@/lib/lead-request-intent';
 import { getGlobalSignOutSessionId } from '@/lib/auth/global-sign-out';
@@ -11,13 +11,10 @@ import { contactImportScopeKey, createLeadImportScope } from '@/lib/lead-import-
 import { isDefinitiveLeadReadDenial } from '@/lib/lead-read-access';
 import { requiresWonLeadFinancialReview, WON_LEAD_FINANCIAL_REVIEW_MESSAGE } from '@/components/features/leads/lead-detail/financial-review';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@/components/ui/alert-dialog';
-import { Sheet, SheetContent, SheetHeader, SheetTitle } from '@/components/ui/sheet';
+import { Sheet, SheetContent, SheetDescription, SheetTitle } from '@/components/ui/sheet';
 import { Button } from '@/components/ui/button';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { FormWizardLayout } from '@/components/shared/forms/FormWizardLayout';
-import { FORM_WIZARD_DIALOG_CLASS_NAME, FORM_WIZARD_PRIMARY_BUTTON_CLASS_NAME, FORM_WIZARD_SECONDARY_BUTTON_CLASS_NAME } from '@/config/form-wizard';
-import { LeadDraftPreview } from '@/components/features/leads/LeadDraftPreview';
-import { Briefcase, Building2, FileText, Home, Loader2, User, X } from 'lucide-react';
+import { Label } from '@/components/ui/label';
+import { Briefcase, Check, FileText, Funnel, Home, Loader2, MessageCircle, Target, Undo2, User, X } from 'lucide-react';
 import type { PropertyPickerProperty } from '@/components/features/properties/PropertyPickerDialog';
 import { useAuth } from '@/contexts/AuthContext';
 import { useOrganizationModules } from '@/hooks/use-organization-modules';
@@ -28,12 +25,22 @@ import { useSelectedProperties } from '@/hooks/properties/use-selected-propertie
 import { useCreateLead, useLead, useLeadSensitiveProfile, useUpdateLead, type Lead } from '@/hooks/use-leads';
 import { useTeams } from '@/hooks/use-teams';
 import { LeadContactFields } from '@/components/features/leads/lead-form/LeadContactFields';
+import { LeadSourceSelect } from '@/components/features/leads/LeadSourceSelect';
 import { LeadProfileFields } from '@/components/features/leads/lead-form/LeadProfileFields';
 import { LeadInterestFields } from '@/components/features/leads/lead-form/LeadInterestFields';
 import { LeadManagementFields, dealStatusOptions } from '@/components/features/leads/lead-form/LeadManagementFields';
-import { buildLeadFormData, formatCurrencyInput, isFormEmpty, parseCurrencyInput, type EditableLead, type LeadFormErrors } from '@/components/features/leads/lead-form/lead-form-data';
+import { LeadQualificationFields } from '@/components/features/leads/lead-form/LeadQualificationFields';
+import { LeadNotesFields } from '@/components/features/leads/lead-form/LeadNotesFields';
+import { LeadPhoneMatchNotice } from '@/components/features/leads/lead-form/LeadPhoneMatchNotice';
+import { LEAD_FORM_SECTIONS, LeadFormSection, leadFormSectionDomId, type LeadFormSectionId } from '@/components/features/leads/lead-form/LeadFormSection';
+import { useIsMobile } from '@/hooks/use-mobile';
+import { buildLeadFormData, formatCurrencyInput, isFormEmpty, parseCurrencyInput, type EditableLead, type LeadFormData, type LeadFormErrors } from '@/components/features/leads/lead-form/lead-form-data';
 
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+const createFormSections = [
+  ...LEAD_FORM_SECTIONS.filter(({ id }) => id === 'basic' || id === 'management'),
+  ...LEAD_FORM_SECTIONS.filter(({ id }) => id !== 'basic' && id !== 'management'),
+];
 
 function removeLeadDraft(key: string | null) {
   if (!key) return;
@@ -135,6 +142,7 @@ export function CreateLeadDialog({
   const [draftRestored, setDraftRestored] = useState(false);
 
   const draftKey = !isEditMode ? getLeadDraftKey(user?.id, activeOrganization.organizationId, defaultPipelineId, defaultStageId) : null;
+  const formIdentity = `${activeOrganization.organizationId}:${user?.id}:${leadSummary?.id || 'new'}:${draftKey || ''}:${conversationId || ''}`;
 
   const getEmptyFormData = useCallback(() => buildLeadFormData({
     editableLead,
@@ -147,7 +155,10 @@ export function CreateLeadDialog({
 
   const [formData, setFormData] = useState(getEmptyFormData);
   const initializedFormRef = useRef<string | null>(null);
+  const [hydratedFormIdentity, setHydratedFormIdentity] = useState<string | null>(null);
   const editBaseFormRef = useRef(formData);
+  // Same snapshot as editBaseFormRef, kept in state so the footer can count changes while rendering.
+  const [editBaseForm, setEditBaseForm] = useState<LeadFormData | null>(null);
   const editBaseLeadRef = useRef<Lead | null>(null);
   const [editBaseVersion, setEditBaseVersion] = useState<Lead['updated_at']>();
   const [reloadEditOpen, setReloadEditOpen] = useState(false);
@@ -156,7 +167,6 @@ export function CreateLeadDialog({
     formData.interest_property_ids, canViewProperties && open,
   );
   const properties = [...new Map([...selectedProperties, ...(pickedProperties.organizationId === activeOrganization.organizationId ? pickedProperties.items : [])].map(property => [property.id, property])).values()];
-  const finalTab = isEditMode ? 'interest' : 'management';
   const [pendingAttachments, setPendingAttachments] = useState<File[]>([]);
   const [isSubmitting, setIsSubmitting] = useState(false);
   // Keep the retained lifetime pin here; extract this legacy form's submission controller into hooks/leads separately.
@@ -172,17 +182,20 @@ export function CreateLeadDialog({
     ? allAssignableUsers.filter((user) => selectedTeamUserIds.has(user.id))
     : allAssignableUsers;
   const [errors, setErrors] = useState<LeadFormErrors>({});
-  const [dialogPosition, setDialogPosition] = useState({ x: 0, y: 0 });
+  const mobile = useIsMobile() === true;
+  const [openSections, setOpenSections] = useState<LeadFormSectionId[]>([]);
+  const [sectionRequest, setSectionRequest] = useState<{ id: LeadFormSectionId; fieldId?: string } | null>(null);
+  const formBodyRef = useRef<HTMLDivElement | null>(null);
+  useLayoutEffect(() => {
+    const body = formBodyRef.current;
+    if (!body || !sectionRequest) return;
+    const section = body.querySelector(`[data-lead-form-section="${sectionRequest.id}"]`);
+    if (!section) return;
+    const field = sectionRequest.fieldId ? document.getElementById(sectionRequest.fieldId) : null;
+    body.scrollTop += (field || section).getBoundingClientRect().top - body.getBoundingClientRect().top - 8;
+    field?.focus({ preventScroll: true });
+  }, [sectionRequest]);
   const dialogContentRef = useRef<HTMLDivElement | null>(null);
-  const dragStateRef = useRef<{
-    startX: number;
-    startY: number;
-    originX: number;
-    originY: number;
-  } | null>(null);
-  const dialogPositionRef = useRef({ x: 0, y: 0 });
-  const dragFrameRef = useRef<number | null>(null);
-  const suppressOutsideCloseUntilRef = useRef(0);
 
   // Get stages for selected pipeline
   const { data: stages = [] } = useStages(formData.pipeline_id || undefined);
@@ -190,7 +203,7 @@ export function CreateLeadDialog({
   // Save draft to localStorage with debounce
   const saveTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   useEffect(() => {
-    if (!open || !draftKey) return;
+    if (!open || !draftKey || hydratedFormIdentity !== formIdentity) return;
 
     if (isFormEmpty(formData)) {
       removeLeadDraft(draftKey);
@@ -207,27 +220,32 @@ export function CreateLeadDialog({
     return () => {
       if (saveTimerRef.current) clearTimeout(saveTimerRef.current);
     };
-  }, [formData, activeTab, open, draftKey]);
+  }, [formData, activeTab, open, draftKey, hydratedFormIdentity, formIdentity]);
 
   // Restore draft or reset form when dialog opens
   /* eslint-disable react-hooks/set-state-in-effect -- Syncs the controlled dialog opening with local draft form state. */
   useEffect(() => {
-    if (!open) { initializedFormRef.current = null; return; }
-    const identity = `${activeOrganization.organizationId}:${user?.id}:${leadSummary?.id || 'new'}:${draftKey || ''}:${conversationId || ''}`;
+    if (!open) {
+      initializedFormRef.current = null;
+      setHydratedFormIdentity(null);
+      return;
+    }
     const ready = isEditMode ? !isLoadingEditLead && !!persistedLead : pipelines.length > 0;
-    if (!shouldInitializeLeadForm(initializedFormRef.current, identity, ready)) return;
-    initializedFormRef.current = identity;
+    if (!shouldInitializeLeadForm(initializedFormRef.current, formIdentity, ready)) return;
+    initializedFormRef.current = formIdentity;
+    setHydratedFormIdentity(formIdentity);
     setAttachmentRecovery(null);
+    setOpenSections([]);
+    setSectionRequest(null);
     if (open) {
       setDraftRestored(false);
       setErrors({});
-      setDialogPosition({ x: 0, y: 0 });
-      dialogPositionRef.current = { x: 0, y: 0 };
 
       if (isEditMode) {
         if (isLoadingEditLead || !editableLead) return;
         const initial = getEmptyFormData();
         editBaseFormRef.current = initial;
+        setEditBaseForm(initial);
         editBaseLeadRef.current = persistedLead ?? null;
         setEditBaseVersion(persistedLead?.updated_at);
         setPendingAttachments([]);
@@ -260,7 +278,9 @@ export function CreateLeadDialog({
               // A draft from a previous WhatsApp flow cannot restore a binding
               // into an ordinary lead creation without a fresh confirmation.
               setFormData({ ...getEmptyFormData(), ...parsed.formData, conversation_id: '' });
-              if (parsed.activeTab) setActiveTab(parsed.activeTab);
+              const section = LEAD_FORM_SECTIONS.find(({ id }) => id === parsed.activeTab);
+              setActiveTab(section?.id || 'basic');
+              if (section && section.id !== 'basic') setOpenSections([section.id]);
               setDraftRestored(true);
               return;
             }
@@ -276,7 +296,7 @@ export function CreateLeadDialog({
         stage_id: defaultStageId || '',
       });
     }
-  }, [open, pipelines, defaultStageId, defaultPipelineId, draftKey, getEmptyFormData, contactPhone, contactName, conversationId, isEditMode, isLoadingEditLead, editableLead, persistedLead, activeOrganization.organizationId, user?.id, leadSummary?.id]);
+  }, [open, pipelines, defaultStageId, defaultPipelineId, draftKey, getEmptyFormData, contactPhone, contactName, conversationId, isEditMode, isLoadingEditLead, editableLead, persistedLead, formIdentity]);
   /* eslint-enable react-hooks/set-state-in-effect */
 
   const discardDraft = useCallback(() => {
@@ -285,6 +305,8 @@ export function CreateLeadDialog({
     setPendingAttachments([]);
     setDraftRestored(false);
     setActiveTab('basic');
+    setOpenSections([]);
+    setSectionRequest({ id: 'basic' });
     setErrors({});
     const defaultPipeline = pipelines.find(p => p.is_default) || pipelines[0];
     setFormData({
@@ -292,7 +314,7 @@ export function CreateLeadDialog({
       pipeline_id: defaultPipelineId || defaultPipeline?.id || '',
       stage_id: defaultStageId || '',
     });
-  }, [draftKey, pipelines, defaultPipelineId, defaultStageId, getEmptyFormData, isSubmitting, setPendingAttachments, setErrors]);
+  }, [draftKey, pipelines, defaultPipelineId, defaultStageId, getEmptyFormData, isSubmitting, setPendingAttachments, setErrors, setOpenSections, setSectionRequest]);
 
   const handleOpenChange = useCallback((nextOpen: boolean) => {
     if (!nextOpen && (submissionAttemptRef.current || isSubmitting)) return;
@@ -308,80 +330,10 @@ export function CreateLeadDialog({
 
   // Prevent accidental close on backdrop click when form has data
   const handleInteractOutside = useCallback((e: Event) => {
-    if (dragStateRef.current || Date.now() < suppressOutsideCloseUntilRef.current || !isFormEmpty(formData) || pendingAttachments.length > 0) {
+    if (!isFormEmpty(formData) || pendingAttachments.length > 0) {
       e.preventDefault();
     }
   }, [formData, pendingAttachments.length]);
-
-  const handleDragStart = useCallback((event: React.PointerEvent<HTMLDivElement>) => {
-    if (event.button !== 0) return;
-    event.preventDefault();
-    suppressOutsideCloseUntilRef.current = Date.now() + 1000;
-
-    dragStateRef.current = {
-      startX: event.clientX,
-      startY: event.clientY,
-      originX: dialogPositionRef.current.x,
-      originY: dialogPositionRef.current.y,
-    };
-
-    event.currentTarget.setPointerCapture(event.pointerId);
-  }, []);
-
-  const clampDialogPosition = useCallback((position: { x: number; y: number }) => {
-    const dialog = dialogContentRef.current;
-    if (!dialog) return position;
-
-    const margin = 12;
-    const rect = dialog.getBoundingClientRect();
-    const maxX = Math.max(0, window.innerWidth / 2 - rect.width / 2 - margin);
-    const maxY = Math.max(0, window.innerHeight / 2 - rect.height / 2 - margin);
-
-    return {
-      x: Math.min(maxX, Math.max(-maxX, position.x)),
-      y: Math.min(maxY, Math.max(-maxY, position.y)),
-    };
-  }, []);
-
-  const handleDragMove = useCallback((event: React.PointerEvent<HTMLDivElement>) => {
-    const dragState = dragStateRef.current;
-    if (!dragState) return;
-
-    if ((event.buttons & 1) === 0) {
-      dragStateRef.current = null;
-      suppressOutsideCloseUntilRef.current = Date.now() + 250;
-      setDialogPosition(dialogPositionRef.current);
-      if (event.currentTarget.hasPointerCapture(event.pointerId)) {
-        event.currentTarget.releasePointerCapture(event.pointerId);
-      }
-      return;
-    }
-
-    dialogPositionRef.current = clampDialogPosition({
-      x: dragState.originX + event.clientX - dragState.startX,
-      y: dragState.originY + event.clientY - dragState.startY,
-    });
-
-    if (dragFrameRef.current) return;
-
-    dragFrameRef.current = window.requestAnimationFrame(() => {
-      dragFrameRef.current = null;
-      if (!dialogContentRef.current) return;
-
-      const { x, y } = dialogPositionRef.current;
-      dialogContentRef.current.style.transform = `translate(calc(-50% + ${x}px), calc(-50% + ${y}px))`;
-    });
-  }, [clampDialogPosition]);
-
-  const handleDragEnd = useCallback((event: React.PointerEvent<HTMLDivElement>) => {
-    dragStateRef.current = null;
-    suppressOutsideCloseUntilRef.current = Date.now() + 250;
-    setDialogPosition(dialogPositionRef.current);
-
-    if (event.currentTarget.hasPointerCapture(event.pointerId)) {
-      event.currentTarget.releasePointerCapture(event.pointerId);
-    }
-  }, []);
 
   // Update stage when pipeline changes
   useEffect(() => {
@@ -391,34 +343,11 @@ export function CreateLeadDialog({
     }
   }, [formData.pipeline_id, formData.stage_id, stages, isSubmitting]);
 
-  useEffect(() => {
-    return () => {
-      if (dragFrameRef.current) {
-        window.cancelAnimationFrame(dragFrameRef.current);
-      }
-    };
-  }, []);
-
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (accessBlocked || accessPending || submissionAttemptRef.current || isSubmitting || attachmentRecovery || editReadDenied) return;
     const isCurrentSubmission = submissionScope.capture(submissionScopeKey);
     if (!isCurrentSubmission()) return;
-
-    if (activeTab === 'basic') {
-      if (validateBasicStep()) setActiveTab('profile');
-      return;
-    }
-
-    if (activeTab === 'profile') {
-      if (validateProfileStep()) setActiveTab('interest');
-      return;
-    }
-
-    if (activeTab === 'interest' && !isEditMode) {
-      setActiveTab('management');
-      return;
-    }
 
     if (!validateBasicStep()) return;
     if (!validateProfileStep()) return;
@@ -473,7 +402,7 @@ export function CreateLeadDialog({
           feedback: initialFeedback || undefined,
           pipeline_id: formData.pipeline_id || undefined,
           stage_id: formData.stage_id || undefined,
-          assigned_user_id: formData.assigned_user_id || undefined,
+          assigned_user_id: formData.auto_distribute ? undefined : formData.assigned_user_id || undefined,
           team_id: formData.team_id || undefined,
           tag_ids: formData.tag_ids.length > 0 ? formData.tag_ids : undefined,
           source: formData.source || 'manual',
@@ -489,6 +418,8 @@ export function CreateLeadDialog({
           empresa: formData.empresa || undefined,
           profissao: formData.profissao || undefined,
           renda_familiar: formData.renda_familiar || undefined,
+          faixa_valor_imovel: formData.faixa_valor_imovel?.trim() || undefined,
+          is_own_resource: typeof formData.is_own_resource === 'boolean' ? formData.is_own_resource : undefined,
           valor_interesse: parseCurrencyInput(formData.valor_interesse),
           property_id: primaryPropertyId || undefined,
           interest_property_ids: formData.interest_property_ids.length > 0 ? formData.interest_property_ids : undefined,
@@ -497,8 +428,22 @@ export function CreateLeadDialog({
           profile: profileInput,
         });
 
-      const savedLead = 'lead' in savedResult ? savedResult.lead : savedResult;
+      let savedLead = 'lead' in savedResult ? savedResult.lead : savedResult;
       if (!isCurrentSubmission()) return;
+      // The create endpoint does not take these answers yet; save them on the new lead right away.
+      const qualification = !isEditMode ? postCreateQualification(formData) : null;
+      if (qualification) {
+        if (savedLead?.can_operate === true && savedLead.updated_at) {
+          try {
+            savedLead = await updateLead.mutateAsync({ id: savedResult.id, ...qualification, expectedUpdatedAt: savedLead.updated_at });
+          } catch {
+            toast.warning('Lead criado, mas a qualificação não foi salva. Complete pelo card.');
+          }
+          if (!isCurrentSubmission()) return;
+        } else {
+          toast.warning('Lead criado. A qualificação não foi salva porque o lead foi para outro responsável.');
+        }
+      }
       const canUploadSavedLead = canUploadAttachments && savedLead?.can_operate === true;
       const failedFiles = canUploadSavedLead ? await uploadLeadFiles(pendingAttachments, (file) => leadAttachmentsAPI.upload(savedResult.id, file, activeOrganization.organizationId, requestIntent), isCurrentSubmission) : pendingAttachments;
       if (!isCurrentSubmission()) return;
@@ -579,11 +524,6 @@ export function CreateLeadDialog({
     });
   };
 
-  const handleStepChange = (step: string) => {
-    if (submissionAttemptRef.current || isSubmitting) return;
-    setActiveTab(step);
-  };
-
   // React capture also covers selectors rendered in portals outside the fieldset.
   const handleDraftInteractionCapture = (event: React.SyntheticEvent) => {
     if (!submissionAttemptRef.current && !isSubmitting) return;
@@ -596,7 +536,7 @@ export function CreateLeadDialog({
   const hasValidEmail = !formData.email.trim() || EMAIL_REGEX.test(formData.email.trim());
   const hasContactChannel = (!!formData.phone && hasValidPhone) || (!!formData.email.trim() && hasValidEmail);
   const hasRequiredLeadIdentity = !!formData.name.trim() && hasContactChannel;
-  const hasRequiredManagement = !!formData.assigned_user_id
+  const hasRequiredManagement = (!!formData.assigned_user_id || formData.auto_distribute === true)
     && !!formData.pipeline_id
     && !!formData.stage_id
     && (formData.deal_status !== 'lost' || !!formData.lost_reason.trim());
@@ -685,21 +625,28 @@ export function CreateLeadDialog({
   };
 
   const leadDialogSurfaceClass = cn(
-    isEditMode
-      ? cn(FORM_WIZARD_DIALOG_CLASS_NAME, "!max-w-[1440px] !w-[calc(100vw-24px)]")
-      : "!h-auto max-h-[88dvh] !w-[min(96vw,720px)] !max-w-[720px] rounded-[8px] bg-[var(--app-surface)] shadow-none",
-    "!left-1/2 !right-auto !top-1/2 !bottom-auto !border-0 !p-0 text-[var(--app-text-primary)]",
-    "!duration-0 !transition-none flex flex-col overflow-hidden will-change-transform",
-    "data-[state=open]:!animate-none data-[state=closed]:!animate-none data-[state=closed]:!slide-out-to-right data-[state=open]:!slide-in-from-right",
-    "[&_label]:text-[12px] [&_label]:font-light [&_label]:text-[var(--app-text-secondary)]",
-    "[&_input]:h-10 [&_input]:border-0 [&_input]:bg-[var(--app-surface-soft)] [&_input]:text-[var(--app-text-primary)] [&_input]:placeholder:text-[var(--app-text-tertiary)] [&_input]:shadow-none [&_input]:ring-0",
-    "[&_textarea]:border-0 [&_textarea]:bg-[var(--app-surface-soft)] [&_textarea]:text-[var(--app-text-primary)] [&_textarea]:placeholder:text-[var(--app-text-tertiary)] [&_textarea]:shadow-none [&_textarea]:ring-0",
-    "[&_button[role=combobox]]:h-10 [&_button[role=combobox]]:border-0 [&_button[role=combobox]]:bg-[var(--app-surface-soft)] [&_button[role=combobox]]:text-[var(--app-text-primary)] [&_button[role=combobox]]:shadow-none",
+    "flex flex-col gap-0 overflow-hidden !border-0 !p-0 text-[var(--app-text-primary)] shadow-none",
+    mobile ? "!w-full !max-w-none" : "!w-[560px] !max-w-[100vw] sm:!max-w-[560px]",
+    "[&>button:last-child]:hidden",
+    "[&_label]:text-xs [&_label]:font-light [&_label]:text-[var(--app-text-secondary)]",
+    mobile
+      ? "[&_input]:h-11 [&_input]:text-base [&_button[role=combobox]]:h-11 [&_button[role=combobox]]:text-[15px]"
+      : "[&_input]:h-9 [&_input]:text-[13px] [&_button[role=combobox]]:h-9 [&_button[role=combobox]]:text-[13px]",
+    "[&_input]:rounded-[6px] [&_input]:border-0 [&_input]:bg-[var(--app-surface-solid)] [&_input]:font-light [&_input]:text-[var(--app-text-primary)] [&_input]:placeholder:text-[var(--app-text-tertiary)] [&_input]:shadow-none [&_input]:ring-0",
+    "[&_textarea]:rounded-[6px] [&_textarea]:border-0 [&_textarea]:bg-[var(--app-surface-solid)] [&_textarea]:text-[13px] [&_textarea]:font-light [&_textarea]:text-[var(--app-text-primary)] [&_textarea]:placeholder:text-[var(--app-text-tertiary)] [&_textarea]:shadow-none [&_textarea]:ring-0",
+    "[&_button[role=combobox]]:rounded-[6px] [&_button[role=combobox]]:border-0 [&_button[role=combobox]]:bg-[var(--app-surface-solid)] [&_button[role=combobox]]:font-light [&_button[role=combobox]]:text-[var(--app-text-primary)] [&_button[role=combobox]]:shadow-none",
     "[&_[data-radix-collection-item]]:text-sm",
     "[&_input:focus-visible]:ring-1 [&_input:focus-visible]:ring-primary/70",
     "[&_textarea:focus-visible]:ring-1 [&_textarea:focus-visible]:ring-primary/70",
     "[&_button[role=combobox]:focus-visible]:ring-1 [&_button[role=combobox]:focus-visible]:ring-primary/70",
   );
+
+  const showSection = (id: LeadFormSectionId, fieldId?: string) => {
+    setActiveTab(id);
+    setOpenSections((current) => current.includes(id) ? current : [...current, id]);
+    setSectionRequest({ id, fieldId });
+  };
+
 
   const validateBasicStep = () => {
     const nextErrors: LeadFormErrors = {};
@@ -724,7 +671,8 @@ export function CreateLeadDialog({
     if (firstError) {
       setErrors(prev => ({ ...omitBasicErrors(prev), ...nextErrors }));
       toast.error(firstError);
-      setActiveTab('basic');
+      const field = nextErrors.name ? 'name' : nextErrors.email && !nextErrors.contact && !nextErrors.phone ? 'email' : 'phone';
+      showSection('basic', `${fieldIdPrefix}-lead-${field}`);
       return false;
     }
 
@@ -753,7 +701,7 @@ export function CreateLeadDialog({
     if (Object.keys(nextErrors).length > 0) {
       setErrors((previous) => ({ ...previous, ...nextErrors }));
       toast.error(Object.values(nextErrors)[0]);
-      setActiveTab('profile');
+      showSection('profile');
       return false;
     }
 
@@ -768,34 +716,34 @@ export function CreateLeadDialog({
   };
 
   const validateManagementStep = () => {
-    if (!formData.assigned_user_id) {
+    if (!formData.assigned_user_id && !formData.auto_distribute) {
       toast.error('Selecione o responsável');
-      setActiveTab('management');
+      showSection('management');
       return false;
     }
 
     if (!formData.pipeline_id) {
       toast.error('Selecione a pipeline');
-      setActiveTab('management');
+      showSection('management');
       return false;
     }
 
     if (!formData.stage_id) {
       toast.error('Selecione o estágio');
-      setActiveTab('management');
+      showSection('management');
       return false;
     }
 
     if (formData.deal_status === 'won' && !hasPermission('lead_operate')) {
       toast.error('Seu perfil não possui permissão para registrar um negócio ganho.');
-      setActiveTab('management');
+      showSection('management');
       return false;
     }
 
     if (formData.deal_status === 'lost' && !formData.lost_reason.trim()) {
       setErrors((previous) => ({ ...previous, lost_reason: 'Informe o motivo da perda' }));
       toast.error('Informe o motivo da perda');
-      setActiveTab('management');
+      showSection('management');
       return false;
     }
 
@@ -805,8 +753,6 @@ export function CreateLeadDialog({
   const handleFormKeyDown = (e: React.KeyboardEvent<HTMLFormElement>) => {
     if (e.key !== 'Enter' || e.defaultPrevented) return;
     if (submissionAttemptRef.current || isSubmitting) { e.preventDefault(); return; }
-    if (activeTab === finalTab) return;
-
     const target = e.target as HTMLElement;
     if (
       target.tagName === 'TEXTAREA'
@@ -815,129 +761,116 @@ export function CreateLeadDialog({
     ) {
       return;
     }
-
+    // One long form: Enter inside a field must not create the lead halfway through.
     e.preventDefault();
+  };
 
-    if (activeTab === 'basic') {
-      if (validateBasicStep()) setActiveTab('profile');
-      return;
-    }
+  const handleStepChange = (step: string) => {
+    if (submissionAttemptRef.current || isSubmitting) return;
+    const section = LEAD_FORM_SECTIONS.find((item) => item.id === step);
+    if (section) showSection(section.id);
+  };
 
-    if (activeTab === 'profile') {
-      if (validateProfileStep()) setActiveTab('interest');
-      return;
-    }
-
-    if (activeTab === 'interest' && !isEditMode) {
-      setActiveTab('management');
-    }
+  const handleUndoEdits = () => {
+    if (submissionAttemptRef.current || isSubmitting || !editBaseForm) return;
+    setFormData(editBaseForm);
+    setPendingAttachments([]);
+    setErrors({});
   };
 
   // Preserve form/attachment state in memory while Pipeline revalidates, without rendering private data.
   if (accessBlocked) return null;
 
-  const formSteps = [
-    { id: 'basic', label: 'Contato', icon: User, disabled: isSubmitting, tourId: 'lead-form-tab-basic', buttonId: `${fieldIdPrefix}-tab-basic`, panelId: `${fieldIdPrefix}-panel-basic` },
-    { id: 'profile', label: 'Pessoa', icon: Briefcase, disabled: isSubmitting, tourId: 'lead-form-tab-profile', buttonId: `${fieldIdPrefix}-tab-profile`, panelId: `${fieldIdPrefix}-panel-profile` },
-    { id: 'interest', label: 'Interesse', icon: Home, disabled: isSubmitting, tourId: 'lead-form-tab-interest', buttonId: `${fieldIdPrefix}-tab-interest`, panelId: `${fieldIdPrefix}-panel-interest` },
-    ...(!isEditMode ? [{ id: 'management', label: 'Gestão', icon: Building2, disabled: isSubmitting, tourId: 'lead-form-tab-management', buttonId: `${fieldIdPrefix}-tab-management`, panelId: `${fieldIdPrefix}-panel-management` }] : []),
-  ];
-  const editPanelLink = (step: string) => isEditMode
-    ? { id: `${fieldIdPrefix}-panel-${step}`, 'aria-labelledby': `${fieldIdPrefix}-tab-${step}` }
-    : {};
-  const createPrimaryButtonClassName = "h-10 rounded-[6px] bg-primary text-[12px] font-light text-primary-foreground shadow-none hover:bg-primary/90 disabled:opacity-40";
-  const formActions = (
-    <>
-      <Button type="button" className={isEditMode
-        ? FORM_WIZARD_SECONDARY_BUTTON_CLASS_NAME
-        : "h-10 border-0 bg-[var(--app-surface-soft)] text-[var(--app-text-primary)] hover:bg-[var(--app-surface-hover)]"} disabled={isSubmitting} onClick={() => {
-        if (submissionAttemptRef.current || isSubmitting) return;
-        if (!isEditMode || activeTab === 'basic') handleOpenChange(false);
-        else if (activeTab === 'profile') setActiveTab('basic');
-        else if (activeTab === 'interest') setActiveTab('profile');
-        else setActiveTab('interest');
-      }}>
-        {!isEditMode || activeTab === 'basic' ? 'Cancelar' : 'Voltar'}
-      </Button>
-      {activeTab !== finalTab ? <Button
-        key="btn-avancar"
-        type="button"
-        className={isEditMode ? FORM_WIZARD_PRIMARY_BUTTON_CLASS_NAME : createPrimaryButtonClassName}
-        disabled={isSubmitting || isLoadingEditLead}
-        onClick={() => {
-          if (submissionAttemptRef.current || isSubmitting) return;
-          if (activeTab === 'basic' && validateBasicStep()) setActiveTab('profile');
-          else if (activeTab === 'profile' && validateProfileStep()) setActiveTab('interest');
-          else if (activeTab === 'interest' && !isEditMode) setActiveTab('management');
-        }}
-      >Avançar</Button> : <Button
-        key="btn-submit"
-        data-tour="lead-form-submit"
-        type="submit"
-        className={isEditMode ? FORM_WIZARD_PRIMARY_BUTTON_CLASS_NAME : createPrimaryButtonClassName}
-        disabled={accessPending || isSubmitting || isLoadingEditLead || sensitiveProfileError || !hasRequiredLeadIdentity || (!isEditMode && !hasRequiredManagement)}
-      >
-        {isSubmitting && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-        {isSubmitting ? isEditMode ? 'Salvando...' : 'Criando...' : isEditMode ? 'Salvar alterações' : 'Criar Lead'}
-      </Button>}
-    </>
-  );
-
-  const renderFormLayout = (fields: ReactNode) => {
-    if (!isEditMode) {
-      return (
-        <>
-          <div className="min-h-0 flex-1 overflow-y-auto">
-            <div className="px-6 pb-4 pt-3">{fields}</div>
-          </div>
-          <div className="grid shrink-0 grid-cols-[2fr_3fr] gap-2 px-6 pb-6 pt-3">{formActions}</div>
-        </>
-      );
-    }
-
-    return (
-      <FormWizardLayout
-        navTourId="lead-form-tabs"
-        steps={formSteps}
-        activeStep={activeTab}
-        onStepChange={handleStepChange}
-        asideTitle="Card do lead"
-        aside={<LeadDraftPreview
-          name={formData.name}
-          phone={formData.phone}
-          email={formData.email}
-          personType={formData.person_type}
-          corporateName={formData.corporate_name}
-          profileSummary={[
-            ...(formData.person_type === 'individual' ? [
-              { label: 'Nome social', value: formData.social_name },
-              { label: 'Profissão', value: formData.profissao },
-              { label: 'Renda', value: formData.renda_familiar },
-            ] : [{ label: 'Nome fantasia', value: formData.trade_name }]),
-            { label: 'Cargo', value: formData.cargo },
-            { label: 'Empresa', value: formData.empresa },
-          ]}
-          tagCount={formData.tag_ids.length}
-          source={formData.source}
-          feedback={formData.feedback}
-          value={formData.valor_interesse}
-          properties={canViewProperties ? selectedInterestProperties : []}
-          interestCount={canViewProperties ? formData.interest_property_ids.length : 0}
-          pipeline={pipelines.find((pipeline) => pipeline.id === formData.pipeline_id)?.name || ''}
-          stage={stages.find((stage) => stage.id === formData.stage_id)?.name || ''}
-          team={canSelectTeam ? selectedTeam?.name || (formData.team_id ? '' : 'Pessoal') : ''}
-          assignee={allAssignableUsers.find((user) => user.id === formData.assigned_user_id)?.name || ''}
-          dealStatus={dealStatusOptions.find((option) => option.value === formData.deal_status)?.label || 'Aberto'}
-          lostReason={formData.deal_status === 'lost' ? formData.lost_reason : ''}
-          attachmentNames={pendingAttachments.map((file) => file.name)}
-          isEditMode={isEditMode}
-        />}
-        footer={<div className="flex w-full items-center justify-end gap-2">{formActions}</div>}
-      >
-        {fields}
-      </FormWizardLayout>
-    );
+  const pipelineName = pipelines.find((pipeline) => pipeline.id === formData.pipeline_id)?.name || '';
+  const stageName = stages.find((stage) => stage.id === formData.stage_id)?.name || '';
+  const assigneeName = allUsers.find((candidate) => candidate.id === formData.assigned_user_id)?.name || '';
+  const editChangeCount = isEditMode && editBaseForm
+    ? Object.keys(changedLeadFields(buildLeadEditFields(editBaseForm, parseCurrencyInput), buildLeadEditFields(formData, parseCurrencyInput))).length + pendingAttachments.length
+    : 0;
+  const filled = {
+    basic: hasRequiredLeadIdentity,
+    profile: Boolean(formData.cpf || formData.cnpj || formData.profissao || formData.empresa || formData.birth_date || formData.corporate_name),
+    qualification: Boolean(formData.finalidade_compra || formData.faixa_valor_imovel || formData.renda_familiar
+      || typeof formData.procura_financiamento === 'boolean' || typeof formData.is_own_resource === 'boolean' || typeof formData.trabalha === 'boolean'),
+    interest: Boolean(formData.valor_interesse || formData.interest_property_ids.length > 0),
+    management: isEditMode || hasRequiredManagement,
+    notes: Boolean(formData.feedback.trim() || pendingAttachments.length > 0),
+  } satisfies Record<LeadFormSectionId, boolean>;
+  const summaries: Partial<Record<LeadFormSectionId, string>> = {
+    profile: [formData.person_type === 'company' ? formData.corporate_name : formData.cpf ? 'CPF informado' : '', formData.profissao, formData.empresa].filter(Boolean).join(' · '),
+    qualification: [formData.finalidade_compra, formData.faixa_valor_imovel, formData.procura_financiamento === true ? 'vai financiar' : ''].filter(Boolean).join(' · '),
+    interest: [formData.interest_property_ids.length > 0 ? `${formData.interest_property_ids.length} ${formData.interest_property_ids.length === 1 ? 'imóvel' : 'imóveis'}` : '', formData.valor_interesse].filter(Boolean).join(' · '),
+    notes: [formData.feedback.trim().slice(0, 60), pendingAttachments.length > 0 ? `${pendingAttachments.length} documento(s)` : ''].filter(Boolean).join(' · '),
+    management: hasRequiredManagement
+      ? [pipelineName, stageName, formData.auto_distribute ? 'Roleta do funil' : assigneeName].filter(Boolean).join(' › ')
+      : undefined,
   };
+  const canCollapse = (id: LeadFormSectionId) => id !== 'basic' && (!isEditMode || (mobile && id !== 'management'));
+  const sectionProps = (id: LeadFormSectionId) => ({
+    id,
+    domId: leadFormSectionDomId(fieldIdPrefix, id),
+    collapsed: canCollapse(id) && !openSections.includes(id),
+    disabled: isSubmitting,
+    onToggle: canCollapse(id) ? () => {
+      if (submissionAttemptRef.current || isSubmitting) return;
+      const closing = openSections.includes(id);
+      setOpenSections(closing ? openSections.filter((section) => section !== id) : [...openSections, id]);
+      setActiveTab(closing ? 'basic' : id);
+    } : undefined,
+    summary: summaries[id],
+  });
+  const fromConversation = Boolean(formData.conversation_id);
+  const sourceField = (
+    <div className="space-y-1.5">
+      <Label>Origem</Label>
+      <LeadSourceSelect
+        key={`${editableLead?.id || 'new'}-${open ? 'open' : 'closed'}`}
+        value={formData.source}
+        disabled={isSubmitting}
+        onValueChange={(value) => updateField('source', value)}
+      />
+    </div>
+  );
+  const submitLabel = isSubmitting
+    ? isEditMode ? 'Salvando…' : 'Criando…'
+    : isEditMode ? editChangeCount > 0 ? `Salvar ${editChangeCount} ${editChangeCount === 1 ? 'alteração' : 'alterações'}` : 'Salvar' : 'Criar lead';
+
+  const managementSection = (
+    <LeadFormSection {...sectionProps('management')} icon={Funnel} title="Atendimento"
+      subtitle={isEditMode ? 'Mude funil, etapa e responsável pelo card' : 'Onde o lead entra e quem cuida dele'} tourId="lead-form-management">
+      {isEditMode ? (
+        <div className="space-y-1.5">
+          {[['Funil', pipelineName], ['Etapa', stageName], ['Responsável', assigneeName], ['Situação', dealStatusOptions.find((option) => option.value === formData.deal_status)?.label || 'Aberto']].map(([label, value]) => (
+            <div key={label} className="flex items-center justify-between gap-3 rounded-[6px] bg-[var(--app-surface-solid)] px-3 py-2 text-[13px] font-light">
+              <span className="text-[var(--app-text-tertiary)]">{label}</span>
+              <span className="truncate">{value || '—'}</span>
+            </div>
+          ))}
+          <p className="text-xs font-light text-[var(--app-text-tertiary)]">No card a mudança fica no histórico e a cadência da etapa acompanha.</p>
+        </div>
+      ) : (
+        <div className="space-y-3">
+          <LeadManagementFields
+            formData={formData}
+            errors={errors}
+            isSubmitting={isSubmitting}
+            canSelectTeam={canSelectTeam}
+            canUploadAttachments={canUploadAttachments}
+            fieldIdPrefix={fieldIdPrefix}
+            teams={teams}
+            users={users}
+            pipelines={pipelines}
+            stages={stages}
+            onScopeChange={handleScopeChange}
+            updateField={updateField}
+            currentUserId={profile?.id}
+            canAutoDistribute={hasPermission('distribution_manage')}
+          />
+          {sourceField}
+        </div>
+      )}
+    </LeadFormSection>
+  );
 
   return (
     <Sheet open={open} onOpenChange={handleOpenChange}>
@@ -946,24 +879,45 @@ export function CreateLeadDialog({
         ref={dialogContentRef}
         side="right"
         className={leadDialogSurfaceClass}
-        overlayClassName="!bg-black/18"
+        overlayClassName={cn("!bg-black/25", !isEditMode && "![backdrop-filter:none]")}
         onInteractOutside={handleInteractOutside}
-        style={{
-          transform: `translate(calc(-50% + ${dialogPosition.x}px), calc(-50% + ${dialogPosition.y}px))`,
+        onOpenAutoFocus={(event) => {
+          // The close button is the first focusable element; start typing in the name instead (on the phone, wait for a tap).
+          event.preventDefault();
+          if (!isEditMode && window.matchMedia('(min-width: 768px)').matches) document.getElementById(`${fieldIdPrefix}-lead-name`)?.focus({ preventScroll: true });
         }}
       >
-        <SheetHeader
-          className="shrink-0 cursor-move select-none px-6 pb-0 pt-5"
-          onPointerDown={handleDragStart}
-          onPointerMove={handleDragMove}
-          onPointerUp={handleDragEnd}
-          onPointerCancel={handleDragEnd}
-        >
-          <SheetTitle className="flex items-center gap-2 pr-9 text-[14px] font-normal text-[var(--app-text-primary)]">
-            <User className="h-4 w-4 text-primary" />
-            <span>{isEditMode ? 'Editar Lead' : 'Novo Lead'}</span>
-          </SheetTitle>
-        </SheetHeader>
+        <header className={cn('flex shrink-0 items-center gap-2.5 px-4 pb-2 pt-4', mobile && 'px-4')}>
+          <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-[6px] bg-primary/50 text-white">
+            {fromConversation ? <MessageCircle strokeWidth={1.5} className="h-4 w-4" /> : <User strokeWidth={1.5} className="h-4 w-4" />}
+          </span>
+          <div className="min-w-0 flex-1">
+            <SheetTitle className="text-base font-normal text-[var(--app-text-primary)]">{isEditMode ? 'Editar lead' : 'Novo lead'}</SheetTitle>
+            <SheetDescription className="truncate text-xs font-light text-[var(--app-text-tertiary)]">
+              {isEditMode
+                ? editableLead?.name || 'Carregando…'
+                : [pipelineName, stageName].filter(Boolean).join(' › ') || 'Escolha o funil em Atendimento'}
+            </SheetDescription>
+          </div>
+          <button type="button" aria-label="Fechar" disabled={isSubmitting} onClick={() => handleOpenChange(false)}
+            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[6px] text-[var(--app-text-secondary)] hover:bg-[var(--app-surface-soft)]">
+            <X strokeWidth={1.5} className="h-4 w-4" />
+          </button>
+        </header>
+
+        {!attachmentRecovery && !editReadDenied && (
+          <nav aria-label="Partes do formulário" data-tour="lead-form-tabs" className="flex shrink-0 gap-1 overflow-x-auto px-4 pb-2.5 [scrollbar-width:none]">
+            {(isEditMode ? LEAD_FORM_SECTIONS : createFormSections).map((section) => (
+              <button key={section.id} type="button" data-tour={section.tourId} aria-current={activeTab === section.id ? 'true' : undefined}
+                disabled={isSubmitting} onClick={() => handleStepChange(section.id)}
+                className={cn('flex h-7 shrink-0 items-center gap-1.5 rounded-[6px] px-2.5 text-xs transition-colors',
+                  activeTab === section.id ? 'bg-[var(--app-surface-soft)] font-normal text-[var(--app-text-primary)]' : 'font-light text-[var(--app-text-tertiary)] hover:text-[var(--app-text-primary)]')}>
+                {filled[section.id] && <span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-emerald-500" />}
+                {section.label}
+              </button>
+            ))}
+          </nav>
+        )}
 
         {isEditMode && isLoadingEditLead && (
           <div className="absolute inset-0 z-30 flex items-center justify-center bg-[var(--app-surface)]/95">
@@ -974,24 +928,23 @@ export function CreateLeadDialog({
           </div>
         )}
 
-        {isEditMode && editBaseVersion !== undefined && persistedLead?.updated_at !== editBaseVersion && !attachmentRecovery && <div role="status" className="mx-6 mt-2 flex flex-wrap items-center justify-between gap-2 rounded-[8px] bg-[var(--app-surface-soft)] px-3 py-2 text-sm">
+        {isEditMode && editBaseVersion !== undefined && persistedLead?.updated_at !== editBaseVersion && !attachmentRecovery && <div role="status" className="mx-4 mb-2 flex flex-wrap items-center justify-between gap-2 rounded-[8px] bg-[var(--app-surface-soft)] px-3 py-2 text-xs font-light">
           <span>O contato recebeu uma atualização. Sua edição foi preservada.</span>
           <Button type="button" variant="outline" disabled={isSubmitting} onClick={() => {
             if (!submissionAttemptRef.current && !isSubmitting) setReloadEditOpen(true);
           }}>Recarregar dados atuais</Button>
         </div>}
-        {/* Draft restored banner */}
         {draftRestored && (
-          <div className="mx-6 mt-2 flex items-center justify-between gap-2 rounded-[8px] bg-[var(--app-surface-soft)] px-3 py-2">
-            <div className="flex items-center gap-2 text-sm text-[var(--app-text-secondary)]">
-              <FileText className="h-4 w-4 flex-shrink-0" />
+          <div className="mx-4 mb-2 flex items-center justify-between gap-2 rounded-[8px] bg-[var(--app-surface-soft)] px-3 py-2">
+            <div className="flex items-center gap-2 text-xs font-light text-[var(--app-text-secondary)]">
+              <FileText strokeWidth={1.5} className="h-4 w-4 flex-shrink-0" />
               <span>Rascunho restaurado</span>
             </div>
             <button
               type="button"
               disabled={isSubmitting}
               onClick={discardDraft}
-              className="flex items-center gap-1 text-[12px] font-light text-primary hover:text-primary/80"
+              className="flex items-center gap-1 text-xs font-light text-primary hover:text-primary/80"
             >
               <X className="h-3 w-3" />
               Descartar
@@ -999,78 +952,107 @@ export function CreateLeadDialog({
           </div>
         )}
 
-        {editReadDenied ? <div role="alert" className="p-6 text-sm">Você não pode mais editar este contato ou ele foi excluído. Feche a edição e atualize a lista.</div> : attachmentRecovery ? <LeadAttachmentRecovery {...attachmentRecovery} canUpload={attachmentRecovery.canUpload && canUploadAttachments} onRunningChange={setIsSubmitting} /> : <form onSubmit={handleSubmit} onKeyDown={handleFormKeyDown} aria-busy={isSubmitting} onPointerDownCapture={handleDraftInteractionCapture} onClickCapture={handleDraftInteractionCapture} onChangeCapture={handleDraftInteractionCapture} onKeyDownCapture={handleDraftInteractionCapture} className="flex flex-col flex-1 min-h-0">
-          {renderFormLayout(
-              <fieldset disabled={isSubmitting} className="m-0 min-w-0 border-0 p-0">
-              <Tabs value={activeTab} onValueChange={handleStepChange} className="w-full">
-                {!isEditMode && (
-                  <TabsList aria-label="Etapas do formulário" data-tour="lead-form-tabs" className="mb-5 grid h-8 w-full grid-cols-4 rounded-[8px] bg-[var(--app-surface-soft)] p-1">
-                    {formSteps.map((step) => (
-                      <TabsTrigger key={step.id} value={step.id} disabled={step.disabled} data-tour={step.tourId} className="mx-0 h-6 rounded-[6px] px-1 text-[12px] font-light text-[var(--app-text-secondary)] shadow-none data-[state=active]:bg-[var(--app-surface-solid)] data-[state=active]:text-[var(--app-text-primary)] data-[state=active]:shadow-none">
-                        {step.label}
-                      </TabsTrigger>
-                    ))}
-                  </TabsList>
-                )}
+        {editReadDenied ? <div role="alert" className="p-6 text-sm">Você não pode mais editar este contato ou ele foi excluído. Feche a edição e atualize a lista.</div> : attachmentRecovery ? <LeadAttachmentRecovery {...attachmentRecovery} canUpload={attachmentRecovery.canUpload && canUploadAttachments} onRunningChange={setIsSubmitting} /> : <form noValidate onSubmit={handleSubmit} onKeyDown={handleFormKeyDown} aria-busy={isSubmitting} onPointerDownCapture={handleDraftInteractionCapture} onClickCapture={handleDraftInteractionCapture} onChangeCapture={handleDraftInteractionCapture} onKeyDownCapture={handleDraftInteractionCapture} className="flex min-h-0 flex-1 flex-col">
+          <div ref={formBodyRef} className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 pb-4">
+            <fieldset disabled={isSubmitting} className="m-0 min-w-0 space-y-2 border-0 p-0">
+              {fromConversation && (
+                <div className="flex gap-2.5 rounded-[8px] bg-emerald-500/10 p-3">
+                  <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-[6px] bg-emerald-600 text-white"><MessageCircle strokeWidth={1.5} className="h-4 w-4" /></span>
+                  <div className="min-w-0">
+                    <p className="text-[13px] font-normal text-emerald-900 dark:text-emerald-200">Vindo da conversa no WhatsApp</p>
+                    <p className="text-xs font-light text-emerald-800 dark:text-emerald-300">
+                      Nome e telefone vieram da conversa. {futureOnly ? 'As próximas mensagens vão para o card.' : 'A conversa vai junto para o card.'}
+                    </p>
+                  </div>
+                </div>
+              )}
 
-                {/* Basic Info Tab */}
-                <TabsContent {...editPanelLink('basic')} data-tour="lead-form-basic" value="basic" className="space-y-4 mt-0">
-                  <LeadContactFields
-                    formData={formData}
-                    errors={errors}
-                    fieldIdPrefix={fieldIdPrefix}
-                    sourceKey={`${editableLead?.id || 'new'}-${open ? 'open' : 'closed'}`}
-                    isSubmitting={isSubmitting}
-                    updateField={updateField}
-                  />
-                </TabsContent>
+              <LeadFormSection {...sectionProps('basic')} icon={User} title="Contato" subtitle="Nome e pelo menos um meio de contato" tourId="lead-form-basic">
+                <LeadContactFields
+                  formData={formData}
+                  errors={errors}
+                  fieldIdPrefix={fieldIdPrefix}
+                  isSubmitting={isSubmitting}
+                  updateField={updateField}
+                  sourceField={isEditMode ? sourceField : undefined}
+                  phoneNotice={!isEditMode && !fromConversation ? <LeadPhoneMatchNotice phone={formData.phone} enabled={open && hasValidPhone && Boolean(formData.phone)} /> : null}
+                />
+              </LeadFormSection>
 
-                {/* Profile/Contract Tab */}
-                <TabsContent {...editPanelLink('profile')} data-tour="lead-form-profile" value="profile" className="mt-0 space-y-5">
-                  <LeadProfileFields formData={formData} errors={errors} isSubmitting={isSubmitting} updateField={updateField} />
-                </TabsContent>
+              {!isEditMode && managementSection}
 
-                <TabsContent {...editPanelLink('interest')} data-tour="lead-form-interest" value="interest" className="mt-0 space-y-5">
-                  <LeadInterestFields
-                    interestValue={formData.valor_interesse}
-                    updateField={updateField}
-                    isSubmitting={isSubmitting}
-                    hasPropertiesModule={hasPropertiesModule}
-                    canViewProperties={canViewProperties}
-                    propertiesLoading={propertiesLoading}
-                    selectedInterestProperties={selectedInterestProperties}
-                    properties={properties}
-                    onSelectProperty={handleSelectProperty}
-                    onRemoveProperty={handleRemoveProperty}
-                    isEditMode={isEditMode}
-                    fieldIdPrefix={fieldIdPrefix}
-                    canUploadAttachments={canUploadAttachments}
-                    pendingAttachments={pendingAttachments}
-                    onSelectAttachments={handleAttachmentSelection}
-                    onRemoveAttachment={handleRemoveAttachment}
-                  />
-                </TabsContent>
+              <LeadFormSection {...sectionProps('profile')} icon={Briefcase} title="Perfil" subtitle="Ajuda na proposta e no contrato" tourId="lead-form-profile">
+                <LeadProfileFields formData={formData} errors={errors} isSubmitting={isSubmitting} updateField={updateField} />
+              </LeadFormSection>
 
-                {/* Management Tab */}
-                {!isEditMode && <TabsContent {...editPanelLink('management')} data-tour="lead-form-management" value="management" className="space-y-4 mt-0">
-                  <LeadManagementFields
-                    formData={formData}
-                    errors={errors}
-                    isSubmitting={isSubmitting}
-                    canSelectTeam={canSelectTeam}
-                    canUploadAttachments={canUploadAttachments}
-                    fieldIdPrefix={fieldIdPrefix}
-                    teams={teams}
-                    users={users}
-                    pipelines={pipelines}
-                    stages={stages}
-                    onScopeChange={handleScopeChange}
-                    updateField={updateField}
-                  />
-                </TabsContent>}
-              </Tabs>
-              </fieldset>
-          )}
+              <LeadFormSection {...sectionProps('qualification')} icon={Target} title="Qualificação" subtitle="O que o corretor precisa saber antes de ligar">
+                <LeadQualificationFields formData={formData} fieldIdPrefix={fieldIdPrefix} isSubmitting={isSubmitting} updateField={updateField} />
+              </LeadFormSection>
+
+              <LeadFormSection {...sectionProps('interest')} icon={Home} title="O que procura" subtitle="Imóveis de interesse e valor" tourId="lead-form-interest">
+                <LeadInterestFields
+                  interestValue={formData.valor_interesse}
+                  updateField={updateField}
+                  isSubmitting={isSubmitting}
+                  hasPropertiesModule={hasPropertiesModule}
+                  canViewProperties={canViewProperties}
+                  propertiesLoading={propertiesLoading}
+                  selectedInterestProperties={selectedInterestProperties}
+                  properties={properties}
+                  onSelectProperty={handleSelectProperty}
+                  onRemoveProperty={handleRemoveProperty}
+                />
+              </LeadFormSection>
+
+              {isEditMode && managementSection}
+
+              <LeadFormSection {...sectionProps('notes')} icon={FileText} title={isEditMode ? 'Observação' : 'Observação e documentos'} subtitle="Vão para o histórico do card">
+                <LeadNotesFields
+                  feedback={formData.feedback}
+                  fieldIdPrefix={fieldIdPrefix}
+                  isEditMode={isEditMode}
+                  isSubmitting={isSubmitting}
+                  canUploadAttachments={canUploadAttachments}
+                  pendingAttachments={pendingAttachments}
+                  updateField={updateField}
+                  onSelectAttachments={handleAttachmentSelection}
+                  onRemoveAttachment={handleRemoveAttachment}
+                />
+              </LeadFormSection>
+            </fieldset>
+          </div>
+
+          <footer className={cn('shrink-0 space-y-2 border-t border-[var(--app-border)] px-4 pt-3', mobile ? 'pb-5' : 'pb-4')}>
+            {isEditMode && (
+              <div className="flex min-h-6 items-center gap-2 text-xs font-light text-[var(--app-text-tertiary)]">
+                {editChangeCount > 0 ? (
+                  <>
+                    <span className="rounded-full bg-primary/10 px-2 py-0.5 text-primary">{editChangeCount} {editChangeCount === 1 ? 'alteração' : 'alterações'}</span>
+                    <span className="flex-1" />
+                    <button type="button" onClick={handleUndoEdits} disabled={isSubmitting} className="flex items-center gap-1 hover:text-[var(--app-text-primary)]">
+                      <Undo2 strokeWidth={1.5} className="h-3.5 w-3.5" />Desfazer tudo
+                    </button>
+                  </>
+                ) : <span>Nenhuma alteração ainda</span>}
+              </div>
+            )}
+            <div className="flex gap-2">
+              <Button type="button" variant="ghost" disabled={isSubmitting}
+                className={cn('rounded-[6px] bg-[var(--app-surface-soft)] px-4 font-light shadow-none hover:bg-[var(--app-surface-hover)]', mobile ? 'h-12 text-[15px]' : 'h-10 text-[13px]')}
+                onClick={() => { if (!submissionAttemptRef.current && !isSubmitting) handleOpenChange(false); }}>
+                Cancelar
+              </Button>
+              <Button
+                data-tour="lead-form-submit"
+                type="submit"
+                className={cn('flex-1 gap-1.5 rounded-[6px] bg-primary font-normal text-primary-foreground shadow-none hover:bg-primary/90 disabled:opacity-40', mobile ? 'h-12 text-[15px]' : 'h-10 text-[13px]')}
+                disabled={accessPending || isSubmitting || isLoadingEditLead || sensitiveProfileError || (isEditMode && !hasRequiredLeadIdentity)}
+              >
+                {isSubmitting ? <Loader2 className="h-4 w-4 animate-spin" /> : <Check strokeWidth={1.5} className="h-4 w-4" />}
+                {submitLabel}
+              </Button>
+            </div>
+          </footer>
         </form>}
         <AlertDialog open={reloadEditOpen} onOpenChange={setReloadEditOpen}>
           <AlertDialogContent>
@@ -1079,6 +1061,7 @@ export function CreateLeadDialog({
               if (submissionAttemptRef.current || isSubmitting || !persistedLead || isLoadingEditLead) return;
               const initial = getEmptyFormData();
               editBaseFormRef.current = initial;
+              setEditBaseForm(initial);
               editBaseLeadRef.current = persistedLead;
               setEditBaseVersion(persistedLead.updated_at);
               setFormData(initial);

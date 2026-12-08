@@ -81,8 +81,9 @@ function uniquePhotoSelection(selection: PropertyPhotoSelection) {
   const { mainImage, galleryImages } = normalizePropertyPhotoSelection(
     selection.galleryImages,
     selection.mainImage,
+    selection.hiddenSiteImages,
   )
-  const ordered = mainImage ? [mainImage, ...galleryImages] : []
+  const ordered = mainImage ? [mainImage, ...galleryImages] : galleryImages
 
   if (ordered.length === 0) {
     throw new Error('Adicione ao menos uma foto do imóvel.')
@@ -147,7 +148,7 @@ export async function persistStagedPropertyPhotosWithClient(
   execution?: PropertyMediaExecutionOptions,
 ) {
   const { mainImage, ordered } = uniquePhotoSelection(selection)
-  const hidden = new Set(selection.hiddenSiteImages ?? [])
+  const hidden = new Set(selection.hiddenSiteImages?.map((image) => image.trim()))
   const createdAssets: PropertyWorkspaceAsset[] = []
   const completedPreviewURLs: string[] = []
   const rollbackFailedUploadPaths: string[] = []
@@ -158,7 +159,7 @@ export async function persistStagedPropertyPhotosWithClient(
     assertPropertyMediaExecution(execution)
     const staged = getStagedPropertyPhoto(previewURL)
     const isPrimary = previewURL === mainImage
-    const visibility = isPrimary ? 'public' : hidden.has(previewURL) ? 'internal' : 'public'
+    const visibility = hidden.has(previewURL) ? 'internal' : 'public'
 
     if (!staged) {
       throw new Error('Uma foto selecionada não está mais disponível. Selecione o arquivo novamente.')
@@ -220,9 +221,8 @@ export async function persistStagedPropertyPhotosWithClient(
     }
   }
 
-  // Establish the selected cover before sending the gallery. The API promotes
-  // the first public photo automatically, and a later cover promotion changes
-  // that asset's optimistic-lock version during a concurrent batch.
+  // If there is a public cover, establish it before the other uploads so the API
+  // cannot promote a different public photo from the concurrent gallery batch.
   try {
     await uploadOne(ordered[0], 0)
   } catch (error) {

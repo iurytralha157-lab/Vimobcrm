@@ -19,7 +19,7 @@ import {
   XCircle,
 } from "lucide-react";
 
-import { ContactLeadActionMenuItems, type ContactLeadActionKind } from "@/components/features/contacts/contacts-screen/ContactLeadActionMenuItems";
+import { ContactEditLeadMenuItem, ContactLeadActionMenuItems, type ContactLeadActionKind } from "@/components/features/contacts/contacts-screen/ContactLeadActionMenuItems";
 import { ContactCard } from "@/components/features/contacts/ContactCard";
 import { EmptyState } from "@/components/features/contacts/EmptyState";
 import { TableSkeleton } from "@/components/features/contacts/TableSkeleton";
@@ -81,6 +81,7 @@ type ContactsListProps = {
   onImport: () => void;
   onToggleLostLeadsView: () => void;
   onViewDetails: (contactId: string) => void;
+  onEditDetails?: (contactId: string) => void;
   onWhatsApp: (contact: Contact) => void;
   onRequestDelete: (contactId: string) => void;
   onRequestLeadAction?: (kind: ContactLeadActionKind, contactId: string) => void;
@@ -120,13 +121,13 @@ function SortIcon({
   sortDir: ContactListFilters["sortDir"];
 }) {
   if (sortBy !== column) {
-    return <ArrowUpDown className="h-3 w-3 ml-1 opacity-50" />;
+    return <ArrowUpDown className="ml-1 h-3 w-3 opacity-40" aria-hidden="true" />;
   }
 
   return sortDir === "asc" ? (
-    <ArrowUp className="h-3 w-3 ml-1" />
+    <ArrowUp className="ml-1 h-3 w-3 text-primary" aria-hidden="true" />
   ) : (
-    <ArrowDown className="h-3 w-3 ml-1" />
+    <ArrowDown className="ml-1 h-3 w-3 text-primary" aria-hidden="true" />
   );
 }
 
@@ -140,7 +141,7 @@ function ContactsErrorState({
   isRetrying: boolean;
 }) {
   return (
-    <div className="flex min-h-[220px] flex-col items-center justify-center px-6 py-8 text-center">
+    <div className="flex h-full min-h-[220px] flex-col items-center justify-center px-6 py-8 text-center">
       <div className="flex h-10 w-10 items-center justify-center rounded-[6px] bg-destructive/15 text-destructive">
         <AlertTriangle className="h-4 w-4" />
       </div>
@@ -266,6 +267,7 @@ function ContactsMobileList({
   onCreate,
   onImport,
   onViewDetails,
+  onEditDetails,
   onWhatsApp,
   onRequestDelete,
   onRequestLeadAction,
@@ -292,6 +294,7 @@ function ContactsMobileList({
   | "onCreate"
   | "onImport"
   | "onViewDetails"
+  | "onEditDetails"
   | "onWhatsApp"
   | "onRequestDelete"
   | "onRequestLeadAction"
@@ -344,6 +347,7 @@ function ContactsMobileList({
           selectionDisabled={isTransitioning}
           onSelect={canSelectLeads ? () => onToggleSelectOne(contact.id) : undefined}
           onViewDetails={() => onViewDetails(contact.id)}
+          onEditDetails={onEditDetails && (() => onEditDetails(contact.id))}
           onWhatsApp={
             canUseWhatsApp ? () => onWhatsApp(contact) : undefined
           }
@@ -378,6 +382,7 @@ function ContactsDesktopTable(props: ContactsListProps) {
     onCreate,
     onImport,
     onViewDetails,
+    onEditDetails,
     onWhatsApp,
     onRequestDelete,
   onRequestLeadAction,
@@ -425,13 +430,15 @@ function ContactsDesktopTable(props: ContactsListProps) {
         <TableRow className="border-b border-[var(--app-border-strong)] bg-[var(--app-surface-soft)] hover:bg-[var(--app-surface-soft)]">
           {canSelectLeads && (
             <TableHead className={CONTACT_TABLE_COLUMN_CLASSES.selection}>
-              <Checkbox
-                data-tour="contacts-select-all"
-                aria-label="Selecionar todos os contatos desta página"
-                checked={getCurrentPageSelection(selectedIds, contacts.map((contact) => contact.id))}
-                disabled={isTransitioning}
-                onCheckedChange={onToggleSelectAll}
-              />
+              <label className="absolute inset-0 flex cursor-pointer items-center px-2 has-[:disabled]:cursor-not-allowed">
+                <Checkbox
+                  data-tour="contacts-select-all"
+                  aria-label="Selecionar todos os contatos desta página"
+                  checked={getCurrentPageSelection(selectedIds, contacts.map((contact) => contact.id))}
+                  disabled={isTransitioning}
+                  onCheckedChange={onToggleSelectAll}
+                />
+              </label>
             </TableHead>
           )}
           <TableHead
@@ -446,7 +453,7 @@ function ContactsDesktopTable(props: ContactsListProps) {
             <button
               type="button"
               onClick={() => onSort("name")}
-              className="flex h-8 w-full items-center rounded-[4px] text-left outline-none transition-colors hover:text-[var(--app-text-primary)] focus-visible:ring-1 focus-visible:ring-primary/30"
+              className="-ml-1.5 flex h-7 w-[calc(100%+6px)] items-center rounded-[6px] px-1.5 text-left outline-none transition-colors hover:bg-[var(--app-surface-hover)] hover:text-[var(--app-text-primary)] focus-visible:ring-1 focus-visible:ring-primary/30"
             >
               Nome <SortIcon column="name" sortBy={sortBy} sortDir={sortDir} />
             </button>
@@ -473,7 +480,7 @@ function ContactsDesktopTable(props: ContactsListProps) {
             <button
               type="button"
               onClick={() => onSort("created_at")}
-              className="flex h-8 w-full items-center rounded-[4px] text-left outline-none transition-colors hover:text-[var(--app-text-primary)] focus-visible:ring-1 focus-visible:ring-primary/30"
+              className="-ml-1.5 flex h-7 w-[calc(100%+6px)] items-center rounded-[6px] px-1.5 text-left outline-none transition-colors hover:bg-[var(--app-surface-hover)] hover:text-[var(--app-text-primary)] focus-visible:ring-1 focus-visible:ring-primary/30"
             >
               Criado em{" "}
               <SortIcon column="created_at" sortBy={sortBy} sortDir={sortDir} />
@@ -488,31 +495,26 @@ function ContactsDesktopTable(props: ContactsListProps) {
       <TableBody>
         {contacts.map((contact) => {
           const isLost = contact.deal_status === "lost";
-          const isWon = contact.deal_status === "won";
           const status = getContactDealStatus(contact.deal_status);
           const StatusIcon = dealStatusConfig[status]?.icon || CircleDot;
 
           return (
             <TableRow
               key={contact.id}
-              className={cn(
-                "group cursor-pointer border-b border-border/30 transition-colors hover:bg-[var(--app-surface-hover)] last:border-b-0",
-                isLost &&
-                  "bg-[var(--lead-status-lost-card)] hover:bg-[var(--lead-status-lost-card-hover)]",
-                isWon &&
-                  "bg-[var(--lead-status-won-card)] hover:bg-[var(--lead-status-won-card-hover)]",
-              )}
+              className="group cursor-pointer border-b border-border/30 last:border-b-0"
               data-deal-status={status}
               onClick={() => onViewDetails(contact.id)}
             >
               {canSelectLeads && (
-                <TableCell onClick={(event) => event.stopPropagation()}>
-                  <Checkbox
-                    aria-label={`Selecionar ${normalizeDisplayName(contact.name)}`}
-                    checked={selectedIds.has(contact.id)}
-                    disabled={isTransitioning}
-                    onCheckedChange={() => onToggleSelectOne(contact.id)}
-                  />
+                <TableCell className="relative" onClick={(event) => event.stopPropagation()}>
+                  <label className="absolute inset-0 flex cursor-pointer items-center px-2 has-[:disabled]:cursor-not-allowed">
+                    <Checkbox
+                      aria-label={`Selecionar ${normalizeDisplayName(contact.name)}`}
+                      checked={selectedIds.has(contact.id)}
+                      disabled={isTransitioning}
+                      onCheckedChange={() => onToggleSelectOne(contact.id)}
+                    />
+                  </label>
                 </TableCell>
               )}
 
@@ -537,7 +539,7 @@ function ContactsDesktopTable(props: ContactsListProps) {
                   <div className="min-w-0 flex-1">
                     <div className="flex min-w-0 items-center gap-2">
                       <span
-                        className="min-w-0 flex-1 truncate text-[13px] font-medium text-[var(--app-text-primary)]"
+                        className="min-w-0 truncate text-[13px] font-medium text-[var(--app-text-primary)]"
                         title={normalizeDisplayName(contact.name)}
                       >
                         {normalizeDisplayName(contact.name)}
@@ -545,6 +547,7 @@ function ContactsDesktopTable(props: ContactsListProps) {
                       <ReentryBadge
                         count={contact.reentry_count}
                         lastEntryAt={contact.last_entry_at}
+                        className="shrink-0 rounded-[6px]"
                       />
                     </div>
                     {contact.source && (
@@ -597,7 +600,7 @@ function ContactsDesktopTable(props: ContactsListProps) {
                     <Badge
                       variant="secondary"
                       className={cn(
-                        "gap-1 rounded-[4px] border-0 px-1.5 py-0.5 text-[10px] font-light whitespace-nowrap",
+                        "gap-1 rounded-[6px] border-0 px-1.5 py-0.5 text-[10px] font-light whitespace-nowrap",
                         dealStatusConfig[status]?.className,
                       )}
                     >
@@ -624,7 +627,7 @@ function ContactsDesktopTable(props: ContactsListProps) {
                         variant="secondary"
                         tabIndex={0}
                         aria-label={`${contact.stage_name || "Sem estágio"}. Funil: ${contact.pipeline_name || "Sem funil"}`}
-                        className="inline-block h-[18px] max-w-full truncate rounded-[4px] border-0 bg-[var(--app-surface-soft)] px-1.5 py-0 text-center align-middle text-[10px] font-light leading-[18px] text-[var(--app-text-secondary)] outline-none focus-visible:ring-1 focus-visible:ring-primary/30"
+                        className="inline-block h-5 max-w-full truncate rounded-[6px] border-0 bg-[var(--app-surface-soft)] px-1.5 py-0 text-center align-middle text-[10px] font-light leading-[18px] text-[var(--app-text-secondary)] outline-none focus-visible:ring-1 focus-visible:ring-primary/30"
                       >
                         {contact.stage_name || "—"}
                       </Badge>
@@ -656,7 +659,7 @@ function ContactsDesktopTable(props: ContactsListProps) {
                     <Badge
                       key={tag.id}
                       variant="secondary"
-                      className="h-[18px] max-w-full truncate rounded-[4px] px-1.5 py-0 text-[10px] font-light leading-[14px]"
+                      className="h-5 max-w-full truncate rounded-[6px] px-1.5 py-0 text-[10px] font-light leading-[14px]"
                       title={tag.name}
                       style={{
                         backgroundColor: tag.color,
@@ -670,7 +673,7 @@ function ContactsDesktopTable(props: ContactsListProps) {
                   {contact.tags && contact.tags.length > 2 && (
                     <Badge
                       variant="secondary"
-                      className="rounded-[4px] px-1.5 text-[9px] font-light"
+                      className="h-5 rounded-[6px] px-1.5 text-[9px] font-light"
                     >
                       +{contact.tags.length - 2}
                     </Badge>
@@ -706,19 +709,20 @@ function ContactsDesktopTable(props: ContactsListProps) {
                     align="end"
                     sideOffset={8}
                     collisionPadding={12}
-                    className="app-header-popover w-52 p-2"
+                    className="app-header-popover w-52 p-1.5"
                   >
                     <DropdownMenuItem
                       onClick={() => onViewDetails(contact.id)}
-                      className="cursor-pointer gap-2 rounded-[4px] px-2.5 py-2 text-[14px] font-light text-[var(--app-text-primary)] transition-colors focus:bg-[var(--app-surface-hover)] focus:text-[var(--app-text-primary)]"
+                      className="h-8 cursor-pointer gap-2 rounded-[6px] px-2 py-0 text-[12px] font-light text-[var(--app-text-primary)] transition-colors focus:bg-[var(--app-surface-hover)] focus:text-[var(--app-text-primary)]"
                     >
                       <ExternalLink className="h-3.5 w-3.5 shrink-0 text-[var(--app-text-tertiary)]" />
                       Ver detalhes
                     </DropdownMenuItem>
+                    {onEditDetails && <ContactEditLeadMenuItem onSelect={() => onEditDetails(contact.id)} disabled={isTransitioning} />}
                     {contact.phone && canUseWhatsApp && (
                       <DropdownMenuItem
                         onClick={() => onWhatsApp(contact)}
-                        className="cursor-pointer gap-2 rounded-[4px] px-2.5 py-2 text-[14px] font-light text-[var(--app-text-primary)] transition-colors focus:bg-[var(--app-surface-hover)] focus:text-[var(--app-text-primary)]"
+                        className="h-8 cursor-pointer gap-2 rounded-[6px] px-2 py-0 text-[12px] font-light text-[var(--app-text-primary)] transition-colors focus:bg-[var(--app-surface-hover)] focus:text-[var(--app-text-primary)]"
                       >
                         <MessageCircle className="h-3.5 w-3.5 shrink-0 text-[var(--app-text-tertiary)]" />
                         WhatsApp
@@ -734,7 +738,7 @@ function ContactsDesktopTable(props: ContactsListProps) {
                       <>
                         <DropdownMenuSeparator className="mx-0 my-1 bg-border/30" />
                         <DropdownMenuItem
-                          className="cursor-pointer gap-2 rounded-[4px] px-2.5 py-2 text-[14px] font-light text-destructive transition-colors focus:bg-destructive/10 focus:text-destructive data-[highlighted]:!bg-destructive/10 data-[highlighted]:!text-destructive"
+                          className="h-8 cursor-pointer gap-2 rounded-[6px] px-2 py-0 text-[12px] font-light text-destructive transition-colors focus:bg-destructive/10 focus:text-destructive data-[highlighted]:!bg-destructive/10 data-[highlighted]:!text-destructive"
                           onClick={() => onRequestDelete(contact.id)}
                         >
                           <Trash2 className="h-3.5 w-3.5 shrink-0 text-destructive" />

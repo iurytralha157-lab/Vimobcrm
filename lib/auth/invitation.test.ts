@@ -113,11 +113,11 @@ test('superficie ativa do convite preserva o contrato visual atual de autenticac
   assert.match(invitationScreenSource, /auth-login-field/)
   assert.match(invitationScreenSource, /auth-primary-action/)
   assert.match(invitationScreenSource, /text-\[var\(--app-text-primary\)\]/)
-  assert.match(invitationScreenSource, /bg-primary\/10/)
-  assert.match(invitationScreenSource, /border-primary\/25/)
+  assert.match(invitationScreenSource, /bg-primary\/50/)
+  assert.match(invitationScreenSource, /text-white/)
   assert.match(invitationScreenSource, /<h1[\s\S]*?>[\s\S]*?Aceitar convite[\s\S]*?<\/h1>/)
   assert.doesNotMatch(invitationScreenSource, /<AuthLogo\b/)
-  assert.doesNotMatch(invitationScreenSource, /text-white|--auth-hero-panel/)
+  assert.doesNotMatch(invitationScreenSource, /--auth-hero-panel/)
 })
 
 test('formulario de convite associa erros ao campo correto e bloqueia envios concorrentes', () => {

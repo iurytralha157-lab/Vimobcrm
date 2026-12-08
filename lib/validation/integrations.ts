@@ -292,6 +292,7 @@ export const metaFormConfigInputSchema = z.object({
   formName: z.string().trim().max(255).nullish(),
   propertyId: uuidSchema.nullish(),
   roundRobinId: uuidSchema.nullish(),
+  assignedUserId: uuidSchema.nullish(),
   purpose: z.string().trim().max(120).nullish(),
   source: z.string().trim().max(120).nullish(),
   sourceDetails: z.string().trim().max(500).nullish(),
@@ -306,6 +307,11 @@ export const toggleMetaFormConfigInputSchema = z.object({
   formId: z.string().trim().min(1).max(255),
   isActive: z.boolean(),
 }).strict()
+export const metaFormMappingConflictsSchema = z.array(z.object({
+  target: z.enum(["source", "name", "email", "phone", "message", "cargo", "empresa", "cidade", "bairro"]),
+  fields: z.array(z.string().min(1)).min(2),
+}))
+export type MetaFormMappingConflict = z.infer<typeof metaFormMappingConflictsSchema>[number]
 export const deleteMetaFormConfigInputSchema = toggleMetaFormConfigInputSchema.omit({ isActive: true })
 export const sendMetaMessageInputSchema = z.object({
   text: z.string().trim().min(1).max(2_000),

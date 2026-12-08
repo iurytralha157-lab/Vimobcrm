@@ -79,10 +79,19 @@ func TestMainQueuePostgresBusinessReactivationClearsOldTechnicalClocks(t *testin
 	}
 	assertClear()
 	reset()
-	if err := repo.deferRedistributionJobUntilAvailability(ctx, repo.db.Pool(), id, time.Now().UTC().Add(time.Hour), 10, 2); err != nil {
+	var deadline time.Time
+	if err := repo.db.Pool().QueryRow(ctx, `select due_at from public.lead_redistribution_jobs where id=$1`, id).Scan(&deadline); err != nil {
 		t.Fatal(err)
 	}
-	assertClear()
+	availableAt := time.Now().UTC().Truncate(time.Microsecond).Add(time.Hour)
+	if err := repo.deferRedistributionJobUntilAvailability(ctx, repo.db.Pool(), id, availableAt); err != nil {
+		t.Fatal(err)
+	}
+	var preservesDeadline bool
+	if err := repo.db.Pool().QueryRow(ctx, `select due_at=$2 and warning_retry_at=$3 and redistribution_retry_at=$3
+	  from public.lead_redistribution_jobs where id=$1`, id, deadline, availableAt).Scan(&preservesDeadline); err != nil || !preservesDeadline {
+		t.Fatalf("waiting did not preserve the original deadline and wake at availability: matches=%t err=%v", preservesDeadline, err)
+	}
 	reset()
 	if err := repo.reopenManagedWhatsAppInitialDistribution(ctx, repo.db.Pool(), id, time.Now().UTC(), 1, []byte(`{"success":false}`)); err != nil {
 		t.Fatal(err)

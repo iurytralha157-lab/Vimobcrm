@@ -8,13 +8,17 @@ import {
 const SITEMAP_PAGE_SIZE = 60;
 const SITEMAP_MAX_PAGES = 100;
 const SITEMAP_BATCH_SIZE = 5;
+const EMPTY_SITEMAP = "<?xml version=\"1.0\" encoding=\"UTF-8\"?><urlset xmlns=\"http://www.sitemaps.org/schemas/sitemap/0.9\" />";
 
 export const dynamic = "force-dynamic";
 
 export async function GET() {
   const resolved = await resolvePublicSiteFromRequest();
   if (resolved.status !== "found") {
-    return xmlResponse("<?xml version=\"1.0\" encoding=\"UTF-8\"?><urlset xmlns=\"http://www.sitemaps.org/schemas/sitemap/0.9\" />", resolved.status === "unavailable" ? 503 : 404);
+    return xmlResponse(EMPTY_SITEMAP, resolved.status === "unavailable" ? 503 : 404);
+  }
+  if (resolved.site.maintenance_mode) {
+    return xmlResponse(EMPTY_SITEMAP, 503);
   }
 
   const origin = getSiteOrigin(resolved.site);
@@ -59,7 +63,7 @@ function xmlResponse(body: string, status = 200) {
   return new Response(body, {
     status,
     headers: {
-      "Cache-Control": "public, max-age=300, s-maxage=3600, stale-while-revalidate=86400",
+      "Cache-Control": "no-store",
       "Content-Type": "application/xml; charset=utf-8",
     },
   });
@@ -75,7 +79,7 @@ function escapeXML(value: string) {
 }
 
 function getSiteOrigin(site: PublicSiteConfig) {
-  const customDomain = site.domain_verified !== false ? site.custom_domain?.trim() : "";
+  const customDomain = site.domain_verified === true ? site.custom_domain?.trim() : "";
   if (!customDomain) return (process.env.NEXT_PUBLIC_SITE_URL || "https://app.vimobcrm.com.br").replace(/\/+$/, "");
 
   try {

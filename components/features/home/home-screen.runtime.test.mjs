@@ -32,6 +32,7 @@ export const useOptionalActiveOrganizationId = () => auth.activeOrganization.org
 export const useOrganizationModules = () => ({ hasModule: () => true, isLoading: false });
 export const useUserPermissions = () => ({ hasPermission: () => true, isLoading: false });
 export const AppLayout = ({ children, belowHeader }) => <main>{belowHeader}{children}</main>;
+export const AttentionCenterPanel = () => <section aria-label="Central de atenção">Conteúdo sintético da central</section>;
 export const HomeAssistant = ({ firstName, quickActions }) => <section aria-label="Assistente">
   <h1>Olá, {firstName}</h1>
   {quickActions.map(action => <a key={action.href} href={action.href}>{action.label}</a>)}
@@ -93,6 +94,7 @@ module.exports=(source) => ts.transpileModule(source,{compilerOptions:{
           '@/lib/api$': api,
           '@/lib/validation$': validation,
           '@/components/shared/layout/AppLayout$': stubs,
+          '@/components/features/attention$': stubs,
           './HomeAssistant$': stubs,
           'next/link$': stubs,
           '@': root,
@@ -131,6 +133,7 @@ test('Home shows notices, publications and shortcuts with only its two active da
     const assistant = page.getByRole('region', { name: 'Assistente' });
     await expect(assistant.getByRole('link', { name: 'Agenda' })).toHaveAttribute('href', '/agenda');
     await expect(page.getByRole('region', { name: 'Seu foco agora' })).toHaveCount(0);
+    await expect(page.getByRole('region', { name: 'Central de atenção' })).toBeVisible();
     const reads = await page.evaluate(() => window.homeQA.reads);
     assert.deepEqual(reads.sort(), [
       ['/v1/home/notices', organizationId],

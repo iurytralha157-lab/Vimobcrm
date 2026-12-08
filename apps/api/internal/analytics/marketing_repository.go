@@ -116,7 +116,13 @@ func (repo Repository) CampaignInsights(ctx context.Context, tenantContext tenan
 					or nullif($10, '') is not null
 					or nullif($11, '') is not null
 					or nullif($15, '') is not null
-				) as has_crm_scope_filter
+				) as has_crm_scope_filter,
+				-- Receipts without a lead cannot be scoped to individual owners,
+				-- teams, stages, tags or non-Meta sources.
+				($16::boolean and nullif($7, '') is null and nullif($8, '') is null
+				 and nullif($10, '') is null and nullif($11, '') is null and nullif($15, '') is null
+				 and (nullif($9, '') is null or lower($9) in ('meta', 'meta_ads', 'facebook', 'instagram'))
+				) as allow_form_reconciliation
 		),
 		report_settings as (
 			select coalesce(
@@ -142,6 +148,7 @@ func (repo Repository) CampaignInsights(ctx context.Context, tenantContext tenan
 			from params
 			cross join report_settings
 		),
+		`+campaignInsightsFormReceiptSQL+campaignInsightsFormReconciliationSQL+`
 		paid as (
 			select metric.*
 			from public.marketing_performance_daily as metric
@@ -395,7 +402,9 @@ func (repo Repository) CampaignInsights(ctx context.Context, tenantContext tenan
 				nullif(entry.adset_name, '') as adset_name,
 				nullif(entry.ad_id, '') as ad_id,
 				nullif(entry.ad_name, '') as ad_name,
-				nullif(entry.page_id, '') as page_id
+				nullif(entry.page_id, '') as page_id,
+				coalesce(entry.provider = 'meta' and nullif(btrim(entry.form_id), '') is not null
+					and nullif(btrim(entry.provider_event_id), '') is not null, false) as is_form_submission
 			from public.lead_entry_events as entry
 			cross join time_bounds
 			where entry.organization_id = $1::uuid
@@ -461,6 +470,7 @@ func (repo Repository) CampaignInsights(ctx context.Context, tenantContext tenan
 		outcomes as (
 			select
 				attribution.*,
+				(attribution.is_form_submission and lower(coalesce(lead.metadata->>'meta_details_status', '')) <> 'pending') as is_confirmed_form,
 				exists (
 					select 1
 					from public.lead_action_facts as fact
@@ -694,11 +704,14 @@ func (repo Repository) CampaignInsights(ctx context.Context, tenantContext tenan
 			select campaign_id from paid_campaigns
 			union
 			select campaign_id from crm_campaigns
+			union
+			select campaign_id from form_reconciliation
 		),
 		campaigns as (
 			select
 				key.campaign_id,
-				coalesce(paid_campaign.campaign_name, crm_campaign.campaign_name, 'Campanha') as campaign_name,
+				coalesce(paid_campaign.campaign_name, crm_campaign.campaign_name, reconciliation.campaign_name, 'Campanha') as campaign_name,
+				reconciliation.counts as form_reconciliation,
 				coalesce(paid_campaign.spend, 0) as spend,
 				coalesce(paid_campaign.impressions, 0) as impressions,
 				coalesce(paid_campaign.reach, 0) as reach,
@@ -751,6 +764,8 @@ func (repo Repository) CampaignInsights(ctx context.Context, tenantContext tenan
 			  on paid_campaign.campaign_id = key.campaign_id
 			left join crm_campaigns as crm_campaign
 			  on crm_campaign.campaign_id = key.campaign_id
+			left join form_reconciliation as reconciliation
+			  on reconciliation.campaign_id = key.campaign_id
 		),
 		paid_selected as (
 			select metric.*
@@ -1262,6 +1277,7 @@ func (repo Repository) CampaignInsights(ctx context.Context, tenantContext tenan
 						'meta_reported_conversations', campaign.conversations_count,
 						'reported_results', campaign.leads_reported + campaign.conversations_count,
 						'crm_attributed_leads', campaign.leads_count,
+						'formReconciliation', campaign.form_reconciliation,
 						'capture_gap', campaign.leads_reported + campaign.conversations_count - campaign.leads_count,
 						'capture_rate', case
 							when campaign.leads_reported + campaign.conversations_count > 0
@@ -1651,6 +1667,7 @@ func (repo Repository) CampaignInsights(ctx context.Context, tenantContext tenan
 				'metaReportedConversations', (select conversations from summary),
 				'reportedResults', (select leads_reported + conversations from summary),
 				'crmAttributedLeads', (select leads from summary),
+				'crmConfirmedFormLeads', (select count(*)::int from outcomes where is_confirmed_form),
 				'captureGap', (select leads_reported + conversations - leads from summary),
 				'captureRate', case
 					when (select leads_reported + conversations from summary) > 0
@@ -1776,6 +1793,8 @@ func (repo Repository) CampaignInsights(ctx context.Context, tenantContext tenan
 				'attribution', 'last_meta_touch_in_entry_cohort',
 				'reportedResultsRule', 'meta_leads_plus_messaging_conversations_non_unique',
 				'reportedResultsMayOverlap', true,
+				'formReconciliationCoverage', case when (select allow_form_reconciliation from params)
+					then 'retained_signed_receipts_with_known_campaign' end,
 				'qualification', 'qualified_stage_history',
 				'hasDailyFacts', exists(select 1 from paid),
 				'hasAccountFacts', exists(

@@ -1,2 +1,2 @@
-export { AttentionCenterScreen as default, AttentionCenterScreen } from './AttentionCenterScreen'
+export { AttentionCenterScreen as default, AttentionCenterScreen, AttentionCenterPanel } from './AttentionCenterScreen'
 export { AttentionPolicySettings } from './AttentionPolicySettings'

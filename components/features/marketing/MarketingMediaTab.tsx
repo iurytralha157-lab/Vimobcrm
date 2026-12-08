@@ -57,7 +57,7 @@ export function MarketingMediaTab({ model }: { model: MarketingModel }) {
   return (
     <div className="space-y-3">
       <KpiRow>
-        <KpiCard label="Criativos pagos" value={formatCount(paid.length)} note={`${formatMoney(paidSpend, currency, 0)} investidos`} />
+        <KpiCard label="Criativos pagos" value={formatCount(paid.length)} note={`${formatMoney(paidSpend, currency)} investidos`} />
         <KpiCard label="Melhor CPL" value={formatMoney(best?.realCpl, best?.currency ?? currency)} note={best?.ad_name ?? "CPL do CRM indisponível no recorte"} />
         <KpiCard label="Hook rate médio" value={formatPercent(model.campaignMetrics.averageHookRate)} note="Só vídeos e Reels" />
         <KpiCard label="Publicações orgânicas" value={formatCount(organic.length)} note={`${formatCompact(organicReach)} de alcance somado`} />

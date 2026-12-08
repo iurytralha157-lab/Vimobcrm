@@ -40,7 +40,10 @@ func TestAIGenerateSerializesExactlyTheScopedPropertyCandidates(t *testing.T) {
 		}
 		captured <- payload
 		w.Header().Set("Content-Type", "application/json")
-		_ = json.NewEncoder(w).Encode(map[string]any{"id": "response-1", "output_text": "ok"})
+		_ = json.NewEncoder(w).Encode(map[string]any{
+			"id": "response-1", "output_text": "ok",
+			"usage": map[string]int{"input_tokens": 12, "output_tokens": 5},
+		})
 	}))
 	defer server.Close()
 
@@ -53,11 +56,15 @@ func TestAIGenerateSerializesExactlyTheScopedPropertyCandidates(t *testing.T) {
 		{"id": "visible-own", "code": "OWN-1"},
 		{"id": "visible-team", "code": "TEAM-1"},
 	}
-	_, _, _, err := service.generate(
+	_, _, _, usage, err := service.generate(
 		context.Background(),
 		Agent{Name: "Agente", Config: AgentConfig{Type: "triage", Model: "test-model"}},
 		RunRequest{Message: "buscar imoveis"},
-		LeadContext{Properties: visible},
+		LeadContext{
+			Lead:       map[string]any{"name": "private-contact-marker", "email": "private-contact-marker", "status": "qualified"},
+			Activities: []map[string]any{{"description": "private-activity-marker"}},
+			Properties: visible,
+		},
 	)
 	if err != nil {
 		t.Fatalf("generate response: %v", err)
@@ -73,15 +80,33 @@ func TestAIGenerateSerializesExactlyTheScopedPropertyCandidates(t *testing.T) {
 	if err := json.Unmarshal([]byte(input), &modelContext); err != nil {
 		t.Fatalf("decode model input: %v", err)
 	}
-	gotIDs := []string{}
+	gotCodes := []string{}
 	for _, property := range modelContext.CandidateProperties {
-		gotIDs = append(gotIDs, property["id"].(string))
+		gotCodes = append(gotCodes, property["code"].(string))
 	}
-	if !slices.Equal(gotIDs, []string{"visible-own", "visible-team"}) {
-		t.Fatalf("model candidate IDs = %#v", gotIDs)
+	if !slices.Equal(gotCodes, []string{"OWN-1", "TEAM-1"}) {
+		t.Fatalf("model candidate codes = %#v", gotCodes)
 	}
-	if strings.Contains(input, "invisible-outsider") {
-		t.Fatalf("model input contains an invisible property: %s", input)
+	for _, marker := range []string{"private-contact-marker", "private-activity-marker", "visible-own", "visible-team", "invisible-outsider"} {
+		if strings.Contains(input, marker) {
+			t.Fatal("model input contains an internal identifier or nonessential CRM content")
+		}
+	}
+	if outbound["store"] != false || outbound["max_output_tokens"] != float64(maxProviderOutputTokens) {
+		t.Fatal("provider request is missing storage and output settings")
+	}
+	if usage == nil || usage.InputTokens != 12 || usage.OutputTokens != 5 {
+		t.Fatalf("incorrect provider usage: %#v", usage)
+	}
+}
+
+func TestAIGenerateRejectsOversizedProviderRequestBeforeCall(t *testing.T) {
+	service := NewService(Repository{}, Config{OpenAIAPIKey: "synthetic-key", OpenAIBaseURL: "http://127.0.0.1:1"})
+	_, _, _, _, err := service.generate(context.Background(), Agent{Config: AgentConfig{
+		Prompt: strings.Repeat("x", maxProviderRequestBytes),
+	}}, RunRequest{Message: "ajude a avaliar imóveis"}, LeadContext{})
+	if err != ErrProviderInputTooLarge {
+		t.Fatalf("generate error = %v, want local input-budget rejection", err)
 	}
 }
 

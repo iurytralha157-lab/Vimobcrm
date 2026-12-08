@@ -55,6 +55,7 @@ const contactRedistributionRecipientSQL = `
 		       event.created_at
 		from private.lead_distribution_events event
 		where event.organization_id = $1::uuid and event.round_robin_id = $2::uuid and event.source = $4
+		  and event.outcome = 'assigned'
 		order by event.created_at desc, event.id desc
 		limit 1
 	)
@@ -65,14 +66,15 @@ const contactRedistributionRecipientSQL = `
 	join public.organization_members membership on membership.organization_id = $1::uuid and membership.user_id = candidate.user_id
 		and membership.is_active and membership.deleted_at is null
 	join public.users profile on profile.id = candidate.user_id and profile.is_active
-	order by coalesce((candidate.position, candidate.member_id, candidate.member_created_at, candidate.user_id)
+	order by coalesce(candidate.user_id = nullif($8, '')::uuid, false),
+		coalesce((candidate.position, candidate.member_id, candidate.member_created_at, candidate.user_id)
 		<= (previous.position, previous.member_id, previous.member_created_at, previous.user_id), false),
 		candidate.position, candidate.member_id, candidate.member_created_at, candidate.user_id
 	limit 1
 	for share of membership, profile nowait
 `
 
-func selectContactRedistributionRecipient(ctx context.Context, tx pgx.Tx, organizationID, queueID, teamID string) (contactRedistributionRecipient, error) {
+func selectContactRedistributionRecipient(ctx context.Context, tx pgx.Tx, organizationID, queueID, teamID, currentOwnerID string) (contactRedistributionRecipient, error) {
 	var result contactRedistributionRecipient
 	const fallback = "America/Sao_Paulo"
 	var timezone string
@@ -94,7 +96,7 @@ func selectContactRedistributionRecipient(ctx context.Context, tx pgx.Tx, organi
 	}
 	localTime := at.In(location)
 	err = tx.QueryRow(ctx, contactRedistributionRecipientSQL, organizationID, queueID, teamID, manualQueueRedistribution,
-		at, int(localTime.Weekday()), localTime.Format("15:04:05.999999")).
+		at, int(localTime.Weekday()), localTime.Format("15:04:05.999999"), currentOwnerID).
 		Scan(&result.MemberID, &result.UserID, &result.Position, &result.CreatedAt, &result.PreviousCursorAt)
 	return result, err
 }

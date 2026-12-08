@@ -16,8 +16,18 @@ consultas Supabase dentro dos componentes.
 
 - Investimento, impressões, cliques e resultados reportados vêm dos fatos
   diários da Meta.
-- Leads CRM usam o último toque Meta canônico dentro do período, definido antes
-  de qualquer filtro de campanha.
+- Leads do CRM usam o último toque pago registrado dentro do período, definido
+  antes dos filtros de campanha. Os contadores por canal mostram formulários e
+  leads de anúncios de WhatsApp com evidência no registro de entrada.
+- A atribuição de WhatsApp pode usar o ID do anúncio nos dados de Marketing da
+  mesma organização. Uma associação ambígua deixa as dimensões sem confirmação.
+- A diferença entre resultados da Meta e leads do CRM serve para conferência.
+  Os agregados da Meta podem se sobrepor e têm bases diferentes das do CRM.
+- A conferência por ID usa recebimentos de formulário ainda retidos pelo Vimob,
+  com assinatura, organização e campanha verificáveis. Pendências e casos
+  indeterminados aparecem separados de falhas definitivas sem vínculo no CRM.
+- O recorte por página usa a página comprovada no anúncio. A ausência de
+  evidência de página deixa a cobertura paga parcial.
 - Respondidos usam fatos de contato efetivo; qualificados usam o histórico de
   entrada em uma etapa marcada com `is_qualified`; ganhos e perdidos usam os
   timestamps do negócio depois da entrada atribuída.

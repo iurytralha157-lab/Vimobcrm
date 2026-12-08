@@ -5,10 +5,7 @@
   max-height: calc(100dvh - 48px);
 }
 
-/* The history shares chat components; preserve their own metadata/player scale. */
-.dialog :global([class~="text-[10px]"]:not(:where(.lead-thread-panel *))),
-.dialog :global([class~="text-[10.5px]"]:not(:where(.lead-thread-panel *))),
-.dialog :global([class~="text-[11px]"]:not(:where(.lead-thread-panel *))),
+/* Popovers opened from the card keep small labels readable; the card itself uses the prototype scale. */
 .portal,
 .portal :global([class~="text-[10px]"]),
 .portal :global([class~="text-[10.5px]"]),

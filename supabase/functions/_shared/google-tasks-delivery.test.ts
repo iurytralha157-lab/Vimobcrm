@@ -86,6 +86,7 @@ function harness(started = false) {
     assertSnapshot: async () => { if (loseSnapshot) throw new Error("snapshot changed"); },
   };
   return { deps, writes, rpcCalls, timeout: () => { failAfterCreate = true; }, stale: () => { loseSnapshot = true; },
+    current: () => { loseSnapshot = false; },
     removeRemote: () => { remote = null; } };
 }
 
@@ -96,6 +97,17 @@ test("Accepted POST with lost response is recovered; retry never issues a second
   await pushGoogleTask(context(), h.deps);
   assert.equal(h.writes.filter(write => write.startsWith("POST ")).length, 1);
   assert.ok(h.rpcCalls.some(call => call.name === "google_schedule_commit_sync"));
+});
+
+test("Snapshot failure before dispatch leaves the creation reserved for the next worker", async () => {
+  const h = harness();
+  h.stale();
+  await assert.rejects(pushGoogleTask(context(), h.deps), /snapshot changed/);
+  assert.equal(h.rpcCalls.some(call => call.name === "google_tasks_mark_create_started"), false);
+  assert.equal(h.writes.length, 0);
+  h.current();
+  await pushGoogleTask(context(), h.deps);
+  assert.equal(h.writes.filter(write => write.startsWith("POST ")).length, 1);
 });
 
 test("Unknown result without a matching task requires review instead of another creation", async () => {

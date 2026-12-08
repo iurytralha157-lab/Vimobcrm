@@ -1,6 +1,8 @@
-import { ArrowRightLeft, CircleDot, ListOrdered, UserRound } from 'lucide-react';
+import { ArrowRightLeft, CircleDot, ListOrdered, Pencil, UserRound } from 'lucide-react';
 
 import { DropdownMenuItem } from '@/components/ui/dropdown-menu';
+
+const actionClassName = 'h-8 cursor-pointer gap-2 rounded-[6px] px-2 py-0 text-[12px] font-light text-[var(--app-text-primary)] transition-colors focus:bg-[var(--app-surface-hover)] focus:text-[var(--app-text-primary)]';
 
 const leadActionMenuItems = {
   'move-stage': { label: 'Mover para funil/etapa', icon: ArrowRightLeft },
@@ -10,6 +12,22 @@ const leadActionMenuItems = {
 };
 
 export type ContactLeadActionKind = keyof typeof leadActionMenuItems;
+
+export function ContactEditLeadMenuItem({ onSelect, disabled }: { onSelect: () => void; disabled?: boolean }) {
+  return (
+    <DropdownMenuItem
+      disabled={disabled}
+      onClick={(event) => {
+        event.stopPropagation();
+        onSelect();
+      }}
+      className={actionClassName}
+    >
+      <Pencil strokeWidth={1.5} className="size-3.5 shrink-0 text-[var(--app-text-tertiary)]" />
+      Editar lead
+    </DropdownMenuItem>
+  );
+}
 
 export function ContactLeadActionMenuItems({
   onSelect,
@@ -29,7 +47,7 @@ export function ContactLeadActionMenuItems({
           event.stopPropagation();
           onSelect(kind);
         }}
-        className="cursor-pointer gap-2 rounded-[4px] px-2.5 py-2 text-[14px] font-light text-[var(--app-text-primary)] transition-colors focus:bg-[var(--app-surface-hover)] focus:text-[var(--app-text-primary)]"
+        className={actionClassName}
       >
         <Icon className="h-3.5 w-3.5 shrink-0 text-[var(--app-text-tertiary)]" />
         {label}

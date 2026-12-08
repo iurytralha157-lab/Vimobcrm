@@ -387,6 +387,13 @@ func TestSessionJSONRedactsProviderCredentials(t *testing.T) {
 				"access_token": "nested-secret",
 				"mode":         "safe",
 			},
+			"provider_configurations": []any{map[string]any{
+				"webhookURL":         "signed-callback-fixture",
+				"X-Api-Key":          "header-fixture",
+				"Authorization":      "authorization-fixture",
+				"providerCredential": "rotation-reference-fixture",
+				"mode":               "list-value",
+			}},
 		},
 	}
 
@@ -395,13 +402,18 @@ func TestSessionJSONRedactsProviderCredentials(t *testing.T) {
 		t.Fatal(err)
 	}
 	encoded := string(raw)
-	for _, secret := range []string{"provider-secret", "webhook-secret", "nested-secret", "webhook_url"} {
+	for _, secret := range []string{"provider-secret", "webhook-secret", "nested-secret", "webhook_url",
+		"signed-callback-fixture", "header-fixture", "authorization-fixture", "rotation-reference-fixture"} {
 		if strings.Contains(encoded, secret) {
 			t.Fatalf("session JSON leaked %q: %s", secret, encoded)
 		}
 	}
-	if !strings.Contains(encoded, `"ai_auto_reply_enabled":true`) || !strings.Contains(encoded, `"mode":"safe"`) {
+	if !strings.Contains(encoded, `"ai_auto_reply_enabled":true`) || !strings.Contains(encoded, `"mode":"safe"`) ||
+		!strings.Contains(encoded, `"mode":"list-value"`) {
 		t.Fatalf("session JSON removed non-secret settings: %s", encoded)
+	}
+	if session.AdvancedSettings["token"] != "provider-secret" {
+		t.Fatal("serialization changed the internal provider configuration")
 	}
 }
 

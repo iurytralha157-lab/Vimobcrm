@@ -2,12 +2,10 @@
 
 import Link from "next/link";
 import {
-  ArrowUpRight,
   Building2,
-  Check,
-  Construction,
-  KeyRound,
+  Map as MapIcon,
   MapPinned,
+  Search,
   Settings2,
   UserRound,
   Warehouse,
@@ -15,9 +13,12 @@ import {
 } from "lucide-react";
 
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { FEATURES } from "@/config/constants";
 import { useUserPermissions } from "@/hooks/use-user-permissions";
 
 export type PropertySection =
+  | "search"
+  | "map"
   | "all"
   | "ready"
   | "developments"
@@ -45,28 +46,16 @@ const PROPERTY_SECTIONS: PropertySectionItem[] = [
     icon: Building2,
   },
   {
-    value: "ready",
-    label: "Prontos",
-    href: "/properties/ready",
-    icon: Check,
+    value: "search",
+    label: "Buscar imóvel",
+    href: "/properties/search",
+    icon: Search,
   },
   {
-    value: "developments",
-    label: "Lançamentos",
-    href: "/properties/launches",
-    icon: Construction,
-  },
-  {
-    value: "rentals",
-    label: "Aluguel",
-    href: "/properties/rentals",
-    icon: KeyRound,
-  },
-  {
-    value: "third_party",
-    label: "Terceiros",
-    href: "/properties/third-party",
-    icon: ArrowUpRight,
+    value: "map",
+    label: "Mapa",
+    href: "/properties/map",
+    icon: MapIcon,
   },
   {
     value: "condominiums",
@@ -106,13 +95,18 @@ export function PropertySectionTabs({
   activeSection,
 }: PropertySectionTabsProps) {
   const { hasPermission } = useUserPermissions();
+  const selectedSection = PROPERTY_SECTIONS.some((section) => section.value === activeSection)
+    ? activeSection
+    : "all";
   const canManageProperties = hasPermission("property_manage");
   const canConfigureProperties = hasPermission("settings_organization");
   const canViewProperties =
     canManageProperties || hasPermission("property_view");
   const visibleSections = PROPERTY_SECTIONS.filter(
     (section) =>
-      section.permission
+      section.value === "map" && !FEATURES.ENABLE_PROPERTY_MAP
+        ? false
+        : section.permission
         ? canConfigureProperties
         : section.manageOnly
           ? canManageProperties
@@ -120,7 +114,7 @@ export function PropertySectionTabs({
   );
 
   return (
-    <Tabs value={activeSection} className="min-w-0">
+    <Tabs value={selectedSection} className="min-w-0">
       <div
         className="app-responsive-tab-list min-w-0 flex-1"
       >
@@ -144,7 +138,7 @@ export function PropertySectionTabs({
                   href={section.href}
                   aria-label={section.label}
                   aria-current={
-                    section.value === activeSection ? "page" : undefined
+                    section.value === selectedSection ? "page" : undefined
                   }
                   title={section.label}
                 >

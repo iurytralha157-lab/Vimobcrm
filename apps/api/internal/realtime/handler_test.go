@@ -171,6 +171,29 @@ func TestEventsDoNotDeliverAfterSessionRevocation(t *testing.T) {
 	case <-time.After(time.Second):
 		t.Fatal("sse stream stayed open after event for revoked session")
 	}
+	if stats := hub.Stats(); stats.InactiveSessionChecks != 1 || stats.SessionCheckErrors != 0 ||
+		stats.SessionEntry.Checks != 1 || stats.SessionFanout.Checks != 1 || stats.SessionIdle.Checks != 0 {
+		t.Fatalf("revocation decision was not counted: %#v", stats)
+	}
+}
+
+func TestEventsCloseIdleStreamAtJWTDeadline(t *testing.T) {
+	handler, checker := newTestStreamHandler(NewHub())
+	ctx, cancel := context.WithTimeout(t.Context(), 3*time.Second)
+	defer cancel()
+	ctx = streamTestContext(ctx, "user")
+	ctx = httpserver.ContextWithUser(ctx, authpkg.User{
+		ID: "user-1", SessionID: "session-1", ExpiresAt: time.Now().Add(250 * time.Millisecond),
+	})
+	req := httptest.NewRequest(http.MethodGet, "/v1/realtime/events", nil).WithContext(ctx)
+	response := httptest.NewRecorder()
+	handler.Events(response, req)
+	if response.Code != http.StatusOK || !strings.Contains(response.Body.String(), "realtime.connected") {
+		t.Fatalf("SSE did not open before token expiry: %d %s", response.Code, response.Body)
+	}
+	if ctx.Err() != nil || checker.calls.Load() != 1 {
+		t.Fatal("stream closure depended on the idle session database recheck instead of the JWT deadline")
+	}
 }
 
 func TestEventsCloseIdleStreamAfterSessionRevocation(t *testing.T) {
@@ -200,6 +223,47 @@ func TestEventsCloseIdleStreamAfterSessionRevocation(t *testing.T) {
 		}
 	case <-time.After(time.Second):
 		t.Fatal("idle sse stream stayed open after session revocation")
+	}
+	if stats := handler.hub.Stats(); stats.SessionEntry.Checks != 1 ||
+		stats.SessionIdle.Checks == 0 || stats.SessionFanout.Checks != 0 {
+		t.Fatalf("idle validation was not counted separately: %#v", stats)
+	}
+}
+
+func TestStreamSessionCheckerLeavesAdmissionIndividual(t *testing.T) {
+	hub := NewHub()
+	handler, admission := newTestStreamHandler(hub)
+	streamChecker := &streamSessionChecker{}
+	handler = handler.WithStreamSessionChecker(streamChecker)
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		handler.Events(w, r.WithContext(streamTestContext(r.Context(), "user")))
+	}))
+	defer server.Close()
+
+	client := server.Client()
+	client.Timeout = time.Second
+	response, err := client.Get(server.URL)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer response.Body.Close()
+	scanner := bufio.NewScanner(response.Body)
+	if frame := readSSEFrame(t, scanner); !strings.Contains(frame, "event: realtime.connected") {
+		t.Fatalf("individual admission did not open the stream: %s", frame)
+	}
+	if admission.calls.Load() != 1 || streamChecker.calls.Load() != 0 {
+		t.Fatalf("batched checker participated in admission")
+	}
+
+	hub.Publish(NewEvent("lead.updated", "org-1", "", nil))
+	if scanner.Scan() {
+		t.Fatalf("revoked stream received an event: %s", scanner.Text())
+	}
+	if err := scanner.Err(); err != nil {
+		t.Fatalf("stream timed out instead of closing after denial: %v", err)
+	}
+	if admission.calls.Load() != 1 || streamChecker.calls.Load() != 1 {
+		t.Fatalf("fanout reused the admission checker")
 	}
 }
 

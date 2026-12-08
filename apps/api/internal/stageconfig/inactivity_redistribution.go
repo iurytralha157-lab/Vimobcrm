@@ -11,16 +11,13 @@ import (
 	"github.com/vimob-crm/vimob-crm/apps/api/internal/tenant"
 )
 
-type StageInactivityRedistributor func(context.Context, pgx.Tx, StageInactivityRedistributionRequest) (string, error)
+type StageInactivityRedistributor func(context.Context, pgx.Tx, StageInactivityRedistributionRequest) (outcome string, retryAt time.Time, err error)
 
 type StageInactivityRedistributionRequest struct {
 	OrganizationID, ActorID, LeadID, StageID, RoundRobinID, AutomationID, EpisodeKey string
 }
 
-var (
-	errInactivityQueueUnavailable = errors.New("stage inactivity redistribution is waiting for the queue")
-	errInactivitySameAssignee     = errors.New("stage inactivity redistribution selected the same assignee")
-)
+var errInactivitySameAssignee = errors.New("stage inactivity redistribution selected the same assignee")
 
 func (repo Repository) WithStageInactivityRedistributor(redistributor StageInactivityRedistributor) Repository {
 	repo.inactivityRedistributor = redistributor
@@ -66,7 +63,7 @@ func (repo Repository) redistributeInactiveLead(ctx context.Context, tx pgx.Tx, 
 		return "", err
 	}
 	defer rollbackInactivityTransaction(attempt)
-	outcome, err := repo.inactivityRedistributor(ctx, attempt, StageInactivityRedistributionRequest{
+	outcome, retryAt, err := repo.inactivityRedistributor(ctx, attempt, StageInactivityRedistributionRequest{
 		OrganizationID: job.OrganizationID, ActorID: *policy.ActingUserID, LeadID: job.LeadID,
 		StageID: policy.StageID, RoundRobinID: *policy.TargetRoundRobinID,
 		AutomationID: policy.AutomationID, EpisodeKey: job.EpisodeKey,
@@ -76,7 +73,16 @@ func (repo Repository) redistributeInactiveLead(ctx context.Context, tx pgx.Tx, 
 	}
 	switch outcome {
 	case "queue_unavailable":
-		return "", errInactivityQueueUnavailable
+		if err := attempt.Rollback(ctx); err != nil {
+			return "", err
+		}
+		if !retryAt.After(now) {
+			retryAt = now.Add(5 * time.Minute)
+		}
+		_, err := tx.Exec(ctx, `update private.stage_inactivity_jobs
+			set next_attempt_at=$3, error_code='queue_unavailable', updated_at=$4
+			where organization_id=$1::uuid and id=$2::uuid and status='pending'`, job.OrganizationID, job.ID, retryAt, now)
+		return "waiting", err
 	case "same_assignee":
 		return "", errInactivitySameAssignee
 	case "redistributed":

@@ -94,7 +94,10 @@ create table public.team_members (organization_id uuid, team_id uuid, user_id uu
   is_active boolean, is_leader boolean, primary key(team_id,user_id));
 create table public.round_robin_members (organization_id uuid, user_id uuid, is_active boolean);
 create table public.leads (id uuid primary key, organization_id uuid, assigned_user_id uuid,
-  team_id uuid, name text, source text);
+  team_id uuid, name text, source text, metadata jsonb);
+create table public.lead_meta (id uuid primary key default gen_random_uuid(),
+  lead_id uuid references public.leads(id), organization_id uuid,
+  campaign_name text, payload jsonb, raw_payload jsonb);
 create table public.lead_attachments (id uuid primary key, lead_id uuid references public.leads(id),
   file_name text, file_url text);
 create table public.user_permission_overrides (organization_id uuid, user_id uuid,
@@ -126,10 +129,13 @@ create table public.user_organization_roles (user_id uuid, organization_role_id 
 revoke all on function private.can_read_lead_by_id(uuid) from public, anon;
 grant execute on function private.can_read_lead_by_id(uuid) to authenticated, service_role;
 grant usage on schema public, private, auth, extensions to authenticated;
-grant select on public.leads, public.lead_attachments to authenticated, service_role;
+grant select on public.leads, public.lead_meta, public.lead_attachments to authenticated, service_role;
 alter table public.leads enable row level security;
 create policy leads_select_active_broker_team on public.leads for select to authenticated
   using (private.can_read_lead(organization_id,assigned_user_id,team_id));
+alter table public.lead_meta enable row level security;
+create policy lead_meta_select_active_broker_team on public.lead_meta for select to authenticated
+  using (private.can_read_lead_by_id(lead_id));
 alter table public.lead_attachments enable row level security;
 create policy "Users can view accessible lead attachments" on public.lead_attachments for select to authenticated
   using (private.can_read_lead_by_id(lead_id));
@@ -208,6 +214,7 @@ try {
   if (!/^\s*t\s*$/m.test(noPartialSession)) throw new Error("Rejected session migration left partial changes.");
   psql(database, migration);
   psql(database, sessionMigration);
+  psql(database, readMigration("20261201002653_restrict_meta_receipt_data_api_projection.sql"));
   const sessionSQL = readFileSync(path.join(root, "supabase", "tests", "lead_active_session_read.test.sql"), "utf8");
   const sessionExpected = Number(sessionSQL.match(/select plan\((\d+)\)/i)?.[1]);
   const sessionOutput = psql(database, sessionSQL);

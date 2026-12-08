@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import type { Metadata } from "next";
 import { headers } from "next/headers";
 import { notFound, redirect } from "next/navigation";
@@ -13,6 +14,7 @@ import {
   type PublicProperty,
   type PublicSiteConfig,
 } from "@/lib/api/public-site-server";
+import { getSiteFaviconStorageURL } from "@/lib/site/public-favicon";
 import { parseNumericFilter } from "@/lib/validation";
 import { PublicSiteUnavailable } from "@/components/public/PublicSiteUnavailable";
 import { PublicSiteMaintenance } from "./PublicSiteMaintenance";
@@ -36,7 +38,20 @@ import {
   getPropertyTitle,
   getSiteDescription,
   getSiteTitle,
+  normalizePublicImageUrl,
 } from "./public-site-utils";
+import {
+  EditorialAbout,
+  EditorialContact,
+  EditorialFavorites,
+  EditorialHome,
+  EditorialNotFound,
+  EditorialPrivacy,
+  EditorialProperties,
+  EditorialPropertyDetail,
+  EditorialShell,
+  isEditorialSite,
+} from "./editorial";
 
 export type PublicSiteRoute =
   | { kind: "home" }
@@ -80,6 +95,10 @@ export async function renderPublicSiteRoute({
     getPublicMenuItems(site.organization_id),
     getPublicSearchFilters(site.organization_id),
   ]);
+
+  if (isEditorialSite(site)) {
+    return await renderEditorialRoute({ basePath, menuItems, route, site });
+  }
 
   if (route.kind === "home") {
     const data = await getPublicHomeData(site.organization_id);
@@ -165,6 +184,102 @@ export async function renderPublicSiteRoute({
   );
 }
 
+async function renderEditorialRoute({
+  basePath,
+  menuItems,
+  route,
+  site,
+}: Readonly<{
+  basePath: string;
+  menuItems: Awaited<ReturnType<typeof getPublicMenuItems>>;
+  route: PublicSiteRoute;
+  site: PublicSiteConfig;
+}>) {
+  const title = getSiteTitle(site);
+
+  if (route.kind === "home") {
+    const data = await getPublicHomeData(site.organization_id);
+    return (
+      <EditorialShell basePath={basePath} isHome menuItems={menuItems} pageTitle={title} site={site}>
+        <EditorialHome basePath={basePath} data={data} site={site} />
+      </EditorialShell>
+    );
+  }
+
+  if (route.kind === "properties") {
+    const data = await getPublicProperties(site.organization_id, normalizePropertiesQuery(route.query));
+    return (
+      <EditorialShell basePath={basePath} menuItems={menuItems} pageTitle={`Imóveis - ${title}`} site={site}>
+        <EditorialProperties basePath={basePath} data={data} query={route.query} site={site} />
+      </EditorialShell>
+    );
+  }
+
+  if (route.kind === "property") {
+    const property = await getPublicProperty(site.organization_id, route.propertyCode);
+    if (!property) {
+      return (
+        <EditorialShell basePath={basePath} menuItems={menuItems} pageTitle={`404 - ${title}`} site={site}>
+          <EditorialNotFound basePath={basePath} site={site} />
+        </EditorialShell>
+      );
+    }
+    const relatedProperties = await getRelatedPublicProperties(site.organization_id, property);
+    return (
+      <EditorialShell
+        basePath={basePath}
+        glassHeader
+        menuItems={menuItems}
+        pageTitle={`${getPropertyTitle(property)} - ${title}`}
+        propertyCode={getPropertyCode(property)}
+        propertyId={property.id}
+        propertyTitle={getPropertyTitle(property)}
+        site={site}
+      >
+        <EditorialPropertyDetail basePath={basePath} property={property} relatedProperties={relatedProperties} site={site} />
+      </EditorialShell>
+    );
+  }
+
+  if (route.kind === "about") {
+    return (
+      <EditorialShell basePath={basePath} menuItems={menuItems} pageTitle={`Sobre - ${title}`} site={site}>
+        <EditorialAbout basePath={basePath} site={site} />
+      </EditorialShell>
+    );
+  }
+
+  if (route.kind === "contact") {
+    return (
+      <EditorialShell basePath={basePath} menuItems={menuItems} pageTitle={`Contato - ${title}`} site={site}>
+        <EditorialContact basePath={basePath} site={site} />
+      </EditorialShell>
+    );
+  }
+
+  if (route.kind === "privacy") {
+    return (
+      <EditorialShell basePath={basePath} menuItems={menuItems} pageTitle={`Política de privacidade - ${title}`} site={site}>
+        <EditorialPrivacy site={site} />
+      </EditorialShell>
+    );
+  }
+
+  if (route.kind === "not-found") {
+    return (
+      <EditorialShell basePath={basePath} menuItems={menuItems} pageTitle={`404 - ${title}`} site={site}>
+        <EditorialNotFound basePath={basePath} site={site} />
+      </EditorialShell>
+    );
+  }
+
+  return (
+    <EditorialShell basePath={basePath} menuItems={menuItems} pageTitle={`Favoritos - ${title}`} site={site}>
+      <EditorialFavorites basePath={basePath} site={site} />
+    </EditorialShell>
+  );
+}
+
 export async function generatePublicSiteMetadata({
   basePath = "",
   domain,
@@ -198,9 +313,7 @@ export async function generatePublicSiteMetadata({
       site.maintenance_message || "Este site está temporariamente em manutenção.",
     ).slice(0, 160);
     shouldIndex = false;
-  }
-
-  if (route.kind === "properties") {
+  } else if (route.kind === "properties") {
     title = `Imóveis em ${location || "destaque"} | ${siteTitle}`;
     shareTitle = title;
     description = cleanMetadataText(
@@ -252,15 +365,18 @@ export async function generatePublicSiteMetadata({
 
   const canonicalURL = absolutizeURL(canonicalPath, metadataOrigin);
   const absoluteImage = image ? absolutizeURL(image, metadataOrigin) : undefined;
-  const favicon = site.favicon_url || site.logo_url;
+  const favicon = normalizePublicImageUrl(site.favicon_url) || normalizePublicImageUrl(site.logo_url);
   const googleSearchConsoleVerification = normalizeGoogleSearchConsoleVerification(
     site.google_search_console_verification,
   );
-  const absoluteFavicon = site.favicon_url && site.custom_domain && site.domain_verified !== false
-    ? absolutizeURL("/site-favicon", metadataOrigin)
-    : favicon
-      ? absolutizeURL(favicon, metadataOrigin)
-      : undefined;
+  let absoluteFavicon = favicon ? absolutizeURL(favicon, metadataOrigin) : undefined;
+  if (site.favicon_url && site.custom_domain && site.domain_verified === true) {
+    const storageIcon = getSiteFaviconStorageURL(site.favicon_url, site.organization_id, process.env.NEXT_PUBLIC_SUPABASE_URL);
+    if (storageIcon) {
+      const version = createHash("sha256").update(storageIcon.href).digest("hex").slice(0, 16);
+      absoluteFavicon = absolutizeURL(`/site-favicon?v=${version}`, metadataOrigin);
+    }
+  }
   const keywords = buildSiteKeywords(site, location);
 
   return {
@@ -460,7 +576,7 @@ async function getRequestOrigin() {
 }
 
 function getSiteMetadataOrigin(site: PublicSiteConfig, requestOrigin: string) {
-  if (!site.custom_domain || site.domain_verified === false) return requestOrigin;
+  if (!site.custom_domain || site.domain_verified !== true) return requestOrigin;
 
   const domain = site.custom_domain.trim();
   if (!domain) return requestOrigin;

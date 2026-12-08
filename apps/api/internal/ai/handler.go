@@ -319,6 +319,10 @@ func (handler Handler) ListEvents(w http.ResponseWriter, r *http.Request) {
 
 func writeAIError(w http.ResponseWriter, r *http.Request, err error) {
 	switch {
+	case errors.Is(err, ErrProviderInputTooLarge):
+		httpserver.WriteError(w, r, http.StatusBadRequest, "ai_request_budget_exceeded", "AI request exceeds its input budget.")
+	case errors.Is(err, ErrProviderResponseTooLarge):
+		httpserver.WriteError(w, r, http.StatusBadGateway, "ai_provider_response_too_large", "AI provider response is too large.")
 	case errors.Is(err, ErrInvalidInput):
 		httpserver.WriteError(w, r, http.StatusBadRequest, "invalid_ai_input", "AI input is invalid.")
 	case errors.Is(err, ErrAgentNotFound):

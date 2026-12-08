@@ -13,8 +13,8 @@ import type { User } from "@/hooks/use-users";
 import { cn } from "@/lib/utils";
 import { getUserFilterLabel } from "@/lib/user-display";
 
-import { PropertyOwnerCombobox } from "../PropertyOwnerCombobox";
-import type { PropertyCatalogPreset } from "./property-catalog-presets";
+import { PropertyOwnerCombobox } from "@/components/features/properties/PropertyOwnerCombobox";
+import type { PropertyCatalogPreset } from "@/components/features/properties/list/property-catalog-presets";
 
 export const ALL_FILTER_VALUE = "__all__";
 
@@ -162,6 +162,12 @@ const STATUS_LABELS: Record<string, string> = {
   inactive: "Inativo",
 };
 
+const PORTFOLIO_LABELS = {
+  ready: "Prontos",
+  launch: "Lançamentos",
+  third_party: "Terceiros",
+};
+
 export function PropertyFiltersPanel({
   preset,
   filters,
@@ -219,7 +225,7 @@ export function PropertyFiltersPanel({
       aria-label="Filtros dos imóveis"
       className="properties-filter-panel flex h-full min-h-0 flex-col overflow-hidden rounded-[8px] bg-[var(--app-surface-solid)] p-0 shadow-none"
     >
-      <div className="flex shrink-0 items-center justify-between gap-3 px-4 py-3">
+      <div className="flex shrink-0 items-center justify-between gap-3 py-3 pl-4 pr-12">
         <h2 className="flex min-w-0 items-center gap-2 text-[14px] font-normal">
           <SlidersHorizontal className="h-4 w-4 text-[var(--app-text-secondary)]" aria-hidden="true" />
           Filtros
@@ -240,19 +246,34 @@ export function PropertyFiltersPanel({
         )}
       </div>
 
-      <div className="app-scrollbar min-h-0 flex-1 space-y-3 overflow-y-auto px-4 py-3">
+      <div className="app-scrollbar min-h-0 flex-1 space-y-2.5 overflow-y-auto px-4 pb-4 pt-1">
         {Object.keys(numericFilterErrors).length > 0 && (
           <div id="property-filter-errors" role="alert" className="rounded-[6px] bg-destructive/10 p-2 text-[12px] text-destructive">
             {Object.values(numericFilterErrors).map((message) => <p key={message}>{message}</p>)}
             <p>Corrija os valores para atualizar os resultados.</p>
           </div>
         )}
-        <div className="grid grid-cols-1 gap-3">
+        <div className="grid grid-cols-1 gap-2.5">
+          {preset === "all" && (
+            <FilterSelect
+              value={filters.portfolio_type}
+              placeholder={!filters.portfolio_type}
+              label={filters.portfolio_type ? PORTFOLIO_LABELS[filters.portfolio_type] : "Categoria da carteira"}
+              ariaLabel="Categoria da carteira"
+              onValueChange={(value) => updateFilter("portfolio_type", value)}
+            >
+              <SelectItem value={ALL_FILTER_VALUE}>Todos os imóveis</SelectItem>
+              {Object.entries(PORTFOLIO_LABELS).map(([value, label]) => (
+                <SelectItem key={value} value={value}>{label}</SelectItem>
+              ))}
+            </FilterSelect>
+          )}
           <div data-tour="properties-filter-modality">
             <FilterSelect
               value={filters.tipo_de_negocio}
               placeholder={!filters.tipo_de_negocio}
               label={modalityLabel(filters.tipo_de_negocio)}
+              ariaLabel="Modalidade"
               onValueChange={(value) => updateFilter("tipo_de_negocio", value)}
             >
               {preset === "rentals" ? (
@@ -268,6 +289,7 @@ export function PropertyFiltersPanel({
                   <SelectItem value={ALL_FILTER_VALUE}>Todas</SelectItem>
                   <SelectItem value="Venda">Venda</SelectItem>
                   <SelectItem value="Aluguel">Locação</SelectItem>
+                  <SelectItem value="rental_catalog">Locação e temporada</SelectItem>
                   <SelectItem value="Venda e Aluguel">Venda e locação</SelectItem>
                   <SelectItem value="Temporada">Temporada</SelectItem>
                   {preset !== "ready" && <SelectItem value="Lançamento">Lançamento</SelectItem>}
@@ -325,7 +347,8 @@ export function PropertyFiltersPanel({
           data-tour="properties-filter-more"
           type="button"
           onClick={() => setAdvancedOpen((open) => !open)}
-          className="flex h-10 w-full items-center justify-between rounded-md bg-[var(--app-surface-soft)] px-3 text-sm font-medium transition-colors hover:bg-[var(--app-surface-hover)]"
+          aria-expanded={advancedOpen}
+          className="flex h-9 w-full items-center justify-between rounded-[6px] bg-[var(--app-surface-soft)] px-3 text-[12px] font-light transition-colors hover:bg-[var(--app-surface-hover)]"
         >
           Mais filtros
           <ChevronDown className={cn("h-4 w-4 transition-transform", advancedOpen && "rotate-180")} aria-hidden="true" />

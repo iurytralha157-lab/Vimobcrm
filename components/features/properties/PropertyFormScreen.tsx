@@ -92,7 +92,8 @@ import { isPropertyWorkspaceConflict } from "@/lib/property-concurrency";
 import { releaseStagedPropertyPhotos } from "@/lib/property-media-draft";
 import { propertyUpdateInputSchema, propertyCreateInputSchema } from "@/lib/validation";
 import { VimobAPIError } from "@/lib/api/vimob-error";
-import { getVimobAPIAccessTokenSessionId } from "@/lib/api/vimob-client";
+import { getVimobAPIAccessTokenSessionId, getVimobAPIAccessTokenUserId } from "@/lib/api/vimob-client";
+import { claimPropertyCatalogSeed, propertyCatalogNeedsDefaults } from "@/lib/properties/property-catalog-seed";
 import { getClientRateLimitMessage } from "@/lib/client-action-rate-limit";
 import {
   readPropertyCreationIntent,
@@ -484,10 +485,10 @@ export default function PropertyForm() {
     refetch: refetchProperty,
   } = propertyQuery;
   const { data: propertyTypes = [] } = usePropertyTypes();
-  const { data: features = [], isLoading: loadingFeatures } =
-    usePropertyFeatures();
-  const { data: proximities = [], isLoading: loadingProximities } =
-    usePropertyProximities();
+  const featureCatalog = usePropertyFeatures();
+  const proximityCatalog = usePropertyProximities();
+  const { data: features = [], isLoading: loadingFeatures } = featureCatalog;
+  const { data: proximities = [], isLoading: loadingProximities } = proximityCatalog;
   const { data: cities = [] } = usePropertyCities();
   const catalogCities = useMemo(() => catalogLocationsOnly(cities), [cities]);
   const writableCityId = catalogLocationIdForMutation(
@@ -612,12 +613,8 @@ export default function PropertyForm() {
     field: K,
     value: PropertyFormData[K],
   ) => {
-    if (field === "endereco") {
-      if (!submission.current.canEdit()) return;
-      invalidateCepLookup();
-    }
     if (
-      field === "cep" || field === "uf" || field === "cidade" ||
+      field === "cep" || field === "uf" || field === "cidade" || field === "endereco" ||
       field === "bairro" || field === "city_id" || field === "neighborhood_id"
     ) {
       if (!submission.current.canEdit()) return;
@@ -672,34 +669,25 @@ export default function PropertyForm() {
     router,
   ]);
 
+  const seedOrganizationId = activeOrganization.organizationId;
+  const seedActorId = user?.id;
+  const canSeedCatalogs = canManagePropertyCatalogs && isPropertyAccessReady
+    && activeOrganization.status === "ready"
+    && tenantContext?.organizationId === seedOrganizationId
+    && tenantContext?.userId === seedActorId;
+  const needsDefaultFeatures = propertyCatalogNeedsDefaults(featureCatalog);
+  const needsDefaultProximities = propertyCatalogNeedsDefaults(proximityCatalog);
   useEffect(() => {
-    if (
-      canManagePropertyCatalogs &&
-      !loadingFeatures &&
-      features.length === 0
-    ) {
-      seedDefaultFeatures();
-    }
-  }, [
-    canManagePropertyCatalogs,
-    loadingFeatures,
-    features.length,
-    seedDefaultFeatures,
-  ]);
+    if (!canSeedCatalogs || !seedOrganizationId || !seedActorId) return;
+    const sessionId = getVimobAPIAccessTokenSessionId();
+    if (!sessionId || getVimobAPIAccessTokenUserId() !== seedActorId) return;
 
-  useEffect(() => {
-    if (
-      canManagePropertyCatalogs &&
-      !loadingProximities &&
-      proximities.length === 0
-    ) {
-      seedDefaultProximities();
-    }
+    const scope = { organizationId: seedOrganizationId, actorId: seedActorId, sessionId };
+    if (needsDefaultFeatures && claimPropertyCatalogSeed(scope, "features")) seedDefaultFeatures();
+    if (needsDefaultProximities && claimPropertyCatalogSeed(scope, "proximities")) seedDefaultProximities();
   }, [
-    canManagePropertyCatalogs,
-    loadingProximities,
-    proximities.length,
-    seedDefaultProximities,
+    canSeedCatalogs, seedOrganizationId, seedActorId,
+    needsDefaultFeatures, needsDefaultProximities, seedDefaultFeatures, seedDefaultProximities,
   ]);
 
   // Auto-set cadastrado_por to current user for new properties
@@ -738,11 +726,13 @@ export default function PropertyForm() {
     if (!property) return;
     if (!isPropertyDraftAccessReady || property.id !== propertyId || property.organization_id !== formScope.organizationId) return;
     // Cached query data alone cannot authorize restoring a previous mount's edit.
-    if (hasPropertyEditDraft(getPropertyEditDraftStorage(), editDraftKey) && !propertyQuery.isFetchedAfterMount) {
+    const hasSavedDraftToRestore = hydratedPropertyIdRef.current !== property.id
+      && hasPropertyEditDraft(getPropertyEditDraftStorage(), editDraftKey);
+    if (hasSavedDraftToRestore && !propertyQuery.isFetchedAfterMount) {
       if (!propertyQuery.isFetching) void refetchProperty();
       return;
     }
-    if (hasPropertyEditDraft(getPropertyEditDraftStorage(), editDraftKey) && canEdit && propertyModuleEnabled
+    if (hasSavedDraftToRestore && canEdit && propertyModuleEnabled
       && (editDraftCapabilities.isError || !editDraftCapabilities.isFetchedAfterMount || !editDraftCapabilities.data)) return;
     // Keep the recovered CAS base until the user explicitly reloads a conflict.
     if (hasConcurrencyConflict && propertyFormDirtyRef.current && hydratedPropertyIdRef.current === property.id) return;
@@ -1869,6 +1859,9 @@ export default function PropertyForm() {
               >
                 Ir para primeiro campo pendente
               </Button>
+              {visibleValidationIssues[0]?.message && (
+                <p className="text-muted-foreground">{visibleValidationIssues[0].message}</p>
+              )}
             </div>
           </div>
         )}

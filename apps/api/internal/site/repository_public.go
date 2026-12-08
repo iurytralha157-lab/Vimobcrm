@@ -14,33 +14,39 @@ func (repo Repository) ResolvePublicSite(ctx context.Context, domain string) (ma
 	if domain == "" {
 		return nil, ErrInvalidInput
 	}
-	subdomain := domain
-	if before, _, ok := strings.Cut(domain, "."); ok {
-		subdomain = before
-	}
 
 	item, err := repo.queryJSONObject(ctx, `
-		select (to_jsonb(s) - 'domain_verification_token') || jsonb_build_object('organization_name', o.name)
-		from public.organization_sites s
-		join public.organizations o on o.id = s.organization_id
-		where s.is_active = true
-		  and o.is_active = true
-		  and (
-		    (
-		      position('.' in $1) > 0
-		      and s.domain_verified = true
-		      and lower(coalesce(s.custom_domain, '')) = lower($1)
+		select to_jsonb(site_config)
+		from (
+		  select s.id, s.organization_id, o.name as organization_name, s.is_active,
+		         s.maintenance_mode, s.maintenance_message, s.subdomain,
+		         case when s.domain_verified then s.custom_domain end as custom_domain,
+		         s.domain_verified, s.site_title, s.site_description,
+		         s.logo_url, to_jsonb(s)->>'footer_logo_url' as footer_logo_url, s.favicon_url,
+		         s.primary_color, s.secondary_color, s.accent_color,
+		         s.whatsapp, s.phone, s.email, s.address, s.city, s.state,
+		         s.instagram, s.facebook, s.youtube, s.linkedin,
+		         s.about_title, s.about_text, s.about_image_url,
+		         s.seo_title, s.seo_description, s.seo_keywords, s.google_analytics_id,
+		         to_jsonb(s)->>'google_search_console_verification' as google_search_console_verification,
+		         s.hero_image_url, s.hero_title, s.hero_subtitle, s.page_banner_url,
+		         s.logo_width, s.logo_height, s.watermark_enabled, s.watermark_opacity,
+		         s.watermark_logo_url, s.watermark_size, s.watermark_position,
+		         s.site_theme, s.background_color, s.text_color, s.card_color, s.show_about_on_home,
+		         s.about_subtitle, s.about_stats, s.about_checkmarks, s.about_features,
+		         s.gtm_id, s.meta_pixel_id, s.google_ads_id, s.head_scripts, s.body_scripts,
+		         s.updated_at
+		  from public.organization_sites s
+		  join public.organizations o on o.id = s.organization_id
+		  where s.is_active = true
+		    and o.is_active = true
+		    and (
+		      (position('.' in $1) > 0 and s.domain_verified and lower(s.custom_domain) = $1)
+		      or (position('.' in $1) = 0 and lower(s.subdomain) = $1)
 		    )
-		    or (
-		      position('.' in $1) = 0
-		      and (
-		        lower(coalesce(s.subdomain, '')) = lower($1)
-		        or lower(coalesce(s.subdomain, '')) = lower($2)
-		      )
-		    )
-		  )
-		limit 1
-	`, domain, subdomain)
+		  limit 1
+		) as site_config
+	`, domain)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return nil, nil
 	}
@@ -52,7 +58,7 @@ func (repo Repository) PublicSiteData(ctx context.Context, organizationID string
 	if !ok {
 		return nil, ErrInvalidInput
 	}
-	if err := repo.ensurePublicSiteActive(ctx, organizationID); err != nil {
+	if err := repo.ensurePublicSiteBrowsable(ctx, organizationID); err != nil {
 		return nil, err
 	}
 
@@ -135,7 +141,7 @@ func (repo Repository) PublicSiteData(ctx context.Context, organizationID string
 		if err != nil {
 			return nil, err
 		}
-		latest, _, err := repo.listPublicProperties(ctx, organizationID, values, "", 1, 8)
+		latest, _, err := repo.listPublicProperties(ctx, organizationID, values, "latest", 1, 8)
 		if err != nil {
 			return nil, err
 		}
@@ -160,7 +166,7 @@ func (repo Repository) ListPublicMenuItems(ctx context.Context, organizationID s
 	if !ok {
 		return nil, ErrInvalidInput
 	}
-	if err := repo.ensurePublicSiteActive(ctx, organizationID); err != nil {
+	if err := repo.ensurePublicSiteBrowsable(ctx, organizationID); err != nil {
 		return nil, err
 	}
 
@@ -192,7 +198,7 @@ func (repo Repository) ListPublicSearchFilters(ctx context.Context, organization
 	if !ok {
 		return nil, ErrInvalidInput
 	}
-	if err := repo.ensurePublicSiteActive(ctx, organizationID); err != nil {
+	if err := repo.ensurePublicSiteBrowsable(ctx, organizationID); err != nil {
 		return nil, err
 	}
 

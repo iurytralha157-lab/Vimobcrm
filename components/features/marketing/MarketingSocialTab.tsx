@@ -1,19 +1,26 @@
 import { useMemo } from "react";
 import Link from "next/link";
 
+import type { MarketingMediaAsset } from "@/hooks/use-campaign-insights";
 import { cn } from "@/lib/utils";
 
-import { creativeMedia } from "./MarketingCreativeSpotlight";
 import { formatCompact, formatCount, formatPercent, niceAxisMax, percentOf } from "./marketing-format";
-import { allCreatives, formatLabel, mediaById, metricOf, type MarketingModel } from "./marketing-model";
+import { formatLabel, metricOf, type MarketingModel } from "./marketing-model";
 import type { MarketingTabHrefs } from "./marketing-tabs";
 import { CreativeImage, EmptyNote, INK, KpiCard, KpiRow, NEUTRAL_SOFT, NEUTRAL_STRONG, Panel, ProgressRow, SegmentedBar } from "./marketing-ui";
 
 const CHART_HEIGHT = 220;
+const DAY_MS = 86_400_000;
 
 function dayLabel(value: string) {
   const [, month, day] = value.slice(0, 10).split("-");
   return `${day}/${month}`;
+}
+
+function instagramFormat(asset: MarketingMediaAsset) {
+  const type = asset.media_type?.toUpperCase();
+  if (!type || type === "FEED") return asset.video_url ? "Vídeo" : "Formato não informado";
+  return formatLabel(type);
 }
 
 function AudiencePanel({ title, values, note, limit }: { title: string; values: Array<{ label: string; value: number }>; note?: string; limit?: number }) {
@@ -33,42 +40,59 @@ function AudiencePanel({ title, values, note, limit }: { title: string; values: 
 export function MarketingSocialTab({ model, tabHrefs }: { model: MarketingModel; tabHrefs: MarketingTabHrefs }) {
   const data = model.insightsQuery.data!;
   const social = data.social;
-  const assets = useMemo(() => mediaById(data.media), [data.media]);
-  const posts = useMemo(
-    () =>
-      allCreatives(model)
-        .filter((creative) => creative.source_kind === "organic")
-        .map((creative) => ({ creative, reach: metricOf(assets.get(creative.id), "reach") }))
-        .filter((post): post is typeof post & { reach: number } => post.reach !== null)
-        .sort((a, b) => b.reach - a.reach),
-    [model, assets],
-  );
-  const days = data.socialDaily;
+  const { posts, formats, videoViews } = useMemo(() => {
+    const media = data.media.filter((asset) => asset.provider === "instagram" && asset.source_kind === "organic");
+    const rankedPosts = [];
+    const totals = new Map<string, number>();
+    let measuredVideoViews: number | null = null;
+    for (const asset of media) {
+      const format = instagramFormat(asset);
+      const reach = metricOf(asset, "reach");
+      const views = metricOf(asset, "views");
+      if (views !== null && (asset.video_url || format === "Vídeo" || format === "Reels")) {
+        measuredVideoViews = (measuredVideoViews ?? 0) + views;
+      }
+      if (reach === null) continue;
+      rankedPosts.push({ asset, format, reach });
+      totals.set(format, (totals.get(format) ?? 0) + reach);
+    }
+    return {
+      posts: rankedPosts.sort((a, b) => b.reach - a.reach),
+      formats: Array.from(totals, ([label, reach]) => ({ label, reach })).sort((a, b) => b.reach - a.reach),
+      videoViews: measuredVideoViews,
+    };
+  }, [data.media]);
+  const start = Date.parse(model.dateRange.from);
+  const selectedDays = (Date.parse(model.dateRange.to) - start) / DAY_MS + 1;
+  const days = useMemo(() => {
+    const measured = new Map(data.socialDaily.map((day) => [day.date, day]));
+    return Array.from({ length: selectedDays }, (_, index) => {
+      const date = new Date(start + index * DAY_MS).toISOString().slice(0, 10);
+      return measured.get(date) ?? { date, reach: null, interactions: null, posts: null };
+    });
+  }, [data.socialDaily, selectedDays, start]);
   const observedDays = days.filter((day) => day.reach !== null).length;
   const interactionDays = days.filter((day) => day.interactions !== null).length;
   const peak = Math.max(...days.map((day) => day.reach ?? 0), 0);
   const axisMax = niceAxisMax(peak);
   const labelStep = days.length > 16 ? 3 : 1;
   const phoneLabelStep = days.length > 7 ? Math.ceil(days.length / 5) : 1;
-  const formats = useMemo(() => {
-    const totals = new Map<string, number>();
-    posts.forEach(({ creative, reach }) => {
-      const key = formatLabel(creative.media_type);
-      totals.set(key, (totals.get(key) ?? 0) + reach);
-    });
-    return Array.from(totals, ([label, reach]) => ({ label, reach })).sort((a, b) => b.reach - a.reach);
-  }, [posts]);
   const topFormat = formats[0]?.reach ?? 0;
   const interactionParts = [
     { key: "Curtidas", value: social.likes, className: "bg-primary" },
     { key: "Salvos", value: social.saves, className: INK },
     { key: "Compartilhamentos", value: social.shares, className: "bg-primary/60" },
     { key: "Comentários", value: social.comments, className: NEUTRAL_STRONG },
-  ].filter((part): part is typeof part & { value: number } => part.value !== null);
+  ];
+  const measuredInteractionParts = interactionParts.filter((part): part is typeof part & { value: number } => part.value !== null);
   const profile = social.profileName ?? "Instagram";
-  const profileLabel = social.profileName && social.profileCount === 1 ? `@${social.profileName.replace("@", "")}` : profile;
+  const profileLabel = social.profileCount > 1
+    ? `${formatCount(social.profileCount)} perfis do Instagram`
+    : social.profileName && social.profileCount === 1 ? `@${social.profileName.replace("@", "")}` : profile;
   const audience = social.audience;
-  const selectedDays = (Date.parse(model.dateRange.to ?? "") - Date.parse(model.dateRange.from ?? "")) / 86_400_000 + 1;
+  const followerNote = social.followerGrowth !== null
+    ? `${social.followerGrowth > 0 ? "+" : ""}${formatCount(social.followerGrowth)} no período`
+    : social.followers !== null ? "Último total registrado até o fim do período" : undefined;
 
   return (
     <div className="space-y-3">
@@ -84,11 +108,14 @@ export function MarketingSocialTab({ model, tabHrefs }: { model: MarketingModel;
         </div>
       </section>
       <KpiRow>
-        <KpiCard label="Seguidores" value={formatCount(social.followers)} note={social.followerGrowth !== null ? `${social.followerGrowth >= 0 ? "+" : ""}${formatCount(social.followerGrowth)} no período` : undefined} />
-        <KpiCard label="Alcance acumulado" value={formatCompact(social.reach)} note="Soma do alcance de cada dia" />
-        {social.profileViews !== null ? (
-          <KpiCard label="Visitas ao perfil" value={formatCount(social.profileViews)} note={social.websiteClicks !== null ? `${formatCount(social.websiteClicks)} cliques no site` : undefined} />
-        ) : <KpiCard label="Visualizações" value={formatCount(social.videoViews)} />}
+        <KpiCard label="Seguidores" value={formatCount(social.followers)} note={followerNote} />
+        <KpiCard label="Alcance acumulado" value={formatCount(social.reach)} note={
+          <>Soma do alcance de cada dia<span className="block">Impressões {formatCount(social.impressions)}</span></>
+        } />
+        <KpiCard label="Visualizações de conteúdo" value={formatCount(social.videoViews)} note={
+          [social.profileViews === null ? null : `${formatCount(social.profileViews)} visitas ao perfil`,
+            social.websiteClicks === null ? null : `${formatCount(social.websiteClicks)} cliques no site`].filter(Boolean).join(" · ") || undefined
+        } />
         <KpiCard label="Interações" value={formatCount(social.interactions)} note={interactionDays > 0 && interactionDays < selectedDays ? `Dados em ${interactionDays} de ${selectedDays} dias` : undefined} />
       </KpiRow>
       <div className="grid gap-3 lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)]">
@@ -132,10 +159,10 @@ export function MarketingSocialTab({ model, tabHrefs }: { model: MarketingModel;
           )}
         </Panel>
         <Panel title="Interações por tipo">
-          {interactionParts.length === 0 ? <EmptyNote>O Instagram ainda não retornou interações para esse período.</EmptyNote> : null}
-          {interactionParts.length > 0 ? <SegmentedBar items={interactionParts} /> : null}
+          {measuredInteractionParts.length === 0 ? <EmptyNote>O Instagram ainda não retornou interações para esse período.</EmptyNote> : null}
+          {measuredInteractionParts.length > 0 ? <SegmentedBar items={measuredInteractionParts} /> : null}
           <div className="grid grid-cols-2 gap-3 empty:hidden not-empty:mt-3">
-            {interactionParts.map((part) => (
+            {measuredInteractionParts.length > 0 ? interactionParts.map((part) => (
               <div key={part.key}>
                 <p className="flex items-center gap-1.5 text-[12px] font-light text-[var(--app-text-secondary)]">
                   <span aria-hidden="true" className={cn("h-2.5 w-2.5 rounded-[2px]", part.className)} />
@@ -143,16 +170,22 @@ export function MarketingSocialTab({ model, tabHrefs }: { model: MarketingModel;
                 </p>
                 <p className="text-[16px] font-normal tabular-nums text-[var(--app-text-primary)]">{formatCount(part.value)}</p>
               </div>
-            ))}
+            )) : null}
           </div>
           <div className="mt-4 border-t border-[var(--app-border)] pt-3">
             <h3 className="mb-2 text-[14px] font-normal text-[var(--app-text-primary)]">Alcance das publicações por formato</h3>
             {formats.length === 0 ? <EmptyNote>Sem dados de alcance das publicações no período.</EmptyNote> : null}
             <div className="space-y-2">
               {formats.map((format) => (
-                <ProgressRow key={format.label} label={format.label} highlight percent={percentOf(format.reach, topFormat) ?? 0} value={formatCompact(format.reach)} />
+                <ProgressRow key={format.label} label={format.label} highlight percent={percentOf(format.reach, topFormat) ?? 0} value={formatCount(format.reach)} />
               ))}
             </div>
+            <p className="mt-3 text-[11px] font-light text-[var(--app-text-secondary)]">
+              Visualizações de vídeos e Reels {formatCount(videoViews)}
+            </p>
+            <p className="mt-1 text-[10px] font-light text-[var(--app-text-tertiary)]">
+              Métricas acumuladas das mídias sincronizadas e publicadas no período.
+            </p>
           </div>
         </Panel>
       </div>
@@ -161,21 +194,24 @@ export function MarketingSocialTab({ model, tabHrefs }: { model: MarketingModel;
           <EmptyNote>Sem dados de alcance das publicações orgânicas no período.</EmptyNote>
         ) : (
           <ul className="grid gap-3 [grid-template-columns:repeat(auto-fill,minmax(180px,1fr))]">
-            {posts.slice(0, 5).map(({ creative, reach }, index) => {
-              const asset = assets.get(creative.id);
+            {posts.slice(0, 5).map(({ asset, format, reach }, index) => {
+              const name = asset.title || asset.caption || "Publicação do Instagram";
               return (
-                <li key={creative.id} className={cn("min-w-0 overflow-hidden rounded-[8px]", NEUTRAL_SOFT)}>
+                <li key={asset.id} className={cn("min-w-0 overflow-hidden rounded-[8px]", NEUTRAL_SOFT)}>
                   <span className="relative flex h-36 items-center justify-center overflow-hidden">
                     <span className="absolute inset-x-2 top-2 z-10 flex justify-between text-[10px] font-light text-[#151515]">
                       <span className="rounded-[4px] bg-white px-1.5 py-0.5">{index + 1}º lugar</span>
-                      <span className="rounded-[4px] bg-white px-1.5 py-0.5">{formatLabel(creative.media_type)}</span>
+                      <span className="rounded-[4px] bg-white px-1.5 py-0.5">{format}</span>
                     </span>
-                    <CreativeImage media={creativeMedia(creative)} className="h-full w-full justify-center" />
+                    <CreativeImage
+                      media={{ name, mediaType: asset.media_type, thumbnailUrl: asset.thumbnail_url, imageUrl: asset.media_url, videoUrl: asset.video_url, permalinkUrl: asset.permalink_url }}
+                      className="h-full w-full justify-center"
+                    />
                   </span>
                   <div className="p-3">
-                    <p className="truncate text-[12px] font-medium text-[var(--app-text-primary)]">{creative.ad_name}</p>
+                    <p className="truncate text-[12px] font-medium text-[var(--app-text-primary)]">{name}</p>
                     <p className="mt-1 flex justify-between gap-2 text-[12px] font-light tabular-nums text-[var(--app-text-secondary)]">
-                      <span>{formatCompact(reach)} de alcance</span>
+                      <span>{formatCount(reach)} de alcance</span>
                       <span>{formatPercent(percentOf(metricOf(asset, "interactions"), reach))}</span>
                     </p>
                     <p className="mt-1 truncate text-[10px] font-light text-[var(--app-text-tertiary)]">
@@ -188,13 +224,13 @@ export function MarketingSocialTab({ model, tabHrefs }: { model: MarketingModel;
           </ul>
         )}
       </Panel>
-      {audience ? (
+      {audience && (audience.age.length > 0 || audience.city.length > 0 || audience.online.length > 0) ? (
         <section className="space-y-2" aria-label="Audiência recente do Instagram">
           <p className="text-xs text-[var(--app-text-secondary)]">Audiência recente do Instagram · atualizada em {dayLabel(audience.fetchedAt)}</p>
           <div className="grid gap-3 md:grid-cols-3">
             <AudiencePanel title="Idade dos seguidores" values={audience.age} />
             <AudiencePanel title="Principais cidades dos seguidores" values={audience.city} limit={5} />
-            <AudiencePanel title="Horários com mais seguidores online" values={audience.online} note="Média por hora · horário da Meta" limit={5} />
+            <AudiencePanel title="Horários com mais seguidores online" values={audience.online} note="Média por hora · horário retornado pela Meta" limit={5} />
           </div>
         </section>
       ) : null}

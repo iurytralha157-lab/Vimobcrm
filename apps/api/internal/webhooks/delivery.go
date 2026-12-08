@@ -44,15 +44,17 @@ var blockedWebhookNetworkPrefixes = []netip.Prefix{
 }
 
 type webhookDelivery struct {
-	ID            string
-	WebhookID     string
-	EventType     string
-	EventKey      string
-	TargetURL     string
-	SigningSecret string
-	Payload       []byte
-	Attempts      int
-	MaxAttempts   int
+	ID             string
+	WebhookID      string
+	OrganizationID string
+	Generation     int64
+	EventType      string
+	EventKey       string
+	TargetURL      string
+	SigningSecret  string
+	Payload        []byte
+	Attempts       int
+	MaxAttempts    int
 }
 
 // StartDeliveryWorker drains the private outbox. App wiring places this method
@@ -95,13 +97,14 @@ func (repo Repository) expireFinalWebhookAttempts(ctx context.Context) (int64, e
 			from private.webhook_delivery_outbox
 			where status = 'delivering'
 			  and lease_until < now()
-			  and attempts >= max_attempts
+			  and (attempts >= max_attempts or generation_disposition is not null)
 			order by lease_until, id
 			limit $1
 			for update skip locked
 		)
 		update private.webhook_delivery_outbox delivery
-		set status = 'dead',
+		set status = case delivery.generation_disposition
+		      when 'hold' then 'held' when 'cancel' then 'cancelled' else 'dead' end,
 		    last_error = 'delivery_outcome_unknown',
 		    response_status = null,
 		    lease_owner = null,
@@ -133,6 +136,13 @@ func (repo Repository) processWebhookDeliveries(ctx context.Context, logger *slo
 			semaphore <- struct{}{}
 			defer func() { <-semaphore }()
 
+			authorized, err := repo.authorizeWebhookDelivery(ctx, workerID, delivery)
+			if err != nil && logger != nil && ctx.Err() == nil {
+				logger.Error("authorize outgoing webhook delivery", "delivery_id", delivery.ID, "error", err)
+			}
+			if !authorized || err != nil {
+				return
+			}
 			status, deliveryErr := deliverWebhook(ctx, client, delivery)
 			if err := repo.finishWebhookDelivery(ctx, workerID, delivery, status, deliveryErr); err != nil && logger != nil && ctx.Err() == nil {
 				logger.Error(
@@ -163,12 +173,15 @@ func (repo Repository) claimWebhookDeliveries(
 			  on organization.id = delivery.organization_id
 			 and coalesce(organization.is_active, true) = true
 			where delivery.attempts < delivery.max_attempts
+			  and delivery.webhook_generation = webhook.delivery_generation
+			  and delivery.generation_disposition is null
 			  and (
 			    (delivery.status in ('pending', 'retry') and delivery.next_attempt_at <= now())
 			    or (delivery.status = 'delivering' and delivery.lease_until < now())
 			  )
 			  and webhook.type = 'outgoing'
 			  and webhook.is_active = true
+			  and delivery.event_type = any(webhook.trigger_events)
 			  and exists (
 				select 1
 				from public.organization_modules module
@@ -197,6 +210,7 @@ func (repo Repository) claimWebhookDeliveries(
 			    attempts = delivery.attempts + 1,
 			    lease_owner = $1,
 			    lease_until = now() + $3::interval,
+			    send_authorized_at = null,
 			    updated_at = now()
 			from candidate
 			where delivery.id = candidate.id
@@ -205,6 +219,8 @@ func (repo Repository) claimWebhookDeliveries(
 		select
 			claimed.id::text,
 			claimed.webhook_id::text,
+			claimed.organization_id::text,
+			claimed.webhook_generation,
 			claimed.event_type,
 			claimed.event_key,
 			webhook.webhook_url,
@@ -215,6 +231,8 @@ func (repo Repository) claimWebhookDeliveries(
 		from claimed
 		join public.webhooks_integrations webhook
 		  on webhook.id = claimed.webhook_id
+		 and webhook.organization_id = claimed.organization_id
+		 and webhook.delivery_generation = claimed.webhook_generation
 		order by claimed.created_at, claimed.id
 	`, workerID, limit, webhookDeliveryLease.String())
 	if err != nil {
@@ -228,6 +246,8 @@ func (repo Repository) claimWebhookDeliveries(
 		if err := rows.Scan(
 			&delivery.ID,
 			&delivery.WebhookID,
+			&delivery.OrganizationID,
+			&delivery.Generation,
 			&delivery.EventType,
 			&delivery.EventKey,
 			&delivery.TargetURL,
@@ -241,6 +261,31 @@ func (repo Repository) claimWebhookDeliveries(
 		deliveries = append(deliveries, delivery)
 	}
 	return deliveries, rows.Err()
+}
+
+// This row lock orders authorization against edit/rotation without holding a
+// transaction open during the HTTP request. An authorized attempt retains the
+// destination and signing key loaded for its immutable generation.
+func (repo Repository) authorizeWebhookDelivery(ctx context.Context, workerID string, delivery webhookDelivery) (bool, error) {
+	tag, err := repo.db.Pool().Exec(ctx, `
+		with route as materialized (
+			select id, organization_id, delivery_generation
+			from public.webhooks_integrations
+			where id = $2::uuid and organization_id = $3::uuid and delivery_generation = $4
+			  and type = 'outgoing' and is_active = true and $7 = any(trigger_events)
+			for share
+		)
+		update private.webhook_delivery_outbox as delivery
+		set send_authorized_at = clock_timestamp()
+		from route
+		where delivery.id = $1::uuid and delivery.webhook_id = route.id
+		  and delivery.organization_id = route.organization_id
+		  and delivery.webhook_generation = route.delivery_generation
+		  and delivery.lease_owner = $5 and delivery.attempts = $6
+		  and delivery.status = 'delivering' and delivery.lease_until > clock_timestamp()
+		  and delivery.generation_disposition is null and delivery.send_authorized_at is null
+	`, delivery.ID, delivery.WebhookID, delivery.OrganizationID, delivery.Generation, workerID, delivery.Attempts, delivery.EventType)
+	return tag.RowsAffected() == 1, err
 }
 
 func deliverWebhook(
@@ -304,7 +349,12 @@ func (repo Repository) finishWebhookDelivery(
 ) error {
 	if deliveryErr == nil {
 		_, err := repo.db.Pool().Exec(ctx, `
-			with completed as (
+			with route as materialized (
+				select id, organization_id
+				from public.webhooks_integrations
+				where id = $6::uuid and organization_id = $7::uuid
+				for no key update
+			), completed as (
 				update private.webhook_delivery_outbox
 				set status = 'delivered',
 				    response_status = $3,
@@ -313,16 +363,23 @@ func (repo Repository) finishWebhookDelivery(
 				    lease_owner = null,
 				    lease_until = null,
 				    updated_at = now()
-				where id = $1::uuid
+				from route
+				where webhook_delivery_outbox.id = $1::uuid
+				  and webhook_delivery_outbox.webhook_id = route.id
+				  and webhook_delivery_outbox.organization_id = route.organization_id
 				  and lease_owner = $2
 				  and status = 'delivering'
-				returning webhook_id
+				  and lease_until > clock_timestamp()
+				  and webhook_generation = $4 and attempts = $5 and send_authorized_at is not null
+				returning webhook_delivery_outbox.webhook_id, webhook_delivery_outbox.organization_id, webhook_delivery_outbox.webhook_generation
 			)
 			update public.webhooks_integrations webhook
 			set last_triggered_at = now(), updated_at = now()
 			from completed
 			where webhook.id = completed.webhook_id
-		`, delivery.ID, workerID, responseStatus)
+			  and webhook.organization_id = completed.organization_id
+			  and webhook.delivery_generation = completed.webhook_generation
+		`, delivery.ID, workerID, responseStatus, delivery.Generation, delivery.Attempts, delivery.WebhookID, delivery.OrganizationID)
 		return err
 	}
 
@@ -332,14 +389,16 @@ func (repo Repository) finishWebhookDelivery(
 		status = "dead"
 	}
 	nextAttempt := time.Now().UTC().Add(webhookRetryDelay(delivery.Attempts))
-	errorMessage := truncateWebhookError(deliveryErr.Error())
+	errorMessage := "webhook_transport_failed"
 	persistedResponseStatus := responseStatus
 	if persistedResponseStatus < 100 || persistedResponseStatus > 599 {
 		persistedResponseStatus = 0
+	} else {
+		errorMessage = "webhook_http_" + strconv.Itoa(persistedResponseStatus)
 	}
 	_, err := repo.db.Pool().Exec(ctx, `
 		update private.webhook_delivery_outbox
-		set status = $3,
+		set status = case generation_disposition when 'hold' then 'held' when 'cancel' then 'cancelled' else $3 end,
 		    response_status = nullif($4, 0),
 		    last_error = $5,
 		    next_attempt_at = $6,
@@ -349,7 +408,9 @@ func (repo Repository) finishWebhookDelivery(
 		where id = $1::uuid
 		  and lease_owner = $2
 		  and status = 'delivering'
-	`, delivery.ID, workerID, status, persistedResponseStatus, errorMessage, nextAttempt)
+		  and lease_until > clock_timestamp()
+		  and webhook_generation = $7 and attempts = $8 and send_authorized_at is not null
+	`, delivery.ID, workerID, status, persistedResponseStatus, errorMessage, nextAttempt, delivery.Generation, delivery.Attempts)
 	return err
 }
 
@@ -380,20 +441,12 @@ func webhookRetryDelay(attempt int) time.Duration {
 	return schedule[index]
 }
 
-func truncateWebhookError(message string) string {
-	message = strings.TrimSpace(message)
-	if len(message) <= 2000 {
-		return message
-	}
-	return message[:2000]
-}
-
 func newWebhookWorkerID() string {
 	var random [12]byte
 	if _, err := rand.Read(random[:]); err != nil {
-		return fmt.Sprintf("webhook-worker-%d", time.Now().UnixNano())
+		return fmt.Sprintf("webhook-worker-v2-%d", time.Now().UnixNano())
 	}
-	return "webhook-worker-" + hex.EncodeToString(random[:])
+	return "webhook-worker-v2-" + hex.EncodeToString(random[:])
 }
 
 func validateOutgoingWebhookURL(rawURL string) (*url.URL, error) {

@@ -68,7 +68,7 @@ function EntryRow({ entry, onClose, onNavigate }: { entry: DashboardLeadEntry; o
           href={entry.leadUrl}
           onClick={onClose}
           onNavigate={onNavigate}
-          className={`inline-flex h-8 shrink-0 items-center justify-center gap-1 rounded-[6px] ${DASHBOARD_CONTRAST.accent} px-2.5 text-[12px] font-normal transition-colors ${DASHBOARD_CONTRAST.accentHover} focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary`}
+          className={`inline-flex h-8 shrink-0 items-center justify-center gap-1 rounded-[6px] ${DASHBOARD_CONTRAST.dialogAccent} px-2.5 text-[12px] font-normal transition-colors ${DASHBOARD_CONTRAST.dialogAccentHover} focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary`}
           aria-label={`Ver card de ${entry.name}`}
         >
           Ver card <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
@@ -127,7 +127,7 @@ export function DashboardLeadEntriesDialog({ open, onOpenChange, onCloseAutoFocu
               <>
                 {failureState === 'stale' ? <div role="status" className="rounded-[8px] bg-amber-500/10 p-3 text-[12px] text-[var(--app-text-secondary)]">Atualização indisponível. Exibindo as últimas entradas carregadas para estes filtros.<Button type="button" variant="ghost" size="sm" onClick={() => void query.refetch()}>Tentar novamente</Button></div> : null}
                 <div className="flex flex-wrap items-center justify-between gap-2 rounded-[8px] bg-[var(--app-surface-soft)] px-3 py-2.5 text-[11px] font-light text-[var(--app-text-secondary)]">
-                  <span><strong className="font-normal tabular-nums text-[var(--app-text-primary)]">{total.toLocaleString('pt-BR')}</strong> entradas no CRM nos filtros atuais</span>
+                  <span><output aria-label="Total de entradas nos filtros atuais" className="font-normal tabular-nums text-[var(--app-text-primary)]">{total.toLocaleString('pt-BR')}</output> entradas no CRM nos filtros atuais</span>
                   <span className="tabular-nums">Exibindo {entries.length.toLocaleString('pt-BR')} de {total.toLocaleString('pt-BR')}</span>
                 </div>
                 {entries.length === 0 ? (

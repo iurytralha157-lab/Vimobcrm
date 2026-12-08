@@ -5,8 +5,13 @@ const filterLabels: Partial<Record<keyof ContactExportFilters, string>> = {
   assigneeId: 'Responsável', unassigned: 'Sem responsável', tagIds: 'Tags', tagId: 'Tag',
   source: 'Origem', pageId: 'Página', campaignId: 'Campanha', campaignIds: 'Campanhas',
   adSetId: 'Conjunto', adId: 'Anúncio', dealStatus: 'Status do negócio',
+  propertyId: 'Imóvel', propertyDealType: 'Modalidade do imóvel',
+  propertyPortfolioType: 'Categoria do imóvel', propertyTypeName: 'Tipo de imóvel',
   createdFrom: 'Data inicial', createdTo: 'Data final',
 };
+
+const propertyDealTypes: Record<string, string> = { venda: 'Venda', locacao: 'Locação' };
+const propertyPortfolios: Record<string, string> = { ready: 'Prontos', launch: 'Lançamentos', third_party: 'Terceiros' };
 
 const statuses: Record<string, string> = { open: 'Aberto', won: 'Ganho', lost: 'Perdido' };
 
@@ -19,6 +24,8 @@ export function getContactExportFilterPreview(
     if (Array.isArray(value) ? value.length === 0 : !value) return [];
     let text = Array.isArray(value) ? value.join(', ') : value === true ? 'Sim' : String(value);
     if (key === 'dealStatus') text = statuses[text] ?? text;
+    if (key === 'propertyDealType') text = propertyDealTypes[text] ?? text;
+    if (key === 'propertyPortfolioType') text = propertyPortfolios[text] ?? text;
     if (key === 'createdFrom' || key === 'createdTo') {
       const date = new Date(text);
       if (!Number.isNaN(date.getTime())) {

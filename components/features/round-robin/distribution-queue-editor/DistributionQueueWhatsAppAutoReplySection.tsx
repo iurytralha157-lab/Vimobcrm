@@ -1,11 +1,6 @@
-import { ChevronDown, MessageSquare } from "lucide-react";
+import { MessageSquare } from "lucide-react";
 
-import { Badge } from "@/components/ui/badge";
-import {
-  Collapsible,
-  CollapsibleContent,
-  CollapsibleTrigger,
-} from "@/components/ui/collapsible";
+import { EDITOR_CAPTION_CLASS_NAME, EDITOR_FIELD_LABEL_CLASS_NAME, EDITOR_HINT_CLASS_NAME, EDITOR_ROW_CLASS_NAME, EditorSection } from "@/components/shared/forms/EditorSection";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
@@ -22,16 +17,12 @@ import { countDistributionQueueInputCharacters } from "@/lib/round-robin/input-t
 import { cn } from "@/lib/utils";
 
 interface DistributionQueueWhatsAppAutoReplySectionProps {
-  open: boolean;
   settings: DistributionQueueSettings;
-  onToggle: () => void;
   onSettingsChange: (updates: Partial<DistributionQueueSettings>) => void;
 }
 
 export function DistributionQueueWhatsAppAutoReplySection({
-  open,
   settings,
-  onToggle,
   onSettingsChange,
 }: DistributionQueueWhatsAppAutoReplySectionProps) {
   const enabled = settings.whatsapp_distribution_auto_reply_enabled === true;
@@ -45,40 +36,19 @@ export function DistributionQueueWhatsAppAutoReplySection({
   const messageInvalid = messageLength < 1 || messageLength > MAX_WHATSAPP_DISTRIBUTION_AUTO_REPLY_LENGTH;
 
   return (
-    <Collapsible
-      data-tour="distribution-queue-whatsapp-auto-reply"
-      open={open}
-      onOpenChange={onToggle}
+    <EditorSection
+      tourId="distribution-queue-whatsapp-auto-reply"
+      icon={MessageSquare}
+      title="Resposta no WhatsApp"
+      description="Mensagem enviada ao lead depois da distribuição"
+      className="flex-1"
     >
-      <CollapsibleTrigger className="flex w-full items-center justify-between rounded-[6px] border-0 bg-[var(--app-surface-muted)] px-3 py-2 text-left transition-colors hover:bg-[var(--app-surface-hover)] data-[state=open]:bg-primary/10">
-        <div className="flex min-w-0 items-center gap-2.5">
-          <span className="grid h-8 w-8 shrink-0 place-items-center rounded-[6px] bg-primary/50 text-white">
-            <MessageSquare className="h-4 w-4" aria-hidden="true" />
-          </span>
-          <span className="min-w-0 flex-1">
-            <span className="block truncate font-medium">Resposta ao lead</span>
-            <span className="block truncate text-[10px] font-light text-[var(--app-text-tertiary)]">
-              Mensagem após a distribuição
-            </span>
-          </span>
-          {enabled && (
-            <Badge className="h-5 shrink-0 rounded-[5px] border-0 bg-primary/50 px-1.5 text-[10px] font-light text-white shadow-none hover:bg-primary/50">
-              Ativa
-            </Badge>
-          )}
-        </div>
-        <ChevronDown
-          className={cn("h-4 w-4 transition-transform", open && "rotate-180")}
-        />
-      </CollapsibleTrigger>
-      <CollapsibleContent className="space-y-3 px-0.5 pt-2.5">
-        <div className="space-y-4 rounded-[6px] bg-[var(--app-surface-soft)] p-4">
-          <div className="flex items-start justify-between gap-4">
-            <div className="space-y-1">
-              <Label htmlFor="distribution-whatsapp-auto-reply">
+          <div className={cn(EDITOR_ROW_CLASS_NAME, "items-start justify-between gap-4 py-3")}>
+            <div className="min-w-0 space-y-0.5">
+              <Label htmlFor="distribution-whatsapp-auto-reply" className="text-[12px] font-light">
                 Enviar resposta automática após distribuir
               </Label>
-              <p className="text-xs text-muted-foreground">
+              <p className={EDITOR_HINT_CLASS_NAME}>
                 Recurso opcional. Depois que esta fila distribuir o lead, a
                 mesma conexão do WhatsApp enviará a mensagem configurada.
               </p>
@@ -102,9 +72,10 @@ export function DistributionQueueWhatsAppAutoReplySection({
           </div>
 
           {enabled && (
-            <div className="space-y-4 border-t border-[var(--app-border)] pt-4">
-              <div className="space-y-2">
-                <Label htmlFor="distribution-whatsapp-auto-reply-message">
+            <div className="grid grid-cols-1 items-start gap-3 lg:grid-cols-[minmax(0,1fr)_minmax(220px,0.8fr)]">
+              <div className="flex min-w-0 flex-col gap-3">
+              <div className="flex flex-col gap-1.5">
+                <Label htmlFor="distribution-whatsapp-auto-reply-message" className={EDITOR_FIELD_LABEL_CLASS_NAME}>
                   Mensagem
                 </Label>
                 <Textarea
@@ -119,27 +90,27 @@ export function DistributionQueueWhatsAppAutoReplySection({
                         event.target.value,
                     })
                   }
-                  className="border-0 bg-[var(--app-surface-solid)] text-[12px] shadow-none focus-visible:ring-1 focus-visible:ring-primary/30"
+                  className="rounded-[6px] border-0 bg-[var(--app-surface-solid)] text-[12px] font-light shadow-none focus-visible:ring-1 focus-visible:ring-primary/40"
                 />
-                <div className="flex items-center justify-between gap-3 text-[11px] text-muted-foreground">
+                <div className={cn(EDITOR_HINT_CLASS_NAME, "flex items-center justify-between gap-3")}>
                   <span>
                     Use uma mensagem curta e genérica para confirmar o
                     atendimento.
                   </span>
-                  <span className="shrink-0">
+                  <span className="shrink-0 tabular-nums">
                     {messageLength}/
                     {MAX_WHATSAPP_DISTRIBUTION_AUTO_REPLY_LENGTH}
                   </span>
                 </div>
                 {messageInvalid && (
-                  <p id="distribution-whatsapp-auto-reply-message-error" role="alert" className="text-xs text-destructive">
+                  <p id="distribution-whatsapp-auto-reply-message-error" role="alert" className="text-[11px] text-destructive">
                     A mensagem deve conter entre 1 e {MAX_WHATSAPP_DISTRIBUTION_AUTO_REPLY_LENGTH} caracteres.
                   </p>
                 )}
               </div>
 
-              <div className="space-y-2 sm:max-w-xs">
-                <Label htmlFor="distribution-whatsapp-auto-reply-delay">
+              <div className="flex flex-col gap-1.5 sm:max-w-xs">
+                <Label htmlFor="distribution-whatsapp-auto-reply-delay" className={EDITOR_FIELD_LABEL_CLASS_NAME}>
                   Atraso para envio
                 </Label>
                 <Input
@@ -161,17 +132,21 @@ export function DistributionQueueWhatsAppAutoReplySection({
                           : DEFAULT_WHATSAPP_DISTRIBUTION_AUTO_REPLY_DELAY_SECONDS,
                     });
                   }}
-                  className="h-9 border-0 bg-[var(--app-surface-solid)] shadow-none focus-visible:ring-1 focus-visible:ring-primary/30"
+                  className="h-9 rounded-[6px] border-0 bg-[var(--app-surface-solid)] text-[12px] font-light shadow-none focus-visible:ring-1 focus-visible:ring-primary/40"
                 />
-                <p className="text-[11px] text-muted-foreground">
+                <p className={EDITOR_HINT_CLASS_NAME}>
                   Segundos após a distribuição concluída. Padrão:{" "}
                   {DEFAULT_WHATSAPP_DISTRIBUTION_AUTO_REPLY_DELAY_SECONDS}s.
                 </p>
               </div>
+              </div>
+              <div aria-hidden="true" className="flex min-w-0 flex-col gap-2 rounded-[6px] bg-[var(--app-surface-solid)] p-3">
+                <span className={EDITOR_CAPTION_CLASS_NAME}>Como o lead vê</span>
+                <p className="max-w-[92%] self-start whitespace-pre-wrap break-words rounded-[10px] rounded-bl-[2px] bg-[var(--app-surface-soft)] px-3 py-2 text-[12px] leading-[18px]">{message.trim() || "Sua mensagem aparece aqui."}</p>
+                <span className={EDITOR_HINT_CLASS_NAME}>Sai da mesma conexão que recebeu a mensagem, {delay}s depois da distribuição.</span>
+              </div>
             </div>
           )}
-        </div>
-      </CollapsibleContent>
-    </Collapsible>
+    </EditorSection>
   );
 }

@@ -73,8 +73,8 @@ function WhatsAppNotificationQueueResetForm({ organizationLabel }: { organizatio
 
   return (
     <div className="app-card p-4">
-      <h2 className="text-base font-medium">Resetar fila de notificações do WhatsApp</h2>
-      <p className="mt-1 text-sm text-muted-foreground">
+      <h2 className="text-[13px] font-normal">Resetar fila de notificações do WhatsApp</h2>
+      <p className="mt-1 text-[12px] font-light text-muted-foreground">
         Antes de conectar o WhatsApp, consulte e cancele os avisos antigos que ainda aguardam envio.
         O reset considera apenas os itens já enfileirados até a consulta; novos avisos continuam funcionando normalmente.
       </p>

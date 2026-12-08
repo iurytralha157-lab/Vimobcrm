@@ -53,6 +53,7 @@ type PipelineBoardFilter struct {
 	DateMode         PipelineBoardDateMode
 	CursorBefore     *time.Time
 	CursorBeforeID   string
+	Property         leadPropertyFilter
 }
 
 type PipelineBoardStage struct {
@@ -250,6 +251,10 @@ func ParsePipelineBoardFilter(values url.Values) (PipelineBoardFilter, error) {
 	if status := cleanContactFilterValue(values.Get("filterDealStatus")); status != "" && !validEnum(status, "open", "won", "lost") {
 		return PipelineBoardFilter{}, fmt.Errorf("%w: filterDealStatus is invalid", ErrInvalidInput)
 	}
+	propertyFilter, err := parseLeadPropertyFilter(values)
+	if err != nil {
+		return PipelineBoardFilter{}, err
+	}
 
 	return PipelineBoardFilter{
 		PipelineID:       strings.TrimSpace(values.Get("pipelineId")),
@@ -277,6 +282,7 @@ func ParsePipelineBoardFilter(values url.Values) (PipelineBoardFilter, error) {
 		DateMode:         dateMode,
 		CursorBefore:     cursorBefore,
 		CursorBeforeID:   cursorBeforeID,
+		Property:         propertyFilter,
 	}, nil
 }
 

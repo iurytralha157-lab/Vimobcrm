@@ -16,6 +16,33 @@ import (
 
 const middlewareTestJWTSecret = "vimob-middleware-test-secret-32-bytes"
 
+func TestRequestLoggingKeepsCorrelationAndClassWithoutRequestContent(t *testing.T) {
+	const marker = "synthetic-private-marker"
+	var output bytes.Buffer
+	logger := slog.New(slog.NewJSONHandler(&output, nil))
+	mux := http.NewServeMux()
+	mux.HandleFunc("GET /v1/contacts/{id}", func(w http.ResponseWriter, r *http.Request) {
+		LogOperation(r, "contact_export", "cancelled", time.Now(), context.Canceled)
+		WriteError(w, r, http.StatusInternalServerError, "internal_error", "Internal error.")
+	})
+	request := httptest.NewRequest(http.MethodGet, "/v1/contacts/"+marker+"?q="+marker, nil)
+	request.Header.Set("X-Request-ID", marker)
+	response := httptest.NewRecorder()
+	RequestID(LogRequests(logger)(mux)).ServeHTTP(response, request)
+	id := response.Header().Get("X-Request-ID")
+	if id == "" || SafeRequestID(id) != id || strings.Contains(output.String(), marker) {
+		t.Fatal("request correlation reused private input or returned no valid ID")
+	}
+	for _, field := range []string{"/v1/contacts/{id}", id, `"cause_class":"cancelled"`} {
+		if !strings.Contains(output.String(), field) {
+			t.Fatalf("missing safe log field %s", field)
+		}
+	}
+	if response.Header().Get("X-Vimob-Route") != "/v1/contacts/{id}" {
+		t.Fatal("API did not return the registered route template")
+	}
+}
+
 func TestRequireAuthAllowsRegularSession(t *testing.T) {
 	verifier := newMiddlewareTestVerifier(t)
 	called := false
@@ -243,7 +270,7 @@ func TestLogRequestsRedactsInvitationTokensOnUnmatchedPaths(t *testing.T) {
 		{
 			name: "public acceptance with unmatched suffix",
 			path: "/v1/public/invitations/synthetic-invitation-token-must-not-leak/accept/extra",
-			want: "/v1/public/invitations/{token}/accept/extra",
+			want: "/v1/public/invitations/{token}/accept",
 		},
 		{
 			name: "authenticated acceptance without mux route",

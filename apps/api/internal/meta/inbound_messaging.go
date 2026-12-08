@@ -397,24 +397,37 @@ func (repo Repository) processMessagingEvent(ctx context.Context, event messagin
 	if errors.Is(err, pgx.ErrNoRows) {
 		result.Status = "skipped"
 		result.Error = "connected Meta integration was not found for messaging destination"
+		result.itemReason = itemReasonRouteMissing
 		return result
 	}
 	if err != nil {
 		result.Error = err.Error()
+		if errors.Is(err, ErrAmbiguousMessagingIntegration) {
+			result.itemReason = itemReasonRouteConflict
+		}
+		return result
+	}
+
+	if !messagingDestinationMatches(event, integration) {
+		result.Status = "skipped"
+		result.Error = "messaging recipient does not match the connected Meta integration"
+		result.itemReason = itemReasonInvalid
+		return result
+	}
+	if err := bindWebhookItemOrganization(ctx, tx, integration.OrganizationID); err != nil {
+		result.Error = err.Error()
+		if errors.Is(err, errWebhookItemOwnerChanged) {
+			result.itemReason = itemReasonOwnerChanged
+		}
 		return result
 	}
 	result.OrganizationID = integration.OrganizationID
 	result.PageID = firstNonEmpty(integration.PageID, event.EntryID)
 
-	if !messagingDestinationMatches(event, integration) {
-		result.Status = "skipped"
-		result.Error = "messaging recipient does not match the connected Meta integration"
-		return result
-	}
-
 	conversationPageID := firstNonEmpty(integration.PageID, integration.InstagramBusinessAccountID)
 	if conversationPageID == "" {
 		result.Error = "connected Meta integration has no routable page identifier"
+		result.itemReason = itemReasonMapping
 		return result
 	}
 

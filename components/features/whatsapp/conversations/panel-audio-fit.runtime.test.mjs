@@ -52,7 +52,7 @@ for(const width of [320,390,1440])for(const theme of ['light','dark'])test(`lead
  const page=await fixture(t,'screen',width,theme);await page.evaluate(()=>{const h=window.harness;h.leadDetail={name:'Nome'+('SemEspaco'.repeat(20)),email:'atendimento.comercial.equipe@empreendimentos.example',tags:[]};
   h.attachmentsQuery={...h.emptyQuery,data:[{id:'doc-a',file_name:'https://document.example/'+('longpath'.repeat(30)),file_url:'https://document.example/synthetic.pdf'}]};h.render();});
  const panel=await pane(page,width),g=await panelGeometry(panel);await record(page,`pane-${width}-${theme}`,g);panelFits(g);
- const title=panel.getByRole('heading',{name:'Documentação',exact:true});await title.scrollIntoViewIfNeeded();await expect(title).toHaveCSS('font-size','11px');await expect(title).toHaveCSS('font-weight','400');
+ const title=panel.getByRole('heading',{name:'Documentação',exact:true});await title.scrollIntoViewIfNeeded();await expect(title).toHaveCSS('font-size','10px');await expect(title).toHaveCSS('font-weight','400');
  await expect(panel.getByRole('button',{name:'Registrar feedback',exact:true})).toBeDisabled();
  await panel.getByRole('textbox',{name:'Feedback do atendimento do lead'}).fill('Verificação sintética de acesso, sem salvar');
  for(const name of ['Anexar','Agendar','Registrar feedback']){const action=panel.getByRole('button',{name,exact:true});await action.scrollIntoViewIfNeeded();await expect(action).toBeVisible();await action.click({trial:true});}

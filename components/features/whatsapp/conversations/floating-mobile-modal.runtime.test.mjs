@@ -148,14 +148,15 @@ test('desktop Escape outside the floating chat preserves its conversation and hi
   assert.equal(await page.evaluate(() => harness.ctx.state.activeConversation), null);
   const surface = page.locator('#floating-whatsapp-chat');
   await expect(surface).toBeFocused();
-  await expect(surface.getByText('WhatsApp', { exact: true })).toHaveClass(/text-neutral-950/);
+  await expect(surface.getByText('WhatsApp', { exact: true })).toHaveClass(/text-\[var\(--app-text-primary\)\]/);
   const brandOrange = 'rgb(255, 69, 41)';
-  await expect(surface.locator('div.bg-primary')).toHaveCSS('background-color', brandOrange);
+  // O cabeçalho do chat flutuante deixou de ser laranja no redesenho de 12/2026; o laranja ficou só no botão que abre o chat.
+  await expect(surface.locator('[data-floating-chat-header]')).toBeVisible();
   await page.keyboard.press('Escape');
   await expect(surface).toHaveCount(0);
   const launcher = page.getByRole('button', { name: 'Abrir chat do WhatsApp', exact: true });
   await expect(launcher).toHaveCSS('background-color', brandOrange);
-  await expect(launcher.locator('svg')).toHaveCSS('width', '28px');
+  await expect(launcher.locator('svg')).toHaveCSS('width', '20px');
 });
 
 test('Escape in an unrelated desktop modal does not navigate the floating chat', async t => {

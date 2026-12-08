@@ -1,4 +1,5 @@
 import { useRef, useState, useLayoutEffect } from "react";
+import Link from "next/link";
 import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { LostReasonDialog } from "@/components/features/leads/LostReasonDialog";
@@ -41,6 +42,8 @@ import {
   ChevronDown,
   ChevronRight,
   CircleDot,
+  FileEdit,
+  Filter,
   Loader2,
   Mail,
   Phone,
@@ -60,10 +63,7 @@ import { useLead, useUpdateLead } from "@/hooks/use-leads";
 import { useAddLeadTag, useRemoveLeadTag } from "@/hooks/use-leads";
 import { useProperties, useProperty } from "@/hooks/use-properties";
 import { useUsers } from "@/hooks/use-users";
-import {
-  useLeadAttachments,
-  useUploadLeadAttachment,
-} from "@/hooks/use-lead-attachments";
+import { useLeadAttachments, useUploadLeadAttachment } from "@/hooks/use-lead-attachments";
 import {
   useScheduleEvents,
   type EventType,
@@ -81,7 +81,22 @@ import { canOperateLeadFromFreshRead } from "@/lib/lead-operation-capability";
 import { notifyLeadRealtimeChange } from "@/contexts/LeadRealtimeBus";
 import { getConversationAssigneeLabel, getConversationPropertyLabel } from "@/components/features/whatsapp/conversation-lead-panel-model";
 import { ConversationLeadAttachments } from "@/components/features/whatsapp/conversations/ConversationLeadAttachments";
-import { ConversationLeadContactInformation } from "@/components/features/whatsapp/conversations/ConversationLeadContactInformation";
+import {
+  CampaignTrackingHover,
+  InfoLine,
+  LeadProfileHover,
+  buildCampaignTrackingDetails,
+  daysSince,
+  formatDateSafely,
+  formatElapsedShort,
+  getLeadSourceLabel,
+  isContactStale,
+  pickNextScheduleEvent,
+  resolvedFirstResponse,
+} from "@/components/features/leads";
+import { formatResponseTime } from "@/hooks/use-lead-timeline";
+import { usePipelines } from "@/hooks/use-stages";
+import { useLeadMeta } from "@/hooks/use-lead-meta";
 import { panelSectionClassName, sectionTitleClassName, sectionTitleStyle } from "@/components/features/whatsapp/conversations/conversation-lead-panel-ui";
 
 export { ConversationUnregisteredPanel } from "@/components/features/whatsapp/conversations/ConversationUnregisteredPanel";
@@ -158,8 +173,11 @@ function ConversationLeadPanelContent({
     contactPicture, contactPictureFallback,
   );
   const poolReadOnly = Boolean(accessLead?.queue_pool);
-  const canOperateLead = Boolean(accessLead && !readOnly && !poolReadOnly &&
-    canOperateLeadFromFreshRead(membershipMatches && hasPermission("lead_operate"), leadAccessQuery));
+  const freshCanOperate = canOperateLeadFromFreshRead(membershipMatches && hasPermission("lead_operate"), leadAccessQuery);
+  // A query can reuse its last successful snapshot during a background
+  // refetch. The capability helper rejects initial cache, read errors, and
+  // identity changes, so no mirrored render-time state is needed here.
+  const canOperateLead = Boolean(accessLead && !readOnly && !poolReadOnly && freshCanOperate);
   const hasPropertiesModule = hasModule("properties");
   const hasScheduleModule = hasModule("agenda");
   const canViewProperties =
@@ -201,6 +219,10 @@ function ConversationLeadPanelContent({
     isError: attachmentsFailed,
     refetch: refetchAttachments,
   } = useLeadAttachments(leadId);
+  const pipelinesQuery = usePipelines();
+  const leadMetaQuery = useLeadMeta(leadId);
+  // One clock per opened lead keeps the "dias"/"últ. contato" tiles stable.
+  const [detailOpenedAt] = useState(() => Date.now());
   const { data: scheduleEvents = [], isLoading: scheduleEventsLoading,
     isError: scheduleEventsFailed, refetch: refetchScheduleEvents } = useScheduleEvents({
     leadId,
@@ -212,12 +234,12 @@ function ConversationLeadPanelContent({
   const removeTag = useRemoveLeadTag();
   const tagMutationPending = addTag.isPending || removeTag.isPending;
   const dealStatusChange = useDealStatusChange();
-  const fileInputRef = useRef<HTMLInputElement>(null);
 
   const [assigneePopoverOpen, setAssigneePopoverOpen] = useState(false);
   const [isAssigning, setIsAssigning] = useState(false);
   // Keep transfer ownership local; extract this legacy panel's contact actions into conversations separately.
   const assignmentInFlightRef = useRef(false);
+  const fileInputRef = useRef<HTMLInputElement>(null);
   const [isUploading, setIsUploading] = useState(false);
   const [feedback, setFeedback] = useState("");
   const [documentsExpandedFor, setDocumentsExpandedFor] = useState<string | null>(null);
@@ -251,7 +273,7 @@ function ConversationLeadPanelContent({
         role="alert"
       >
         <AlertCircle className="h-5 w-5 text-destructive" aria-hidden="true" />
-        <p className="mt-2 text-sm font-medium">
+        <p className="mt-2 text-[13px] font-normal">
           Não foi possível carregar os dados do lead
         </p>
         <p className="mt-1 text-xs text-[var(--app-text-tertiary)]">
@@ -308,6 +330,38 @@ function ConversationLeadPanelContent({
         ? "Perdido"
         : "Aberto";
   const phoneHref = normalizePhoneToE164(lead.phone);
+  const pipelineName = accessLead?.pipeline_id
+    ? (pipelinesQuery.data || []).find((pipeline) => pipeline.id === accessLead.pipeline_id)?.name || null
+    : null;
+  const campaignTrackingDetails = buildCampaignTrackingDetails(leadMetaQuery.data ?? null, accessLead ?? null);
+  const firstResponse = accessLead ? resolvedFirstResponse(accessLead, []) : null;
+  const firstResponseLabel = firstResponse
+    ? `${typeof firstResponse.seconds === "number" && firstResponse.seconds >= 0 ? formatResponseTime(firstResponse.seconds) : "Tempo indisponível"}${firstResponse.isAutomation ? " · automático" : ""}`
+    : accessLead ? "Não registrado" : "Carregando...";
+  const nextFollowUp = canViewSchedule ? pickNextScheduleEvent(scheduleEvents.filter((event) => !event.is_masked)) : null;
+  const nextFollowUpLabel = !canViewSchedule ? null
+    : nextFollowUp ? formatDateSafely(nextFollowUp.start_time, "dd/MM 'às' HH:mm", ptBR, "Sem data") : "Sem data";
+  const campaignValue = campaignTrackingDetails || leadMetaQuery.isPending || leadMetaQuery.isError
+    ? <CampaignTrackingHover leadMeta={campaignTrackingDetails} loading={leadMetaQuery.isPending} error={leadMetaQuery.isError} onRetry={() => void leadMetaQuery.refetch()} />
+    : null;
+  const contactRows = [
+    { label: "Nome", value: accessLead ? <LeadProfileHover lead={accessLead} canRevealSensitive={canOperateLead} /> : leadDisplayName },
+    { label: "Telefone", value: lead.phone ? formatPhoneForDisplay(lead.phone) : null },
+    { label: "E-mail", value: lead.email || null },
+    { label: "Origem", value: lead.source ? getLeadSourceLabel(lead.source) : null },
+    { label: "Entrou em", value: lead.created_at ? formatDateSafely(lead.created_at, "dd/MM/yyyy", ptBR, "") : null },
+    { label: "Primeiro contato", value: firstResponseLabel },
+    { label: "Campanha", value: campaignValue },
+    { label: "Funil", value: pipelineName },
+    { label: "Follow-up", value: nextFollowUpLabel },
+  ].filter((row) => Boolean(row.value));
+  const daysInFunnel = daysSince(lead.created_at, detailOpenedAt);
+  const firstResponseSeconds = firstResponse && typeof firstResponse.seconds === "number" && firstResponse.seconds >= 0 ? firstResponse.seconds : null;
+  const leadTiles = [
+    { value: daysInFunnel === null ? "—" : `${daysInFunnel} ${daysInFunnel === 1 ? "dia" : "dias"}`, label: "no funil", alert: false },
+    { value: (accessLead ? formatElapsedShort(accessLead.last_contact_at, detailOpenedAt) : null) ?? "—", label: "últ. contato", alert: Boolean(accessLead && isContactStale(accessLead.last_contact_at, detailOpenedAt)) },
+    { value: firstResponseSeconds === null ? "—" : formatResponseTime(firstResponseSeconds), label: "1º contato", alert: false },
+  ];
   const refreshLeadData = () => {
     if (!mountedRef.current) return;
     void queryClient.invalidateQueries({
@@ -462,15 +516,13 @@ function ConversationLeadPanelContent({
     if (!file) return;
 
     setIsUploading(true);
-
     try {
       await uploadAttachment.mutateAsync({ leadId: lead.id, file });
       if (!mountedRef.current) return;
       toast.success("Documento enviado com sucesso!");
     } catch (error) {
       if (!mountedRef.current) return;
-      const message =
-        error instanceof Error ? error.message : "Erro desconhecido";
+      const message = error instanceof Error ? error.message : "Erro desconhecido";
       toast.error(`Erro ao enviar: ${message}`);
     } finally {
       if (mountedRef.current) {
@@ -543,7 +595,7 @@ function ConversationLeadPanelContent({
               fallbackSources={leadAvatarCandidates.slice(1)}
               alt={leadDisplayName}
             />
-            <AvatarFallback className="bg-primary text-[14px] font-normal text-primary-foreground">
+            <AvatarFallback className="bg-primary/50 text-[13px] font-light text-white">
               {lead.name?.[0]?.toUpperCase() || <User className="h-5 w-5" />}
             </AvatarFallback>
           </Avatar>
@@ -559,7 +611,7 @@ function ConversationLeadPanelContent({
                 </p>
                 <CopyLeadPhoneButton
                   phone={lead.phone}
-                  className="h-6 w-6 bg-transparent hover:bg-[var(--app-surface-soft)] md:hidden"
+                  className="h-6 w-6 bg-transparent hover:bg-[var(--app-surface-soft)]"
                 />
               </div>
             )}
@@ -573,13 +625,22 @@ function ConversationLeadPanelContent({
           onAdd={(tagId) => { if (canOperateLead && !tagMutationPending) addTag.mutate({ leadId, tagId }); }}
           onRemove={(tagId) => { if (canOperateLead && !tagMutationPending) removeTag.mutate({ leadId, tagId }); }} />
 
-        {!hasFreshLeadAccess && <div role="status" className="mt-2 text-[11px] text-muted-foreground">
+        <div className="mt-2 grid grid-cols-3 gap-1.5">
+          {leadTiles.map((tile) => (
+            <div key={tile.label} className="min-w-0 rounded-[6px] bg-[var(--app-surface-soft)] px-1.5 py-1 text-center">
+              <p className={cn("whitespace-nowrap text-xs font-normal leading-[14px]", tile.alert && "text-primary")}>{tile.value}</p>
+              <p className="whitespace-nowrap text-[10px] font-light leading-3 text-[var(--app-text-tertiary)]">{tile.label}</p>
+            </div>
+          ))}
+        </div>
+
+        {!hasFreshLeadAccess && !canOperateLead && <div role="status" className="mt-2 text-[11px] text-muted-foreground">
           {leadAccessQuery.isError ? "Não foi possível confirmar seu acesso ao lead." : "Atualizando acesso ao lead..."}
           {leadAccessQuery.isError && <Button type="button" size="sm" variant="ghost" className="ml-1 h-7 px-2 text-[11px]"
             onClick={() => void leadAccessQuery.refetch()}>Tentar novamente</Button>}
         </div>}
 
-        <div className="mt-3 grid grid-cols-[minmax(0,1fr)_auto] gap-2">
+        <div className="mt-2 grid grid-cols-1 gap-2">
           {poolReadOnly && accessLead && !readOnly ? <QueuePoolClaimButton lead={accessLead} compact
             disabled={!hasFreshLeadAccess || !hasPermission("lead_operate")} /> : <Popover
             open={assigneePopoverOpen}
@@ -635,13 +696,13 @@ function ConversationLeadPanelContent({
                       >
                         <div className="flex min-w-0 items-center gap-2">
                           <Avatar className="h-7 w-7">
-                            <AvatarImage src={user.avatar_url || undefined} alt={formatWhatsAppPersonName(user.name) || user.email} />
+                            <AvatarImage src={user.avatar_url || undefined} alt={formatWhatsAppPersonName(user.name) || user.name} />
                             <AvatarFallback className="text-[10px]">
-                              {(user.name || user.email || "U")[0]}
+                              {(user.name || "U")[0]}
                             </AvatarFallback>
                           </Avatar>
                           <span className="truncate">
-                            {formatWhatsAppPersonName(user.name) || user.email}
+                            {formatWhatsAppPersonName(user.name) || user.name}
                           </span>
                         </div>
                       </CommandItem>
@@ -652,6 +713,14 @@ function ConversationLeadPanelContent({
             </PopoverContent>
           </Popover>}
 
+          <div className="grid grid-cols-2 gap-2">
+          <div
+            className="flex h-8 min-w-0 items-center gap-1.5 rounded-[6px] bg-[var(--app-surface-soft)] px-2.5 text-xs font-light"
+            title={pipelineName ? `Funil ${pipelineName}` : "Funil"}
+          >
+            <Filter strokeWidth={1.5} className="h-3.5 w-3.5 shrink-0 text-[var(--app-text-tertiary)]" />
+            <span className="truncate">{pipelineName || "—"}</span>
+          </div>
           <Select
             value={dealStatus}
             onValueChange={handleDealStatusChange}
@@ -659,7 +728,7 @@ function ConversationLeadPanelContent({
           >
             <SelectTrigger
               className={cn(
-                "h-8 w-[92px] gap-1 rounded-[6px] px-2 text-[11px] font-light",
+                "h-8 w-full gap-1 rounded-[6px] px-2 text-[11px] font-light",
                 getDealStatusTriggerClass(dealStatus),
               )}
             >
@@ -679,6 +748,7 @@ function ConversationLeadPanelContent({
               ))}
             </SelectContent>
           </Select>
+          </div>
         </div>
 
         <div className="mt-2 grid grid-cols-2 gap-2">
@@ -719,32 +789,55 @@ function ConversationLeadPanelContent({
 
       <ScrollArea className="min-h-0 min-w-0 flex-1 [&>[data-radix-scroll-area-viewport]>div]:block! [&>[data-radix-scroll-area-viewport]>div]:min-w-0! [&>[data-radix-scroll-area-viewport]>div]:w-full">
         <div className="min-w-0 space-y-3 p-3 pb-4">
-          <ConversationLeadContactInformation lead={lead} leadDisplayName={leadDisplayName} />
-
           {hasPropertiesModule && (
-            <PropertyPickerDialog
-              properties={properties}
-              selectedPropertyId={selectedPropertyId}
-              onSelect={(property) => void handlePropertySelect(property)}
-              disabled={!canOperateLead || !canViewProperties}
-              trigger={
-                <Button
-                  type="button"
-                  variant="ghost"
-                  disabled={!canOperateLead || !canViewProperties}
-                  className="h-8 w-full min-w-0 justify-between rounded-[6px] border-0 bg-[var(--app-surface-soft)] px-3 text-xs font-light text-[var(--app-text-secondary)] shadow-none hover:bg-[var(--app-surface-hover)] hover:text-[var(--app-text-primary)]"
-                >
-                  <div className="flex min-w-0 items-center gap-2">
-                    <Building2 className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
-                    <span className="truncate">
-                      {propertyLabel}
-                    </span>
-                  </div>
-                  <ChevronRight className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
-                </Button>
-              }
-            />
+            <section className={cn("space-y-2", panelSectionClassName)}>
+              <h3 className={sectionTitleClassName} style={sectionTitleStyle}>
+                Imóvel de interesse
+              </h3>
+              <PropertyPickerDialog
+                properties={properties}
+                selectedPropertyId={selectedPropertyId}
+                onSelect={(property) => void handlePropertySelect(property)}
+                disabled={!canOperateLead || !canViewProperties}
+                trigger={
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    disabled={!canOperateLead || !canViewProperties}
+                    className="h-8 w-full min-w-0 justify-between rounded-[6px] border-0 bg-[var(--app-surface-solid)] px-3 text-xs font-light text-[var(--app-text-secondary)] shadow-none hover:bg-[var(--app-surface-hover)] hover:text-[var(--app-text-primary)]"
+                  >
+                    <div className="flex min-w-0 items-center gap-2">
+                      <Building2 className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
+                      <span className="truncate">
+                        {propertyLabel}
+                      </span>
+                    </div>
+                    <ChevronRight className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
+                  </Button>
+                }
+              />
+            </section>
           )}
+
+          <section className={panelSectionClassName}>
+            <div className="mb-2 flex items-center justify-between">
+              <h3 className={sectionTitleClassName} style={sectionTitleStyle}>
+                Dados do contato
+              </h3>
+              <Link
+                href={`/crm/pipelines?lead=${lead.id}`}
+                className="inline-flex h-7 items-center gap-1 rounded-[6px] bg-[var(--app-surface-solid)] px-2.5 text-xs font-extralight! text-[var(--app-text-secondary)] transition-colors hover:text-primary"
+              >
+                <FileEdit strokeWidth={1.5} className="size-3.5" />
+                Editar
+              </Link>
+            </div>
+            <div className="space-y-1.5">
+              {contactRows.map((row) => (
+                <InfoLine key={row.label} label={row.label} value={row.value} />
+              ))}
+            </div>
+          </section>
 
           <ConversationLeadAttachments
             attachments={attachments}

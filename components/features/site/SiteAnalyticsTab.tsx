@@ -235,7 +235,7 @@ export function SiteAnalyticsTab({ activeTab, tabHrefs }: { activeTab: SiteTab; 
           defaultPreset="last30days"
           align="end"
           triggerDataTour="site-dashboard-date-filter"
-          triggerClassName="h-8 w-auto shrink-0 justify-center rounded-[6px] border-0 bg-[var(--app-surface-soft)] px-2.5 text-[10px] font-light text-[var(--app-text-secondary)] shadow-none hover:bg-[var(--app-surface-hover)] hover:text-[var(--app-text-primary)] focus-visible:ring-1 focus-visible:ring-primary/25 focus-visible:ring-offset-0 sm:text-[12px]"
+          triggerClassName="h-8 w-auto shrink-0 justify-center rounded-[6px] border-0 bg-[var(--app-surface-soft)] px-2.5 text-[10px] font-light text-[var(--app-text-secondary)] shadow-none hover:bg-[var(--app-surface-hover)] hover:text-[var(--app-text-primary)] focus-visible:ring-1 focus-visible:ring-primary/25 focus-visible:ring-offset-0"
           iconOnly={isMobile}
         />
       </div>

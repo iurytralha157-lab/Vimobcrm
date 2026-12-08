@@ -31,7 +31,7 @@ export function EnterAttendanceDialog({
 }: EnterAttendanceDialogProps) {
   return (
     <AlertDialog open={open} onOpenChange={onOpenChange}>
-      <AlertDialogContent className="w-[calc(100vw-2rem)] max-w-md rounded-[8px] border-0 bg-[var(--app-surface-solid)] p-5 shadow-lg">
+      <AlertDialogContent className="w-[calc(100vw-2rem)] max-w-md rounded-[8px] border-0 bg-[var(--app-surface-solid)] p-5 shadow-none">
         <AlertDialogHeader>
           <div className="mb-1 flex h-10 w-10 items-center justify-center rounded-[8px] bg-primary/10 text-primary">
             <MessageCircle className="h-5 w-5" aria-hidden="true" />
@@ -52,7 +52,7 @@ export function EnterAttendanceDialog({
                 Ao confirmar, você poderá enviar pelo CRM usando o WhatsApp selecionado.
                 As mensagens desta conversa continuam visíveis para quem tem acesso ao lead.
               </p>
-              <p className="font-medium text-[var(--app-text-primary)]">
+              <p className="font-normal text-[var(--app-text-primary)]">
                 A entrada no atendimento não anexa histórico antigo. O histórico ainda
                 preservado é anexado automaticamente quando você confirma o vínculo da
                 conversa com o lead.

@@ -188,17 +188,10 @@ export function ImageUploader({
           const normalized = normalizePropertyPhotoSelection(
             [...images, ...newUrls],
             mainImage,
+            hiddenSiteImages,
           );
           onImagesChange(normalized.galleryImages, normalized.mainImage);
           for (const url of newUrls) pendingPreviewURLsRef.current.delete(url);
-          if (
-            normalized.mainImage &&
-            hiddenSiteImages.includes(normalized.mainImage)
-          ) {
-            onHiddenSiteImagesChange?.(
-              hiddenSiteImages.filter((image) => image !== normalized.mainImage),
-            );
-          }
           toast.success(`${newUrls.length} imagem(s) pronta(s) para salvar!`);
         }
       } catch (error: unknown) {
@@ -216,7 +209,6 @@ export function ImageUploader({
       hiddenSiteImages,
       images,
       mainImage,
-      onHiddenSiteImagesChange,
       onImagesChange,
       uploadFile,
       onPreparingChange,
@@ -267,31 +259,22 @@ export function ImageUploader({
     const normalized = normalizePropertyPhotoSelection(
       images.filter((image) => image !== mainImage),
       '',
+      hiddenSiteImages,
     );
     onImagesChange(normalized.galleryImages, normalized.mainImage);
-    if (
-      normalized.mainImage &&
-      hiddenSiteImages.includes(normalized.mainImage)
-    ) {
-      onHiddenSiteImagesChange?.(
-        hiddenSiteImages.filter((image) => image !== normalized.mainImage),
-      );
+    if (hiddenSiteImages.includes(mainImage)) {
+      onHiddenSiteImagesChange?.(hiddenSiteImages.filter((image) => image !== mainImage));
     }
   };
 
   const promoteToMain = (url: string) => {
-    if (controlsDisabled) return;
+    if (controlsDisabled || hiddenSiteImages.includes(url)) return;
     const nextImages = images.filter((image) => image !== url);
     if (mainImage) {
       nextImages.unshift(mainImage);
     }
 
     onImagesChange(nextImages, url);
-    if (hiddenSiteImages.includes(url)) {
-      onHiddenSiteImagesChange?.(
-        hiddenSiteImages.filter((image) => image !== url),
-      );
-    }
     toast.success('Imagem promovida para principal!');
   };
 
@@ -299,11 +282,12 @@ export function ImageUploader({
     if (!onHiddenSiteImagesChange || controlsDisabled) return;
 
     const isHidden = hiddenSiteImages.includes(url);
-    onHiddenSiteImagesChange(
-      isHidden
-        ? hiddenSiteImages.filter((image) => image !== url)
-        : [...hiddenSiteImages, url],
-    );
+    const nextHidden = isHidden
+      ? hiddenSiteImages.filter((image) => image !== url)
+      : [...hiddenSiteImages, url];
+    const normalized = normalizePropertyPhotoSelection(images, mainImage, nextHidden);
+    onImagesChange(normalized.galleryImages, normalized.mainImage);
+    onHiddenSiteImagesChange(nextHidden);
     toast.success(isHidden ? 'Foto marcada para aparecer no site.' : 'Foto marcada apenas como interna.');
   };
 
@@ -366,6 +350,11 @@ export function ImageUploader({
                   disabled={controlsDisabled}
                 />
               </label>
+              {onHiddenSiteImagesChange && (
+                <MediaActionButton disabled={controlsDisabled} label="Ocultar imagem principal do site" onClick={() => toggleSiteVisibility(mainImage)}>
+                  <EyeOff className="h-4 w-4" />
+                </MediaActionButton>
+              )}
               <MediaActionButton disabled={controlsDisabled} label="Remover imagem principal" onClick={removeMainImage} className="text-primary hover:text-primary">
                 <X className="h-4 w-4" />
               </MediaActionButton>
@@ -407,7 +396,7 @@ export function ImageUploader({
       <div className="@container space-y-3">
         <Label className="text-[14px] font-normal">Galeria de Fotos</Label>
         <p className="text-[12px] font-light text-muted-foreground">
-          Adicione as fotos do imóvel. Sem destaque definido, a primeira vira principal. Arraste as demais para reordenar.
+          Sem capa escolhida, a primeira foto permitida no site vira principal. Arraste as demais para reordenar.
         </p>
 
         <label
@@ -510,11 +499,13 @@ export function ImageUploader({
                                   <Maximize2 className="h-4 w-4" />
                                 </MediaActionButton>
                               ) : null}
-                              <MediaActionButton label="Definir como principal" onClick={() => promoteToMain(url)}>
-                                <Star className="h-4 w-4" />
-                              </MediaActionButton>
+                              {!isHiddenFromSite && (
+                                <MediaActionButton label="Definir como principal" onClick={() => promoteToMain(url)}>
+                                  <Star className="h-4 w-4" />
+                                </MediaActionButton>
+                              )}
                               {onHiddenSiteImagesChange && (
-                                <MediaActionButton label={isHiddenFromSite ? 'Publicar no site' : 'Ocultar do site'} onClick={() => toggleSiteVisibility(url)}>
+                                <MediaActionButton label={isHiddenFromSite ? 'Permitir foto no site' : 'Ocultar do site'} onClick={() => toggleSiteVisibility(url)}>
                                   {isHiddenFromSite ? <Eye className="h-4 w-4" /> : <EyeOff className="h-4 w-4" />}
                                 </MediaActionButton>
                               )}

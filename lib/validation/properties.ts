@@ -75,6 +75,7 @@ const propertyDealTypeValues = new Set([
   "launch",
   "release",
   "venda e aluguel",
+  "venda e locacao",
   "venda locacao",
   "venda/locacao",
   "venda/aluguel",

@@ -12,8 +12,8 @@ test('gestao de usuarios solicita inativos sem contaminar caches de outras organ
   assert.match(teamSource, /scope:\s*canManageUsers \? 'management' : 'active'/)
   assert.match(teamSource, /const visibleUsers = users\.filter\(\(user\) => \{/)
   assert.match(teamSource, /visibleUsers\.map\(\(user\) =>/)
-  assert.match(hookSource, /\['organization-users',\s*orgId,\s*scope\]/)
-  assert.match(hookSource, /setQueriesData<User\[]>\(\{ queryKey: \['organization-users', orgId\] \}/)
+  assert.match(hookSource, /queryKey:\s*\['organization-users',\s*orgId,\s*user\?\.id,\s*scope\]/)
+  assert.match(hookSource, /setQueryData<User\[]>\(\['organization-users',\s*orgId,\s*user\?\.id,\s*'management'\]/)
 })
 
 test('convite em lote permanece no BFF e usa dialogo central', () => {

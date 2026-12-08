@@ -246,12 +246,7 @@ export default function SiteSettings() {
     about_title: '',
     about_text: '',
     about_subtitle: '',
-    about_stats: [
-      { value: '500+', label: 'Imóveis Vendidos' },
-      { value: '98%', label: 'Clientes Satisfeitos' },
-      { value: '15+', label: 'Anos de Experiência' },
-      { value: '50+', label: 'Parceiros' },
-    ],
+    about_stats: [],
     about_checkmarks: ['Atendimento personalizado', 'Imóveis verificados', 'Suporte completo'],
     about_features: [
       { title: 'Imóveis Selecionados', description: 'Curadoria dos melhores imóveis da região com critérios rigorosos de qualidade', icon: 'building' },
@@ -334,12 +329,7 @@ export default function SiteSettings() {
         about_title: site.about_title || '',
         about_text: site.about_text || '',
         about_subtitle: (site as ExtendedOrganizationSite).about_subtitle || '',
-        about_stats: (site as ExtendedOrganizationSite).about_stats || [
-          { value: '500+', label: 'Imóveis Vendidos' },
-          { value: '98%', label: 'Clientes Satisfeitos' },
-          { value: '15+', label: 'Anos de Experiência' },
-          { value: '50+', label: 'Parceiros' },
-        ],
+        about_stats: (site as ExtendedOrganizationSite).about_stats || [],
         about_checkmarks: (site as ExtendedOrganizationSite).about_checkmarks || ['Atendimento personalizado', 'Imóveis verificados', 'Suporte completo'],
         about_features: (site as ExtendedOrganizationSite).about_features || [
           { title: 'Imóveis Selecionados', description: 'Curadoria dos melhores imóveis da região com critérios rigorosos de qualidade', icon: 'building' },
@@ -669,7 +659,7 @@ export default function SiteSettings() {
                         <div className="space-y-4">
                           <div className="space-y-2">
                             <Label>Tema do site</Label>
-                            <div className="grid grid-cols-2 gap-2">
+                            <div className="grid grid-cols-3 gap-2">
                               <Button
                                 type="button"
                                 variant={formData.site_theme === 'dark' ? 'default' : 'outline'}
@@ -702,7 +692,30 @@ export default function SiteSettings() {
                               >
                                 Claro
                               </Button>
+                              <Button
+                                type="button"
+                                variant={formData.site_theme === 'editorial' ? 'default' : 'outline'}
+                                onClick={() => {
+                                  setFormData({
+                                    ...formData,
+                                    site_theme: 'editorial',
+                                    background_color: '#F3F0EA',
+                                    text_color: '#121417',
+                                    secondary_color: '#121417',
+                                  });
+                                }}
+                                disabled={!isAdmin}
+                                className="rounded-[6px]"
+                                title="Modelo com fotos grandes, títulos editoriais e animações"
+                              >
+                                Editorial
+                              </Button>
                             </div>
+                            {formData.site_theme === 'editorial' ? (
+                              <p className="text-xs text-muted-foreground">
+                                Modelo Editorial: a cor Principal vira o destaque, a Secundária vira o tom escuro das faixas e do cabeçalho e o Fundo vira o fundo claro das páginas.
+                              </p>
+                            ) : null}
                           </div>
 
                           <div className="grid gap-4 sm:grid-cols-2">

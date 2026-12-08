@@ -153,11 +153,11 @@ func (repo Repository) resolveFull(ctx context.Context, userID string, requested
 			return resolved, nil
 		case errors.Is(err, pgx.ErrNoRows):
 			return Context{}, ErrOrganizationAccessDenied
-		case !isUndefinedSchemaError(err) && !errors.Is(err, errMemberContextNeedsLegacyOverrides):
+		case !isUndefinedSchemaError(err):
 			return Context{}, fmt.Errorf("%w: %v", ErrTenantResolutionUnhealthy, err)
 		}
-		// Older schemas and conflicting legacy override aliases use the
-		// original resolution path, including its compatibility fallbacks.
+		// Older schemas use the original resolution path, including its
+		// compatibility fallbacks.
 	}
 
 	resolved, err := repo.getActiveMembership(ctx, userID, organizationID)
@@ -299,8 +299,6 @@ func (repo Repository) refreshCachedContext(ctx context.Context, tenantContext *
 	tenantContext.BillingGraceUntil = current.BillingGraceUntil
 	return true
 }
-
-var errMemberContextNeedsLegacyOverrides = errors.New("member context requires legacy override resolution")
 
 // A member's current grants, billing and leadership share the active-member
 // predicate. A cold explicit lookup can also take its org metadata and enabled
@@ -445,15 +443,6 @@ func (repo Repository) readMemberContext(ctx context.Context, userID, organizati
 				resolved.EnabledModules = appendUniqueString(resolved.EnabledModules, name)
 			}
 		}
-		canonicalOverrides := make(map[string]bool, len(overrides))
-		for key, allowed := range overrides {
-			key = permissions.CanonicalKey(key)
-			if existing, exists := canonicalOverrides[key]; exists && existing != allowed {
-				return Context{}, errMemberContextNeedsLegacyOverrides
-			}
-			canonicalOverrides[key] = allowed
-		}
-		overrides = canonicalOverrides
 	}
 
 	resolved.IsTeamLeader = len(resolved.LedTeamIDs) > 0
@@ -792,7 +781,7 @@ func (repo Repository) getPermissionOverrides(ctx context.Context, userID string
 		if err := rows.Scan(&key, &allowed); err != nil {
 			return nil, err
 		}
-		overrides[permissions.CanonicalKey(key)] = allowed
+		overrides[key] = allowed
 	}
 	return overrides, rows.Err()
 }

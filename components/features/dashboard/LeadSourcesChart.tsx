@@ -6,7 +6,9 @@ import { Input } from '@/components/ui/input';
 import { List, Search, X } from 'lucide-react';
 import { PieChart, Pie, Cell, ResponsiveContainer, Tooltip } from 'recharts';
 import { DASHBOARD_CHART_COLORS } from '@/config/dashboard-chart-colors';
+import { DASHBOARD_TOOLTIP_SURFACE } from '@/config/dashboard-layout';
 import { DashboardChartError } from '@/components/features/dashboard/DashboardChartError';
+import { DashboardTooltipDetails } from '@/components/features/dashboard/DashboardChartTooltip';
 import { LeadSourceRows } from '@/components/features/dashboard/LeadSourceRows';
 import { getSourceFilterUnavailableReason } from '@/lib/validation/dashboard-filter-text';
 import { useDashboardQueryScope } from '@/hooks/use-dashboard-stats';
@@ -37,9 +39,8 @@ function LeadSourcesTooltip({ active, payload }: {
   const value = Number(payload?.[0]?.value ?? point.value);
   const unitLabel = value === 1 ? 'lead' : 'leads';
   return (
-    <div className="max-w-[min(280px,calc(100vw-32px))] rounded-[8px] bg-[var(--app-surface-solid)] px-3 py-2 text-[11px] text-[var(--app-text-primary)] shadow-md">
-      <p className="break-all">{point.name}</p>
-      <p className="mt-1 tabular-nums">{value.toLocaleString('pt-BR')} {unitLabel} · {point.percentage}</p>
+    <div className={DASHBOARD_TOOLTIP_SURFACE}>
+      <DashboardTooltipDetails title={point.name} detail={`${value.toLocaleString('pt-BR')} ${unitLabel} · ${point.percentage}`} />
     </div>
   );
 }
@@ -58,7 +59,7 @@ export function LeadSourcesChart({ data, countEntries, isLoading, isError, onRet
   const model = useMemo(() => buildDashboardSourcesModel(data), [data]);
   const matchingSources = useMemo(() => filterDashboardSources(model.sources, search), [model.sources, search]);
   const totalLabel = formatDashboardSourceTotal(model.total);
-  const totalFontSize = totalLabel.length > 7 ? 12 : totalLabel.length > 5 ? 16 : 20;
+  const totalFontSize = totalLabel.length > 9 ? 14 : totalLabel.length > 6 ? 18 : 22;
   const chartData: ChartPoint[] = model.slices.map((source, index) => ({
     ...source,
     color: source.isOther ? 'var(--app-text-tertiary)' : DASHBOARD_CHART_COLORS[index],
@@ -118,8 +119,8 @@ export function LeadSourcesChart({ data, countEntries, isLoading, isError, onRet
           : isError ? <DashboardChartError message="Não foi possível carregar a origem dos leads." onRetry={onRetry} />
           : model.total === 0 ? <p className="my-auto py-6 text-center text-[12px] text-[var(--app-text-secondary)]">Nenhum dado de origem disponível para este período</p>
           : <>
-            <div className="flex min-h-0 flex-1 items-center justify-center" role="img" aria-label={`${title}: ${model.total.toLocaleString('pt-BR')} leads. Valores e filtros na lista de origens.`}>
-              <div className="relative h-full max-h-[240px] min-h-[120px] w-full max-w-[240px]">
+            <div className="flex min-h-0 flex-1 items-center justify-center" role="img" aria-label={`${title}: ${totalLabel} leads. Valores e filtros na lista de origens.`}>
+              <div className="relative h-full max-h-[300px] min-h-[120px] w-full max-w-[300px]">
                 <ResponsiveContainer width="100%" height="100%" minWidth={1} minHeight={1} initialDimension={INITIAL_CHART_DIMENSION}>
                   <PieChart>
                     <Pie data={chartData} cx="50%" cy="50%" innerRadius="60%" outerRadius="95%" paddingAngle={3} dataKey="value" isAnimationActive={false} stroke="transparent">
@@ -129,7 +130,7 @@ export function LeadSourcesChart({ data, countEntries, isLoading, isError, onRet
                   </PieChart>
                 </ResponsiveContainer>
                 <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center">
-                  <span title={model.total.toLocaleString('pt-BR')} style={{ fontSize: totalFontSize }} className="max-w-[55%] text-center font-normal leading-tight tabular-nums text-[var(--app-text-primary)]">{totalLabel}</span>
+                  <span title={totalLabel} style={{ fontSize: totalFontSize }} className="max-w-[55%] whitespace-nowrap text-center font-normal leading-tight tabular-nums text-[var(--app-text-primary)]">{totalLabel}</span>
                   <span className="text-[10px] text-[var(--app-text-secondary)]">{unit}</span>
                 </div>
               </div>
@@ -144,7 +145,7 @@ export function LeadSourcesChart({ data, countEntries, isLoading, isError, onRet
           <DialogHeader className="shrink-0 pr-7 text-left">
             <DialogTitle className="text-[15px] font-normal">{title}</DialogTitle>
             <DialogDescription className="text-[12px] text-[var(--app-text-secondary)]">
-              {model.total.toLocaleString('pt-BR')} {countEntries ? 'entradas e reentradas' : 'leads únicos'} nos filtros atuais. Escolha uma origem para filtrar a Dashboard.
+              {totalLabel} {countEntries ? 'entradas e reentradas' : 'leads únicos'} nos filtros atuais. Escolha uma origem para filtrar a Dashboard.
             </DialogDescription>
           </DialogHeader>
           <div className="relative shrink-0"><Search className="absolute left-3 top-3 h-4 w-4 text-[var(--app-text-secondary)]" aria-hidden="true" /><Input value={search} onChange={(event) => { setSearch(event.target.value); setVisibleCount(DASHBOARD_SOURCE_PAGE_SIZE); }} aria-label="Buscar origem" placeholder="Buscar origem" className="h-10 pl-9" /></div>

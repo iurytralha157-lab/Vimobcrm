@@ -88,6 +88,48 @@ Esse método inicia o runner crítico e o worker desacoplado de inatividade. Rot
 
 As Edge Functions `automation-runner`, `automation-trigger`, `automation-delay-processor`, `automation-executor` e `automation-inactivity` exigem Bearer igual ao `SUPABASE_SERVICE_ROLE_KEY`. `automation-executor` aceita somente `execution_id`; não existe override de nó.
 
+### Journal de passos e coordenação
+
+`finalize_automation_step` confirma o step e o cursor em uma transação. A
+tentativa atual precisa pertencer à organização, ao nó e ao lease ainda válido.
+Caso o Edge perca a confirmação do RPC, registra `finalization_unconfirmed`
+e deixa o banco decidir a recuperação pelo lease. O registro de efeitos
+idempotentes continua sendo a referência para o envio. A confirmação de um
+step recuperado fecha entradas antigas que ficaram em execução.
+
+Em gatilhos de inatividade, `__me__` corresponde ao autor da versão
+publicada. O produtor SQL e o Edge consultam a mesma versão. Versões sem
+autor ficam sem candidato para esse filtro. Execuções preservam snapshots
+de versão e registram `assignee_filter_source=published_version`.
+
+1. Aplicar primeiro `20261201152541_finalize_automation_step_atomically.sql`
+   e `20261201152542_add_automation_coordinator_leases.sql`. No contrato
+   de release, registrar ambas no ledger e conferir
+   `public.finalize_automation_step(uuid,uuid,uuid,text,text,integer,text,text,jsonb,text)`
+   e `public.renew_automation_step_lease(uuid,uuid,text,integer)` com
+   EXECUTE para `service_role` e sem execução pública. Conferir
+   SELECT, INSERT, UPDATE e DELETE do login da API em
+   `private.automation_coordinator_leases`.
+2. Conferir e publicar os artefatos Edge depois do banco. Manter
+   `AUTOMATION_RUNTIME_DURABLE_COORDINATION_ENABLED=false` enquanto o Go
+   anterior estiver ativo. A troca entre gerações preserva o advisory lock
+   nessa etapa. Registrar a flag por réplica e os hashes Edge no readback.
+3. Em homologação, usar banco e Edge isolados com efeitos simulados.
+   Conferir que uma espera no Edge permite outra consulta no pool de uma
+   conexão, que a segunda réplica recusa um lease válido e que uma resposta
+   incerta mantém o lease até vencer. Observar `mode`, `claim_ms` e
+   `pool_held` nos logs. Conferir contagem de efeitos, histórico e cursor
+   após parar um executor e retomar na outra réplica.
+4. Ativar a flag de coordenação em uma troca com os coordenadores antigos
+   drenados. O runtime e a inatividade usam leases separados no banco e
+   liberam a conexão antes do HTTP. Se o Edge não confirmar, aguardar o
+   vencimento em vez de apagar o lease. Os fencing tokens de cada item
+   continuam protegendo a execução se uma chamada remota exceder a janela.
+5. Para reverter, parar os coordenadores com a flag ativa, preservar
+   leases e ledger de efeitos, aguardar o encerramento remoto ou
+   vencimento dos leases e retornar as réplicas ao advisory lock. A
+   reversão do Edge deve usar um bundle aprovado no contrato de release.
+
 ## Validação local
 
 Nenhum comando abaixo publica função nem aplica migration remota:
@@ -95,8 +137,17 @@ Nenhum comando abaixo publica função nem aplica migration remota:
 ```text
 go test ./apps/api/internal/automations
 go test ./apps/api/...
+node --test scripts/qa/automation-step-journal.test.mjs
 npx -y deno@2.1.14 check supabase/functions/_shared/automation-runtime.ts supabase/functions/automation-*/index.ts
 npx -y deno@2.1.14 test --allow-env supabase/functions/_shared/automation-runtime.test.ts
 ```
 
 `supabase/tests/automation_runtime_hardening.test.sql` cobre 29 contratos de banco, incluindo crash/race de delay, compatibilidade de espera simples, precedência reply-vs-timeout, lead sem conversa e persistência atômica do histórico/ledger. A migration também pode ser executada localmente dentro de uma transação forçada a rollback para validar DDL/RPC sem persistir estado.
+
+Os cinco cenários do journal passaram em PostgreSQL descartável local.
+Os testes executaram o produtor SQL de inatividade, a confirmação atômica
+com rejeição de lease obsoleto, a falha que reverte step e cursor e a
+confirmação perdida no Edge. O teste Go com pool de uma conexão e Edge
+HTTP simulado confirmou que outra consulta e a recusa da segunda réplica
+seguem disponíveis durante o HTTP. Homologação com duas tarefas Swarm e
+com o manifesto Edge implantado é o gate de ativação.

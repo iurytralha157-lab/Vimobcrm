@@ -38,6 +38,10 @@ export type ContactFilterModel = {
   adSetId: string | null;
   adId: string | null;
   dealStatus: string | null;
+  propertyId?: string | null;
+  propertyDealType?: string | null;
+  propertyPortfolioType?: string | null;
+  propertyTypeName?: string | null;
   dateRange: ContactDateRange | null;
   sortBy: ContactListFilters['sortBy'];
   sortDir: ContactListFilters['sortDir'];
@@ -61,6 +65,10 @@ export type ContactExportFilters = Pick<
   | 'adSetId'
   | 'adId'
   | 'dealStatus'
+  | 'propertyId'
+  | 'propertyDealType'
+  | 'propertyPortfolioType'
+  | 'propertyTypeName'
   | 'createdFrom'
   | 'createdTo'
 >;
@@ -79,6 +87,10 @@ export function buildContactListFilters({
   adSetId,
   adId,
   dealStatus,
+  propertyId,
+  propertyDealType,
+  propertyPortfolioType,
+  propertyTypeName,
   dateRange,
   sortBy,
   sortDir,
@@ -109,6 +121,16 @@ export function buildContactListFilters({
       dealStatus && dealStatus !== 'all'
         ? (dealStatus as NonNullable<ContactListFilters['dealStatus']>)
         : undefined,
+    propertyId: propertyId || undefined,
+    propertyDealType:
+      propertyDealType === 'venda' || propertyDealType === 'locacao'
+        ? propertyDealType
+        : undefined,
+    propertyPortfolioType:
+      propertyPortfolioType === 'ready' || propertyPortfolioType === 'launch' || propertyPortfolioType === 'third_party'
+        ? propertyPortfolioType
+        : undefined,
+    propertyTypeName: propertyTypeName?.trim() || undefined,
     createdFrom: dateRange ? dateRange.from.toISOString() : undefined,
     createdTo: dateRange ? dateRange.to.toISOString() : undefined,
     sortBy,
@@ -137,6 +159,10 @@ export function buildContactExportFilters(
     adSetId,
     adId,
     dealStatus,
+    propertyId,
+    propertyDealType,
+    propertyPortfolioType,
+    propertyTypeName,
     createdFrom,
     createdTo,
   } = filters;
@@ -156,6 +182,10 @@ export function buildContactExportFilters(
     adSetId,
     adId,
     dealStatus,
+    propertyId,
+    propertyDealType,
+    propertyPortfolioType,
+    propertyTypeName,
     createdFrom,
     createdTo,
   };

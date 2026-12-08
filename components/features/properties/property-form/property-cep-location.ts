@@ -30,9 +30,13 @@ export function applyCepAddressToLocation<T extends LocationFields>(
   const cidade = address.localidade.trim();
   const uf = address.uf.trim().toUpperCase();
   const bairro = address.bairro.trim();
-  const sameCity =
-    normalizeLocationName(previous.cidade) === normalizeLocationName(cidade) &&
-    previous.uf.trim().toUpperCase() === uf;
+  const previousCity = normalizeLocationName(previous.cidade);
+  const previousState = previous.uf.trim().toUpperCase();
+  const knownLocationChanged =
+    (previousCity !== "" && previousCity !== normalizeLocationName(cidade)) ||
+    (previousState !== "" && previousState !== uf);
+  const endereco = address.logradouro.trim() || (knownLocationChanged ? "" : previous.endereco);
+  const sameCity = previousCity === normalizeLocationName(cidade) && previousState === uf;
   const sameNeighborhood =
     sameCity &&
     bairro.length > 0 &&
@@ -44,7 +48,7 @@ export function applyCepAddressToLocation<T extends LocationFields>(
 
   return {
     ...previous,
-    endereco: address.logradouro.trim() || previous.endereco,
+    endereco,
     bairro,
     cidade,
     uf,
@@ -53,7 +57,8 @@ export function applyCepAddressToLocation<T extends LocationFields>(
     condominium_id:
       sameNeighborhood &&
       cityId === previous.city_id &&
-      neighborhoodId === previous.neighborhood_id
+      neighborhoodId === previous.neighborhood_id &&
+      normalizeLocationName(endereco) === normalizeLocationName(previous.endereco)
         ? previous.condominium_id
         : "",
   };

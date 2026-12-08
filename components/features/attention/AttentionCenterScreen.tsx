@@ -709,7 +709,8 @@ function AttentionQueue() {
   )
 }
 
-export function AttentionCenterScreen() {
+/** Approved Início prototype: the attention center lives inside the home page as a section. */
+export function AttentionCenterPanel() {
   const [view, setView] = useState<AttentionView>('queue')
   const access = useUserAccessScope()
   const { hasPermission } = useUserPermissions()
@@ -718,14 +719,21 @@ export function AttentionCenterScreen() {
     || hasPermission('automations_manage')
 
   return (
-    <AppLayout title="Central de atenção" disableMainScroll borderless>
-      <div className="mx-auto flex h-full min-h-0 w-full max-w-[1120px] flex-col gap-3">
+    <section aria-label="Central de atenção" className="flex min-w-0 flex-col gap-3">
         <div className="flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
-          <div className="min-w-0">
-            <h1 className="app-section-title text-[var(--app-text-primary)]">Fila operacional</h1>
-            <p className="mt-1 text-[12px] font-light leading-[18px] text-[var(--app-text-tertiary)]">
-              Acompanhe os leads que precisam de ação e organize o trabalho por prazo.
-            </p>
+          <div className="flex min-w-0 items-center gap-3">
+            <span
+              aria-hidden="true"
+              className="flex h-8 w-8 shrink-0 items-center justify-center rounded-[8px] bg-primary/50 text-primary-foreground"
+            >
+              <BellRing className="h-4 w-4" strokeWidth={1.6} />
+            </span>
+            <div className="min-w-0">
+              <h2 className="text-[14px] font-normal text-[var(--app-text-primary)]">Central de atenção</h2>
+              <p className="mt-0.5 text-[12px] font-light leading-[18px] text-[var(--app-text-tertiary)]">
+                O que precisa de você agora, organizado por prazo.
+              </p>
+            </div>
           </div>
 
           {canManagePolicies && (
@@ -765,12 +773,19 @@ export function AttentionCenterScreen() {
         </div>
 
         {view === 'policies' && canManagePolicies ? (
-          <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain pr-0.5">
-            <AttentionPolicySettings />
-          </div>
+          <AttentionPolicySettings />
         ) : (
           <AttentionQueue />
         )}
+    </section>
+  )
+}
+
+export function AttentionCenterScreen() {
+  return (
+    <AppLayout title="Central de atenção" borderless>
+      <div className="mx-auto flex w-full max-w-[1120px] flex-col gap-3">
+        <AttentionCenterPanel />
       </div>
     </AppLayout>
   )

@@ -8,6 +8,7 @@ import (
 	"strings"
 
 	"github.com/jackc/pgx/v5/pgtype"
+	"github.com/vimob-crm/vimob-crm/apps/api/internal/jsonvalue"
 	"github.com/vimob-crm/vimob-crm/apps/api/internal/tenant"
 	dbpkg "github.com/vimob-crm/vimob-crm/packages/db"
 )
@@ -174,6 +175,8 @@ func scanAuditLogFields(row scanner, total *int64) (AuditLog, error) {
 	log.EntityID = textValue(entityID)
 	log.OldData = jsonMap(textValue(oldData))
 	log.NewData = jsonMap(textValue(newData))
+	jsonvalue.RemoveMetaLeadAdsReceipts(log.OldData)
+	jsonvalue.RemoveMetaLeadAdsReceipts(log.NewData)
 	log.Diff = jsonMap(textValue(diff))
 	log.Source = textValue(source)
 	log.Metadata = jsonMap(textValue(metadata))

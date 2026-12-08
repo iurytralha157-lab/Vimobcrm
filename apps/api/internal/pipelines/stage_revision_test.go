@@ -95,7 +95,7 @@ func TestStageUpdateRevisionPrecedesQualificationEffects(t *testing.T) {
 	end := strings.Index(source[start:], "func (repo Repository) ReorderStages(")
 	method := source[start : start+end]
 	previous := -1
-	for _, step := range []string{"repo.lockStagePipelineForUpdate(", "lockStageUpdateRevision(", "repo.ensureStageCanBeQualified(", "set is_qualified = false", "update public.stages as s"} {
+	for _, step := range []string{"repo.lockStagePipelineForUpdate(", "lockStageUpdateRevision(", "repo.ensureStageCanBeQualified(", "update public.stages as s"} {
 		position := strings.Index(method, step)
 		if position <= previous {
 			t.Fatalf("stage revision must stop before every effect: %s", step)

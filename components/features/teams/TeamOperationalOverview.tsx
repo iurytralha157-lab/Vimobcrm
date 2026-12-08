@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { Activity, Clock3, Radio, Shuffle, Users } from "lucide-react";
 
 import { useEnhancedDashboardStats } from "@/hooks/use-dashboard-stats";
 import type { MemberAvailability } from "@/hooks/use-member-availability";
@@ -82,35 +81,26 @@ function distributionMetricTitle(stats: TeamDistributionStats) {
 }
 
 function MetricCard({
-  icon: Icon,
   label,
   value,
   title,
 }: {
-  icon: typeof Users;
   label: string;
   value: number | string;
   title?: string;
 }) {
   return (
     <div
-      className="min-w-0 rounded-[8px] bg-[var(--app-surface-solid)] p-2.5"
+      className="min-w-0 rounded-[8px] bg-[var(--app-surface-soft)] px-3.5 py-3"
       title={title}
       aria-label={`${label}: ${value}${title ? `. ${title}` : ""}`}
     >
-      <div className="flex items-start justify-between gap-3">
-        <div className="min-w-0">
-          <p className="text-[10px] font-light text-[var(--app-text-tertiary)]">
-            {label}
-          </p>
-          <p className="mt-1 text-[22px] font-normal leading-none text-[var(--app-text-primary)]">
-            {value}
-          </p>
-        </div>
-        <span className="grid h-8 w-8 shrink-0 place-items-center rounded-[6px] bg-primary/50 text-white">
-          <Icon className="h-4 w-4" aria-hidden="true" />
-        </span>
-      </div>
+      <p className="truncate text-[10px] font-normal uppercase tracking-[0.06em] text-[var(--app-text-tertiary)]">
+        {label}
+      </p>
+      <p className="mt-1 truncate text-[15px] font-normal leading-5 tabular-nums text-[var(--app-text-primary)]">
+        {value}
+      </p>
     </div>
   );
 }
@@ -213,24 +203,18 @@ export function TeamOperationalOverview({
 
   return (
     <section
-      className="grid shrink-0 grid-cols-2 gap-2 md:grid-cols-5"
+      className="app-scrollbar grid shrink-0 auto-cols-[minmax(128px,1fr)] grid-flow-col gap-2 overflow-x-auto lg:grid-flow-row lg:grid-cols-5 lg:overflow-visible"
       aria-label="Indicadores da equipe"
     >
-      <MetricCard icon={Users} label="Membros" value={members.length} />
-      <MetricCard icon={Radio} label="Online agora" value={presenceValue} />
-      <MetricCard
-        icon={Clock3}
-        label="Em horário"
+      <MetricCard label="Membros" value={members.length} />
+      <MetricCard label="Online agora" value={presenceValue} />
+      <MetricCard label="Em horário"
         value={availableNow ?? "…"}
       />
-      <MetricCard
-        icon={Activity}
-        label="Leads (30 dias)"
+      <MetricCard label="Leads (30 dias)"
         value={teamLeadsValue}
       />
-      <MetricCard
-        icon={Shuffle}
-        label="Distribuições"
+      <MetricCard label="Distribuições"
         value={distributionValue}
         title={distributionTitle}
       />

@@ -3,11 +3,12 @@ package webhooks
 import "errors"
 
 var (
-	ErrInvalidInput        = errors.New("invalid webhook input")
-	ErrInvalidToken        = errors.New("invalid webhook token")
-	ErrWebhookNotFound     = errors.New("webhook not found")
-	ErrRateLimited         = errors.New("webhook rate limit exceeded")
-	ErrIdempotencyConflict = errors.New("webhook idempotency key was reused with different payload")
+	ErrInvalidInput             = errors.New("invalid webhook input")
+	ErrInvalidToken             = errors.New("invalid webhook token")
+	ErrWebhookNotFound          = errors.New("webhook not found")
+	ErrRateLimited              = errors.New("webhook rate limit exceeded")
+	ErrIdempotencyConflict      = errors.New("webhook idempotency key was reused with different payload")
+	ErrWebhookBacklogNotDrained = errors.New("outgoing webhook backlog is not drained")
 )
 
 type Envelope[T any] struct {
@@ -26,6 +27,7 @@ type WebhookRequest struct {
 	FieldMapping     map[string]string `json:"field_mapping"`
 	WebhookURL       *string           `json:"webhook_url"`
 	TriggerEvents    []string          `json:"trigger_events"`
+	BacklogPolicy    *string           `json:"backlog_policy"`
 }
 
 type IncomingLeadResult struct {

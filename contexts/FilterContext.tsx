@@ -37,6 +37,10 @@ interface FilterStateSnapshot {
   adId: NullableFilter;
   tagIds: string[];
   dealStatus: NullableFilter;
+  propertyId: NullableFilter;
+  propertyDealType: NullableFilter;
+  propertyPortfolioType: NullableFilter;
+  propertyTypeName: NullableFilter;
   searchQuery: string;
 }
 
@@ -72,6 +76,14 @@ interface FilterContextType {
   setTagIds: (tagIds: string[]) => void;
   dealStatus: NullableFilter;
   setDealStatus: (dealStatus: NullableFilter) => void;
+  propertyId: NullableFilter;
+  setPropertyId: (propertyId: NullableFilter) => void;
+  propertyDealType: NullableFilter;
+  setPropertyDealType: (propertyDealType: NullableFilter) => void;
+  propertyPortfolioType: NullableFilter;
+  setPropertyPortfolioType: (propertyPortfolioType: NullableFilter) => void;
+  propertyTypeName: NullableFilter;
+  setPropertyTypeName: (propertyTypeName: NullableFilter) => void;
   searchQuery: string;
   setSearchQuery: (searchQuery: string) => void;
   clearFilters: () => void;
@@ -96,6 +108,10 @@ const DEFAULT_FILTER_STATE: FilterStateSnapshot = {
   adId: null,
   tagIds: [],
   dealStatus: null,
+  propertyId: null,
+  propertyDealType: null,
+  propertyPortfolioType: null,
+  propertyTypeName: null,
   searchQuery: '',
 };
 
@@ -175,6 +191,10 @@ function normalizeFilterSnapshot(parsed: SharedFilterSnapshot): FilterStateSnaps
     adId: adSetId ? normalizeNullable(parsed.adId) : null,
     tagIds: normalizeTagIds(parsed.tagIds),
     dealStatus: normalizeNullable(parsed.dealStatus),
+    propertyId: normalizeNullable(parsed.propertyId),
+    propertyDealType: normalizeNullable(parsed.propertyDealType),
+    propertyPortfolioType: normalizeNullable(parsed.propertyPortfolioType),
+    propertyTypeName: normalizeNullable(parsed.propertyTypeName),
     searchQuery: normalizeSearch(parsed.searchQuery),
   };
 }
@@ -222,6 +242,10 @@ function InMemoryFilterProvider({ children, isReady }: { children: React.ReactNo
   const [adId, setAdIdInternal] = useState<NullableFilter>(null);
   const [tagIds, setTagIdsInternal] = useState<string[]>([]);
   const [dealStatus, setDealStatusInternal] = useState<NullableFilter>(null);
+  const [propertyId, setPropertyIdInternal] = useState<NullableFilter>(null);
+  const [propertyDealType, setPropertyDealTypeInternal] = useState<NullableFilter>(null);
+  const [propertyPortfolioType, setPropertyPortfolioTypeInternal] = useState<NullableFilter>(null);
+  const [propertyTypeName, setPropertyTypeNameInternal] = useState<NullableFilter>(null);
   const [searchQuery, setSearchQueryInternal] = useState('');
   const [filterApplicationRevision, setFilterApplicationRevision] = useState(0);
   const applyState = useCallback((nextState: FilterStateSnapshot) => {
@@ -238,6 +262,10 @@ function InMemoryFilterProvider({ children, isReady }: { children: React.ReactNo
     setAdIdInternal(nextState.adId);
     setTagIdsInternal(nextState.tagIds);
     setDealStatusInternal(nextState.dealStatus);
+    setPropertyIdInternal(nextState.propertyId);
+    setPropertyDealTypeInternal(nextState.propertyDealType);
+    setPropertyPortfolioTypeInternal(nextState.propertyPortfolioType);
+    setPropertyTypeNameInternal(nextState.propertyTypeName);
     setSearchQueryInternal(nextState.searchQuery);
     setFilterApplicationRevision((revision) => revision + 1);
   }, []);
@@ -356,6 +384,34 @@ function InMemoryFilterProvider({ children, isReady }: { children: React.ReactNo
     [],
   );
 
+  const setPropertyId = useCallback(
+    (value: NullableFilter) => {
+      setPropertyIdInternal(normalizeNullable(value));
+    },
+    [],
+  );
+
+  const setPropertyDealType = useCallback(
+    (value: NullableFilter) => {
+      setPropertyDealTypeInternal(normalizeNullable(value));
+    },
+    [],
+  );
+
+  const setPropertyPortfolioType = useCallback(
+    (value: NullableFilter) => {
+      setPropertyPortfolioTypeInternal(normalizeNullable(value));
+    },
+    [],
+  );
+
+  const setPropertyTypeName = useCallback(
+    (value: NullableFilter) => {
+      setPropertyTypeNameInternal(normalizeNullable(value));
+    },
+    [],
+  );
+
   const setSearchQuery = useCallback(
     (value: string) => {
       setSearchQueryInternal(value);
@@ -373,8 +429,9 @@ function InMemoryFilterProvider({ children, isReady }: { children: React.ReactNo
 
   const getFilterSnapshot = useCallback(() => sharedFilterSnapshotSchema.parse({
     version: 2, datePreset, customDateRange: serializeRange(customDateRange), pipelineId,
-    teamId, userId, source, pageId, campaignId, campaignIds, adSetId, adId, tagIds, dealStatus, searchQuery,
-  }), [datePreset, customDateRange, pipelineId, teamId, userId, source, pageId, campaignId, campaignIds, adSetId, adId, tagIds, dealStatus, searchQuery]);
+    teamId, userId, source, pageId, campaignId, campaignIds, adSetId, adId, tagIds, dealStatus,
+    propertyId, propertyDealType, propertyPortfolioType, propertyTypeName, searchQuery,
+  }), [datePreset, customDateRange, pipelineId, teamId, userId, source, pageId, campaignId, campaignIds, adSetId, adId, tagIds, dealStatus, propertyId, propertyDealType, propertyPortfolioType, propertyTypeName, searchQuery]);
 
   // Atomic application within this mounted scope; never saved or restored from browser storage.
   const restoreFilterSnapshot = useCallback((snapshot: unknown) => {
@@ -430,6 +487,14 @@ function InMemoryFilterProvider({ children, isReady }: { children: React.ReactNo
       setTagIds,
       dealStatus,
       setDealStatus,
+      propertyId,
+      setPropertyId,
+      propertyDealType,
+      setPropertyDealType,
+      propertyPortfolioType,
+      setPropertyPortfolioType,
+      propertyTypeName,
+      setPropertyTypeName,
       searchQuery,
       setSearchQuery,
       clearFilters,
@@ -449,6 +514,10 @@ function InMemoryFilterProvider({ children, isReady }: { children: React.ReactNo
       customDateRange,
       datePreset,
       dealStatus,
+      propertyId,
+      propertyDealType,
+      propertyPortfolioType,
+      propertyTypeName,
       filterApplicationRevision,
       isReady,
       pageId,
@@ -461,6 +530,10 @@ function InMemoryFilterProvider({ children, isReady }: { children: React.ReactNo
       setCustomDateRange,
       setDatePreset,
       setDealStatus,
+      setPropertyId,
+      setPropertyDealType,
+      setPropertyPortfolioType,
+      setPropertyTypeName,
       setSearchQuery,
       setPageId,
       setPipelineId,

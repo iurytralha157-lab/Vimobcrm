@@ -265,6 +265,15 @@ const marketingAdsetSchema = z
   })
   .passthrough();
 
+const marketingFormReconciliationSchema = z.object({
+  knownIds: nonNegativeIntegerSchema,
+  matchedIds: nonNegativeIntegerSchema,
+  pendingIds: nonNegativeIntegerSchema,
+  terminalUnmatchedIds: nonNegativeIntegerSchema,
+  indeterminateIds: nonNegativeIntegerSchema,
+}).refine((result) => result.knownIds ===
+  result.matchedIds + result.pendingIds + result.terminalUnmatchedIds + result.indeterminateIds);
+
 const marketingCampaignSchema = z
   .object({
     campaign_id: providerIdSchema,
@@ -282,6 +291,7 @@ const marketingCampaignSchema = z
     crm_attributed_leads: nonNegativeIntegerSchema.optional(),
     capture_gap: finiteIntegerSchema.optional(),
     capture_rate: nullableMetricSchema.optional(),
+    formReconciliation: marketingFormReconciliationSchema.nullable().optional(),
     contacted_count: nonNegativeIntegerSchema.optional().default(0),
     responded_count: nonNegativeIntegerSchema.optional().default(0),
     qualified_count: nonNegativeIntegerSchema.optional().default(0),
@@ -532,6 +542,8 @@ const marketingSummarySchema = z
     metaReportedConversations: nonNegativeIntegerSchema.optional(),
     reportedResults: nonNegativeIntegerSchema.optional(),
     crmAttributedLeads: nonNegativeIntegerSchema.optional(),
+    crmConfirmedFormLeads: nonNegativeIntegerSchema.optional(),
+    crmPaidWhatsAppLeads: nonNegativeIntegerSchema.optional(),
     captureGap: finiteIntegerSchema.optional(),
     captureRate: nullableMetricSchema.optional(),
     totalContacted: nonNegativeIntegerSchema.optional().default(0),
@@ -645,6 +657,7 @@ const marketingDataQualitySchema = z
     hasCRMAttribution: z.boolean().optional().default(false),
     hasCRMEvents: z.boolean().optional().default(false),
     hasCRMScopedFilters: z.boolean().optional().default(false),
+    formReconciliationCoverage: z.literal("retained_signed_receipts_with_known_campaign").nullable().optional(),
     coverageFrom: calendarDateSchema.nullable().optional().default(null),
     coverageTo: calendarDateSchema.nullable().optional().default(null),
     reportTimezone: z

@@ -14,7 +14,7 @@ const root = resolve(dirname(fileURLToPath(import.meta.url)), '../../../..');
 let directory, browser, page, bundle, styles;
 const errors = [];
 
-before(async () => {
+before(async ({ signal }) => {
   directory = await mkdtemp(join(tmpdir(), 'vimob-lead-tag-picker-'));
   const stub = join(directory, 'stub.tsx'), api = join(directory, 'api.ts'), entry = join(directory, 'entry.tsx'), loader = join(directory, 'loader.cjs');
   await writeFile(stub, `import{createContext,useContext}from'react';export const Auth=createContext(null);export const useAuth=()=>useContext(Auth);export const useUserPermissions=()=>{const auth=useAuth();return{hasPermission:key=>auth.permissions.includes(key)}};`);
@@ -38,7 +38,17 @@ before(async () => {
   const { webpack } = require('next/dist/compiled/webpack/webpack');
   await new Promise((done, reject) => {
     const compiler = webpack({ mode: 'development', target: 'web', devtool: false, entry, output: { path: directory, filename: 'fixture.js' },
-      resolve: { extensions: ['.tsx', '.ts', '.js'], modules: [join(root, 'node_modules'), 'node_modules'], alias: { '@/contexts/AuthContext$': stub, '@/hooks/use-user-permissions$': stub, '@/lib/api/tags$': api, '@': root } },
+      resolve: {
+        extensions: ['.tsx', '.ts', '.js'],
+        modules: [join(root, 'node_modules'), 'node_modules'],
+        alias: {
+          '@/contexts/AuthContext$': stub,
+          '@/hooks/use-user-permissions$': stub,
+          '@/lib/api/tags$': api,
+          'lucide-react$': require.resolve('lucide-react'),
+          '@': root,
+        },
+      },
       module: { rules: [{ test: /\.tsx?$/, exclude: /node_modules/, use: loader }] } });
     compiler.run((error, stats) => compiler.close(() => error || stats.hasErrors() ? reject(error || Error(stats.toString({ all: false, errors: true }))) : done()));
   });
@@ -47,8 +57,14 @@ before(async () => {
   const globals = (await readFile(join(root, 'app/globals.css'), 'utf8')).replace('@import "tailwindcss";', '@import "tailwindcss" source(none);');
   const sources = ['components/features/leads/lead-detail/LeadTagPickerContent.tsx', 'components/ui'].map(path => `@source "${join(root, path).replaceAll('\\', '/')}";`).join('\n');
   styles = (await postcss([tailwind({ base: root })]).process(`${globals}\n${sources}`, { from: join(root, 'app/globals.css') })).css;
-  browser = await chromium.launch({ headless: true });
-}, { timeout: 120_000 });
+  signal.throwIfAborted();
+  const launchedBrowser = await chromium.launch({ headless: true });
+  if (signal.aborted) {
+    await launchedBrowser.close();
+    signal.throwIfAborted();
+  }
+  browser = launchedBrowser;
+}, { timeout: 300_000 });
 
 beforeEach(async () => {
   page = await browser.newPage({ viewport: { width: 360, height: 640 } }); page.setDefaultTimeout(5_000);

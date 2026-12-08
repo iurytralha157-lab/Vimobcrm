@@ -2,10 +2,12 @@ package financial
 
 import (
 	"context"
+	"crypto/rand"
 	"encoding/json"
 	"errors"
 	"fmt"
 	"io"
+	"path/filepath"
 	"strings"
 	"time"
 
@@ -52,12 +54,13 @@ func (repo Repository) UploadContractDocument(ctx context.Context, tenantContext
 	if err := repo.ensureContract(ctx, tenantContext, id); err != nil {
 		return nil, err
 	}
-	safeName := sanitizeFileName(fileName)
 	uploadedAt := time.Now().UTC()
-	objectPath := fmt.Sprintf("%s/%s/%d_%s", tenantContext.OrganizationID, id, uploadedAt.UnixMilli(), safeName)
-	// Storage and Postgres do not share a transaction. Handled failures below
-	// are compensated, while process crashes in this gap require a durable
-	// outbox/reconciler (and therefore a schema migration) to close completely.
+	extension := strings.ToLower(filepath.Ext(sanitizeFileName(fileName)))
+	objectPath := fmt.Sprintf("%s/%s/%s%s", tenantContext.OrganizationID, id, rand.Text(), extension)
+	intentID, err := beginContractDocumentIntent(ctx, repo.db.Pool(), tenantContext.OrganizationID, id, objectPath, "upload")
+	if err != nil {
+		return nil, err
+	}
 	if err := repo.storage.upload(ctx, "contract-documents", objectPath, contentType, body); err != nil {
 		return nil, err
 	}
@@ -78,6 +81,10 @@ func (repo Repository) UploadContractDocument(ctx context.Context, tenantContext
 	}
 	defer tx.Rollback(ctx)
 	if err := appendContractDocumentMetadataWithExec(ctx, tx, tenantContext.OrganizationID, id, objectPath, raw); err != nil {
+		_ = tx.Rollback(ctx)
+		return nil, repo.compensateContractDocumentUpload(ctx, objectPath, err)
+	}
+	if err := finishContractDocumentIntent(ctx, tx, tenantContext.OrganizationID, intentID); err != nil {
 		_ = tx.Rollback(ctx)
 		return nil, repo.compensateContractDocumentUpload(ctx, objectPath, err)
 	}
@@ -111,6 +118,10 @@ func (repo Repository) DeleteContractDocument(ctx context.Context, tenantContext
 	if err != nil {
 		return err
 	}
+	intentID, err := beginContractDocumentIntent(ctx, tx, tenantContext.OrganizationID, id, path, "delete")
+	if err != nil {
+		return err
+	}
 	if err := tx.Commit(ctx); err != nil {
 		// Do not delete from Storage when the metadata commit outcome is unknown.
 		// At worst this leaves an orphan object, never a broken metadata link.
@@ -118,12 +129,11 @@ func (repo Repository) DeleteContractDocument(ctx context.Context, tenantContext
 	}
 
 	// The database commit intentionally precedes irreversible object deletion.
-	// A crash after this point can leave an orphan object, which is safer than
-	// metadata referencing a missing file and needs an outbox to reconcile.
+	// The committed intent covers the interval before Storage confirms removal.
 	if err := repo.storage.remove(ctx, "contract-documents", []string{path}); err != nil {
 		compensationCtx, cancel := contractDocumentCompensationContext(ctx)
 		defer cancel()
-		return reconcileContractDocumentDeleteFailure(
+		result := reconcileContractDocumentDeleteFailure(
 			compensationCtx,
 			repo.storage,
 			path,
@@ -132,7 +142,14 @@ func (repo Repository) DeleteContractDocument(ctx context.Context, tenantContext
 				return repo.restoreContractDocumentMetadata(restoreCtx, tenantContext.OrganizationID, id, path, document)
 			},
 		)
+		if result != nil {
+			return result
+		}
 	}
+	confirmationCtx, cancel := contractDocumentCompensationContext(ctx)
+	defer cancel()
+	// The removal is already confirmed. Lost bookkeeping is visible in preview.
+	_ = finishContractDocumentIntent(confirmationCtx, repo.db.Pool(), tenantContext.OrganizationID, intentID)
 	return nil
 }
 

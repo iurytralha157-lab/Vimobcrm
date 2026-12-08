@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import ts from 'typescript';
-import { assignContactImportKeys, ContactImportFileError, ignoredContactImportColumns, normalizeContactImportLookup, normalizeContactImportRows, resolveContactImportReference, type ParsedContact } from './contact-import-columns';
+import { assignContactImportKeys, contactImportAssigneeEmail, ContactImportFileError, ignoredContactImportColumns, normalizeContactImportLookup, normalizeContactImportRows, resolveContactImportReference, type ParsedContact } from './contact-import-columns';
 import { decodeContactsCSV, parseContactsCSVRecords } from './parse-contacts-csv';
 import { contactImportFailureReport, isConfirmedContactImportFailure } from './contact-import-result';
 import { buildContactExportCSV } from '@/lib/export-contacts-csv';
@@ -10,6 +10,7 @@ import { createImportTagResolver, importTagOutcomeUnknown, resolveImportRowTagsI
 import { parseContactTags } from '@/lib/contact-tag-transfer';
 import { leadCreateInputSchema } from '@/lib/validation/leads';
 import { createTagInputSchema } from '@/lib/validation/crm-support';
+import { MAX_IMPORT_ASSIGNEE_EMAILS } from '@/lib/validation/users';
 import { DEFAULT_TAG_COLOR } from '@/config/tag-colors';
 import { countPendingDistribution, createEmptyImportDistributionSummary } from '@/lib/lead-distribution-outcome';
 import { resolveContactImportSource } from './contact-import-source';
@@ -57,7 +58,9 @@ function importHarness(rows: ParsedContact[], overrides: Record<string, unknown>
     isLoadingStages: false, stagesError: null, stagesData: [{ id: stageId, name: 'Novo', is_active: true, position: 0 }],
     isAutoDistribute: false, selectedRoundRobin: 'automatic', canSelectDistributionQueue: true, activeRoundRobins: [],
     isLoadingRoundRobins: false, roundRobinsError: null,
-    selectedAssignee: 'none', users: [{ id: user1, name: 'João', email: 'one@example.com', is_active: true }, { id: user2, name: 'João', email: 'two@example.com', is_active: true }],
+    selectedAssignee: 'none', users: [{ id: user1, name: 'João', is_active: true }, { id: user2, name: 'João', is_active: true }],
+    contactImportAssigneeEmail, MAX_IMPORT_ASSIGNEE_EMAILS,
+    usersAPI: { resolveImportAssignees: async (emails: string[]) => emails.map((email) => email === 'two@example.com' ? user2 : email === 'one@example.com' ? user1 : null) },
     setIsImporting: noOp, setImportPhase: noOp, setImportResult: (result: ImportLeadsResult | null) => { state.result = result; }, setFailurePage: noOp, unknownPreparationRowsRef,
     setUnknownPreparationRows: noOp,
     setPreparationProgress: noOp, setImportProgress: noOp, createEmptyImportDistributionSummary,
@@ -97,6 +100,21 @@ test('actual import propagates explicit IDs and preserves the same row execution
   assert.equal(harness.state.sent[0].assigned_user_id, user2);
   assert.equal(harness.state.sent[0].import_request_key, key);
   assert.equal(harness.state.sent[0].import_validation_error, undefined);
+});
+
+test('actual import resolves a provided email without an email in the picker or new lead payload', async () => {
+  const calls: string[][] = [];
+  const harness = importHarness([
+    { rowNumber: 2, nome: 'Ana', responsavel: ' TWO@example.com ' },
+    { rowNumber: 3, nome: 'Bia', responsavel: 'two@example.com', assigned_user_id: user1 },
+    { rowNumber: 4, nome: 'Rui', responsavel: 'two@bad..example.com' },
+  ], { usersAPI: { resolveImportAssignees: async (emails: string[]) => { calls.push(emails); return [user2]; } } });
+  await harness.run();
+  assert.deepEqual(calls, [['two@example.com']]);
+  assert.equal(harness.state.sent[0].assigned_user_id, user2);
+  assert.equal(harness.state.sent[0].email, undefined);
+  assert.match(String(harness.state.sent[1].import_validation_error), /ID/);
+  assert.match(String(harness.state.sent[2].import_validation_error), /Responsável/);
 });
 
 test('actual retry button reviews only confirmed pool failures and preserves the key on explicit resubmission', async () => {

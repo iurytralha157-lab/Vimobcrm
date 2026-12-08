@@ -89,3 +89,25 @@ func TestLeadDetailsPreservesWebhookAnswersAndDummyClassification(t *testing.T) 
 		})
 	}
 }
+
+func TestLeadDetailsDoesNotWaitForOptionalGraphResources(t *testing.T) {
+	var requests atomic.Int32
+	server := httptest.NewServer(http.HandlerFunc(func(writer http.ResponseWriter, request *http.Request) {
+		requests.Add(1)
+		t.Errorf("unexpected optional Graph request: %s", request.URL.Path)
+		writer.WriteHeader(http.StatusBadGateway)
+	}))
+	defer server.Close()
+	token := "synthetic-page-token"
+	repo := NewRepository(nil, Config{GraphBaseURL: server.URL})
+	change := leadgenChange{LeadgenID: "fixture", Raw: map[string]any{
+		"ad_id":        "fixture-ad",
+		"creative_url": "https://example.invalid/fixture.png",
+		"field_data":   []any{map[string]any{"name": "full_name", "values": []any{"Fixture Contact"}}},
+	}}
+	details, err := repo.leadDetails(context.Background(), change, metaIntegration{AccessToken: &token})
+	if err != nil || requests.Load() != 0 || details["ad_id"] != "fixture-ad" ||
+		details["creative_url"] != "https://example.invalid/fixture.png" {
+		t.Fatalf("intake did not keep the provider snapshot without optional network calls: %v", err)
+	}
+}

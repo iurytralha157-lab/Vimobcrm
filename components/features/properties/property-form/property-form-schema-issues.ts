@@ -25,6 +25,16 @@ const fields: Record<string, ValidationIssue> = {
   uf: { label: "UF", tab: "location", fieldId: "property-state" },
   owner_email: { label: "E-mail do proprietário", tab: "owner", fieldId: "property-owner-email" },
   owner_name: { label: "Nome do proprietário", tab: "owner", fieldId: "property-owner-name" },
+  owner_phone_residential: { label: "Telefone residencial do proprietário", tab: "owner", fieldId: "property-owner-phone-residential" },
+  owner_phone_commercial: { label: "Telefone comercial do proprietário", tab: "owner", fieldId: "property-owner-phone-commercial" },
+  owner_cellphone: { label: "Celular do proprietário", tab: "owner", fieldId: "property-owner-cellphone" },
+  referencia_alternativa: { label: "Referência alternativa", tab: "structure", fieldId: "property-alternative-reference" },
+  descricao: { label: "Descrição interna", tab: "media", fieldId: "property-internal-description" },
+  seguro_incendio: { label: "Seguro incêndio", tab: "values", fieldId: "property-fire-insurance" },
+  taxa_de_servico: { label: "Taxa de limpeza/serviço", tab: "values", fieldId: "property-service-fee" },
+  valor_itr: { label: "ITR rural", tab: "values", fieldId: "property-rural-tax" },
+  valor_venda_avaliado: { label: "Valor de venda avaliado", tab: "values", fieldId: "property-appraised-sale-price" },
+  valor_locacao_avaliado: { label: "Valor de locação avaliado", tab: "values", fieldId: "property-appraised-rental-price" },
   cadastrado_por: { label: "Responsável pela captação", tab: "owner", fieldId: "property-captor" },
   descricao_site: { label: "Descrição pública", tab: "media", fieldId: "property-public-description" },
   third_party_kind: { label: "Parceiro ou proprietário particular", tab: "structure", fieldId: "property-third-party-kind" },
@@ -43,6 +53,6 @@ export function propertySchemaIssuesToForm(issues: readonly ZodIssue[]): Validat
     const mapped = fields[field] ?? { label: "Dados do imóvel", tab: "structure" };
     if (seen.has(mapped.fieldId ?? mapped.label)) return [];
     seen.add(mapped.fieldId ?? mapped.label);
-    return [mapped];
+    return [{ ...mapped, message: issue.message }];
   });
 }

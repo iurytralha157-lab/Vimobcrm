@@ -8,6 +8,9 @@ export async function GET() {
   if (resolved.status !== "found") {
     return textResponse("User-agent: *\nDisallow: /\n", resolved.status === "unavailable" ? 503 : 200);
   }
+  if (resolved.site.maintenance_mode) {
+    return textResponse("User-agent: *\nDisallow: /\n", 503);
+  }
 
   const origin = getSiteOrigin(resolved.site);
   return textResponse([
@@ -23,14 +26,14 @@ function textResponse(body: string, status = 200) {
   return new Response(body, {
     status,
     headers: {
-      "Cache-Control": "public, max-age=300, s-maxage=3600, stale-while-revalidate=86400",
+      "Cache-Control": "no-store",
       "Content-Type": "text/plain; charset=utf-8",
     },
   });
 }
 
 function getSiteOrigin(site: PublicSiteConfig) {
-  const customDomain = site.domain_verified !== false ? site.custom_domain?.trim() : "";
+  const customDomain = site.domain_verified === true ? site.custom_domain?.trim() : "";
   if (!customDomain) return (process.env.NEXT_PUBLIC_SITE_URL || "https://app.vimobcrm.com.br").replace(/\/+$/, "");
 
   try {

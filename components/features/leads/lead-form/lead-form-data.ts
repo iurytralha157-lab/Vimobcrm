@@ -95,6 +95,11 @@ export function buildLeadFormData({
     empresa: editableLead?.empresa || '',
     profissao: editableLead?.profissao || '',
     renda_familiar: editableLead?.renda_familiar || '',
+    finalidade_compra: editableLead?.finalidade_compra || '',
+    faixa_valor_imovel: editableLead?.faixa_valor_imovel || '',
+    procura_financiamento: (editableLead?.procura_financiamento ?? null) as boolean | null,
+    is_own_resource: (editableLead?.is_own_resource ?? null) as boolean | null,
+    trabalha: (editableLead?.trabalha ?? null) as boolean | null,
     valor_interesse: editableLead?.valor_interesse == null ? '' : formatCurrencyInput(editableLead.valor_interesse),
     assigned_user_id: editableLead?.assigned_user_id || currentUserProfileId || '',
     team_id: editableLead?.team_id || '',
@@ -105,6 +110,8 @@ export function buildLeadFormData({
     deal_status: editableLead?.deal_status || 'open',
     lost_reason: editableLead?.lost_reason || '',
     tag_ids: (editableLead?.tags || []).flatMap((tag) => tag.id ? [tag.id] : []),
+    /** Create only: leave the owner empty and let the pipeline's roleta pick one. */
+    auto_distribute: false,
     conversation_id: '',
   };
 }
@@ -143,6 +150,11 @@ export function isFormEmpty(data: LeadFormData) {
     && !data.empresa
     && !data.profissao
     && !data.renda_familiar
+    && !data.finalidade_compra
+    && !data.faixa_valor_imovel
+    && data.procura_financiamento == null
+    && data.is_own_resource == null
+    && data.trabalha == null
     && !data.valor_interesse
     && !data.lost_reason
     && !data.property_id

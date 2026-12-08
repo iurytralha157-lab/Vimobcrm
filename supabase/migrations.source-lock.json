@@ -1178,6 +1178,66 @@
     {
       "file": "20261126174524_require_active_session_for_user_activity.sql",
       "sha256": "150d6e86de89e9f44f9503ba5159b1370d9e72b0b480c791736004aae8beabc6"
+    },
+    {
+      "file": "20261201002653_restrict_meta_receipt_data_api_projection.sql",
+      "sha256": "4097f8be5a3abf53bae1c70bf82059ea94e4e60b00fdd273a86ef47ed642a78d"
+    },
+    {
+      "file": "20261201140753_restrict_site_domain_to_canonical_api.sql",
+      "sha256": "9f2283141f74118f45d77e8102e541d2b98a0f31f3a97263bd037b9b4b622946"
+    },
+    {
+      "file": "20261201151103_require_active_session_for_module_and_push_reads.sql",
+      "sha256": "9b143d7cd2c5031653e56ded8f164a5ef563afcfbe424272b2e24a71666e2805"
+    },
+    {
+      "file": "20261201151822_fence_meta_intake_route_generation.sql",
+      "sha256": "dbc952b29e9038bed04f730893efe4892af142b261dc31c7bd92d688350e515a"
+    },
+    {
+      "file": "20261201152541_finalize_automation_step_atomically.sql",
+      "sha256": "59bfde1fa470139a657b330653ab3373b82ff898d92c13228bf32b891decb379"
+    },
+    {
+      "file": "20261201152542_add_automation_coordinator_leases.sql",
+      "sha256": "f1e7a8dd8a8abefbb115e5b3859990a9046174399fd38f0e88dd1b4a6b8faf06"
+    },
+    {
+      "file": "20261201152659_add_contract_document_storage_intents.sql",
+      "sha256": "988f0fedd1f0dcde8079c2eebfc8340dea0230a5efa89f824322b899aee0d7be"
+    },
+    {
+      "file": "20261201152810_fence_outgoing_webhook_delivery_generation.sql",
+      "sha256": "497daaaf35b203f5d4de16815448993d8d1dd9fa39ec27a69222e888dfcff57b"
+    },
+    {
+      "file": "20261201154908_prepare_whatsapp_webhook_vault_reference.sql",
+      "sha256": "b26db5e19ef3e721ba201928a35db6f3853ce216ed25b0a90d53bc9e04c8105b"
+    },
+    {
+      "file": "20261204032142_allow_multiple_qualified_pipeline_stages.sql",
+      "sha256": "bf9c551a119d49f332ab61cd6403937ea91af3a12ac3ebcb59243038873a8c86"
+    },
+    {
+      "file": "20261204035341_durable_queue_distribution_cursor.sql",
+      "sha256": "e24ab938cc9f0b7ac77890276022d232acad45dfbd47cd14e65f9111cd8cdd89"
+    },
+    {
+      "file": "20261204035401_balance_queued_lead_redistributions.sql",
+      "sha256": "da9983c589361385d1de22002583dce7322410d55bf9e7e41b4ba1f377be37c4"
+    },
+    {
+      "file": "20261204035508_retry_pool_distribution_after_unavailability.sql",
+      "sha256": "e810a377e77e8b06e9af7f6842dbe576758091f45d855a6644fcc3a2660172bf"
+    },
+    {
+      "file": "20261204035518_persist_canonical_initial_queue_wait.sql",
+      "sha256": "39f671c21e2eff5c30ea0893c145f4548c6c77a302d894261163059dc4818d58"
+    },
+    {
+      "file": "20261204035746_reconcile_managed_queue_redistribution_policy.sql",
+      "sha256": "7f5dc3f3ae7eeea4b9880c1b8d90cfcc38d706710dda2e556af104bedda4fbc0"
     }
   ]
 }

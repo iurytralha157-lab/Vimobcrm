@@ -30,13 +30,14 @@ interface SearchableFilterSelectProps {
   emptyLabel?: string;
   icon?: ReactNode;
   layerScope?: string;
+  modal?: boolean;
 }
 
 /** A single filter with stable option identities and local, accent-insensitive search. */
 export function SearchableFilterSelect({
   value, onChange, options, allLabel, ariaLabel, className, popupClassName,
   loading = false, disabled = false, error = false,
-  emptyLabel = "Nenhuma opção disponível", icon, layerScope,
+  emptyLabel = "Nenhuma opção disponível", icon, layerScope, modal = false,
 }: SearchableFilterSelectProps) {
   const searchRef = useRef<HTMLInputElement>(null);
   const [open, setOpen] = useState(false);
@@ -57,7 +58,7 @@ export function SearchableFilterSelect({
   };
 
   return (
-    <Popover open={open} onOpenChange={(nextOpen) => { setOpen(nextOpen); if (!nextOpen) setSearch(""); }} modal={false}>
+    <Popover open={open} onOpenChange={(nextOpen) => { setOpen(nextOpen); if (!nextOpen) setSearch(""); }} modal={modal}>
       <PopoverTrigger asChild>
         <Button type="button" variant="outline" role="combobox"
           aria-label={`${ariaLabel}: ${label}`} aria-expanded={open} aria-haspopup="dialog"

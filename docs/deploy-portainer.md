@@ -106,6 +106,7 @@ FCM_SERVICE_ACCOUNT_FILE=
 ASAAS_API_KEY=
 ASAAS_BASE_URL=https://api.asaas.com/v3
 ASAAS_RECONCILIATION_ENABLED=true
+ASAAS_BILLING_SPLIT_WORKERS_ENABLED=false
 
 EVOLUTION_GO_API_URL=https://seu-evolution-go
 EVOLUTION_GO_API_KEY=sua-chave-evolution-go
@@ -159,6 +160,10 @@ ja validado pela API; nunca o reutilize como API key. Se o IP publico nao puder
 ser validado ou esse segredo estiver ausente, a API responde `503` e nao chama
 a Edge Function, evitando que todas as tentativas caiam no IP compartilhado do
 servidor.
+
+Ative `ASAAS_BILLING_SPLIT_WORKERS_ENABLED` somente após medir as três
+trilhas com a flag desligada e validar o isolamento dos workers com um
+provedor simulado. Consulte o [runbook de cobrança Asaas](runbooks/asaas-billing-workers.md).
 
 Na stack Swarm, os servicos `web` e `api` nao publicam portas no host: o unico
 ingresso e o Traefik pela rede overlay. A stack build standalone prende
@@ -289,20 +294,27 @@ qualquer reenvio.
 
 Nunca use `latest` no canario. Antes do deploy, registre os dois tags atualmente executados e fixe `VIMOB_API_IMAGE` e `VIMOB_WEB_IMAGE` no mesmo tag imutavel `${github.sha}` publicado pelo workflow. Guarde os tags anteriores como par de rollback; nao misture uma API nova com um web antigo sem uma validacao especifica dessa combinacao.
 
-Antes de editar a stack, rode o preflight **no checkout canonico** `D:\Vimob\workspaces\vimob-crm` no PowerShell. Copie o SHA completo aprovado do commit/CI; nao o calcule a partir do checkout para preencher `--expected-sha`. Informe as tres referencias que pretende usar, inclusive a do servico manual de webhook bridge, que deve ser exatamente a mesma da API:
+Antes de editar a stack, rode o preflight **no checkout canônico** `D:\Vimob\workspaces\vimob-crm` no PowerShell. Prepare o contrato aprovado e as observações no [runbook de compatibilidade](runbooks/release-compatibility.md). Use o SHA aprovado pelo CI e as referências com digest. A bridge deve usar a referência da API.
 
 ```powershell
-$releaseSha = '<SHA completo aprovado de 40 caracteres>'
-$webImage = "ghcr.io/iurytralha157-lab/vimob-crm-web:$releaseSha"
-$apiImage = "ghcr.io/iurytralha157-lab/vimob-crm-api:$releaseSha"
+$approvedContractPath = 'D:\Vimob\outputs\release\approved-contract.json'
+$observationsPath = 'D:\Vimob\outputs\release\observations.json'
+$approved = Get-Content -Raw -LiteralPath $approvedContractPath | ConvertFrom-Json
 node scripts/qa/release-image-preflight.mjs `
-  --expected-sha $releaseSha `
-  --web-image $webImage `
-  --api-image $apiImage `
-  --bridge-image $apiImage
+  --expected-sha $approved.candidate.sha `
+  --web-image $approved.candidate.images.web `
+  --api-image $approved.candidate.images.api `
+  --bridge-image $approved.candidate.images.bridge `
+  --environment '<ambiente aprovado>' `
+  --release-contract $approvedContractPath `
+  --release-observations $observationsPath
 ```
 
-O comando le Git local e consulta `origin/main` com `git ls-remote` (somente leitura): exige checkout canonico limpo, HEAD e `main` remota no mesmo SHA aprovado, e os tres tags desse commit. Se a consulta remota falhar ou `main` avancar, o preflight falha; execute-o novamente imediatamente antes de editar a stack. Para usar referencias `tag@sha256:<digest>` no Portainer, acrescente os digests de Web e API (a bridge usa a mesma referencia da API) e `--require-digests`. A checagem nao consulta o CI, o registro de imagens nem o Portainer: depois dela, ainda confirme o CI aprovado e os dois builds publicados, os digests reais no GHCR e a versao de cada replica no Portainer. Ela tambem nao prova que uma funcionalidade de outro branch foi incluida, que o banco esta compativel ou que o fluxo de mensagem funciona.
+O comando valida a evidência de imagens, catálogo PostgreSQL, ledger, Edge e
+flags antes de consultar `origin/main` com `git ls-remote`. Exige checkout
+canônico limpo e o mesmo SHA no HEAD, em `origin/main` e nas imagens
+candidatas. Colete os digests e as demais observações nas respectivas
+origens. Depois da troca, confira cada réplica e o efeito do canário da jornada.
 
 Para esta atualizacao de compartilhamento, envio e selecao da inbox, preserve explicitamente os valores em uso em producao: `WHATSAPP_WEBHOOK_PROCESSOR_MODE=native` e `WHATSAPP_WEBHOOK_ROLLOUT_SESSION_IDS=*`. O canario funcional usa uma sessao de teste nesse modo existente; trocar para `native_fallback`, `edge` ou uma lista de um UUID alteraria o processamento das demais sessoes. O callback permanece na API.
 
@@ -347,6 +359,14 @@ Se a primeira consulta retornar uma sessao, o corte de seguranca ainda nao termi
 
 ### Corte definitivo das credenciais em URL
 
+Antes de um novo piloto de credenciais por sessão, registre a linha de base de
+época, idade da fila, barreiras, execução Edge e resultados duráveis com a
+[observação do P14](runbooks/whatsapp-inbox.md#observação-por-sessão-e-preparo-para-rotação--p14--01122026).
+O piloto de armazenamento protegido depende de compatibilidade entre Go, Edge
+e provedor. Preserve as URLs tokenless, os recibos e a referência anterior
+válida durante a janela que for comprovada no canário sintético. Mantenha voz,
+mídia e a recuperação histórica em seus gates próprios.
+
 Este corte deve ser executado uma unica vez e nesta ordem. Nao aplique a migration antes da convergencia das sessoes: ela possui uma trava proposital e falhara enquanto existir callback ativo fora do backend tokenless.
 
 1. Suba a nova imagem da API no Portainer com `EVOLUTION_GO_BACKEND_WEBHOOK_URL=https://api.vimobcrm.com.br/v1/whatsapp/webhook/evolution-go`. Ainda nao publique a versao endurecida da Edge Function e nao aplique a migration.
@@ -358,7 +378,25 @@ Este corte deve ser executado uma unica vez e nesta ordem. Nao aplique a migrati
 
 Se qualquer passo falhar, pare antes do seguinte. O rollback seguro mantem a nova API e o callback tokenless; nunca restaure uma imagem que volte a gravar segredo na URL.
 
-A imagem da API usa `/healthz` como liveness depois de um periodo inicial de cinco minutos, compativel com o retry de conexao inicial ao banco. O gate operacional do deploy continua sendo `/readyz`, que tambem confirma acesso ao Postgres. Nao considere o canario pronto apenas porque o container esta `healthy`.
+A imagem da API usa `/healthz` para liveness, com cinco minutos de tolerância
+na inicialização. Nas stacks Swarm, o Traefik consulta `/readyz` em cada
+backend da API a cada 15 segundos, com timeout de 12 segundos. A API
+responde 503 se estiver drenando ou se o Postgres estiver indisponível.
+Uma fila atrasada continua sendo visível nos indicadores funcionais.
+O healthcheck da imagem mantém a checagem de processo e o Swarm usa
+essa checagem durante `start-first`.
+
+Antes de ativar as labels, confirme em homologação que o Traefik enxerga
+cada tarefa da API em vez de um único VIP do Swarm. Chamadas diretas ao
+endereço interno da API seguem o balanceamento desse endereço. Teste
+uma réplica que perde o banco e confirme que o tráfego no Traefik segue
+somente para a réplica pronta. Exija também uma passagem do smoke HTTP e
+o [controle de progresso por fila](runbooks/phase52-operations-checks.md#saúde-de-tráfego-e-progresso-de-filas).
+
+Na parada, a API dá até 10 segundos às requisições HTTP e usa até 120
+segundos para os workers acompanhados e o fechamento do pool. O orçamento
+fica abaixo dos 140 segundos de `stop_grace_period` das stacks. Confirme
+o valor efetivo do serviço ao atualizar.
 
 Antes de atualizar para a entrega ordenada do SSE, aplique a migration
 `20261123043951_serialize_realtime_event_cursor_allocation.sql` pelo fluxo

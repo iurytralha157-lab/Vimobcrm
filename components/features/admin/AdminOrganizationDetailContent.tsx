@@ -379,7 +379,7 @@ export function OrganizationDetailManagementContent({ organizationId }: { organi
           <div>
             <p className="text-xs font-light text-muted-foreground">Organização</p>
             <h2 className="mt-2 text-2xl font-medium">{getString(organization, "name")}</h2>
-            <p className="mt-1 text-sm text-muted-foreground">{getString(organization, "email", "E-mail não informado")}</p>
+            <p className="mt-1 text-[12px] font-light text-muted-foreground">{getString(organization, "email", "E-mail não informado")}</p>
           </div>
           <div className="flex flex-wrap gap-2">
             <StatusBadge value={getOrganizationStatus(organization)} activeLabel="Ativa" />
@@ -414,8 +414,8 @@ export function OrganizationDetailManagementContent({ organizationId }: { organi
         <div className="app-card p-4">
           <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
             <div>
-              <h2 className="text-base font-medium">Plano, status e limites</h2>
-              <p className="mt-1 text-sm text-muted-foreground">
+              <h2 className="text-[13px] font-normal">Plano, status e limites</h2>
+              <p className="mt-1 text-[12px] font-light text-muted-foreground">
                 {isEditingAccess
                   ? "Altere o plano, o status e os limites liberados para esta organização."
                   : "Consulte os acessos atuais. Para fazer alterações, clique em Editar."}
@@ -623,7 +623,7 @@ export function OrganizationDetailManagementContent({ organizationId }: { organi
               </div>
               <div className="mt-4">
                 <div className="flex items-center justify-between gap-2">
-                  <p className="text-sm font-medium">Módulos liberados</p>
+                  <p className="text-[13px] font-normal">Módulos liberados</p>
                   <span className="text-xs text-muted-foreground">{accessForm.modules.length} ativos</span>
                 </div>
                 <div className="mt-2 flex flex-wrap gap-2">
@@ -638,7 +638,7 @@ export function OrganizationDetailManagementContent({ organizationId }: { organi
                       </Badge>
                     ))
                   ) : (
-                    <span className="text-sm text-muted-foreground">Nenhum módulo liberado.</span>
+                    <span className="text-[12px] font-light text-muted-foreground">Nenhum módulo liberado.</span>
                   )}
                 </div>
               </div>
@@ -650,10 +650,10 @@ export function OrganizationDetailManagementContent({ organizationId }: { organi
           <div className="app-card p-4">
             <div className="flex items-start justify-between gap-3">
               <div>
-                <h2 className="text-base font-medium">Resumo financeiro</h2>
-                <p className="mt-1 text-sm text-muted-foreground">Plano, vencimentos e cobranças conciliadas.</p>
+                <h2 className="text-[13px] font-normal">Resumo financeiro</h2>
+                <p className="mt-1 text-[12px] font-light text-muted-foreground">Plano, vencimentos e cobranças conciliadas.</p>
               </div>
-              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[6px] bg-primary/12 text-primary">
+              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[6px] bg-primary/50 text-primary-foreground">
                 <CreditCard className="h-5 w-5" />
               </span>
             </div>
@@ -681,8 +681,8 @@ export function OrganizationDetailManagementContent({ organizationId }: { organi
           <div className="app-card overflow-hidden">
             <div className="flex items-center justify-between gap-3 p-4">
               <div>
-                <h2 className="text-base font-medium">Histórico de pagamentos</h2>
-                <p className="text-sm text-muted-foreground">{formatRecordsCount(payments.length)}</p>
+                <h2 className="text-[13px] font-normal">Histórico de pagamentos</h2>
+                <p className="text-[12px] font-light text-muted-foreground">{formatRecordsCount(payments.length)}</p>
               </div>
               <CalendarDays className="h-5 w-5 text-muted-foreground" />
             </div>
@@ -707,7 +707,7 @@ export function OrganizationDetailManagementContent({ organizationId }: { organi
                 </div>
               )}
               {!paymentsQuery.isPending && !paymentsQuery.data?.errorMessage && payments.length === 0 ? (
-                <div className="p-4 text-sm text-muted-foreground">Nenhum pagamento registrado para esta organização.</div>
+                <div className="p-4 text-[12px] font-light text-muted-foreground">Nenhum pagamento registrado para esta organização.</div>
               ) : null}
             </div>
           </div>

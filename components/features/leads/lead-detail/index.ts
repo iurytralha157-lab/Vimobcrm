@@ -19,7 +19,7 @@ export {
 export type {
   LeadDetailDialogProps,
   LeadDetailLead,
-  LeadDetailNavigation,
+  LeadDetailPipelineContext,
   PipelineCacheStage,
   ReopenStatusConfirmation,
   AssigneeScheduleConfirmation,

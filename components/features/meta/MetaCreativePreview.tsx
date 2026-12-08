@@ -28,6 +28,7 @@ interface MetaCreativePreviewProps {
     | "permalinkUrl"
   >;
   size?: "sm" | "md" | "lg" | "preview" | "gallery" | "tile";
+  sizes?: string;
   showAction?: boolean;
   showFormatBadge?: boolean;
   formatHint?: "feed" | "story" | null;
@@ -86,12 +87,14 @@ function getSafeCreativeDestination(
 function CreativeMedia({
   creative,
   size,
+  sizes,
   showFormatBadge,
   formatHint,
   optimizeImages,
 }: {
   creative: MetaCreativePreviewProps["creative"];
   size: NonNullable<MetaCreativePreviewProps["size"]>;
+  sizes?: string;
   showFormatBadge: boolean;
   formatHint: MetaCreativePreviewProps["formatHint"];
   optimizeImages: boolean;
@@ -151,7 +154,7 @@ function CreativeMedia({
           src={imageSource}
           alt={`Criativo ${creative.name}`}
           fill
-          sizes={imageSizes[size]}
+          sizes={sizes ?? imageSizes[size]}
           className={fitMedia ? "object-contain" : "object-cover"}
           unoptimized={!optimizeCurrentImage}
           referrerPolicy={optimizeImages ? "no-referrer" : undefined}
@@ -241,6 +244,7 @@ function CreativeMedia({
 export function MetaCreativePreview({
   creative,
   size = "md",
+  sizes,
   showAction = true,
   showFormatBadge = false,
   formatHint = null,
@@ -263,6 +267,7 @@ export function MetaCreativePreview({
         key={mediaIdentity}
         creative={creative}
         size={size}
+        sizes={sizes}
         showFormatBadge={showFormatBadge}
         formatHint={formatHint}
         optimizeImages={optimizeImages}

@@ -15,6 +15,11 @@ import (
 const operationsTokenHeader = "X-Vimob-Operations-Token"
 const operationsRunTimeout = 55 * time.Second
 
+func hasOperationsToken(r *http.Request, expected string) bool {
+	tokens := r.Header.Values(operationsTokenHeader)
+	return len(tokens) == 1 && subtle.ConstantTimeCompare([]byte(expected), []byte(tokens[0])) == 1
+}
+
 type operationsChecksHandler struct {
 	token   string
 	timeout time.Duration
@@ -86,8 +91,7 @@ func (h operationsChecksHandler) authorize(w http.ResponseWriter, r *http.Reques
 		httpserver.WriteError(w, r, http.StatusServiceUnavailable, "operations_checks_disabled", "Operations checks are disabled.")
 		return nil, nil
 	}
-	tokens := r.Header.Values(operationsTokenHeader)
-	if len(tokens) != 1 || subtle.ConstantTimeCompare([]byte(h.token), []byte(tokens[0])) != 1 {
+	if !hasOperationsToken(r, h.token) {
 		httpserver.WriteError(w, r, http.StatusUnauthorized, "operations_checks_unauthorized", "Invalid operations credentials.")
 		return nil, nil
 	}

@@ -73,27 +73,35 @@ export function initialHistoryRepresentations(raw: LeadHistoryRaw, leadId: strin
     }
   }
 
-  if (!lead.assigned_user_id || !exact(lead.assigned_at, createdAt)) return result;
   const candidates = (raw.assignmentLogs || []).filter(log => log.reason === 'canonical_round_robin'
-    && !log.old_user_id && log.new_user_id === lead.assigned_user_id);
+    && !log.old_user_id && log.new_user_id);
   for (const log of candidates) initialAssignmentLogIds.add(log.id);
-  const assignments = candidates.filter(log => exact(log.created_at, createdAt));
-  if (assignments.length !== 1) return result;
+
+  // Later redistributions change the current owner and assigned_at. The initial
+  // transaction can still be proven by its persisted records.
   const timelineAssignments = (raw.timelineEvents || []).filter(event => event.event_type === 'lead_assigned'
     && exact(event.created_at, createdAt));
-  const distributions = (raw.distributionLogs || []).filter(log => log.reason === 'canonical_round_robin'
-    && log.assigned_user_id === lead.assigned_user_id && exact(log.created_at, createdAt));
-  if (timelineAssignments.length !== 1 || distributions.length !== 1) return result;
-  const [timeline] = timelineAssignments, [distribution] = distributions, [assignment] = assignments;
-  const timelineMeta = asMetadata(timeline.metadata), distributionMeta = asMetadata(distribution.metadata);
+  if (timelineAssignments.length !== 1) return result;
+  const timelineMeta = asMetadata(timelineAssignments[0].metadata);
   const distributionEventId = reference(timelineMeta.distribution_event_id);
   const queueId = sameReference(timelineMeta, ['queue_id', 'distribution_queue_id']);
   const targetId = sameReference(timelineMeta, ['assigned_user_id', 'to_user_id']);
+  if (!targetId || !distributionEventId) return result;
+  const matchingCreations = (raw.timelineEvents || []).filter(event => event.event_type === 'lead_created'
+    && exact(event.created_at, createdAt)
+    && reference(asMetadata(event.metadata).distribution_event_id) === distributionEventId);
+  if (matchingCreations.length !== 1) return result;
+  const assignments = candidates.filter(log => log.new_user_id === targetId && exact(log.created_at, createdAt));
+  const distributions = (raw.distributionLogs || []).filter(log => log.reason === 'canonical_round_robin'
+    && log.assigned_user_id === targetId && exact(log.created_at, createdAt));
+  if (assignments.length !== 1 || distributions.length !== 1) return result;
+  const [assignment] = assignments, [distribution] = distributions;
+  const distributionMeta = asMetadata(distribution.metadata);
   const initialMetadata = [timelineMeta, distributionMeta].every(meta =>
     (!Object.hasOwn(meta, 'is_initial_distribution') || meta.is_initial_distribution === true)
     && !text(meta.previous_user_id) && !text(meta.from_user_id));
-  if (distributionEventId && distributionEventId === reference(distributionMeta.distribution_event_id)
-    && queueId && queueId === distribution.round_robin_id && targetId === lead.assigned_user_id
+  if (distributionEventId === reference(distributionMeta.distribution_event_id)
+    && queueId && queueId === distribution.round_robin_id
     && (!assignment.round_robin_id || assignment.round_robin_id === queueId)
     && initialMetadata && compatibleMetadata(timelineMeta, distributionMeta)) representedAssignmentLogIds.add(assignment.id);
   return result;

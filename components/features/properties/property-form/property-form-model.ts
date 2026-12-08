@@ -303,6 +303,7 @@ export type ValidationIssue = {
   label: string;
   tab: string;
   fieldId?: string;
+  message?: string;
 };
 
 export const normalize = (value: string) =>
@@ -382,6 +383,8 @@ export const isRentalType = (value: string) =>
   RENTAL_DEAL_TYPES.has(normalize(value));
 export const isSaleType = (value: string) =>
   SALE_DEAL_TYPES.has(normalize(value));
+export const isSeasonalType = (value: string) =>
+  SEASONAL_DEAL_TYPES.has(normalize(value));
 export const isSupportedDealType = (value: string) =>
   SALE_DEAL_TYPES.has(normalize(value)) ||
   RENTAL_DEAL_TYPES.has(normalize(value));
@@ -485,9 +488,7 @@ export function getPropertyFormRules(formData: PropertyFormData) {
   const isLand = isLandType(formData.tipo_de_imovel);
   const isRental = isRentalType(formData.tipo_de_negocio);
   const isSale = isSaleType(formData.tipo_de_negocio);
-  const isSeasonal = SEASONAL_DEAL_TYPES.has(
-    normalize(formData.tipo_de_negocio),
-  );
+  const isSeasonal = isSeasonalType(formData.tipo_de_negocio);
 
   return {
     isLand,
@@ -684,7 +685,7 @@ export function buildPropertyMutationInput(
     canEditOwnerDetails?: boolean;
   },
 ) {
-  const { isRental, isSale, supportsRentalContractTerms, supportsSaleTerms } =
+  const { isRental, isSale, isSeasonal, supportsRentalContractTerms, supportsSaleTerms } =
     getPropertyFormRules(formData);
   const parseNum = (value: string) => parseLocaleNumber(value);
   const parseInteger = (value: string) => {
@@ -727,7 +728,7 @@ export function buildPropertyMutationInput(
     condominio: formData.condominio_isento
       ? null
       : parseNum(formData.condominio),
-    iptu: formData.iptu_isento ? null : parseNum(formData.iptu),
+    iptu: isSeasonal || formData.iptu_isento ? null : parseNum(formData.iptu),
     seguro_incendio: parseNum(formData.seguro_incendio),
     taxa_de_servico: parseNum(formData.taxa_de_servico),
     commission_percentage: formData.commission_percentage

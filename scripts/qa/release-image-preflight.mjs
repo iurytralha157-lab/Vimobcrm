@@ -1,24 +1,23 @@
 #!/usr/bin/env node
 
 import { execFileSync } from 'node:child_process';
-import { realpathSync } from 'node:fs';
+import { readFileSync, realpathSync } from 'node:fs';
 import path from 'node:path';
 import process from 'node:process';
 import { fileURLToPath } from 'node:url';
+import { RELEASE_IMAGE_REPOSITORIES, validateReleaseCompatibility } from './release-compatibility.mjs';
 
 export const CANONICAL_WINDOWS_ROOT = 'D:\\Vimob\\workspaces\\vimob-crm';
 const RELEASE_SHA_PATTERN = /^[0-9a-f]{40}$/;
 const DIGEST_PATTERN = /^sha256:[0-9a-f]{64}$/;
-const IMAGE_REPOSITORIES = Object.freeze({
-  web: 'ghcr.io/iurytralha157-lab/vimob-crm-web',
-  api: 'ghcr.io/iurytralha157-lab/vimob-crm-api',
-  bridge: 'ghcr.io/iurytralha157-lab/vimob-crm-api',
-});
 const REQUIRED_OPTIONS = Object.freeze([
   'expected-sha',
   'web-image',
   'api-image',
   'bridge-image',
+  'environment',
+  'release-contract',
+  'release-observations',
 ]);
 const ALLOWED_OPTIONS = new Set([...REQUIRED_OPTIONS, 'require-digests']);
 
@@ -94,7 +93,7 @@ export function validateReleasePreflight({
   const imageRefs = {};
   for (const service of ['web', 'api', 'bridge']) {
     const value = options[`${service}-image`];
-    const expectedTag = `${IMAGE_REPOSITORIES[service]}:${expectedSha}`;
+    const expectedTag = `${RELEASE_IMAGE_REPOSITORIES[service]}:${expectedSha}`;
     const digestSuffix = value.startsWith(`${expectedTag}@`) ? value.slice(expectedTag.length + 1) : null;
     if (value !== expectedTag && (!digestSuffix || !DIGEST_PATTERN.test(digestSuffix))) {
       failures.push(`${service} image must be ${expectedTag} or that exact tag pinned with @sha256:<64 hex>.`);
@@ -133,11 +132,22 @@ export function parseOriginMainHead(output) {
 }
 
 export function runPreflight(options, { cwd = process.cwd(), platform = process.platform } = {}) {
+  const readJson = (option) => {
+    try {
+      return JSON.parse(readFileSync(path.resolve(cwd, options[option]), 'utf8'));
+    } catch {
+      throw new Error(`--${option} must point to a valid JSON file.`);
+    }
+  };
+  const compatibility = validateReleaseCompatibility(
+    readJson('release-contract'), readJson('release-observations'), options,
+  );
+  if (!compatibility.ok) return compatibility;
   const scriptRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
   const canonicalRoot = realpathSync(CANONICAL_WINDOWS_ROOT);
   const workingRoot = realpathSync(cwd);
   const actualScriptRoot = realpathSync(scriptRoot);
-  // Inspect only local files. No registry, Portainer, database or production calls.
+  // The compatibility readback is collected separately. Only Git's origin is contacted here.
   const gitRoot = realpathSync(git(['rev-parse', '--show-toplevel'], workingRoot));
   const gitHead = git(['rev-parse', '--verify', 'HEAD'], workingRoot);
   const gitStatus = git(['status', '--porcelain=v1', '--untracked-files=all'], workingRoot);
@@ -164,7 +174,8 @@ function usage() {
   return [
     'Run from D:\\Vimob\\workspaces\\vimob-crm after committing all intended changes:',
     'node scripts/qa/release-image-preflight.mjs --expected-sha <40-hex> --web-image <ref> --api-image <ref> --bridge-image <ref>',
-    'For digest-pinned references, append @sha256:<64-hex> to each image and add --require-digests.',
+    '  --environment <name> --release-contract <json> --release-observations <json>',
+    'Use tag@sha256:<64-hex> for Web, API and bridge.',
   ].join('\n');
 }
 
@@ -175,10 +186,7 @@ if (process.argv[1] && samePath(path.resolve(process.argv[1]), fileURLToPath(imp
       for (const failure of result.failures) process.stderr.write(`FAIL: ${failure}\n`);
       process.exitCode = 1;
     } else {
-      process.stdout.write(`PASS: canonical clean checkout, HEAD and web/API/bridge match ${result.expectedSha}.\n`);
-      process.stdout.write(result.digestPinned
-        ? 'All three planned references include digest pins.\n'
-        : 'Tag-only references: registry contents and deployed digests remain unverified.\n');
+      process.stdout.write(`PASS: release compatibility and a clean canonical checkout for ${result.expectedSha}.\n`);
     }
   } catch (error) {
     process.stderr.write(`FAIL: ${error.message}\n\n${usage()}\n`);

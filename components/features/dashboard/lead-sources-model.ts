@@ -51,7 +51,5 @@ export function formatDashboardSourcePercentage(value: number, total: number) {
 }
 
 export function formatDashboardSourceTotal(total: number) {
-  return total.toLocaleString("pt-BR", total >= 10_000
-    ? { notation: "compact", maximumFractionDigits: 1 }
-    : undefined);
+  return total.toLocaleString("pt-BR");
 }

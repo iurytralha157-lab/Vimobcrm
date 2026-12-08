@@ -1,25 +1,32 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { format } from "date-fns";
+import { useQuery } from "@tanstack/react-query";
+import { format, formatDistanceToNowStrict } from "date-fns";
 import { ptBR } from "date-fns/locale";
 import {
+  Activity,
   AlertCircle,
+  AlertTriangle,
   AtSign,
   Check,
+  ChevronDown,
   ExternalLink,
-  Globe,
-  FilePlus2,
+  FileText,
+  Flag,
   Loader2,
+  Megaphone,
   MoreVertical,
   Plug,
   Plus,
+  RefreshCw,
+  Route,
   Search,
   Settings,
   Trash2,
   Unplug,
+  UserRound,
 } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
 import {
   Dialog,
@@ -55,7 +62,13 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
-import { ScrollArea } from "@/components/ui/scroll-area";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Checkbox } from "@/components/ui/checkbox";
 import { cn } from "@/lib/utils";
@@ -64,7 +77,10 @@ import { useAuth } from "@/contexts/AuthContext";
 import { VimobAPIError } from "@/lib/api/vimob-client";
 import { isMetaOAuthFlowUnavailableError, metaConnectErrorMessage } from "@/lib/meta-connect-error";
 import { canUseMetaOAuthFlow } from "@/lib/meta-oauth-flow";
+import { integrationsAPI } from "@/lib/api";
 import { useOrganizationModules } from "@/hooks/use-organization-modules";
+import { useRoundRobins } from "@/hooks/use-round-robins";
+import { useOrganizationUsers } from "@/hooks/use-users";
 import { useUserPermissions } from "@/hooks/use-user-permissions";
 import {
   MetaAdAccount,
@@ -88,6 +104,15 @@ import {
 } from "@/hooks/use-meta-forms";
 import { MetaFormConfigDialog, type MetaFormQuestionLookup } from "./MetaFormConfigDialog";
 import { MetaConversionFeedbackPanel } from "./MetaConversionFeedbackPanel";
+import { getMetaWebhookFailureGuidance } from "./meta-webhook-health";
+import {
+  MetaAvatarStack,
+  MetaIconChip,
+  MetaPersonAvatar,
+  MetaSegmented,
+  MetaStatTile,
+  MetaStatusDot,
+} from "./meta-ui";
 
 interface OAuthPayload {
   pages?: MetaPage[];
@@ -692,6 +717,10 @@ export function MetaIntegrationSettings({
         formId: configToDelete.form_id,
         integrationId: configToDelete.integration_id,
       });
+      if (editing?.config?.form_id === configToDelete.form_id) {
+        editorRequestSequenceRef.current += 1;
+        setEditing(null);
+      }
       setConfigToDelete(null);
     } catch {
       // The mutation already presents the API error; keep the confirmation open for retry.
@@ -833,10 +862,82 @@ export function MetaIntegrationSettings({
     setPendingPage(page);
   };
 
+  const canManageDistribution = hasPermission("distribution_manage");
+  const { data: roundRobinList = [] } = useRoundRobins({ enabled: canManageDistribution });
+  const { data: organizationUsers = [] } = useOrganizationUsers();
+  const webhookHealth = useQuery({
+    queryKey: ["meta-webhook-health", organizationId],
+    enabled: !!organizationId,
+    refetchInterval: 60_000,
+    queryFn: () => integrationsAPI.metaWebhookHealth(organizationId),
+  });
+  const [statusFilter, setStatusFilter] = useState<"all" | "active" | "inactive">("all");
+  const [pageFilter, setPageFilter] = useState("all");
+  const [wizardFormFilter, setWizardFormFilter] = useState<"all" | "configured" | "new">("all");
+
+  const roundRobinById = useMemo(() => new Map(roundRobinList.map((queue) => [queue.id, queue])), [roundRobinList]);
+  const userById = useMemo(() => new Map(organizationUsers.map((user) => [user.id, user])), [organizationUsers]);
+
+  const renderRecipient = (config: MetaFormConfig) => {
+    if (config.round_robin_id) {
+      const queue = roundRobinById.get(config.round_robin_id);
+      const people = (queue?.members ?? [])
+        .filter((member) => member.user && member.is_active !== false)
+        .map((member) => ({ id: member.id, name: member.user?.name, avatar_url: member.user?.avatar_url }));
+      return (
+        <div className="flex min-w-0 items-center gap-2">
+          {people.length > 0 ? <MetaAvatarStack people={people} /> : <Route className="h-4 w-4 shrink-0 text-[var(--app-text-tertiary)]" aria-hidden="true" />}
+          <div className="min-w-0">
+            <p className="truncate text-[12px] font-light">{queue?.name ?? "Fila de distribuição"}</p>
+            <p className="text-[10px] font-light text-[var(--app-text-tertiary)]">fila de distribuição</p>
+          </div>
+        </div>
+      );
+    }
+    if (config.assigned_user_id) {
+      const user = userById.get(config.assigned_user_id);
+      return (
+        <div className="flex min-w-0 items-center gap-2">
+          <MetaPersonAvatar name={user?.name} src={user?.avatar_url} />
+          <div className="min-w-0">
+            <p className="truncate text-[12px] font-light">{user?.name ?? "Usuário"}</p>
+            <p className="text-[10px] font-light text-[var(--app-text-tertiary)]">direto, sem fila</p>
+          </div>
+        </div>
+      );
+    }
+    return <p className="text-[11px] font-light text-[var(--app-text-tertiary)]">Regra padrão da organização</p>;
+  };
+
+  const relativeTime = (value?: string | null) => {
+    if (!value) return null;
+    const time = Date.parse(value);
+    if (Number.isNaN(time)) return null;
+    return formatDistanceToNowStrict(new Date(time), { locale: ptBR, addSuffix: true });
+  };
+
+  // Captured once per mount: authorization windows are counted in days, so a
+  // stable "now" keeps renders pure without changing what the badge says.
+  const [mountedAt] = useState(() => Date.now());
+  const integrationAlert = (integration: MetaIntegration): { tone: "ok" | "warn" | "bad"; label: string } => {
+    if (integration.is_connected === false) return { tone: "bad", label: "Desconectada" };
+    const expiresAt = integration.token_expires_at ? Date.parse(integration.token_expires_at) : Number.NaN;
+    if (!Number.isNaN(expiresAt)) {
+      const days = Math.ceil((expiresAt - mountedAt) / 86_400_000);
+      if (days <= 0) return { tone: "bad", label: "Autorização vencida" };
+      if (days <= 7) return { tone: "warn", label: `Vence em ${days} dia${days === 1 ? "" : "s"}` };
+    }
+    return { tone: "ok", label: "Em dia" };
+  };
+  const integrationsNeedingAttention = integrations.filter((integration) => integrationAlert(integration).tone !== "ok");
+
   const openAdAccountManager = (integration: MetaIntegration) => {
+    if (managedAdAccountIntegration?.id === integration.id) {
+      if (!updateAdAccounts.isPending) setManagedAdAccountIntegration(null);
+      return;
+    }
     setManagedAdAccountIntegration(integration);
     setManagedAdAccountIds(getIntegrationAdAccountIds(integration));
-    setAccountModalOpen(false);
   };
 
   const saveManagedAdAccounts = async () => {
@@ -849,10 +950,39 @@ export function MetaIntegrationSettings({
       await refetchIntegrations();
       setManagedAdAccountIntegration(null);
     } catch {
-      // The mutation keeps the dialog open and already presents an actionable error.
+      // The mutation keeps the panel open and already presents an actionable error.
     }
   };
 
+  const searchedConfiguredForms = configs.filter((config) => {
+    if (pageFilter !== "all" && config.integration_id !== pageFilter) return false;
+    const search = searchableText(tableSearch);
+    if (!search) return true;
+    const integration = integrationById.get(config.integration_id);
+    const queueName = config.round_robin_id ? roundRobinById.get(config.round_robin_id)?.name : null;
+    const userName = config.assigned_user_id ? userById.get(config.assigned_user_id)?.name : null;
+    return [
+      config.form_name,
+      config.form_id,
+      integration?.facebook_user_name,
+      integration?.page_name,
+      integration?.instagram_username,
+      config.created_by_name,
+      queueName,
+      userName,
+    ]
+      .filter(Boolean)
+      .some((value) => searchableText(value).includes(search));
+  });
+  const statusCounts = {
+    all: searchedConfiguredForms.length,
+    active: searchedConfiguredForms.filter((config) => config.is_active).length,
+    inactive: searchedConfiguredForms.filter((config) => !config.is_active).length,
+  };
+  const lastLeadTime = (config: MetaFormConfig) => {
+    const time = config.last_lead_at ? Date.parse(config.last_lead_at) : Number.NaN;
+    return Number.isNaN(time) ? 0 : time;
+  };
   const openConfig = (form: MetaForm, config?: MetaFormConfig, integration?: MetaIntegration | null) => {
     const ownerIntegration = config ? integrationById.get(config.integration_id) : integration || selectedIntegration;
     if (!organizationId || ownerIntegration?.organization_id !== organizationId ||
@@ -889,24 +1019,40 @@ export function MetaIntegrationSettings({
     }
   };
 
-  const filteredConfiguredForms = configs.filter((config) => {
-    const search = searchableText(tableSearch);
-    if (!search) return true;
-    const integration = integrationById.get(config.integration_id);
-    return [
-      config.form_name,
-      config.form_id,
-      integration?.facebook_user_name,
-      integration?.page_name,
-      integration?.instagram_username,
-      config.created_by_name,
-    ]
-      .filter(Boolean)
-      .some((value) => searchableText(value).includes(search));
-  });
+  const filteredConfiguredForms = searchedConfiguredForms
+    .filter((config) => statusFilter === "all" || (statusFilter === "active" ? config.is_active : !config.is_active))
+    .sort((a, b) => lastLeadTime(b) - lastLeadTime(a) || Date.parse(b.created_at) - Date.parse(a.created_at));
+
+  const connectedAccountCount = accounts.filter((account) => !account.isNew).length;
+  const activeConfigCount = configs.filter((config) => config.is_active).length;
+  const totalLeads = configs.reduce((sum, config) => sum + (config.leads_received ?? 0), 0);
+  const latestLeadAt = configs.reduce<string | null>((latest, config) => {
+    if (!config.last_lead_at) return latest;
+    if (!latest || Date.parse(config.last_lead_at) > Date.parse(latest)) return config.last_lead_at;
+    return latest;
+  }, null);
+  const healthFailed = webhookHealth.data && !webhookHealth.data.missing ? webhookHealth.data.counts.failed || 0 : 0;
+  const healthGuidance = getMetaWebhookFailureGuidance(webhookHealth.data?.lastError);
+
+  const wizardConfiguredForms = forms.filter((form) => configuredByFormId.has(form.id));
+  const wizardFormCounts = {
+    all: forms.length,
+    configured: wizardConfiguredForms.length,
+    new: forms.length - wizardConfiguredForms.length,
+  };
+  const wizardVisibleForms = filteredForms
+    .filter((form) => wizardFormFilter === "all" || (wizardFormFilter === "configured") === configuredByFormId.has(form.id))
+    .sort((a, b) => Number(configuredByFormId.has(b.id)) - Number(configuredByFormId.has(a.id)));
+  const selectedIntegrationActiveCount = wizardConfiguredForms.filter((form) => configuredByFormId.get(form.id)?.is_active).length;
+  const liveEditingConfig = editing?.config ? configuredByFormId.get(editing.config.form_id) ?? editing.config : undefined;
+
+  const inputClass = "h-9 rounded-[6px] border-0 bg-[var(--app-surface-soft)] pl-9 text-[12px] font-light shadow-none focus-visible:ring-1 focus-visible:ring-primary/30";
+  const softButtonClass = "h-9 gap-2 whitespace-nowrap rounded-[6px] bg-[var(--app-surface-soft)] px-3 text-[12px] font-light text-[var(--app-text-primary)] shadow-none hover:bg-[var(--app-surface-hover)]";
+  const primaryButtonClass = "h-9 gap-2 whitespace-nowrap rounded-[6px] bg-primary px-3 text-[12px] font-normal text-primary-foreground shadow-none hover:bg-primary/90";
+  const headCellClass = "h-9 bg-[var(--app-surface-soft)] text-[11px] font-normal uppercase tracking-[0.06em] text-[var(--app-text-tertiary)]";
 
   return (
-    <div className="crm-management-surface animate-in flex h-full min-h-0 flex-col gap-4 text-[var(--app-text-primary)]">
+    <div className="crm-management-surface animate-in flex h-full min-h-0 flex-col gap-3 text-[var(--app-text-primary)]">
       {(integrationsLoadFailed || configsLoadFailed) && (
         <Alert variant="destructive">
           <AlertCircle className="h-4 w-4" />
@@ -924,38 +1070,27 @@ export function MetaIntegrationSettings({
         </Alert>
       )}
 
-      <MetaConversionFeedbackPanel
-        key={organizationId}
-        integrations={integrations}
-        moduleEnabled={hasMarketingModule}
-        accessLoading={modulesLoading || permissionsLoading}
-        integrationsLoading={integrationsLoading}
-        integrationsLoadFailed={integrationsLoadFailed}
-      />
-
-      <div className="app-toolbar flex shrink-0 flex-col gap-2 p-2 lg:flex-row lg:items-center lg:justify-between">
-        <div className="relative w-full min-w-0 sm:max-w-sm lg:w-[360px] lg:flex-none">
-          <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-          <Input
-            value={tableSearch}
-            onChange={(event) => setTableSearch(event.target.value)}
-            placeholder="Buscar formulário configurado"
-            aria-label="Buscar formulário configurado"
-            className="h-8 rounded-[6px] border-0 bg-[var(--app-surface-soft)] pl-9 text-[12px] font-light shadow-none focus-visible:ring-1 focus-visible:ring-primary/30"
-          />
-        </div>
-        <div className="flex shrink-0 flex-col gap-2 sm:flex-row">
+      <div className="flex shrink-0 flex-col gap-2 sm:flex-row sm:items-center">
+        <p className="min-w-0 flex-1 text-[12px] font-light text-[var(--app-text-tertiary)]">
+          Leads dos formulários de anúncio entram direto no funil, com a origem da campanha.
+        </p>
+        <div className="flex shrink-0 gap-2">
           <Button
-            variant="outline"
-            className="h-8 gap-2 whitespace-nowrap rounded-[6px] border-0 bg-[var(--app-surface-soft)] px-2.5 text-[12px] font-light shadow-none hover:bg-[var(--app-surface-hover)]"
+            type="button"
+            variant="ghost"
+            className={softButtonClass}
             disabled={integrationsLoadFailed}
             onClick={() => setAccountModalOpen(true)}
           >
             <Settings className="h-4 w-4" />
             Gerenciar contas
+            {integrationsNeedingAttention.length > 0 && (
+              <span className="h-2 w-2 rounded-full bg-amber-500" aria-label="Uma conta precisa de atenção" />
+            )}
           </Button>
           <Button
-            className="h-8 gap-2 whitespace-nowrap rounded-[6px] bg-primary/50 px-2.5 text-[12px] font-light shadow-none hover:bg-primary"
+            type="button"
+            className={primaryButtonClass}
             disabled={integrationsLoadFailed}
             onClick={() => setWizardOpen(true)}
           >
@@ -965,211 +1100,365 @@ export function MetaIntegrationSettings({
         </div>
       </div>
 
-      <div className="min-h-0 flex-1 overflow-hidden rounded-[8px] border-0 bg-[var(--app-surface-solid)] shadow-none [&>div]:h-full [&>div]:overflow-auto">
-        <Table className="crm-management-table min-w-[1080px] table-fixed [&_td]:px-3 [&_th]:px-3">
+      <div className="grid shrink-0 grid-cols-2 gap-2.5 lg:grid-cols-4 2xl:grid-cols-[repeat(4,minmax(0,1fr))_minmax(0,1.5fr)]">
+        <MetaStatTile
+          icon={Plug}
+          label="Contas conectadas"
+          value={integrationsLoading ? "—" : connectedAccountCount}
+          hint={integrationsNeedingAttention.length > 0
+            ? `${integrationsNeedingAttention.length} página${integrationsNeedingAttention.length === 1 ? "" : "s"} precisa${integrationsNeedingAttention.length === 1 ? "" : "m"} de atenção`
+            : `${integrations.length} página${integrations.length === 1 ? "" : "s"} · autorização em dia`}
+        />
+        <MetaStatTile
+          icon={FileText}
+          label="Formulários ativos"
+          value={configsLoading ? "—" : (
+            <>
+              {activeConfigCount}
+              <span className="text-[14px] text-[var(--app-text-tertiary)]">de {configs.length}</span>
+            </>
+          )}
+          hint={configs.length - activeConfigCount > 0
+            ? `${configs.length - activeConfigCount} pausado${configs.length - activeConfigCount === 1 ? "" : "s"}`
+            : "todos recebendo leads"}
+        />
+        <MetaStatTile
+          icon={UserRound}
+          label="Leads recebidos"
+          value={configsLoading ? "—" : totalLeads.toLocaleString("pt-BR")}
+          hint={latestLeadAt ? `último ${relativeTime(latestLeadAt)}` : "nenhum lead ainda"}
+        />
+        <MetaStatTile
+          icon={Activity}
+          label="Recebimento"
+          tone={webhookHealth.isLoading ? "default" : healthFailed > 0 ? "warn" : "good"}
+          value={<span className="text-[17px]">{webhookHealth.isLoading ? "Verificando" : healthFailed > 0 ? "Com falhas" : "Funcionando"}</span>}
+          hint={healthFailed > 0
+            ? <span title={healthGuidance ?? webhookHealth.data?.lastError ?? undefined}>{healthFailed} falha{healthFailed === 1 ? "" : "s"} nos últimos 7 dias</span>
+            : latestLeadAt ? `último lead ${relativeTime(latestLeadAt)}` : "sem falhas nos últimos 7 dias"}
+        />
+        <div className="col-span-2 min-w-0 lg:col-span-4 2xl:col-span-1">
+          <MetaConversionFeedbackPanel
+            key={organizationId}
+            integrations={integrations}
+            moduleEnabled={hasMarketingModule}
+            accessLoading={modulesLoading || permissionsLoading}
+            integrationsLoading={integrationsLoading}
+            integrationsLoadFailed={integrationsLoadFailed}
+          />
+        </div>
+      </div>
+
+      <div className="flex shrink-0 flex-col gap-2 lg:flex-row lg:items-center">
+        <div className="relative w-full min-w-0 lg:w-[320px] lg:flex-none">
+          <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--app-text-tertiary)]" />
+          <Input
+            value={tableSearch}
+            onChange={(event) => setTableSearch(event.target.value)}
+            placeholder="Buscar formulário, página ou corretor"
+            aria-label="Buscar formulário configurado"
+            className={inputClass}
+          />
+        </div>
+        <MetaSegmented
+          label="Filtrar por status"
+          value={statusFilter}
+          onChange={setStatusFilter}
+          className="lg:w-[300px]"
+          options={[
+            { value: "all", label: "Todos", count: statusCounts.all },
+            { value: "active", label: "Ativos", count: statusCounts.active },
+            { value: "inactive", label: "Inativos", count: statusCounts.inactive },
+          ]}
+        />
+        <Select value={pageFilter} onValueChange={setPageFilter}>
+          <SelectTrigger
+            aria-label="Filtrar por página"
+            className="h-9 w-full rounded-[6px] border-0 bg-[var(--app-surface-soft)] text-[12px] font-light shadow-none lg:w-[230px]"
+          >
+            <span className="flex min-w-0 items-center gap-2">
+              <Flag className="h-3.5 w-3.5 shrink-0 text-[var(--app-text-tertiary)]" aria-hidden="true" />
+              <SelectValue />
+            </span>
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="all">Todas as páginas</SelectItem>
+            {integrations.map((integration) => (
+              <SelectItem key={integration.id} value={integration.id}>
+                {integration.page_name || "Página conectada"}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+        <span className="hidden text-[11px] font-light text-[var(--app-text-tertiary)] lg:ml-auto lg:inline">
+          Ordenado pelo lead mais recente
+        </span>
+      </div>
+
+      <div className="min-h-0 flex-1 overflow-hidden rounded-[8px] bg-[var(--app-surface-soft)] px-2 pb-2 [&>div]:h-full [&>div]:overflow-auto">
+        <Table className="min-w-[1120px] table-fixed border-separate border-spacing-y-1 [&_td]:border-0 [&_td]:bg-[var(--app-surface-solid)] [&_td]:px-3 [&_td]:py-2.5 [&_td:first-child]:rounded-l-[6px] [&_td:last-child]:rounded-r-[6px] [&_th]:px-3 [&_tr:hover_td]:bg-[var(--app-surface-hover)] [&_tr]:border-0">
           <colgroup>
-            <col className="w-[84px]" />
-            <col className="w-[180px]" />
-            <col className="w-[210px]" />
+            <col className="w-[96px]" />
             <col />
-            <col className="w-[84px]" />
+            <col className="w-[220px]" />
+            <col className="w-[200px]" />
+            <col className="w-[96px]" />
+            <col className="w-[120px]" />
             <col className="w-[76px]" />
-            <col className="w-[132px]" />
-            <col className="w-[64px]" />
+            <col className="w-[110px]" />
+            <col className="w-[52px]" />
           </colgroup>
-          <TableHeader className="crm-management-sticky-header sticky top-0 z-10">
-            <TableRow className="bg-[var(--app-surface-soft)]">
-              <TableHead>Status</TableHead>
-              <TableHead>Conta Facebook</TableHead>
-              <TableHead>Página Facebook</TableHead>
-              <TableHead>Nome do formulário</TableHead>
-              <TableHead>Leads</TableHead>
-              <TableHead>Criado por</TableHead>
-              <TableHead>Data de configuração</TableHead>
-              <TableHead className="text-right">Ações</TableHead>
+          <TableHeader className="sticky top-0 z-10 [&_tr]:border-0">
+            <TableRow className="hover:bg-transparent">
+              <TableHead className={headCellClass}>Status</TableHead>
+              <TableHead className={headCellClass}>Formulário</TableHead>
+              <TableHead className={headCellClass}>Página</TableHead>
+              <TableHead className={headCellClass}>Quem recebe</TableHead>
+              <TableHead className={headCellClass}>Finalidade</TableHead>
+              <TableHead className={headCellClass}>Leads</TableHead>
+              <TableHead className={headCellClass}>Criado por</TableHead>
+              <TableHead className={headCellClass}>Configurado em</TableHead>
+              <TableHead className={cn(headCellClass, "text-right")}>
+                <span className="sr-only">Ações</span>
+              </TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
             {integrationsLoading || configsLoading ? (
-              <TableRow><TableCell colSpan={8} className="h-28 text-center"><Loader2 className="mx-auto h-5 w-5 animate-spin" /></TableCell></TableRow>
+              <TableRow><TableCell colSpan={9} className="h-28 text-center"><Loader2 className="mx-auto h-5 w-5 animate-spin" /></TableCell></TableRow>
             ) : integrationsLoadFailed || configsLoadFailed ? (
               <TableRow>
-                <TableCell colSpan={8} className="h-32 text-center text-muted-foreground">
+                <TableCell colSpan={9} className="h-32 text-center text-[12px] font-light text-[var(--app-text-tertiary)]">
                   Dados temporariamente indisponíveis. Tente novamente acima.
                 </TableCell>
               </TableRow>
             ) : filteredConfiguredForms.length === 0 ? (
               <TableRow>
-                <TableCell colSpan={8} className="h-40 text-center text-muted-foreground">
+                <TableCell colSpan={9} className="h-40 text-center text-[12px] font-light text-[var(--app-text-tertiary)]">
                   {configs.length === 0
-                    ? "Nenhum formulário Meta configurado ainda."
+                    ? "Nenhum formulário Meta configurado ainda. Use “Adicionar formulários” para começar."
                     : "Nenhum formulário corresponde a esta busca."}
                 </TableCell>
               </TableRow>
             ) : (
               filteredConfiguredForms.map((config) => {
-                  const integration = integrationById.get(config.integration_id);
-                  return (
-                    <TableRow
-                      key={config.id}
-                      className="cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset"
-                      tabIndex={0}
-                      onClick={() => openConfig(buildConfigForm(config), config, integration)}
-                      onKeyDown={(event) => {
-                        if (
-                          event.target === event.currentTarget &&
-                          (event.key === "Enter" || event.key === " ")
-                        ) {
-                          event.preventDefault();
-                          openConfig(buildConfigForm(config), config, integration);
-                        }
-                      }}
-                    >
-                      <TableCell>
-                        <Badge variant={config.is_active ? "default" : "secondary"}>
-                          {config.is_active ? "Ativo" : "Inativo"}
-                        </Badge>
-                      </TableCell>
-                      <TableCell className="text-[12px] font-light">{integration?.facebook_user_name || "Conta Facebook"}</TableCell>
-                      <TableCell>
-                        <div className="flex items-center gap-2">
-                          <Avatar className="h-7 w-7">
-                            <AvatarImage src={integration?.page_picture_url || undefined} />
-                            <AvatarFallback>{integration?.page_name?.[0] || "F"}</AvatarFallback>
-                          </Avatar>
-                          <div className="min-w-0">
-                            <span
-                              className="block max-w-[220px] truncate text-[12px] font-light"
-                              title={integration?.page_name || "Página conectada"}
-                            >
-                              {integration?.page_name || "Página conectada"}
-                            </span>
-                            {integration?.instagram_username && (
-                              <span className="flex items-center gap-1 text-xs text-[var(--app-text-tertiary)]">
-                                <AtSign className="h-3 w-3" />{integration.instagram_username}
-                              </span>
+                const integration = integrationById.get(config.integration_id);
+                const lastLead = relativeTime(config.last_lead_at);
+                return (
+                  <TableRow
+                    key={config.id}
+                    className={cn(
+                      "cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary/40",
+                      !config.is_active && "text-[var(--app-text-tertiary)]",
+                    )}
+                    tabIndex={0}
+                    onClick={() => openConfig(buildConfigForm(config), config, integration)}
+                    onKeyDown={(event) => {
+                      if (
+                        event.target === event.currentTarget &&
+                        (event.key === "Enter" || event.key === " ")
+                      ) {
+                        event.preventDefault();
+                        openConfig(buildConfigForm(config), config, integration);
+                      }
+                    }}
+                  >
+                    <TableCell>
+                      <MetaStatusDot active={config.is_active} />
+                    </TableCell>
+                    <TableCell>
+                      <div className="min-w-0">
+                        <p className="truncate text-[13px] font-normal" title={config.form_name || config.form_id}>
+                          {config.form_name || config.form_id}
+                        </p>
+                        <p className="truncate text-[11px] font-light text-[var(--app-text-tertiary)]">ID {config.form_id}</p>
+                      </div>
+                    </TableCell>
+                    <TableCell>
+                      <div className="flex min-w-0 items-center gap-2.5">
+                        <Avatar className="h-8 w-8 shrink-0">
+                          <AvatarImage src={integration?.page_picture_url || undefined} />
+                          <AvatarFallback className="bg-[var(--app-surface-hover)] text-[11px] text-[var(--app-text-secondary)]">
+                            {getNameInitials(integration?.page_name)}
+                          </AvatarFallback>
+                        </Avatar>
+                        <div className="min-w-0">
+                          <p className="truncate text-[12px] font-light" title={integration?.page_name || "Página conectada"}>
+                            {integration?.page_name || "Página conectada"}
+                          </p>
+                          <p className="flex items-center gap-1 truncate text-[11px] font-light text-[var(--app-text-tertiary)]">
+                            {integration?.instagram_username ? (
+                              <><AtSign className="h-3 w-3 shrink-0" />{integration.instagram_username}</>
+                            ) : (
+                              integration?.facebook_user_name || "Sem Instagram"
                             )}
-                          </div>
+                          </p>
                         </div>
-                      </TableCell>
-                      <TableCell>
-                        <div className="flex items-center gap-2">
-                          <span
-                            className="max-w-[260px] truncate text-[12px] font-normal"
-                            title={config.form_name || config.form_id}
-                          >
-                            {config.form_name || config.form_id}
-                          </span>
-                        </div>
-                      </TableCell>
-                      <TableCell>
-                        <span
-                          className="text-[12px] font-light tabular-nums"
-                          title={`${config.leads_received ?? 0} entradas recebidas por este formulário`}
-                        >
-                          {(config.leads_received ?? 0).toLocaleString("pt-BR")}
+                      </div>
+                    </TableCell>
+                    <TableCell>{renderRecipient(config)}</TableCell>
+                    <TableCell>
+                      <span className="inline-flex h-5 items-center rounded-full bg-[var(--app-surface-soft)] px-2 text-[11px] font-light text-[var(--app-text-secondary)]">
+                        {config.purpose || "Venda"}
+                      </span>
+                    </TableCell>
+                    <TableCell>
+                      <div title={`${config.leads_received ?? 0} entradas recebidas por este formulário`}>
+                        <p className="text-[14px] font-light tabular-nums">{(config.leads_received ?? 0).toLocaleString("pt-BR")}</p>
+                        <p className="truncate text-[10px] font-light text-[var(--app-text-tertiary)]">
+                          {lastLead ? `último ${lastLead}` : "nenhum ainda"}
+                        </p>
+                      </div>
+                    </TableCell>
+                    <TableCell>
+                      {config.created_by_name ? (
+                        <MetaPersonAvatar name={config.created_by_name} src={config.created_by_avatar_url} className="h-7 w-7" />
+                      ) : (
+                        <span className="text-[11px] text-[var(--app-text-tertiary)]">—</span>
+                      )}
+                    </TableCell>
+                    <TableCell>
+                      <div className="text-[11px] font-light leading-4 text-[var(--app-text-secondary)]">
+                        <span className="block">{format(new Date(config.created_at), "dd/MM/yyyy", { locale: ptBR })}</span>
+                        <span className="block text-[10px] text-[var(--app-text-tertiary)]">
+                          {format(new Date(config.created_at), "HH:mm", { locale: ptBR })}
                         </span>
-                      </TableCell>
-                      <TableCell>
-                        {config.created_by_name ? (
-                          <Avatar
-                            className="h-7 w-7"
-                            aria-label={`Criado por ${config.created_by_name}`}
-                            title={config.created_by_name}
+                      </div>
+                    </TableCell>
+                    <TableCell className="text-right" onClick={(event) => event.stopPropagation()}>
+                      <DropdownMenu>
+                        <DropdownMenuTrigger asChild>
+                          <Button
+                            variant="ghost"
+                            size="icon"
+                            className="h-8 w-8 rounded-[6px]"
+                            aria-label={`Ações de ${config.form_name || config.form_id}`}
                           >
-                            <AvatarImage
-                              src={config.created_by_avatar_url || undefined}
-                              alt={config.created_by_name}
-                              className="object-cover"
-                            />
-                            <AvatarFallback className="bg-primary text-[9px] font-medium text-primary-foreground">
-                              {getNameInitials(config.created_by_name)}
-                            </AvatarFallback>
-                          </Avatar>
-                        ) : (
-                          <span className="text-[11px] text-[var(--app-text-tertiary)]">—</span>
-                        )}
-                      </TableCell>
-                      <TableCell>
-                        <div className="text-[11px] font-light leading-4 text-[var(--app-text-secondary)]">
-                          <span className="block">{format(new Date(config.created_at), "dd/MM/yyyy", { locale: ptBR })}</span>
-                          <span className="block text-[10px] text-[var(--app-text-tertiary)]">
-                            {format(new Date(config.created_at), "HH:mm", { locale: ptBR })}
-                          </span>
-                        </div>
-                      </TableCell>
-                      <TableCell className="text-right" onClick={(event) => event.stopPropagation()}>
-                        <DropdownMenu>
-                          <DropdownMenuTrigger asChild>
-                            <Button
-                              variant="ghost"
-                              size="icon"
-                              aria-label={`Ações de ${config.form_name || config.form_id}`}
-                            >
-                              <MoreVertical className="h-4 w-4" />
-                            </Button>
-                          </DropdownMenuTrigger>
-                          <DropdownMenuContent align="end">
-                            <DropdownMenuItem onClick={() => openConfig(buildConfigForm(config), config, integration)}>
-                              <Settings className="mr-2 h-4 w-4" />Editar configuração
-                            </DropdownMenuItem>
-                            <DropdownMenuItem
-                              onClick={() => {
-                                if (config.is_active) {
-                                  setFormToDeactivate(config);
-                                  return;
-                                }
-                                toggleForm.mutate({
-                                  formId: config.form_id,
-                                  integrationId: config.integration_id,
-                                  isActive: true,
-                                });
-                              }}
-                            >
-                              {config.is_active ? <Unplug className="mr-2 h-4 w-4" /> : <Plug className="mr-2 h-4 w-4" />}
-                              {config.is_active ? "Desativar" : "Ativar"} formulário
-                            </DropdownMenuItem>
-                            <DropdownMenuSeparator />
-                            <DropdownMenuItem className="text-destructive" onClick={() => setConfigToDelete(config)}>
-                              <Trash2 className="mr-2 h-4 w-4" />Excluir configuração
-                            </DropdownMenuItem>
-                          </DropdownMenuContent>
-                        </DropdownMenu>
-                      </TableCell>
-                    </TableRow>
-                  );
-                })
+                            <MoreVertical className="h-4 w-4" />
+                          </Button>
+                        </DropdownMenuTrigger>
+                        <DropdownMenuContent align="end">
+                          <DropdownMenuItem onClick={() => openConfig(buildConfigForm(config), config, integration)}>
+                            <Settings className="mr-2 h-4 w-4" />Editar configuração
+                          </DropdownMenuItem>
+                          <DropdownMenuItem
+                            onClick={() => {
+                              if (config.is_active) {
+                                setFormToDeactivate(config);
+                                return;
+                              }
+                              toggleForm.mutate({
+                                formId: config.form_id,
+                                integrationId: config.integration_id,
+                                isActive: true,
+                              });
+                            }}
+                          >
+                            {config.is_active ? <Unplug className="mr-2 h-4 w-4" /> : <Plug className="mr-2 h-4 w-4" />}
+                            {config.is_active ? "Desativar" : "Ativar"} formulário
+                          </DropdownMenuItem>
+                          <DropdownMenuSeparator />
+                          <DropdownMenuItem className="text-destructive" onClick={() => setConfigToDelete(config)}>
+                            <Trash2 className="mr-2 h-4 w-4" />Excluir configuração
+                          </DropdownMenuItem>
+                        </DropdownMenuContent>
+                      </DropdownMenu>
+                    </TableCell>
+                  </TableRow>
+                );
+              })
             )}
           </TableBody>
         </Table>
       </div>
 
-      <Dialog open={accountModalOpen} onOpenChange={setAccountModalOpen}>
-        <DialogContent className="max-h-[calc(100dvh-24px)] w-[calc(100vw-24px)] overflow-hidden rounded-[8px] border-0 bg-[var(--app-surface-solid)] p-4 shadow-none sm:max-w-2xl">
-          <DialogHeader>
-            <DialogTitle className="flex items-center gap-2"><Globe className="h-5 w-5 text-primary" />Gerenciar conexão Meta</DialogTitle>
-            <DialogDescription>Contas, páginas e ativos de Marketing vinculados à organização.</DialogDescription>
+      <Dialog
+        open={accountModalOpen}
+        onOpenChange={(open) => {
+          setAccountModalOpen(open);
+          if (!open && !updateAdAccounts.isPending) setManagedAdAccountIntegration(null);
+        }}
+      >
+        <DialogContent className="flex max-h-[calc(100dvh-24px)] w-[calc(100vw-24px)] flex-col gap-0 overflow-hidden rounded-[12px] border-0 bg-[var(--app-surface-solid)] p-0 shadow-none sm:max-w-3xl">
+          <DialogHeader className="flex-row items-center gap-3 space-y-0 border-b border-[var(--app-border)] py-3 pl-4 pr-12 text-left">
+            <MetaIconChip icon={Plug} size="lg" />
+            <div className="min-w-0">
+              <DialogTitle className="text-[15px] font-normal">Contas da Meta</DialogTitle>
+              <DialogDescription className="text-[12px] font-light">
+                Contas, páginas e contas de anúncio ligadas à organização.
+              </DialogDescription>
+            </div>
           </DialogHeader>
-          <div className="relative">
-            <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-            <Input className="h-8 rounded-[6px] border-0 bg-[var(--app-surface-soft)] pl-9 text-[12px] font-light shadow-none focus-visible:ring-1 focus-visible:ring-primary/30" value={accountSearch} onChange={(event) => setAccountSearch(event.target.value)} placeholder="Buscar conta ou página" />
-          </div>
-          <ScrollArea className="max-h-[min(520px,62dvh)] pr-3">
-            <div className="space-y-2">
-              {filteredAccounts.map((account) => (
-                <div key={account.key} className="app-card-soft space-y-3 rounded-[8px] p-3">
-                  <div className="flex items-center justify-between gap-3">
-                    <div className="min-w-0">
+          <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto p-4">
+            {integrationsNeedingAttention.length > 0 && (
+              <div className="flex gap-3 rounded-[8px] bg-amber-500/10 p-3">
+                <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-[6px] bg-amber-500 text-white">
+                  <AlertTriangle className="h-3.5 w-3.5" aria-hidden="true" />
+                </span>
+                <div className="flex min-w-0 flex-1 flex-col gap-2">
+                  <div>
+                    <p className="text-[13px] font-normal">
+                      {integrationsNeedingAttention.length === 1
+                        ? `${integrationsNeedingAttention[0].page_name || "Uma página"} precisa de nova autorização`
+                        : `${integrationsNeedingAttention.length} páginas precisam de nova autorização`}
+                    </p>
+                    <p className="text-[12px] font-light text-[var(--app-text-secondary)]">
+                      Sem autorização válida os formulários dessas páginas param de mandar leads. Reautorizar não muda os formulários.
+                    </p>
+                  </div>
+                  <div>
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      className="h-8 gap-1.5 rounded-[6px] bg-[var(--app-surface-solid)] px-2.5 text-[12px] font-light shadow-none"
+                      onClick={() => void openOAuth()}
+                      disabled={getAuthUrl.isPending}
+                    >
+                      <RefreshCw className="h-3.5 w-3.5" />
+                      Reautorizar agora
+                    </Button>
+                  </div>
+                </div>
+              </div>
+            )}
+            <div className="relative">
+              <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--app-text-tertiary)]" />
+              <Input className={inputClass} value={accountSearch} onChange={(event) => setAccountSearch(event.target.value)} placeholder="Buscar conta ou página" />
+            </div>
+            {filteredAccounts.map((account) => {
+              const pageCount = account.integrations.length || account.pages.length;
+              const worst = account.integrations
+                .map(integrationAlert)
+                .sort((a, b) => ["ok", "warn", "bad"].indexOf(b.tone) - ["ok", "warn", "bad"].indexOf(a.tone))[0];
+              return (
+                <section key={account.key} className="flex flex-col gap-2 rounded-[8px] bg-[var(--app-surface-soft)] p-3">
+                  <div className="flex items-center gap-2.5">
+                    <MetaIconChip icon={UserRound} />
+                    <div className="min-w-0 flex-1">
                       <p className="truncate text-[13px] font-normal">{account.name}</p>
-                      <p className="text-[11px] font-light text-muted-foreground">
-                        {account.integrations.length || account.pages.length} página{(account.integrations.length || account.pages.length) === 1 ? "" : "s"}
+                      <p className="text-[11px] font-light text-[var(--app-text-tertiary)]">
+                        {pageCount} página{pageCount === 1 ? "" : "s"}
+                        {account.isNew ? " · autorização pronta" : ""}
                       </p>
                     </div>
+                    {worst && (
+                      <span
+                        className={cn(
+                          "inline-flex h-5 shrink-0 items-center gap-1 rounded-full px-2 text-[11px] font-light",
+                          worst.tone === "ok" && "bg-emerald-500/10 text-emerald-700 dark:text-emerald-300",
+                          worst.tone === "warn" && "bg-amber-500/10 text-amber-700 dark:text-amber-300",
+                          worst.tone === "bad" && "bg-destructive/10 text-destructive",
+                        )}
+                      >
+                        {worst.tone === "ok" ? <Check className="h-3 w-3" /> : <AlertTriangle className="h-3 w-3" />}
+                        {worst.label}
+                      </span>
+                    )}
                     {account.integrations.length > 0 && (
                       <Button
                         variant="ghost"
                         size="sm"
-                        className="h-8 shrink-0 rounded-[6px] px-2.5 text-[12px] font-light shadow-none hover:bg-[var(--app-surface-hover)]"
+                        className="h-8 shrink-0 rounded-[6px] px-2 text-[12px] font-light shadow-none hover:bg-[var(--app-surface-hover)]"
                         onClick={() => setDisconnectTarget(account)}
                         disabled={disconnectPage.isPending}
                       >
@@ -1179,155 +1468,188 @@ export function MetaIntegrationSettings({
                     )}
                   </div>
 
-                  {account.integrations.length > 0 && (
-                    <div className="space-y-1.5">
-                      {account.integrations.map((integration) => {
-                        const selectedCount = getIntegrationAdAccountIds(integration).length;
-                        return (
-                          <div
-                            key={integration.id}
-                            className="flex min-w-0 items-center gap-3 rounded-[6px] bg-[var(--app-surface-solid)] px-2.5 py-2"
-                          >
-                            <Avatar className="h-8 w-8 shrink-0">
-                              <AvatarImage src={integration.page_picture_url || undefined} />
-                              <AvatarFallback>{integration.page_name?.[0] || "F"}</AvatarFallback>
-                            </Avatar>
-                            <div className="min-w-0 flex-1">
-                              <p className="truncate text-[12px] font-normal" title={integration.page_name || "Página conectada"}>
-                                {integration.page_name || "Página conectada"}
-                              </p>
-                              <p className="text-[10px] font-light text-[var(--app-text-tertiary)]">
-                                {selectedCount === 0
-                                  ? "Nenhuma conta de anúncio selecionada"
-                                  : `${selectedCount} conta${selectedCount === 1 ? "" : "s"} de anúncio`}
-                              </p>
-                            </div>
-                            {canViewAdvancedMarketing && (
-                              <Button
-                                type="button"
-                                variant="outline"
-                                size="sm"
-                                className="h-8 shrink-0 rounded-[6px] border-0 bg-[var(--app-surface-soft)] px-2.5 text-[11px] font-light shadow-none hover:bg-[var(--app-surface-hover)]"
-                                onClick={() => openAdAccountManager(integration)}
-                              >
-                                Gerenciar anúncios
-                              </Button>
-                            )}
-                          </div>
-                        );
-                      })}
+                  {account.isNew && (
+                    <div className="flex items-center gap-2 rounded-[6px] bg-[var(--app-surface-solid)] px-3 py-2.5">
+                      <p className="min-w-0 flex-1 text-[12px] font-light text-[var(--app-text-secondary)]">
+                        Escolha a página desta conta para começar a receber os leads.
+                      </p>
+                      <Button
+                        type="button"
+                        className={primaryButtonClass}
+                        onClick={() => {
+                          setSelectedAccountKey(account.key);
+                          setAccountModalOpen(false);
+                          setWizardOpen(true);
+                        }}
+                      >
+                        Escolher página
+                      </Button>
                     </div>
                   )}
-                </div>
-              ))}
-              {filteredAccounts.length === 0 && (
-                <p className="py-10 text-center text-[12px] font-light text-[var(--app-text-tertiary)]">
-                  Nenhuma conta corresponde à busca.
-                </p>
-              )}
-            </div>
-          </ScrollArea>
-          <DialogFooter className="items-center justify-between sm:justify-between">
-            <p className="text-[11px] font-light text-muted-foreground">{accounts.filter((a) => !a.isNew).length} conta{accounts.filter((a) => !a.isNew).length === 1 ? "" : "s"} conectada{accounts.filter((a) => !a.isNew).length === 1 ? "" : "s"}</p>
-            <Button className="h-8 rounded-[6px] px-3 text-[12px] font-light shadow-none" onClick={openOAuth} disabled={getAuthUrl.isPending}>{getAuthUrl.isPending && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}Conectar nova conta</Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
 
-      <Dialog
-        open={!!managedAdAccountIntegration}
-        onOpenChange={(open) => {
-          if (!open && !updateAdAccounts.isPending) setManagedAdAccountIntegration(null);
-        }}
-      >
-        <DialogContent className="max-h-[calc(100dvh-24px)] w-[calc(100vw-24px)] overflow-hidden rounded-[8px] border-0 bg-[var(--app-surface-solid)] p-4 shadow-none sm:max-w-2xl">
-          <DialogHeader>
-            <DialogTitle>Contas de anúncio</DialogTitle>
-            <DialogDescription>
-              {managedAdAccountIntegration?.page_name || "Página Meta"}
-            </DialogDescription>
-          </DialogHeader>
+                  {account.integrations.map((integration) => {
+                    const selectedCount = getIntegrationAdAccountIds(integration).length;
+                    const configuredCount = getConfiguredFormsForIntegration(integration.id).length;
+                    const alert = integrationAlert(integration);
+                    const expanded = managedAdAccountIntegration?.id === integration.id;
+                    return (
+                      <div key={integration.id} className="flex flex-col gap-2 rounded-[6px] bg-[var(--app-surface-solid)] p-2.5">
+                        <div className="flex min-w-0 items-center gap-3">
+                          <Avatar className="h-9 w-9 shrink-0">
+                            <AvatarImage src={integration.page_picture_url || undefined} />
+                            <AvatarFallback className="bg-[var(--app-surface-hover)] text-[11px] text-[var(--app-text-secondary)]">
+                              {getNameInitials(integration.page_name)}
+                            </AvatarFallback>
+                          </Avatar>
+                          <div className="min-w-0 flex-1">
+                            <p className="truncate text-[13px] font-light" title={integration.page_name || "Página conectada"}>
+                              {integration.page_name || "Página conectada"}
+                            </p>
+                            <p className="flex items-center gap-1 truncate text-[11px] font-light text-[var(--app-text-tertiary)]">
+                              {integration.instagram_username ? (
+                                <><AtSign className="h-3 w-3 shrink-0" />{integration.instagram_username} · </>
+                              ) : null}
+                              {configuredCount} formulário{configuredCount === 1 ? "" : "s"} ·{" "}
+                              {selectedCount === 0
+                                ? "nenhuma conta de anúncio"
+                                : `${selectedCount} conta${selectedCount === 1 ? "" : "s"} de anúncio`}
+                            </p>
+                          </div>
+                          {alert.tone !== "ok" && (
+                            <span className={cn(
+                              "hidden shrink-0 text-[11px] font-light sm:inline",
+                              alert.tone === "warn" ? "text-amber-700 dark:text-amber-300" : "text-destructive",
+                            )}
+                            >
+                              {alert.label}
+                            </span>
+                          )}
+                          {canViewAdvancedMarketing && (
+                            <Button
+                              type="button"
+                              variant="ghost"
+                              size="sm"
+                              aria-expanded={expanded}
+                              className="h-8 shrink-0 gap-1.5 rounded-[6px] bg-[var(--app-surface-soft)] px-2.5 text-[11px] font-light shadow-none hover:bg-[var(--app-surface-hover)]"
+                              onClick={() => openAdAccountManager(integration)}
+                            >
+                              <Megaphone className="h-3.5 w-3.5" />
+                              Contas de anúncio
+                              <ChevronDown className={cn("h-3.5 w-3.5 transition-transform", expanded && "rotate-180")} />
+                            </Button>
+                          )}
+                        </div>
 
-          <ScrollArea className="max-h-[min(460px,58dvh)] pr-3">
-            {availableAdAccountsQuery.isLoading ? (
-              <div className="flex min-h-32 items-center justify-center">
-                <Loader2 className="h-5 w-5 animate-spin text-primary" />
-              </div>
-            ) : availableAdAccountsQuery.isError ? (
-              <div className="flex min-h-32 flex-col items-center justify-center gap-3 rounded-[8px] bg-[var(--app-surface-soft)] p-4 text-center">
-                <p className="text-[12px] font-light text-[var(--app-text-secondary)]">
-                  Não foi possível carregar as contas de anúncio desta conexão.
-                </p>
-                <Button type="button" variant="outline" size="sm" onClick={() => availableAdAccountsQuery.refetch()}>
-                  Tentar novamente
-                </Button>
-              </div>
-            ) : availableAdAccountsQuery.data?.length ? (
-              <div className="grid gap-2 sm:grid-cols-2">
-                {availableAdAccountsQuery.data.map((account) => {
-                  const checked = managedAdAccountIds.includes(account.id);
-                  const checkboxId = `managed-meta-ad-account-${account.id}`;
-                  return (
-                    <label
-                      key={account.id}
-                      htmlFor={checkboxId}
-                      className={cn(
-                        "flex cursor-pointer items-start gap-3 rounded-[6px] bg-[var(--app-surface-soft)] p-3 transition-colors hover:bg-[var(--app-surface-hover)]",
-                        checked && "bg-primary/10 ring-1 ring-inset ring-primary/30",
-                      )}
-                    >
-                      <Checkbox
-                        id={checkboxId}
-                        checked={checked}
-                        onCheckedChange={(nextChecked) => {
-                          setManagedAdAccountIds((current) =>
-                            nextChecked
-                              ? Array.from(new Set([...current, account.id]))
-                              : current.filter((id) => id !== account.id),
-                          );
-                        }}
-                        aria-label={`Selecionar ${account.name || account.account_id || account.id}`}
-                      />
-                      <span className="min-w-0">
-                        <span className="block break-words text-[12px] font-normal">
-                          {account.name || account.account_id || account.id}
-                        </span>
-                        <span className="mt-0.5 block text-[10px] font-light text-[var(--app-text-tertiary)]">
-                          {account.account_id || account.id}
-                          {account.currency ? ` · ${account.currency}` : ""}
-                        </span>
-                      </span>
-                    </label>
-                  );
-                })}
-              </div>
-            ) : (
-              <p className="rounded-[8px] bg-[var(--app-surface-soft)] p-4 text-center text-[12px] font-light text-[var(--app-text-secondary)]">
-                Nenhuma conta de anúncio está disponível para esta conexão.
+                        {expanded && (
+                          <div className="flex flex-col gap-2 rounded-[6px] bg-[var(--app-surface-soft)] p-2.5">
+                            <p className="text-[11px] font-light text-[var(--app-text-tertiary)]">
+                              Contas de anúncio usadas no painel de Marketing e na origem do lead
+                            </p>
+                            {availableAdAccountsQuery.isLoading ? (
+                              <div className="flex min-h-20 items-center justify-center">
+                                <Loader2 className="h-5 w-5 animate-spin text-primary" />
+                              </div>
+                            ) : availableAdAccountsQuery.isError ? (
+                              <div className="flex flex-col items-center gap-2 py-3 text-center">
+                                <p className="text-[12px] font-light text-[var(--app-text-secondary)]">
+                                  Não foi possível carregar as contas de anúncio desta conexão.
+                                </p>
+                                <Button type="button" variant="outline" size="sm" onClick={() => availableAdAccountsQuery.refetch()}>
+                                  Tentar novamente
+                                </Button>
+                              </div>
+                            ) : availableAdAccountsQuery.data?.length ? (
+                              <div className="grid gap-1.5 sm:grid-cols-2">
+                                {availableAdAccountsQuery.data.map((adAccount) => {
+                                  const checked = managedAdAccountIds.includes(adAccount.id);
+                                  const checkboxId = `managed-meta-ad-account-${adAccount.id}`;
+                                  return (
+                                    <label
+                                      key={adAccount.id}
+                                      htmlFor={checkboxId}
+                                      className={cn(
+                                        "flex cursor-pointer items-start gap-2.5 rounded-[6px] bg-[var(--app-surface-solid)] p-2.5 transition-colors hover:bg-[var(--app-surface-hover)]",
+                                        checked && "ring-1 ring-inset ring-primary/40",
+                                      )}
+                                    >
+                                      <Checkbox
+                                        id={checkboxId}
+                                        checked={checked}
+                                        onCheckedChange={(nextChecked) => {
+                                          setManagedAdAccountIds((current) =>
+                                            nextChecked
+                                              ? Array.from(new Set([...current, adAccount.id]))
+                                              : current.filter((id) => id !== adAccount.id),
+                                          );
+                                        }}
+                                        aria-label={`Selecionar ${adAccount.name || adAccount.account_id || adAccount.id}`}
+                                      />
+                                      <span className="min-w-0">
+                                        <span className="block break-words text-[12px] font-light">
+                                          {adAccount.name || adAccount.account_id || adAccount.id}
+                                        </span>
+                                        <span className="mt-0.5 block text-[10px] font-light text-[var(--app-text-tertiary)]">
+                                          {adAccount.account_id || adAccount.id}
+                                          {adAccount.currency ? ` · ${adAccount.currency}` : ""}
+                                        </span>
+                                      </span>
+                                    </label>
+                                  );
+                                })}
+                              </div>
+                            ) : (
+                              <p className="py-3 text-center text-[12px] font-light text-[var(--app-text-secondary)]">
+                                Nenhuma conta de anúncio está disponível para esta conexão.
+                              </p>
+                            )}
+                            <div className="flex justify-end gap-2">
+                              <Button
+                                type="button"
+                                variant="ghost"
+                                className="h-8 rounded-[6px] px-3 text-[12px] font-light shadow-none"
+                                disabled={updateAdAccounts.isPending}
+                                onClick={() => setManagedAdAccountIntegration(null)}
+                              >
+                                Cancelar
+                              </Button>
+                              <Button
+                                type="button"
+                                className="h-8 rounded-[6px] bg-primary px-3 text-[12px] font-normal text-primary-foreground shadow-none hover:bg-primary/90"
+                                onClick={() => void saveManagedAdAccounts()}
+                                disabled={
+                                  availableAdAccountsQuery.isLoading ||
+                                  availableAdAccountsQuery.isError ||
+                                  updateAdAccounts.isPending
+                                }
+                              >
+                                {updateAdAccounts.isPending && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+                                Salvar contas
+                              </Button>
+                            </div>
+                          </div>
+                        )}
+                      </div>
+                    );
+                  })}
+                </section>
+              );
+            })}
+            {filteredAccounts.length === 0 && (
+              <p className="py-10 text-center text-[12px] font-light text-[var(--app-text-tertiary)]">
+                {accounts.length === 0 ? "Nenhuma conta da Meta conectada ainda." : "Nenhuma conta corresponde à busca."}
               </p>
             )}
-          </ScrollArea>
-
-          <DialogFooter>
-            <Button
-              type="button"
-              variant="outline"
-              disabled={updateAdAccounts.isPending}
-              onClick={() => setManagedAdAccountIntegration(null)}
-            >
-              Cancelar
-            </Button>
-            <Button
-              type="button"
-              onClick={() => void saveManagedAdAccounts()}
-              disabled={
-                availableAdAccountsQuery.isLoading ||
-                availableAdAccountsQuery.isError ||
-                updateAdAccounts.isPending
-              }
-            >
-              {updateAdAccounts.isPending && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-              Salvar contas
+            <p className="text-center text-[11px] font-light text-[var(--app-text-tertiary)]">
+              Ao desconectar uma conta, os formulários dela param de mandar leads. Os leads que já entraram continuam no CRM.
+            </p>
+          </div>
+          <DialogFooter className="flex-row items-center gap-2 border-t border-[var(--app-border)] px-4 py-3 sm:justify-between sm:space-x-0">
+            <p className="text-[11px] font-light text-[var(--app-text-tertiary)]">
+              {connectedAccountCount} conta{connectedAccountCount === 1 ? "" : "s"} · {integrations.length} página{integrations.length === 1 ? "" : "s"} conectada{integrations.length === 1 ? "" : "s"}
+            </p>
+            <Button className={primaryButtonClass} onClick={openOAuth} disabled={getAuthUrl.isPending}>
+              {getAuthUrl.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Plus className="h-4 w-4" />}
+              Conectar nova conta
             </Button>
           </DialogFooter>
         </DialogContent>
@@ -1428,34 +1750,30 @@ export function MetaIntegrationSettings({
           }
         }}
       >
-        <DialogContent className="max-h-[calc(100dvh-24px)] w-[calc(100vw-24px)] max-w-[1500px] overflow-hidden rounded-[8px] border-0 bg-[var(--app-surface-solid)] p-0 shadow-none sm:max-h-[88dvh]">
-          <DialogTitle className="sr-only">Adicionar formulários Meta</DialogTitle>
-          <DialogDescription className="sr-only">
-            Selecione uma conta e uma página para configurar os formulários recebidos pelo CRM.
-          </DialogDescription>
-          <div className="grid max-h-[calc(100dvh-24px)] min-h-[580px] min-w-0 grid-cols-1 sm:max-h-[88dvh] lg:grid-cols-[minmax(220px,260px)_minmax(0,1fr)]">
-            <aside className="max-h-[220px] min-w-0 space-y-3 overflow-y-auto border-b border-[var(--app-border)] bg-[var(--app-surface-soft)] p-3 lg:max-h-none lg:border-b-0 lg:border-r">
-              <Button
-                size="sm"
-                className="h-8 w-full gap-2 rounded-[6px] text-[12px] font-light shadow-none"
-                onClick={openOAuth}
-              >
-                <ExternalLink className="h-3.5 w-3.5" />
-                Conectar conta Meta
-              </Button>
-              <div className="space-y-2">
-                <p className="text-[10px] font-light uppercase tracking-wide text-muted-foreground">Contas Facebook</p>
+        <DialogContent className="flex h-[min(820px,calc(100dvh-24px))] w-[calc(100vw-24px)] max-w-[1240px] flex-col gap-0 overflow-hidden rounded-[12px] border-0 bg-[var(--app-surface-solid)] p-0 shadow-none sm:max-w-[1240px]">
+          <DialogHeader className="flex-row items-center gap-3 space-y-0 border-b border-[var(--app-border)] py-3 pl-4 pr-12 text-left">
+            <MetaIconChip icon={FileText} size="lg" />
+            <div className="min-w-0">
+              <DialogTitle className="text-[15px] font-normal">Formulários da Meta</DialogTitle>
+              <DialogDescription className="truncate text-[12px] font-light">
+                Escolha a página e veja todos os formulários dela, configurados ou não.
+              </DialogDescription>
+            </div>
+          </DialogHeader>
+          <div className="grid min-h-0 flex-1 grid-cols-1 lg:grid-cols-[290px_minmax(0,1fr)]">
+            <aside className="flex max-h-[240px] min-h-0 min-w-0 flex-col gap-2 overflow-y-auto bg-[var(--app-surface-soft)] p-3.5 lg:max-h-none">
+              <p className="text-[11px] font-normal uppercase tracking-[0.06em] text-[var(--app-text-tertiary)]">Conta do Facebook</p>
+              <div className="flex flex-col gap-1">
                 {accounts.map((account) => {
-                  const pageSummary = getAccountPageSummary(account);
-                  const connectionLabel = account.isNew ? "autorização pronta" : "conectada";
+                  const active = selectedAccount?.key === account.key;
                   return (
                     <button
                       key={account.key}
                       type="button"
-                      aria-pressed={selectedAccount?.key === account.key}
+                      aria-pressed={active}
                       className={cn(
-                        "flex w-full min-w-0 items-center justify-between rounded-[6px] bg-[var(--app-surface-solid)] px-2.5 py-2 text-left transition-colors hover:bg-[var(--app-surface-hover)] focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-primary/30",
-                        selectedAccount?.key === account.key && "bg-primary/10 text-[var(--app-text-primary)] ring-1 ring-inset ring-primary/30",
+                        "flex w-full min-w-0 items-center justify-between gap-2 rounded-[6px] bg-[var(--app-surface-solid)] px-2.5 py-2 text-left transition-colors hover:bg-[var(--app-surface-hover)] focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-primary/40",
+                        active && "ring-1 ring-inset ring-primary/50",
                       )}
                       onClick={() => {
                         setSelectedAccountKey(account.key);
@@ -1467,38 +1785,120 @@ export function MetaIntegrationSettings({
                         setFormsLoadError(null);
                         setWizardPageSearch("");
                         setWizardFormSearch("");
+                        setWizardFormFilter("all");
                       }}
                     >
-                      <div className="min-w-0">
-                        <p className="break-words text-[12px] font-normal leading-4">
-                          {account.name}
-                        </p>
-                        <p
-                          className="truncate text-xs text-muted-foreground"
-                          title={pageSummary || undefined}
-                        >
-                          {pageSummary
-                            ? `${pageSummary} · ${connectionLabel}`
-                            : connectionLabel}
-                        </p>
-                      </div>
-                      {selectedAccount?.key === account.key && <Check className="h-4 w-4 shrink-0 text-primary" />}
+                      <span className="min-w-0">
+                        <span className="block truncate text-[12px] font-light">{account.name}</span>
+                        <span className="block truncate text-[10px] font-light text-[var(--app-text-tertiary)]" title={getAccountPageSummary(account) || undefined}>
+                          {account.isNew ? "autorização pronta" : `${account.integrations.length} página${account.integrations.length === 1 ? "" : "s"}`}
+                        </span>
+                      </span>
+                      {active && <Check className="h-4 w-4 shrink-0 text-primary" />}
                     </button>
                   );
                 })}
               </div>
+              <Button
+                type="button"
+                variant="ghost"
+                className="h-8 justify-start gap-1.5 rounded-[6px] px-1.5 text-[12px] font-light shadow-none"
+                onClick={openOAuth}
+                disabled={getAuthUrl.isPending}
+              >
+                {getAuthUrl.isPending ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Plus className="h-3.5 w-3.5" />}
+                Conectar outra conta
+              </Button>
+
+              <p className="mt-1 text-[11px] font-normal uppercase tracking-[0.06em] text-[var(--app-text-tertiary)]">Páginas</p>
+              <div className="relative">
+                <Search className="absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[var(--app-text-tertiary)]" />
+                <Input
+                  className="h-8 rounded-[6px] border-0 bg-[var(--app-surface-solid)] pl-8 text-[12px] font-light shadow-none focus-visible:ring-1 focus-visible:ring-primary/30"
+                  value={wizardPageSearch}
+                  onChange={(event) => setWizardPageSearch(event.target.value)}
+                  placeholder="Buscar página ou Instagram"
+                  aria-label="Buscar página ou Instagram"
+                />
+              </div>
+              <div className="flex flex-col gap-1.5">
+                {filteredPageItems.map((page) => {
+                  const isIntegrationPage = "page_id" in page;
+                  const pageId = isIntegrationPage ? page.page_id : page.id;
+                  const name = isIntegrationPage ? page.page_name : page.name;
+                  const picture = isIntegrationPage ? page.page_picture_url : getPagePicture(page);
+                  const instagramUsername = isIntegrationPage
+                    ? page.instagram_username
+                    : page.instagram_business_account?.username;
+                  const active = selectedIntegration?.page_id === pageId || pendingPage?.id === pageId;
+                  const configuredCount = isIntegrationPage ? getConfiguredFormsForIntegration(page.id).length : 0;
+                  const totalCount = isIntegrationPage && selectedIntegration?.id === page.id && !formsLoading ? forms.length : null;
+                  return (
+                    <button
+                      key={pageId}
+                      type="button"
+                      aria-pressed={active}
+                      className={cn(
+                        "flex w-full min-w-0 items-center gap-2.5 rounded-[6px] bg-[var(--app-surface-solid)] px-2.5 py-2 text-left transition-colors hover:bg-[var(--app-surface-hover)] focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-primary/40 disabled:opacity-60",
+                        active && "ring-1 ring-inset ring-primary/50",
+                      )}
+                      onClick={() => handleSelectPage(page)}
+                      disabled={pageConfirmationInProgress}
+                    >
+                      <Avatar className="h-9 w-9 shrink-0">
+                        <AvatarImage src={picture || undefined} />
+                        <AvatarFallback className="bg-[var(--app-surface-hover)] text-[11px] text-[var(--app-text-secondary)]">{getNameInitials(name)}</AvatarFallback>
+                      </Avatar>
+                      <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+                        <span className="truncate text-[12px] font-light">{name}</span>
+                        {instagramUsername && (
+                          <span className="flex items-center gap-1 truncate text-[10px] font-light text-[var(--app-text-tertiary)]">
+                            <AtSign className="h-3 w-3 shrink-0" />{instagramUsername}
+                          </span>
+                        )}
+                        {isIntegrationPage ? (
+                          <span className="flex items-center gap-1.5">
+                            {totalCount !== null && totalCount > 0 && (
+                              <span className="h-1 flex-1 overflow-hidden rounded-full bg-[var(--app-surface-hover)]">
+                                <span
+                                  className="block h-full rounded-full bg-primary"
+                                  style={{ width: `${Math.min(100, Math.round((configuredCount / totalCount) * 100))}%` }}
+                                />
+                              </span>
+                            )}
+                            <span className="shrink-0 text-[10px] font-light text-[var(--app-text-tertiary)]">
+                              {totalCount !== null ? `${configuredCount} de ${totalCount}` : `${configuredCount} configurado${configuredCount === 1 ? "" : "s"}`}
+                            </span>
+                          </span>
+                        ) : (
+                          <span className="text-[10px] font-light text-[var(--app-text-tertiary)]">ainda não conectada</span>
+                        )}
+                      </span>
+                      {active && <Check className="h-4 w-4 shrink-0 text-primary" />}
+                    </button>
+                  );
+                })}
+                {filteredPageItems.length === 0 && (
+                  <p className="px-3 py-8 text-center text-[12px] font-light text-[var(--app-text-tertiary)]">
+                    {selectedAccount ? "Nenhuma página encontrada." : "Conecte uma conta para ver as páginas."}
+                  </p>
+                )}
+              </div>
+              <p className="mt-auto pt-2 text-[10px] font-light leading-4 text-[var(--app-text-tertiary)]">
+                A contagem mostra quantos formulários da página já mandam leads para o Vimob.
+              </p>
             </aside>
 
-            <main className="min-w-0 space-y-3 overflow-y-auto p-3 pr-12">
+            <main className="flex min-h-0 min-w-0 flex-col gap-2.5 overflow-hidden p-4">
               {oauthAuthorizationUnavailable || oauthRecoveryFlowId ? (
-                <div className="flex min-h-[300px] items-center justify-center">
-                  <div className="app-card w-full max-w-md space-y-4 p-5 text-center" role="status">
+                <div className="flex flex-1 items-center justify-center">
+                  <div className="flex w-full max-w-md flex-col gap-4 rounded-[8px] bg-[var(--app-surface-soft)] p-5 text-center" role="status">
                     <AlertCircle className="mx-auto h-7 w-7 text-primary" />
                     <div>
-                      <p className="text-sm font-medium">
+                      <p className="text-[14px] font-normal">
                         {oauthRecoveryFlowId ? "Não foi possível verificar a autorização" : "Autorização da Meta indisponível"}
                       </p>
-                      <p className="mt-2 text-xs text-[var(--app-text-secondary)]">
+                      <p className="mt-2 text-[12px] font-light text-[var(--app-text-secondary)]">
                         {oauthRecoveryFlowId
                           ? "A consulta falhou. Verifique novamente antes de escolher uma página."
                           : "Esta autorização expirou ou não pode ser usada. Autorize a conta Meta novamente para conectar as páginas."}
@@ -1506,7 +1906,7 @@ export function MetaIntegrationSettings({
                     </div>
                     <Button
                       type="button"
-                      className="w-full"
+                      className={cn(primaryButtonClass, "w-full justify-center")}
                       disabled={oauthRecoveryFlowId ? getOAuthFlow.isPending : getAuthUrl.isPending}
                       onClick={() => {
                         if (oauthRecoveryFlowId) {
@@ -1519,187 +1919,167 @@ export function MetaIntegrationSettings({
                       {oauthRecoveryFlowId ? "Verificar autorização novamente" : "Autorizar conta Meta novamente"}
                     </Button>
                     {oauthRecoveryFlowId && (
-                      <Button type="button" variant="outline" className="w-full" disabled={getAuthUrl.isPending} onClick={() => void openOAuth()}>
+                      <Button type="button" variant="ghost" className={cn(softButtonClass, "w-full justify-center")} disabled={getAuthUrl.isPending} onClick={() => void openOAuth()}>
                         Autorizar conta Meta novamente
                       </Button>
                     )}
                   </div>
                 </div>
               ) : !selectedAccount ? (
-                <Alert><AlertCircle className="h-4 w-4" /><AlertDescription>Conecte ou selecione uma conta do Facebook para continuar.</AlertDescription></Alert>
-              ) : (
-                <>
-                  <div className="grid min-w-0 grid-cols-1 gap-3 lg:grid-cols-[minmax(280px,0.8fr)_minmax(360px,1.4fr)]">
-                  <div className="min-w-0 space-y-2 rounded-[8px] bg-[var(--app-surface-soft)] p-2.5">
-                    <p className="text-[10px] font-light uppercase tracking-wide text-[var(--app-text-tertiary)]">Páginas</p>
-                    <div className="relative">
-                      <Search className="absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[var(--app-text-tertiary)]" />
-                      <Input
-                        className="h-8 rounded-[6px] border-0 bg-[var(--app-surface-solid)] pl-8 text-[12px] font-light shadow-none focus-visible:ring-1 focus-visible:ring-primary/30"
-                        value={wizardPageSearch}
-                        onChange={(event) => setWizardPageSearch(event.target.value)}
-                        placeholder="Buscar página ou Instagram"
-                        aria-label="Buscar página ou Instagram"
-                      />
-                    </div>
-                    <ScrollArea className="h-[460px] pr-2">
-                      <div className="space-y-1.5">
-                        {filteredPageItems.map((page) => {
-                          const isIntegrationPage = "page_id" in page;
-                          const pageId = isIntegrationPage ? page.page_id : page.id;
-                          const name = isIntegrationPage ? page.page_name : page.name;
-                          const picture = isIntegrationPage ? page.page_picture_url : getPagePicture(page);
-                          const instagramUsername = isIntegrationPage
-                            ? page.instagram_username
-                            : page.instagram_business_account?.username;
-                          const active = selectedIntegration?.page_id === pageId || pendingPage?.id === pageId;
-                          return (
-                            <button
-                              key={pageId}
-                              type="button"
-                              aria-pressed={active}
-                              className={cn(
-                                "flex w-full min-w-0 items-start justify-between rounded-[6px] bg-[var(--app-surface-solid)] px-2.5 py-2 text-left transition-colors hover:bg-[var(--app-surface-hover)] focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-primary/30",
-                                active && "bg-primary/10 ring-1 ring-inset ring-primary/30",
-                              )}
-                              onClick={() => handleSelectPage(page)}
-                              disabled={pageConfirmationInProgress}
-                            >
-                              <div className="flex min-w-0 items-start gap-2.5">
-                                <Avatar className="h-9 w-9 shrink-0"><AvatarImage src={picture || undefined} /><AvatarFallback>{name?.[0] || "F"}</AvatarFallback></Avatar>
-                                <span className="min-w-0">
-                                  <span className="block break-words text-[12px] font-normal leading-[18px]">
-                                    {name}
-                                  </span>
-                                  {instagramUsername && (
-                                    <span className="mt-1 flex items-center gap-1 break-all text-[10px] text-[var(--app-text-tertiary)]">
-                                      <AtSign className="h-3 w-3 shrink-0" />{instagramUsername}
-                                    </span>
-                                  )}
-                                </span>
-                              </div>
-                              {active && <Check className="ml-2 h-4 w-4 shrink-0 text-primary" />}
-                            </button>
-                          );
-                        })}
-                        {filteredPageItems.length === 0 && (
-                          <p className="px-3 py-10 text-center text-[12px] font-light text-[var(--app-text-tertiary)]">
-                            Nenhuma página encontrada.
+                <div className="flex flex-1 flex-col items-center justify-center gap-3 text-center">
+                  <p className="text-[13px] font-light text-[var(--app-text-secondary)]">Conecte uma conta do Facebook para ver as páginas e os formulários.</p>
+                  <Button type="button" className={primaryButtonClass} onClick={openOAuth} disabled={getAuthUrl.isPending}>
+                    <ExternalLink className="h-4 w-4" />
+                    Conectar conta Meta
+                  </Button>
+                </div>
+              ) : pendingPage ? (
+                <div className="flex flex-1 items-center justify-center">
+                  <div className="w-full max-w-md rounded-[8px] bg-[var(--app-surface-soft)] p-4">
+                    <div className="flex items-center gap-3">
+                      <Avatar className="h-12 w-12">
+                        <AvatarImage src={getPagePicture(pendingPage) || undefined} />
+                        <AvatarFallback className="bg-[var(--app-surface-hover)]">{getNameInitials(pendingPage.name)}</AvatarFallback>
+                      </Avatar>
+                      <div className="min-w-0">
+                        <p className="break-words text-[14px] font-normal">{pendingPage.name}</p>
+                        {pendingPage.instagram_business_account?.username ? (
+                          <p className="mt-0.5 flex items-center gap-1 break-all text-[12px] font-light text-[var(--app-text-tertiary)]">
+                            <AtSign className="h-3 w-3 shrink-0" />
+                            {pendingPage.instagram_business_account.username}
+                          </p>
+                        ) : (
+                          <p className="mt-0.5 text-[12px] font-light text-[var(--app-text-tertiary)]">
+                            Nenhum Instagram profissional vinculado
                           </p>
                         )}
                       </div>
-                    </ScrollArea>
-                  </div>
-
-                  <div className="min-w-0 space-y-2 overflow-hidden rounded-[8px] bg-[var(--app-surface-soft)] p-2.5">
-                    <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-                      <div className="flex min-w-0 items-center gap-2">
-                        <p className="text-[12px] font-normal">{pendingPage ? "Confirmar página" : "Formulários"}</p>
-                        {selectedIntegration && !pendingPage && (
-                          <span className="rounded-full bg-[var(--app-surface-solid)] px-2 py-0.5 text-[10px] font-light text-[var(--app-text-tertiary)]">
-                            {forms.length}
-                          </span>
-                        )}
-                      </div>
-                      <div className="relative min-w-0 sm:w-[min(340px,54%)]">
-                        <Search className="absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[var(--app-text-tertiary)]" />
-                        <Input
-                          className="h-8 rounded-[6px] border-0 bg-[var(--app-surface-solid)] pl-8 text-[12px] font-light shadow-none focus-visible:ring-1 focus-visible:ring-primary/30"
-                          value={wizardFormSearch}
-                          onChange={(event) => setWizardFormSearch(event.target.value)}
-                          placeholder="Buscar formulário"
-                          aria-label="Buscar formulário"
-                          disabled={!selectedIntegration || !!pendingPage || formsLoading}
-                        />
-                      </div>
                     </div>
-                    <ScrollArea className="h-[460px] pr-2">
-                      {formsLoading || pageConfirmationInProgress ? (
-                        <div className="flex h-40 items-center justify-center"><Loader2 className="h-6 w-6 animate-spin" /></div>
-                      ) : pendingPage ? (
-                        <div className="flex min-h-[300px] items-center justify-center p-3">
-                          <div className="app-card w-full max-w-md p-4">
-                            <div className="flex items-center gap-3">
-                              <Avatar className="h-12 w-12">
-                                <AvatarImage src={getPagePicture(pendingPage) || undefined} />
-                                <AvatarFallback>{pendingPage.name?.[0] || "F"}</AvatarFallback>
-                              </Avatar>
-                              <div className="min-w-0">
-                                <p className="break-words font-medium">{pendingPage.name}</p>
-                                {pendingPage.instagram_business_account?.username ? (
-                                  <p className="mt-0.5 flex items-center gap-1 break-all text-xs text-[var(--app-text-tertiary)]">
-                                    <AtSign className="h-3 w-3 shrink-0" />
-                                    {pendingPage.instagram_business_account.username}
-                                  </p>
-                                ) : (
-                                  <p className="mt-0.5 text-xs text-[var(--app-text-tertiary)]">
-                                    Nenhum Instagram profissional vinculado
-                                  </p>
-                                )}
-                              </div>
-                            </div>
-
-                            <div className="my-4 text-xs text-[var(--app-text-secondary)]">
-                              <p className="flex items-start gap-2">
-                                <Check className="mt-0.5 h-3.5 w-3.5 shrink-0 text-primary" />
-                                Os formulários desta página poderão enviar leads ao CRM.
-                              </p>
-                            </div>
-
-                            <Button
-                              className="h-9 w-full rounded-[6px] text-[12px] font-light shadow-none"
-                              onClick={() => connectAndLoadPage(pendingPage)}
-                              disabled={pageConfirmationInProgress}
-                            >
-                              {pageConfirmationInProgress && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-                              {pendingPageIntegration
-                                ? "Atualizar conexão da página"
-                                : "Confirmar e conectar página"}
-                            </Button>
-                            <p className="mt-2 text-center text-[11px] text-[var(--app-text-tertiary)]">
-                              {pendingPageIntegration
-                                ? "A nova autorização substituirá as credenciais desta página sem alterar seus formulários."
-                                : "Nada é conectado apenas ao selecionar a página na lista."}
-                            </p>
-                          </div>
+                    <p className="my-4 flex items-start gap-2 text-[12px] font-light text-[var(--app-text-secondary)]">
+                      <Check className="mt-0.5 h-3.5 w-3.5 shrink-0 text-primary" />
+                      Os formulários desta página poderão enviar leads ao CRM.
+                    </p>
+                    <Button
+                      className={cn(primaryButtonClass, "w-full justify-center")}
+                      onClick={() => connectAndLoadPage(pendingPage)}
+                      disabled={pageConfirmationInProgress}
+                    >
+                      {pageConfirmationInProgress && <Loader2 className="h-4 w-4 animate-spin" />}
+                      {pendingPageIntegration
+                        ? "Atualizar conexão da página"
+                        : "Confirmar e conectar página"}
+                    </Button>
+                    <p className="mt-2 text-center text-[11px] font-light text-[var(--app-text-tertiary)]">
+                      {pendingPageIntegration
+                        ? "A nova autorização substituirá as credenciais desta página sem alterar seus formulários."
+                        : "Nada é conectado apenas ao selecionar a página na lista."}
+                    </p>
+                  </div>
+                </div>
+              ) : !selectedIntegration ? (
+                <div className="flex flex-1 items-center justify-center text-[12px] font-light text-[var(--app-text-tertiary)]">
+                  {pageConfirmationInProgress ? <Loader2 className="h-6 w-6 animate-spin" /> : "Selecione uma página para ver os formulários."}
+                </div>
+              ) : (
+                <>
+                  <div className="flex shrink-0 items-center gap-3">
+                    <Avatar className="h-9 w-9 shrink-0">
+                      <AvatarImage src={selectedIntegration.page_picture_url || undefined} />
+                      <AvatarFallback className="bg-[var(--app-surface-hover)] text-[11px]">{getNameInitials(selectedIntegration.page_name)}</AvatarFallback>
+                    </Avatar>
+                    <div className="min-w-0 flex-1">
+                      <p className="truncate text-[14px] font-normal">{selectedIntegration.page_name || "Página conectada"}</p>
+                      <p className="truncate text-[12px] font-light text-[var(--app-text-tertiary)]">
+                        {formsLoading
+                          ? "Carregando formulários da Meta..."
+                          : `${forms.length} formulário${forms.length === 1 ? "" : "s"} na Meta · ${wizardFormCounts.configured} configurado${wizardFormCounts.configured === 1 ? "" : "s"} · ${selectedIntegrationActiveCount} recebendo leads`}
+                      </p>
+                    </div>
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      className={softButtonClass}
+                      disabled={formsLoading}
+                      onClick={() => void loadFormsForIntegration(selectedIntegration)}
+                    >
+                      <RefreshCw className={cn("h-3.5 w-3.5", formsLoading && "animate-spin")} />
+                      Atualizar lista
+                    </Button>
+                  </div>
+                  <div className="flex shrink-0 flex-col gap-2 sm:flex-row sm:items-center">
+                    <MetaSegmented
+                      label="Filtrar formulários"
+                      value={wizardFormFilter}
+                      onChange={setWizardFormFilter}
+                      className="sm:w-[400px]"
+                      options={[
+                        { value: "all", label: "Todos", count: wizardFormCounts.all },
+                        { value: "configured", label: "Configurados", count: wizardFormCounts.configured },
+                        { value: "new", label: "Não configurados", count: wizardFormCounts.new },
+                      ]}
+                    />
+                    <div className="relative min-w-0 sm:ml-auto sm:w-[260px]">
+                      <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--app-text-tertiary)]" />
+                      <Input
+                        className={inputClass}
+                        value={wizardFormSearch}
+                        onChange={(event) => setWizardFormSearch(event.target.value)}
+                        placeholder="Buscar formulário"
+                        aria-label="Buscar formulário"
+                        disabled={formsLoading}
+                      />
+                    </div>
+                  </div>
+                  <div className="min-h-0 flex-1 overflow-auto rounded-[8px] bg-[var(--app-surface-soft)] p-2">
+                    {formsLoading ? (
+                      <div className="flex h-40 items-center justify-center"><Loader2 className="h-6 w-6 animate-spin" /></div>
+                    ) : formsLoadError ? (
+                      <div className="flex min-h-[240px] flex-col items-center justify-center gap-3 px-4 text-center">
+                        <AlertCircle className="h-5 w-5 text-primary" />
+                        <div>
+                          <p className="text-[12px] font-normal">Não foi possível carregar os formulários</p>
+                          <p className="mt-1 max-w-md text-[11px] font-light text-[var(--app-text-tertiary)]">{formsLoadError}</p>
                         </div>
-                      ) : formsLoadError && selectedIntegration ? (
-                        <div className="flex min-h-[260px] flex-col items-center justify-center gap-3 px-4 text-center">
-                          <div className="flex h-10 w-10 items-center justify-center rounded-full bg-[var(--app-surface-solid)] text-primary">
-                            <AlertCircle className="h-4 w-4" />
-                          </div>
-                          <div>
-                            <p className="text-[12px] font-normal">Não foi possível carregar os formulários</p>
-                            <p className="mt-1 max-w-md text-[11px] font-light text-[var(--app-text-tertiary)]">
-                              {formsLoadError}
-                            </p>
-                          </div>
-                          <Button
-                            type="button"
-                            variant="outline"
-                            size="sm"
-                            className="h-8 rounded-[6px] text-[12px] font-light shadow-none"
-                            onClick={() => void loadFormsForIntegration(selectedIntegration)}
-                          >
-                            Tentar novamente
-                          </Button>
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          className={softButtonClass}
+                          onClick={() => void loadFormsForIntegration(selectedIntegration)}
+                        >
+                          Tentar novamente
+                        </Button>
+                      </div>
+                    ) : wizardVisibleForms.length === 0 ? (
+                      <div className="flex h-40 items-center justify-center text-[12px] font-light text-[var(--app-text-tertiary)]">
+                        {forms.length === 0 ? "Nenhum formulário encontrado nesta página." : "Nenhum formulário corresponde ao filtro."}
+                      </div>
+                    ) : (
+                      <div className="min-w-[760px]">
+                        <div className="grid grid-cols-[120px_minmax(0,1fr)_96px_190px_96px_104px] items-center gap-3 px-3 pb-1.5 pt-1 text-[11px] font-normal uppercase tracking-[0.06em] text-[var(--app-text-tertiary)]">
+                          <span>Status</span>
+                          <span>Formulário</span>
+                          <span>Perguntas</span>
+                          <span>Quem recebe</span>
+                          <span>Leads</span>
+                          <span className="sr-only">Ação</span>
                         </div>
-                      ) : !selectedIntegration ? (
-                        <div className="flex h-40 items-center justify-center text-[12px] font-light text-muted-foreground">Selecione uma página para ver os formulários.</div>
-                      ) : filteredForms.length === 0 ? (
-                        <div className="flex h-40 items-center justify-center text-[12px] font-light text-muted-foreground">
-                          {forms.length === 0 ? "Nenhum formulário encontrado." : "Nenhum formulário corresponde à busca."}
-                        </div>
-                      ) : (
-                        <div className="min-w-0 space-y-1.5">
-                          {filteredForms.map((form) => {
+                        <div className="flex flex-col gap-1">
+                          {wizardVisibleForms.map((form) => {
                             const existing = configuredByFormId.get(form.id);
+                            const questionCount = form.questions?.length ?? 0;
+                            const lastLead = existing ? relativeTime(existing.last_lead_at) : null;
                             return (
                               <div
                                 key={form.id}
                                 role="button"
                                 tabIndex={0}
-                                className="grid w-full min-w-0 cursor-pointer grid-cols-[minmax(0,1fr)_auto] items-center gap-3 rounded-[6px] bg-[var(--app-surface-solid)] px-3 py-2.5 text-left transition-colors hover:bg-[var(--app-surface-hover)] focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-primary/30"
+                                className={cn(
+                                  "grid min-h-[58px] cursor-pointer grid-cols-[120px_minmax(0,1fr)_96px_190px_96px_104px] items-center gap-3 rounded-[6px] px-3 py-2 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary/40",
+                                  existing
+                                    ? "bg-[var(--app-surface-solid)] hover:bg-[var(--app-surface-hover)]"
+                                    : "bg-[var(--app-surface-solid)]/60 ring-1 ring-inset ring-[var(--app-border)] hover:bg-[var(--app-surface-solid)]",
+                                  existing && !existing.is_active && "text-[var(--app-text-tertiary)]",
+                                )}
                                 onClick={() => openConfig(form, existing, selectedIntegration)}
                                 onKeyDown={(event) => {
                                   if (event.key === "Enter" || event.key === " ") {
@@ -1708,41 +2088,80 @@ export function MetaIntegrationSettings({
                                   }
                                 }}
                               >
-                                <div className="min-w-0 flex-1">
-                                  <div className="flex min-w-0 items-center gap-2">
-                                    <span className="break-words text-[12px] font-normal leading-4">
-                                      {form.name}
+                                <div>
+                                  {existing ? (
+                                    <MetaStatusDot active={existing.is_active} />
+                                  ) : (
+                                    <span className="flex items-center gap-2 text-[12px] font-light text-[var(--app-text-tertiary)]">
+                                      <span aria-hidden="true" className="h-2 w-2 shrink-0 rounded-full ring-[1.5px] ring-inset ring-[var(--app-text-tertiary)]" />
+                                      Não configurado
                                     </span>
-                                    {existing && <Badge variant="secondary" className="shrink-0">Configurado</Badge>}
-                                  </div>
-                                  <p className="mt-1 break-all text-[10px] text-muted-foreground">ID {form.id}</p>
+                                  )}
                                 </div>
-                                <Button
-                                  className="h-8 shrink-0 whitespace-nowrap rounded-[6px] px-2.5 text-[11px] font-light shadow-none"
-                                  variant={existing ? "outline" : "default"}
-                                  size="sm"
-                                  onClick={(event) => {
-                                    event.stopPropagation();
-                                    openConfig(form, existing, selectedIntegration);
-                                  }}
-                                >
-                                  <FilePlus2 className="mr-2 h-4 w-4" />{existing ? "Editar" : "Configurar"}
-                                </Button>
+                                <div className="min-w-0">
+                                  <p className="truncate text-[13px] font-normal" title={form.name}>{form.name}</p>
+                                  <p className="truncate text-[11px] font-light text-[var(--app-text-tertiary)]">ID {form.id}</p>
+                                </div>
+                                <div>
+                                  {questionCount > 0 ? (
+                                    <span className="inline-flex h-5 items-center rounded-full bg-[var(--app-surface-soft)] px-2 text-[11px] font-light text-[var(--app-text-secondary)]">
+                                      {questionCount} pergunta{questionCount === 1 ? "" : "s"}
+                                    </span>
+                                  ) : (
+                                    <span className="text-[11px] text-[var(--app-text-tertiary)]">—</span>
+                                  )}
+                                </div>
+                                <div className="min-w-0">
+                                  {existing ? renderRecipient(existing) : <span className="text-[11px] text-[var(--app-text-tertiary)]">—</span>}
+                                </div>
+                                <div>
+                                  {existing ? (
+                                    <>
+                                      <p className="text-[14px] font-light tabular-nums">{(existing.leads_received ?? 0).toLocaleString("pt-BR")}</p>
+                                      <p className="truncate text-[10px] font-light text-[var(--app-text-tertiary)]">{lastLead ?? "nenhum ainda"}</p>
+                                    </>
+                                  ) : (
+                                    <span className="text-[11px] text-[var(--app-text-tertiary)]">—</span>
+                                  )}
+                                </div>
+                                <div>
+                                  <Button
+                                    type="button"
+                                    className={cn(
+                                      "h-8 w-full rounded-[6px] px-2.5 text-[12px] shadow-none",
+                                      existing
+                                        ? "bg-[var(--app-surface-soft)] font-light text-[var(--app-text-primary)] hover:bg-[var(--app-surface-hover)]"
+                                        : "bg-primary/50 font-normal text-white hover:bg-primary",
+                                    )}
+                                    onClick={(event) => {
+                                      event.stopPropagation();
+                                      openConfig(form, existing, selectedIntegration);
+                                    }}
+                                  >
+                                    {existing ? "Editar" : <><Plus className="mr-1 h-3.5 w-3.5" />Configurar</>}
+                                  </Button>
+                                </div>
                               </div>
                             );
                           })}
                         </div>
-                      )}
-                    </ScrollArea>
-                  </div>
+                      </div>
+                    )}
                   </div>
                 </>
               )}
             </main>
           </div>
+          <DialogFooter className="flex-row items-center gap-2 border-t border-[var(--app-border)] px-4 py-3 sm:justify-between sm:space-x-0">
+            <p className="min-w-0 text-[11px] font-light text-[var(--app-text-tertiary)]">
+              Nada muda na Meta: o Vimob só passa a receber os leads dos formulários configurados.
+            </p>
+            <Button type="button" variant="ghost" className={softButtonClass} onClick={() => setWizardOpen(false)}>
+              Fechar
+            </Button>
+          </DialogFooter>
         </DialogContent>
       </Dialog>
-
       <MetaFormConfigDialog
         open={!!editing && editing.integration.organization_id === organizationId}
         onOpenChange={closeConfigDialog}
@@ -1751,6 +2170,22 @@ export function MetaIntegrationSettings({
         questionLookup={editing?.questionLookup}
         integrationId={editing?.integration.id ?? ""}
         pageName={editing?.integration.page_name}
+        instagramUsername={editing?.integration.instagram_username}
+        isActive={liveEditingConfig?.is_active}
+        toggleActivePending={toggleForm.isPending}
+        onToggleActive={liveEditingConfig ? (nextActive) => {
+          if (!nextActive) {
+            setFormToDeactivate(liveEditingConfig);
+            return;
+          }
+          toggleForm.mutate({
+            formId: liveEditingConfig.form_id,
+            integrationId: liveEditingConfig.integration_id,
+            isActive: true,
+          });
+        } : undefined}
+        onRequestDelete={liveEditingConfig ? () => setConfigToDelete(liveEditingConfig) : undefined}
+        onBack={wizardOpen ? () => closeConfigDialog(false) : undefined}
       />
     </div>
   );

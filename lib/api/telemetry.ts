@@ -42,16 +42,10 @@ export type ReportErrorEventInput = {
   errorCode?: string
   httpStatus?: number
   method?: string
-  path?: string
   route?: string
   component?: string
-  stack?: string
-  stackHash?: string
-  fingerprint?: string
-  url?: string
-  userAgent?: string
-  browserContext?: Record<string, unknown>
-  metadata?: Record<string, unknown>
+  phase?: 'response' | 'body_read' | 'request' | 'download_ready' | 'cancelled'
+  durationMs?: number
 }
 
 export type ErrorEventFilters = {

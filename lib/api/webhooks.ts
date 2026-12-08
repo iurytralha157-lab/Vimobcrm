@@ -1,5 +1,6 @@
 import { vimobAPIRequest } from './vimob-client';
 import { apiWebhookListResponseSchema, apiWebhookResponseSchema, entityIdSchema, parseDomainInput, validateDomainResponse, webhookCreateInputSchema, webhookUpdateInputSchema } from '@/lib/validation';
+import { webhookBacklogPolicySchema, type WebhookBacklogPolicy } from '@/lib/validation/webhooks';
 
 type Envelope<T> = {
   data: T;
@@ -23,6 +24,8 @@ export type WebhookIntegration = {
   last_lead_at: string | null;
   last_triggered_at: string | null;
   trigger_events: string[];
+  delivery_generation?: number;
+  held_deliveries?: number;
   created_at: string;
   updated_at: string;
   created_by: string | null;
@@ -49,6 +52,7 @@ export type CreateWebhookInput = {
 export type UpdateWebhookInput = Partial<CreateWebhookInput> & {
   id: string;
   is_active?: boolean;
+  backlog_policy?: WebhookBacklogPolicy;
 };
 
 export const webhooksAPI = {
@@ -91,11 +95,14 @@ export const webhooksAPI = {
     });
   },
 
-  async regenerateToken(id: string, organizationId?: string | null) {
+  async regenerateToken(id: string, organizationId?: string | null, policy?: WebhookBacklogPolicy) {
     const webhookId = parseDomainInput(entityIdSchema, id, 'webhooks.regenerate-token.id');
     const response = await vimobAPIRequest<Envelope<WebhookIntegration>>(`/v1/webhooks/${webhookId}/regenerate-token`, {
       method: 'POST',
       organizationId,
+      query: policy === undefined ? undefined : {
+        backlog_policy: parseDomainInput(webhookBacklogPolicySchema, policy, 'webhooks.regenerate-token.policy'),
+      },
     });
     validateDomainResponse(apiWebhookResponseSchema, response, 'webhooks.regenerate-token');
     return response.data;

@@ -9,12 +9,14 @@ import {
   TooltipTrigger,
 } from '@/components/ui/tooltip';
 import { cn } from '@/lib/utils';
+import { DASHBOARD_TOOLTIP_SURFACE } from '@/config/dashboard-layout';
 import { TrendingDown } from 'lucide-react';
 import { usePipelines } from '@/hooks/use-stages';
 import { useFunnelData } from '@/hooks/use-dashboard-stats';
 import type { DashboardAPIFilters } from '@/lib/api/dashboard';
 import { useAuth } from '@/contexts/AuthContext';
 import { DashboardChartError } from './DashboardChartError';
+import { DashboardTooltipDetails } from './DashboardChartTooltip';
 
 const funnelGradients = [
   'from-primary to-primary/80',
@@ -36,13 +38,13 @@ interface SalesFunnelWithPipelineProps {
 
 function FunnelSkeleton() {
   return (
-    <div className="flex flex-col items-center space-y-2 py-4">
+    <div className="flex flex-col items-center gap-1 py-1">
       {Array.from({ length: 5 }).map((_, i) => {
         const width = 100 - i * 12;
         return (
           <Skeleton
             key={i}
-            className="h-8 rounded"
+            className="h-6 rounded"
             style={{ width: `${width}%` }}
           />
         );
@@ -89,10 +91,10 @@ export function SalesFunnelWithPipeline({
   const maxStages = Math.max(funnelData.length, 1);
 
   return (
-    <Card className="flex h-full flex-col overflow-hidden rounded-[12px] border-0 bg-[var(--app-surface-solid)] shadow-none">
+    <Card className="app-scrollbar-on-hover flex h-full flex-col overflow-hidden rounded-[12px] border-0 bg-[var(--app-surface-solid)] shadow-none">
       <CardHeader className="shrink-0 px-4 pb-3 pt-4">
         <div className="flex items-center justify-between gap-3">
-          <CardTitle className="text-[14px] font-normal leading-5 text-[var(--app-text-primary)]">
+          <CardTitle className="text-[12px]! font-normal leading-5 text-[var(--app-text-primary)]">
             Funil de vendas
           </CardTitle>
           <div className="ml-auto flex shrink-0 items-center">
@@ -145,7 +147,7 @@ export function SalesFunnelWithPipeline({
           </div>
         ) : (
           <TooltipProvider delayDuration={100}>
-            <div className="flex flex-col items-center space-y-1.5 py-2">
+            <div className="flex flex-col items-center gap-1 py-1">
               {funnelData.map((item, index) => {
                 const baseWidth = 100 - (index * (55 / maxStages));
                 const width = Math.max(baseWidth, 35);
@@ -165,47 +167,35 @@ export function SalesFunnelWithPipeline({
                       >
                         <div
                           className={cn(
-                            'w-full rounded flex flex-wrap items-center justify-between gap-y-1 px-3 py-2',
+                            'w-full rounded flex flex-wrap items-center justify-between gap-y-0.5 px-3 py-1',
                             'bg-gradient-to-r text-white text-sm',
                             'shadow-none transition-all duration-200',
                             'group-hover:brightness-110',
                             funnelGradients[index % funnelGradients.length]
                           )}
                         >
-                          <span className="max-w-[60%] truncate text-[12px] font-light">
+                          <span className="max-w-[60%] truncate text-[11px] font-light">
                             {item.name}
                           </span>
 
                           <div className="flex items-center gap-2">
-                            <span className="text-[12px] font-normal tabular-nums">{item.value.toLocaleString('pt-BR')}</span>
-                            <span className="min-w-[28px] rounded-[6px] bg-[var(--app-surface-solid)]/20 px-1.5 py-0.5 text-center text-[10px] font-light tabular-nums">
+                            <span className="text-[11px] font-normal tabular-nums">{item.value.toLocaleString('pt-BR')}</span>
+                            <span className="min-w-[28px] rounded-[6px] bg-[var(--app-surface-solid)]/20 px-1.5 py-0.5 text-center text-[9px] font-light tabular-nums">
                               {item.percentage}%
                             </span>
                           </div>
                         </div>
 
                         {index < funnelData.length - 1 && (
-                          <div className="absolute -bottom-1 left-1/2 transform -translate-x-1/2 w-0 h-0 border-l-[6px] border-l-transparent border-r-[6px] border-r-transparent border-t-[5px] border-t-white/20 z-10" />
+                          <div className="absolute -bottom-[3px] left-1/2 transform -translate-x-1/2 w-0 h-0 border-l-[6px] border-l-transparent border-r-[6px] border-r-transparent border-t-4 border-t-white/20 z-10" />
                         )}
                       </div>
                     </TooltipTrigger>
-                    <TooltipContent
-                      side="right"
-                      className="min-w-[160px] max-w-[calc(100vw-24px)] rounded-[8px] border-0 bg-[var(--app-surface-solid)] p-3 text-[var(--app-text-primary)] shadow-none"
-                    >
-                      <div className="space-y-2">
-                        <p className="break-all text-[12px] font-light text-[var(--app-text-secondary)]">{item.name}</p>
-                        <div className="space-y-1.5 pt-2">
-                          <div className="flex justify-between items-center gap-4">
-                            <span className="text-[11px] font-light text-[var(--app-text-tertiary)]">Quantidade:</span>
-                            <span className="text-[11px] font-medium text-[var(--app-text-primary)] tabular-nums">{item.value.toLocaleString('pt-BR')} leads</span>
-                          </div>
-                          <div className="flex justify-between items-center gap-4">
-                            <span className="text-[11px] font-light text-[var(--app-text-tertiary)]">Percentual:</span>
-                            <span className="text-[11px] font-medium text-[var(--app-text-primary)] tabular-nums">{item.percentage}% do funil</span>
-                          </div>
-                        </div>
-                      </div>
+                    <TooltipContent side="right" className={DASHBOARD_TOOLTIP_SURFACE}>
+                      <DashboardTooltipDetails
+                        title={item.name}
+                        detail={`${item.value.toLocaleString('pt-BR')} ${item.value === 1 ? 'lead' : 'leads'} · ${item.percentage}%`}
+                      />
                     </TooltipContent>
                   </Tooltip>
                 );

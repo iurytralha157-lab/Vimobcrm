@@ -7,6 +7,7 @@ import { mergeQueueHistory } from './queue-events';
 import { consolidateReentryProjection } from './reentry-deduplication';
 import { initialHistoryRepresentations } from './initial-history-deduplication';
 import { getAgendaHistoryPresentation } from './agenda-history';
+import { compareServerRevisions } from '@/lib/compare-server-revisions';
 import {
   ACTIVITY_ONLY_TYPES,
   TIMELINE_AUTHORITY_TYPES,
@@ -15,12 +16,39 @@ import {
   sourceLabel,
 } from './presentation';
 import type {
+  ActivityEventRow,
+  AssignmentLogRow,
+  DistributionLogRow,
   HistoryActor,
   HistoryMetadata,
   LeadHistoryFormatters,
   LeadHistoryRaw,
   UnifiedHistoryEvent,
 } from './types';
+
+function isSameLegacyRedistribution(assignment: AssignmentLogRow, distribution: DistributionLogRow) {
+  return assignment.reason === 'auto_redistribution' && distribution.reason === assignment.reason
+    && Boolean(assignment.new_user_id && assignment.old_user_id)
+    && assignment.new_user_id === distribution.assigned_user_id
+    && assignment.old_user_id === metadataString(asMetadata(distribution.metadata).previous_user_id)
+    && (!assignment.round_robin_id || assignment.round_robin_id === distribution.round_robin_id)
+    && compareServerRevisions(assignment.created_at, distribution.created_at) === 0;
+}
+
+function isSameRedistributionActivity(activity: ActivityEventRow, distribution: DistributionLogRow) {
+  const record = asMetadata(activity.metadata);
+  const details = asMetadata(distribution.metadata);
+  const from = metadataString(record.from_user_id);
+  const to = metadataString(record.to_user_id);
+  const queue = metadataString(record.round_robin_id);
+  const activityId = metadataString(record.distribution_event_id);
+  const distributionId = metadataString(details.distribution_event_id);
+  return activity.type === 'lead_auto_redistributed' && distribution.reason === 'auto_redistribution'
+    && Boolean(from && to && queue)
+    && from === metadataString(details.previous_user_id) && to === distribution.assigned_user_id && queue === distribution.round_robin_id
+    && (!activityId || !distributionId || activityId === distributionId)
+    && compareServerRevisions(activity.created_at, distribution.created_at) === 0;
+}
 
 function unavailableDistributionLabel(queueName: string | null) {
   return queueName
@@ -154,6 +182,10 @@ export function buildLeadHistory(
   const activityMapped: UnifiedHistoryEvent[] = dedupedActivityEvents
     .filter((activity) => {
       if (activity.type === 'lead_created') return !initialRepresentations.creationActivityIds.has(activity.id);
+      if (activity.type === 'lead_auto_redistributed') {
+        const matches = distributionLogs.filter(distribution => isSameRedistributionActivity(activity, distribution));
+        if (matches.length === 1 && dedupedActivityEvents.filter(other => isSameRedistributionActivity(other, matches[0])).length === 1) return false;
+      }
       if (activity.type === 'assignee_changed') {
         const targetId = metadataString(asMetadata(activity.metadata).to_user_id);
         const activityTime = new Date(activity.created_at).getTime();
@@ -452,6 +484,7 @@ export function buildLeadHistory(
         const logEventId = metadataString(asMetadata(log.metadata).distribution_event_id);
         const timelineEventId = metadataString(meta.distribution_event_id);
         if (logEventId && timelineEventId) return logEventId === timelineEventId;
+        if (log.reason === 'auto_redistribution') return false;
         const targetId = metadataString(meta.assigned_user_id) || metadataString(meta.to_user_id);
         return Boolean(log.assigned_user_id && targetId === log.assigned_user_id)
           && historyTimesMatch(event.event_at || event.created_at, log.created_at);
@@ -463,6 +496,7 @@ export function buildLeadHistory(
       const queueName = metadataString(logMetadata.queue_name) || log.queue?.name || null;
       const assignedUser = log.assigned_user || (log.assigned_user_id ? userMap.get(log.assigned_user_id) : null);
       const assignedName = assignedUser?.name || null;
+      const previousUserId = metadataString(logMetadata.previous_user_id);
       const success = !!log.assigned_user_id;
       const reason = log.reason || null;
       const failureLabel = reason === 'no_available_members'
@@ -482,6 +516,8 @@ export function buildLeadHistory(
         assigned_user_name: assignedName,
         to_user_id: log.assigned_user_id,
         to_user_name: assignedName,
+        from_user_id: previousUserId,
+        from_user_name: previousUserId ? userMap.get(previousUserId)?.name || null : null,
         reason,
         is_initial_distribution: typeof logMetadata.is_initial_distribution === 'boolean'
           ? logMetadata.is_initial_distribution : logMetadata.previous_user_id ? false : undefined,
@@ -504,6 +540,11 @@ export function buildLeadHistory(
   const assignmentMapped: UnifiedHistoryEvent[] = assignmentLogs
     .filter((log) => {
       if (log.reason === 'manual_transfer' || log.reason === 'manual_queue_redistribution') return true;
+      if (log.reason === 'auto_redistribution') {
+        // The legacy worker writes both rows in one transaction using now().
+        const matches = distributionLogs.filter(distribution => isSameLegacyRedistribution(log, distribution));
+        return matches.length !== 1 || assignmentLogs.filter(assignment => isSameLegacyRedistribution(assignment, matches[0])).length !== 1;
+      }
       if (initialRepresentations.initialAssignmentLogIds.has(log.id)) return !initialRepresentations.representedAssignmentLogIds.has(log.id);
       return ![...timelineMapped.filter((event) => event.type === 'lead_assigned' && event.isAutomation), ...distributionMapped].some((event) => {
         const meta = asMetadata(event.metadata);

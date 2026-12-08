@@ -60,13 +60,13 @@ const openDetails = declaration('../ContactsScreen.tsx', node => ts.isVariableDe
 function individualFixture(extra = {}) {
   const requests = [], targets = [], scopes = [], details = [], notices = [];
   const deps = {
-    canDeleteLeads: true, isContactsTransitioning: false, periodError: null,
+    canDeleteLeads: true, canOperateLeads: true, isContactsTransitioning: false, periodError: null,
     contacts: [{ id: 'a' }], deleteContactId: 'a', deleteContactScope: 'current', selectionScope: 'current',
     deleteLead: { isPending: false, mutateAsync: async id => requests.push(id) },
     deleteScope: { capture: () => () => true },
     deleteScopeKey: 'current',
     setDeleteContactId: id => targets.push(id), setDeleteContactScope: scope => scopes.push(scope),
-    setSelectedContactId: id => details.push(id), setSelectedIds: () => {}, toast: value => notices.push(value),
+    setSelectedContact: selection => details.push(selection), setSelectedIds: () => {}, toast: value => notices.push(value),
     ...extra,
   };
   return {
@@ -80,7 +80,7 @@ function individualFixture(extra = {}) {
 test('actual individual actions cannot open a placeholder or hidden contact', () => {
   for (const state of [{ isContactsTransitioning: true }, { periodError: 'invalid' }, { contacts: [{ id: 'b' }] }]) {
     const f = individualFixture(state);
-    f.request('a'); f.open('a');
+    f.request('a'); f.open('a'); f.open('a', 'dados');
     assert.deepEqual(f.targets, []);
     assert.deepEqual(f.details, []);
   }
@@ -88,7 +88,19 @@ test('actual individual actions cannot open a placeholder or hidden contact', ()
   f.request('a'); f.open('a');
   assert.deepEqual(f.targets, ['a']);
   assert.deepEqual(f.scopes, ['current']);
-  assert.deepEqual(f.details, ['a']);
+  assert.deepEqual(f.details, [{ id: 'a', initialTab: undefined }]);
+});
+
+test('edit opens the data tab for operators and the normal preview keeps its default tab', () => {
+  const operator = individualFixture();
+  operator.open('a', 'dados');
+  operator.open('a');
+  assert.deepEqual(operator.details, [{ id: 'a', initialTab: 'dados' }, { id: 'a', initialTab: undefined }]);
+
+  const viewer = individualFixture({ canOperateLeads: false });
+  viewer.open('a', 'dados');
+  viewer.open('a');
+  assert.deepEqual(viewer.details, [{ id: 'a', initialTab: undefined }]);
 });
 
 test('actual individual confirmation blocks transitions, changed scope and missing targets', async () => {
@@ -119,14 +131,15 @@ test('actual editor effect preserves dirty fields and files when a changed serve
   const forms = [], attachments = [], versions = [];
   const run = (open, snapshot) => execute(`${initializer};`, {
     useEffect: callback => callback(), open, initializedFormRef, editBaseFormRef, editBaseLeadRef,
-    activeOrganization: { organizationId: 'org' }, user: { id: 'user' }, leadSummary: { id: 'lead' },
+    formIdentity: 'org:user:lead',
     draftKey: null, conversationId: null, isEditMode: true, isLoadingEditLead: false,
     defaultStageId: null, defaultPipelineId: null, contactPhone: null, contactName: null, isFormEmpty: () => false,
     persistedLead: snapshot, editableLead: snapshot, pipelines: [{ id: 'pipeline' }],
     shouldInitializeLeadForm, getEmptyFormData: () => ({ name: snapshot.name }),
+    setHydratedFormIdentity: () => {}, setOpenSections: () => {}, setSectionRequest: () => {},
     setAttachmentRecovery: () => {}, setDraftRestored: () => {}, setErrors: () => {},
     setEditBaseVersion: value => versions.push(value),
-    setDialogPosition: () => {}, dialogPositionRef: { current: null },
+    setEditBaseForm: () => {},
     setPendingAttachments: value => attachments.push(value), setFormData: value => forms.push(value), setActiveTab: () => {},
   }, 'undefined');
   run(true, { id: 'lead', name: 'Original', updated_at: 'v1' });

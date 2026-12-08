@@ -221,16 +221,31 @@ func (repo Repository) DeleteContract(ctx context.Context, tenantContext tenant.
 	if err := ensureDraftContract(ctx, tx, tenantContext.OrganizationID, id); err != nil {
 		return err
 	}
-	tag, err := tx.Exec(ctx, `
-		delete from public.contracts
-		where organization_id = $1::uuid
-		  and id = $2::uuid
-		  and status = 'draft'
-	`, tenantContext.OrganizationID, id)
+	var deleted int
+	err = tx.QueryRow(ctx, `
+		with deleted_contract as (
+			delete from public.contracts
+			where organization_id = $1::uuid
+			  and id = $2::uuid
+			  and status = 'draft'
+			returning organization_id, id, attachments
+		), storage_intents as (
+			insert into private.contract_document_storage_intents (organization_id, contract_id, object_path, operation)
+			select distinct contract.organization_id, contract.id, object.path, 'delete'
+			from deleted_contract contract
+			cross join lateral jsonb_array_elements(
+				case when jsonb_typeof(contract.attachments) = 'array' then contract.attachments else '[]'::jsonb end
+			) attachment
+			cross join lateral (select attachment->>'path' as path) object
+			where object.path = contract.organization_id::text || '/' || contract.id::text || '/' || split_part(object.path, '/', 3)
+			  and split_part(object.path, '/', 3) not in ('', '.', '..')
+		)
+		select count(*)::int from deleted_contract
+	`, tenantContext.OrganizationID, id).Scan(&deleted)
 	if err != nil {
 		return err
 	}
-	if tag.RowsAffected() != 1 {
+	if deleted != 1 {
 		return ErrConflict
 	}
 	return tx.Commit(ctx)

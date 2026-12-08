@@ -57,7 +57,7 @@ func appendLeadStageEvent(ctx context.Context, tx pgx.Tx, actor tenant.Context, 
 }
 
 func appendManualLeadRealtimeEvent(ctx context.Context, tx pgx.Tx, actor tenant.Context, eventType string, data map[string]any) error {
-	acquired, err := realtime.TryLockEventCursor(ctx, tx)
+	acquired, err := realtime.TryLockEventCursor(ctx, tx, realtime.CursorLeadMutation)
 	if err != nil {
 		return err
 	}

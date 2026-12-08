@@ -20,12 +20,16 @@ export type LeadDetailReadState = {
   retrying: boolean;
 };
 
-export function getLeadDetailReadState({ leadId, organizationId, leadOrganizationId, query, verifiedRead }: {
+export function getLeadDetailReadState({
+  leadId, organizationId, leadOrganizationId, query, verifiedRead, readAccessBlocked = false, readAccessPending = false,
+}: {
   leadId: string | null;
   organizationId?: string | null;
   leadOrganizationId?: string | null;
   query: ReadQuery;
   verifiedRead?: VerifiedLeadRead;
+  readAccessBlocked?: boolean;
+  readAccessPending?: boolean;
 }): LeadDetailReadState {
   const expectedScope = Boolean(leadId && organizationId && leadOrganizationId === organizationId);
   const wrongSnapshot = Boolean(query.data && (
@@ -38,7 +42,12 @@ export function getLeadDetailReadState({ leadId, organizationId, leadOrganizatio
   if (!expectedScope || wrongSnapshot || denied || missingLead) {
     const message = 'Não foi possível confirmar o acesso a este lead. Os dados e as ações estão ocultos.';
     return { kind: 'unavailable', hideDetails: true, message, blockedReason: message,
-      canRetry: expectedScope, retrying: query.isFetching };
+      canRetry: expectedScope, retrying: readAccessBlocked ? readAccessPending : query.isFetching };
+  }
+  if (readAccessBlocked) {
+    const message = 'Não foi possível confirmar o acesso ao lead. Os dados estão ocultos e as ações pausadas. Seu rascunho foi preservado.';
+    return { kind: 'unavailable', hideDetails: true, message, blockedReason: message,
+      canRetry: true, retrying: readAccessPending };
   }
   if (query.isError) {
     const message = 'Não foi possível atualizar o lead. As ações estão pausadas; seus rascunhos continuam nesta janela.';

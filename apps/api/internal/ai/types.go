@@ -8,11 +8,13 @@ import (
 )
 
 var (
-	ErrInvalidInput  = errors.New("invalid ai input")
-	ErrAgentNotFound = errors.New("ai agent not found")
-	ErrRuleNotFound  = errors.New("ai routing rule not found")
-	ErrPermission    = errors.New("ai permission denied")
-	ErrLimitExceeded = errors.New("ai limit exceeded")
+	ErrInvalidInput             = errors.New("invalid ai input")
+	ErrProviderInputTooLarge    = errors.New("AI provider input too large")
+	ErrProviderResponseTooLarge = errors.New("AI provider response too large")
+	ErrAgentNotFound            = errors.New("ai agent not found")
+	ErrRuleNotFound             = errors.New("ai routing rule not found")
+	ErrPermission               = errors.New("ai permission denied")
+	ErrLimitExceeded            = errors.New("ai limit exceeded")
 )
 
 const (

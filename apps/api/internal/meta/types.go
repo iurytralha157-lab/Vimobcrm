@@ -51,6 +51,8 @@ type LeadgenResult struct {
 	Reentry        bool   `json:"reentry,omitempty"`
 	DetailsPending bool   `json:"detailsPending,omitempty"`
 	Error          string `json:"error,omitempty"`
+	itemReason     string
+	durableSignal  bool
 }
 
 type MessagingResult struct {
@@ -62,6 +64,7 @@ type MessagingResult struct {
 	PageID            string `json:"pageId,omitempty"`
 	Platform          string `json:"platform,omitempty"`
 	Error             string `json:"error,omitempty"`
+	itemReason        string
 }
 
 type webhookEventContext struct {
@@ -81,8 +84,11 @@ type webhookEventClaim struct {
 }
 
 type webhookEventJob struct {
-	Claim   webhookEventClaim
-	Payload map[string]any
+	Claim              webhookEventClaim
+	Payload            map[string]any
+	ReceivedAt         time.Time
+	Outcomes           map[string]webhookItemOutcome
+	invalidCheckpoints bool
 }
 
 type leadgenChange struct {
@@ -101,6 +107,7 @@ type fieldData struct {
 type metaIntegration struct {
 	ID             string
 	OrganizationID string
+	RouteRevision  int64
 	PageID         *string
 	PageName       *string
 	AccessToken    *string
@@ -115,6 +122,7 @@ type metaFormConfig struct {
 	ID                 string
 	OrganizationID     string
 	IntegrationID      string
+	RouteRevision      int64
 	PageID             *string
 	FormID             string
 	FormName           *string
@@ -150,6 +158,7 @@ type resolvedDestination struct {
 type leadData struct {
 	Name             string
 	NameFromProvider bool
+	MappingReview    []string
 	Email            *string
 	Phone            *string
 	Message          *string

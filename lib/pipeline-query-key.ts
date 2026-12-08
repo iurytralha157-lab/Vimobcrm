@@ -18,6 +18,10 @@ export interface PipelineQueryKeyFilters {
   filterUserIds?: string[];
   unassigned?: boolean;
   teamId?: string | null;
+  propertyId?: string | null;
+  propertyDealType?: string | null;
+  propertyPortfolioType?: string | null;
+  propertyTypeName?: string | null;
   visibilityScopeKey?: string;
 }
 
@@ -67,5 +71,9 @@ export function stageWithLeadsQueryKey(params: {
     normalizePipelineQueryFilter(filters?.filterPage),
     filters?.visibilityScopeKey,
     filters?.filterCampaigns?.length ? JSON.stringify([...new Set(filters.filterCampaigns)].sort()) : undefined,
+    normalizePipelineQueryFilter(filters?.propertyId),
+    normalizePipelineQueryFilter(filters?.propertyDealType),
+    normalizePipelineQueryFilter(filters?.propertyPortfolioType),
+    normalizePipelineQueryFilter(filters?.propertyTypeName),
   ] as const;
 }

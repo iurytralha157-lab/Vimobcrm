@@ -85,7 +85,7 @@ test("EventSheet accepts a civil quick-create date and a separate validated cloc
   );
   assert.match(
     eventSheet,
-    /getClockRangeDurationMinutes\(\{[\s\S]*?timeZone: scheduleTimeZone,[\s\S]*?preferredStartTime/,
+    /buildScheduleEventInterval\(\{[\s\S]*?durationMinutes: duration,[\s\S]*?timeZone: scheduleTimeZone,[\s\S]*?preferredStartTime/,
   );
   assert.doesNotMatch(eventSheet, /\.setHours\(/);
 });

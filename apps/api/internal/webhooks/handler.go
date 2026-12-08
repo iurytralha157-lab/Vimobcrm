@@ -115,7 +115,7 @@ func (handler Handler) RegenerateToken(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
-	item, err := handler.repo.RegenerateToken(r.Context(), tenantContext, r.PathValue("id"))
+	item, err := handler.repo.RegenerateToken(r.Context(), tenantContext, r.PathValue("id"), r.URL.Query().Get("backlog_policy"))
 	if err != nil {
 		writeWebhookError(w, r, err)
 		return
@@ -212,6 +212,8 @@ func writeWebhookError(w http.ResponseWriter, r *http.Request, err error) {
 		httpserver.WriteError(w, r, http.StatusUnauthorized, "invalid_webhook_token", "Webhook token is invalid or inactive.")
 	case errors.Is(err, ErrWebhookNotFound):
 		httpserver.WriteError(w, r, http.StatusNotFound, "webhook_not_found", "Webhook was not found.")
+	case errors.Is(err, ErrWebhookBacklogNotDrained):
+		httpserver.WriteError(w, r, http.StatusConflict, "webhook_backlog_not_drained", "Aguarde as entregas da geração atual antes de alterar o webhook.")
 	case errors.Is(err, ErrRateLimited):
 		w.Header().Set("Retry-After", "60")
 		httpserver.WriteError(w, r, http.StatusTooManyRequests, "webhook_rate_limited", "Webhook request rate limit exceeded.")

@@ -21,6 +21,14 @@ O router Go registra os seis destinos de onboarding como fluxos públicos e regi
 
 ## Duas exceções a preservar no corte atual
 
+A revisão P16 manteve autenticação antes da leitura e aplicou o leitor
+limitado por streaming às duas rotas JSON. A busca de ajuda aceita até
+8 KiB e o e-mail interno aceita até 64 KiB. Corpo maior retorna HTTP 413
+e JSON inválido retorna HTTP 400. O webhook de e-mail conserva a leitura
+limitada dos bytes originais e a verificação de assinatura que já usava.
+O teste local comprova o cancelamento da leitura de um stream grande.
+Confirme o comportamento do proxy implantado antes do rollout.
+
 **Plans.** A filtragem no Next carrega compatibilidade comercial. O Go filtra pelas colunas `is_active` e `is_public`, e o Next também retira `trial`, `plan-05ec0d1c`, `básico` e `basico`. Remover a filtragem exige comparar os catálogos efetivos para cadastro e checkout, validar a projeção de preço e opções e alinhar o Go antes de simplificar o BFF. A migração de catálogo e o contrato de preço são referências de verificação. [Compatibilidade Next](../../app/api/onboarding/plans/route.ts#L31) · [Catálogo Go](../../apps/api/internal/admin/repository.go#L1185)
 
 **Callback Resend.** O endpoint documentado da Resend recebe eventos assinados, e a RPC usa transação, lock por mensagem e unicidade do evento para reconciliar os recibos. Seus grants restringem a execução ao `service_role`. A exceção local conserva o handler, a URL e o contrato de entrega atuais. Uma futura mudança para Go precisa demonstrar paridade de assinatura no corpo bruto, limites, duplicatas, eventos fora de ordem, isolamento e confirmação depois de persistir. A migração do ingresso deve preservar o período de entrega e reenvio do provedor. [Runbook Resend](../deploy-portainer.md#L211) · [Lock e deduplicação](../../supabase/migrations/20260803213359_reconcile_resend_email_delivery.sql#L264) · [Grants](../../supabase/migrations/20260803213359_reconcile_resend_email_delivery.sql#L337)

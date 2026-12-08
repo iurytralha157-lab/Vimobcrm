@@ -93,16 +93,21 @@ func TestDashboardAuxiliaryRoutesKeepTenantAndPermissionGuards(t *testing.T) {
 }
 
 func TestDashboardFinancialAnalyticsRequireFinancialAccess(t *testing.T) {
-	t.Setenv("FINANCIAL_ORGANIZATION_IDS", "")
 	for _, scenario := range []struct {
 		name, organizationName string
 		grants                 []string
 		code                   string
+		enabled                bool
 	}{
-		{"commercial only", "Vetter Co.", []string{permissions.DashboardView}, "permission_denied"},
-		{"financial organization disabled", "Synthetic Company", []string{permissions.DashboardView, permissions.FinancialView}, "financial_module_unavailable"},
+		{"commercial only", "Renamed Synthetic Company", []string{permissions.DashboardView}, "permission_denied", true},
+		{"financial organization disabled", "Vetter Co.", []string{permissions.DashboardView, permissions.FinancialView}, "financial_module_unavailable", false},
 	} {
 		t.Run(scenario.name, func(t *testing.T) {
+			explicitIDs := ""
+			if scenario.enabled {
+				explicitIDs = marketingFilterOrganizationA
+			}
+			t.Setenv("FINANCIAL_ORGANIZATION_IDS", explicitIDs)
 			actor := tenant.Context{UserID: routeGuardTestUserID, OrganizationID: marketingFilterOrganizationA,
 				OrganizationName: scenario.organizationName, MemberRole: "user", Permissions: scenario.grants,
 				SubscriptionType: "free", SubscriptionStatus: "active"}

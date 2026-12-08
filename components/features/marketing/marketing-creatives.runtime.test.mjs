@@ -36,6 +36,17 @@ const { MetaCreativePreview } = loadModel("../meta/MetaCreativePreview.tsx", {
   "@/lib/api/meta": { getMetaCreativeDestination: () => null },
   "@/lib/utils": { cn: (...classes) => classes.filter(Boolean).join(" ") },
 });
+const { CreativeDarkCard, MarketingBestCreatives } = loadModel("./MarketingCreativeSpotlight.tsx", {
+  react: React,
+  "react/jsx-runtime": jsxRuntime,
+  "@/lib/utils": { cn: (...classes) => classes.filter(Boolean).join(" ") },
+  "./marketing-format": loadModel("./marketing-format.ts"),
+  "./marketing-ui": {
+    CreativeImage: () => null,
+    Panel: ({ children }) => React.createElement("section", null, children),
+    safeExternalUrl: safeMedia.getSafeMetaCreativeUrl,
+  },
+});
 
 function makeAd(ad_id, { spend, leads_count, cpl, currency = "BRL", thumbnail_url = null, sales_count = null } = {}) {
   return { ad_id, ad_name: ad_id, spend, leads_count, cpl, currency, thumbnail_url, sales_count, qualified_count: 0, won_count: 0 };
@@ -93,4 +104,39 @@ test("a galeria usa a imagem maior do CDN em um quadro sem corte", () => {
   assert.match(rendered, /data-optimize="true"/);
   assert.match(rendered, /class="object-contain"/);
   assert.doesNotMatch(rendered, /thumb\.jpg|aspect-|object-cover/);
+});
+
+test("a ação de criativo prioriza o anúncio ou a publicação da Meta", () => {
+  const creative = {
+    id: "creative",
+    ad_name: "Tour",
+    creative_permalink_url: "https://www.instagram.com/reel/post/",
+    creative_video_url: "https://video.xx.fbcdn.net/tour.mp4",
+  };
+  const paid = renderToStaticMarkup(React.createElement(CreativeDarkCard, { creative: { ...creative, source_kind: "paid" } }));
+  assert.match(paid, /href="https:\/\/www\.instagram\.com\/reel\/post\/"[^>]*>Ver anúncio<\/a>/);
+  const organic = renderToStaticMarkup(React.createElement(CreativeDarkCard, { creative: { ...creative, source_kind: "organic" } }));
+  assert.match(organic, /href="https:\/\/www\.instagram\.com\/reel\/post\/"[^>]*>Ver publicação<\/a>/);
+});
+
+test("sem permalink seguro, os cards abrem a mídia segura disponível", () => {
+  const creative = {
+    id: "creative",
+    ad_name: "Tour",
+    source_kind: "paid",
+    creative_permalink_url: "https://www.facebook.com/post?access_token=private",
+    creative_video_url: "javascript:alert(1)",
+    creative_url: "https://scontent.xx.fbcdn.net/full.jpg",
+    thumbnail_url: "https://scontent.xx.fbcdn.net/thumb.jpg",
+  };
+  const detail = renderToStaticMarkup(React.createElement(CreativeDarkCard, { creative }));
+  const best = renderToStaticMarkup(React.createElement(MarketingBestCreatives, { creatives: [creative] }));
+  assert.match(detail, /href="https:\/\/scontent\.xx\.fbcdn\.net\/full\.jpg" target="_blank" rel="noopener noreferrer"[^>]*>Ver mídia<\/a>/);
+  assert.match(best, /aria-label="Ver mídia de Tour" href="https:\/\/scontent\.xx\.fbcdn\.net\/full\.jpg"/);
+  assert.doesNotMatch(detail + best, /access_token|javascript:|thumb\.jpg/);
+
+  const unavailable = renderToStaticMarkup(React.createElement(CreativeDarkCard, {
+    creative: { ...creative, creative_url: null, thumbnail_url: null },
+  }));
+  assert.doesNotMatch(unavailable, /href=|Ver mídia/);
 });

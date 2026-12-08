@@ -71,8 +71,36 @@ func (handler Handler) ListOrganizationUsers(w http.ResponseWriter, r *http.Requ
 		writeUserError(w, r, err)
 		return
 	}
+	if listScope == OrganizationUserListManagement {
+		httpserver.WriteJSON(w, http.StatusOK, Envelope[[]User]{Data: users})
+		return
+	}
+	options := make([]OrganizationUserOption, 0, len(users))
+	for _, user := range users {
+		options = append(options, OrganizationUserOption{
+			ID: user.ID, Name: user.Name, AvatarURL: user.AvatarURL, Role: user.Role, IsActive: user.IsActive,
+		})
+	}
+	httpserver.WriteJSON(w, http.StatusOK, Envelope[[]OrganizationUserOption]{Data: options})
+}
 
-	httpserver.WriteJSON(w, http.StatusOK, Envelope[[]User]{Data: users})
+func (handler Handler) ResolveImportAssignees(w http.ResponseWriter, r *http.Request) {
+	tenantContext, ok := tenant.RequireOrganizationContext(w, r)
+	if !ok {
+		return
+	}
+	var request struct {
+		Emails []string `json:"emails"`
+	}
+	if err := httpserver.DecodeJSON(w, r, &request, httpserver.DefaultJSONBodyLimit); err != nil {
+		return
+	}
+	ids, err := handler.repo.ResolveImportAssignees(r.Context(), tenantContext, request.Emails)
+	if err != nil {
+		writeUserError(w, r, err)
+		return
+	}
+	httpserver.WriteJSON(w, http.StatusOK, Envelope[[]*string]{Data: ids})
 }
 
 func (handler Handler) CreateOrganizationUser(w http.ResponseWriter, r *http.Request) {
@@ -125,15 +153,7 @@ func (handler Handler) UpdateOrganizationUser(w http.ResponseWriter, r *http.Req
 		writeUserError(w, r, err)
 		return
 	}
-	if input.Role != nil || input.IsActive != nil {
-		handler.publishOrganizationMembershipChanged(
-			tenantContext,
-			user.ID,
-			user.Role,
-			user.IsActive,
-			false,
-		)
-	}
+	handler.publishOrganizationMembershipChanged(tenantContext, user.ID, user.Role, user.membershipActive, false)
 
 	httpserver.WriteJSON(w, http.StatusOK, MutateUserResult{Success: true, User: user})
 }
@@ -302,6 +322,8 @@ func splitSummaryIDs(value string) []string {
 
 func writeUserError(w http.ResponseWriter, r *http.Request, err error) {
 	switch {
+	case errors.Is(err, ErrGlobalProfileFields):
+		httpserver.WriteError(w, r, http.StatusForbidden, "global_profile_fields_forbidden", "Profile fields can be changed by the account holder through profile settings.")
 	case errors.Is(err, ErrInvalidInput):
 		httpserver.WriteError(w, r, http.StatusBadRequest, "invalid_user_input", err.Error())
 	case errors.Is(err, ErrUserNotFound):

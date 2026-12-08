@@ -1,10 +1,11 @@
 package httpserver
 
 import (
+	"context"
+	"fmt"
 	"log/slog"
 	"net/http"
 	"net/url"
-	"runtime/debug"
 	"strings"
 	"time"
 
@@ -27,9 +28,9 @@ func Recover(logger *slog.Logger) Middleware {
 			defer func() {
 				if recovered := recover(); recovered != nil {
 					logger.Error("panic recovered",
-						"error", recovered,
+						"panic_type", fmt.Sprintf("%T", recovered),
 						"request_id", RequestIDFromContext(r.Context()),
-						"stack", string(debug.Stack()),
+						"route", RouteTemplate(r.Pattern),
 					)
 					WriteError(w, r, http.StatusInternalServerError, "internal_error", "Unexpected server error.")
 				}
@@ -44,19 +45,28 @@ func LogRequests(logger *slog.Logger) Middleware {
 	return func(next http.Handler) http.Handler {
 		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 			start := time.Now()
+			r = r.WithContext(context.WithValue(r.Context(), operationLoggerContextKey{}, logger))
 			recorder := &statusRecorder{ResponseWriter: w, status: http.StatusOK}
 
 			next.ServeHTTP(recorder, r)
 
 			logger.Info("http request",
-				"method", r.Method,
+				"method", logMethod(r.Method),
 				"path", safeRequestPath(r),
 				"status", recorder.status,
 				"duration_ms", time.Since(start).Milliseconds(),
 				"request_id", RequestIDFromContext(r.Context()),
-				"remote_addr", r.RemoteAddr,
 			)
 		})
+	}
+}
+
+func logMethod(method string) string {
+	switch method {
+	case "GET", "HEAD", "POST", "PUT", "PATCH", "DELETE", "OPTIONS":
+		return method
+	default:
+		return "OTHER"
 	}
 }
 
@@ -66,39 +76,50 @@ func safeRequestPath(r *http.Request) string {
 	}
 	// Go 1.22+ fills Pattern after ServeMux dispatch. Prefer that stable route
 	// template so path credentials never reach logs.
-	if pattern := strings.TrimSpace(r.Pattern); pattern != "" {
-		if _, route, found := strings.Cut(pattern, " "); found && strings.HasPrefix(route, "/") {
-			return route
-		}
-		return pattern
+	if route := RouteTemplate(r.Pattern); route != "" {
+		return route
 	}
 
 	// Preserve the safety property for requests that do not pass through a
 	// ServeMux (including 404s and isolated handlers).
-	segments := strings.Split(r.URL.Path, "/")
-	if len(segments) > 4 && segments[1] == "v1" && segments[2] == "public" &&
-		segments[3] == "invitations" && segments[4] != "" {
-		segments[4] = "{token}"
-	}
-	if len(segments) > 4 && segments[1] == "v1" && segments[2] == "invitations" &&
-		segments[3] != "" && segments[4] == "accept" {
-		segments[3] = "{token}"
-	}
-	grupoOLX := false
-	for index, segment := range segments {
-		if segment == "grupo-olx" {
-			grupoOLX = true
-			continue
+	const publicInvitations = "/v1/public/invitations/"
+	if rest, found := strings.CutPrefix(r.URL.Path, publicInvitations); found && rest != "" {
+		_, suffix, _ := strings.Cut(rest, "/")
+		if suffix == "accept" || strings.HasPrefix(suffix, "accept/") {
+			return publicInvitations + "{token}/accept"
 		}
-		if !grupoOLX || index+1 >= len(segments) {
-			continue
+		return publicInvitations + "{token}"
+	}
+	const invitations = "/v1/invitations/"
+	if rest, found := strings.CutPrefix(r.URL.Path, invitations); found {
+		token, suffix, _ := strings.Cut(rest, "/")
+		if token != "" && (suffix == "accept" || strings.HasPrefix(suffix, "accept/")) {
+			return invitations + "{token}/accept"
 		}
-		switch segment {
+	}
+	const olx = "/v1/public/integrations/portals/grupo-olx/"
+	if rest, found := strings.CutPrefix(r.URL.Path, olx); found {
+		operation, _, hasToken := strings.Cut(rest, "/")
+		switch operation {
 		case "feed", "leads", "import-reports":
-			segments[index+1] = "{token}"
+			if hasToken {
+				return olx + operation + "/{token}"
+			}
 		}
 	}
-	return strings.Join(segments, "/")
+	return ""
+}
+
+func RouteTemplate(pattern string) string {
+	pattern = strings.TrimSpace(pattern)
+	_, route, hasMethod := strings.Cut(pattern, " ")
+	if !hasMethod {
+		route = pattern
+	}
+	if strings.HasPrefix(route, "/") {
+		return route
+	}
+	return ""
 }
 
 func CORS(allowedOrigins []string) Middleware {
@@ -133,7 +154,7 @@ func CORS(allowedOrigins []string) Middleware {
 
 			w.Header().Set("Access-Control-Allow-Methods", "GET,POST,PATCH,PUT,DELETE,OPTIONS")
 			w.Header().Set("Access-Control-Allow-Headers", "Authorization,Content-Type,Idempotency-Key,If-Match,Last-Event-ID,X-Organization-ID,X-Request-ID,X-Webhook-Token")
-			w.Header().Set("Access-Control-Expose-Headers", "X-Request-ID")
+			w.Header().Set("Access-Control-Expose-Headers", "X-Request-ID, X-Vimob-Route")
 			w.Header().Set("Access-Control-Max-Age", "600")
 
 			if r.Method == http.MethodOptions {

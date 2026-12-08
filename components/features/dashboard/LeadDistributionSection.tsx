@@ -3,6 +3,7 @@
 import { useMemo, useState, type ReactNode } from "react";
 import { Building2, ChevronDown, RefreshCw, UserRoundX, X } from "lucide-react";
 
+import { DashboardTooltipDetails } from "@/components/features/dashboard/DashboardChartTooltip";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -11,9 +12,12 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/u
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
+import { DASHBOARD_TOOLTIP_SURFACE } from "@/config/dashboard-layout";
 import { useDashboardQueryScope, type DashboardLeadDistribution } from "@/hooks/use-dashboard-stats";
 import { useDashboardDialogFocus } from "@/hooks/dashboard/use-dashboard-dialog-focus";
 import { visibleBrokerDistributionRows } from "./lead-distribution-rows";
+
+const BROKER_AVATAR_COLORS = "bg-vimob-accent/50 text-primary-foreground";
 
 type AvailableTeam = {
   id: string;
@@ -195,7 +199,7 @@ function DistributionBars({
               const leadCount = Math.max(0, row.leadCount ?? 0);
               const countLabel = row.leadCount === null
                 ? "Contagem indisponível"
-                : `${row.leadCount} ${row.leadCount === 1 ? "lead" : "leads"}`;
+                : `${row.leadCount.toLocaleString("pt-BR")} ${row.leadCount === 1 ? "lead" : "leads"}`;
               const teamBarHeight = row.leadCount === null ? 3 : Math.max(3, Math.round((leadCount / maxCount) * 145));
               const brokerBarRatio = leadCount / maxCount;
               const brokerMinimumBarHeight = Math.min(24, leadCount * 4);
@@ -223,18 +227,18 @@ function DistributionBars({
                           minHeight: brokerFixedContentHeight + brokerMinimumBarHeight,
                         } : undefined}
                       >
-                      <span className="mb-1 text-[11px] font-medium tabular-nums text-[var(--app-text-primary)]">
+                      <span className="mb-1 text-[11px] font-light tabular-nums text-[var(--app-text-primary)]">
                         {row.leadCount === null ? "—" : row.leadCount.toLocaleString("pt-BR")}
                       </span>
                       {variant === "user" ? (
                         row.kind === "unassigned" ? (
-                          <span className="mb-1 flex h-7 w-7 items-center justify-center rounded-full bg-primary/15 text-primary">
+                          <span className={`mb-1 flex h-7 w-7 items-center justify-center rounded-full ${BROKER_AVATAR_COLORS}`}>
                             <UserRoundX className="h-3.5 w-3.5" aria-hidden="true" />
                           </span>
                         ) : (
                           <Avatar className="mb-1 h-7 w-7 border border-[var(--app-border)]">
                             <AvatarImage src={row.avatarUrl || undefined} alt="" />
-                            <AvatarFallback className="bg-primary/15 text-[9px] font-medium uppercase text-primary">
+                            <AvatarFallback className={`text-[9px] font-medium uppercase ${BROKER_AVATAR_COLORS}`}>
                               {initials(row.name)}
                             </AvatarFallback>
                           </Avatar>
@@ -260,30 +264,29 @@ function DistributionBars({
                       </span>
                       </button>
                     </TooltipTrigger>
-                    <TooltipContent side="top" sideOffset={6} collisionPadding={12} className="max-w-[min(240px,calc(100vw-24px))]">
+                    <TooltipContent side="top" sideOffset={6} collisionPadding={12} className={DASHBOARD_TOOLTIP_SURFACE}>
                     <div className="flex items-center gap-2">
                       {variant === "user" ? (
                         row.kind === "unassigned" ? (
-                          <span className="flex h-8 w-8 items-center justify-center rounded-full bg-primary/15 text-primary">
+                          <span className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full ${BROKER_AVATAR_COLORS}`}>
                             <UserRoundX className="h-4 w-4" aria-hidden="true" />
                           </span>
                         ) : (
-                          <Avatar className="h-8 w-8 border border-[var(--app-border)]">
+                          <Avatar className="h-8 w-8 shrink-0 border border-[var(--app-border)]">
                             <AvatarImage src={row.avatarUrl || undefined} alt="" />
-                            <AvatarFallback className="bg-primary/15 text-[10px] font-medium uppercase text-primary">
+                            <AvatarFallback className={`text-[10px] font-medium uppercase ${BROKER_AVATAR_COLORS}`}>
                               {initials(row.name)}
                             </AvatarFallback>
                           </Avatar>
                         )
                       ) : (
-                        <span className="flex h-8 w-8 items-center justify-center rounded-full bg-violet-500/15 text-violet-500">
+                        <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-violet-500/15 text-violet-500">
                           <Building2 className="h-4 w-4" aria-hidden="true" />
                         </span>
                       )}
-                      <span className="min-w-0">
-                        <span className="block truncate text-[12px] font-medium">{row.name}</span>
-                        <span className="block text-[11px]">{countLabel}</span>
-                      </span>
+                      <div className="min-w-0">
+                        <DashboardTooltipDetails title={row.name} detail={countLabel} />
+                      </div>
                     </div>
                     </TooltipContent>
                   </Tooltip>
@@ -329,7 +332,7 @@ function DistributionCard({
   const heightClass = !fillHeight ? "min-h-[360px]"
     : variant === "user" ? "h-[320px] min-h-0 lg:h-full" : "min-h-[320px] lg:h-full";
   return (
-    <Card data-dashboard-distribution={variant} className={`flex min-w-0 flex-col overflow-hidden rounded-[12px] border-0 bg-[var(--app-surface-solid)] shadow-none ${heightClass}`}>
+    <Card data-dashboard-distribution={variant} className={`app-scrollbar-on-hover flex min-w-0 flex-col overflow-hidden rounded-[12px] border-0 bg-[var(--app-surface-solid)] shadow-none ${heightClass}`}>
       <CardHeader className="shrink-0 px-4 pb-2 pt-4">
         <div className="flex items-center justify-between gap-3">
           <CardTitle className="min-w-0 truncate text-[14px] font-normal leading-5 text-[var(--app-text-primary)]">
@@ -569,7 +572,7 @@ export function LeadDistributionSection({
             isLoading={isLoading || !isHydrated}
             fillHeight={display !== "both"}
             notice={<>
-              {!selectedTeamId ? <p className="mt-2 text-[10px] font-light leading-4 text-[var(--app-text-tertiary)]">Um lead pode aparecer em mais de uma equipe quando o corretor pertence a vários grupos.</p> : null}
+              {!selectedTeamId ? <p className="mt-2 truncate text-[10px] font-light leading-4 text-[var(--app-text-tertiary)]">O lead conta em cada equipe do corretor.</p> : null}
             </>}
             trailing={selectedTeamId ? null :
               <TeamPicker

@@ -11,11 +11,8 @@ test("routes attendance appointment timing changes through explicit rescheduling
   const sheetSource = readScheduleSource(
     "components/features/schedule/EventSheet.tsx",
   );
-  const timingSource = readScheduleSource(
-    "components/features/schedule/event-sheet/EventTimingSection.tsx",
-  );
-  const actionsSource = readScheduleSource(
-    "components/features/schedule/event-sheet/EventSheetActions.tsx",
+  const sectionsSource = readScheduleSource(
+    "components/features/schedule/event-sheet/EventFormSections.tsx",
   );
 
   assert.match(
@@ -26,13 +23,19 @@ test("routes attendance appointment timing changes through explicit rescheduling
     sheetSource,
     /preserveAppointmentTiming:\s*preservesAppointmentTiming/,
   );
-  assert.match(sheetSource, /timingLocked=\{preservesAppointmentTiming\}/);
+  // Timing stays locked unless "Remarcar" is chosen in "Como foi?".
   assert.match(
-    timingSource,
-    /Para alterar data ou horário, use “Resultado ou remarcar”/,
+    sheetSource,
+    /timingLocked\s*=\s*preservesAppointmentTiming\s*&&\s*!rescheduling/,
   );
-  assert.match(timingSource, /value=\{reminderValue\}/);
-  assert.match(actionsSource, /"Resultado ou remarcar"/);
+  assert.match(sheetSource, /timingLocked=\{timingLocked\}/);
+  assert.match(sheetSource, /rescheduleEvent\.mutateAsync\(/);
+  assert.match(
+    sectionsSource,
+    /Para mudar o dia ou o horário, use “Remarcar” em “Como foi\?”/,
+  );
+  assert.match(sectionsSource, /value=\{reminderValue\}/);
+  assert.match(sectionsSource, /Como foi\?/);
 });
 
 test("keeps calendar drag and resize away from attendance appointments", () => {

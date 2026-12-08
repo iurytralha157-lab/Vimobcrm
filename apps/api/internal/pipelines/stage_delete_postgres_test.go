@@ -144,18 +144,15 @@ func TestStageDeleteRevisionLocalPostgres(t *testing.T) {
 			t.Fatalf("stale delete after reorder=%v", err)
 		}
 	})
-	t.Run("qualification advances the former qualified stage", func(t *testing.T) {
+	t.Run("qualification preserves the already qualified stage and its revision", func(t *testing.T) {
 		f.t = t
 		f.reset()
 		f.exec(`update public.stages set is_qualified=true where id=$1`, stageID)
 		if _, err := f.repo.UpdateStage(f.ctx, f.actor, stageArchiveFixtureID(201), updateStageInput{ExpectedUpdatedAt: &f.base, IsQualified: newPatchBool(true)}); err != nil {
 			t.Fatal(err)
 		}
-		if f.count(`select count(*) from public.stages where id=$1 and is_qualified=false and updated_at=$2`, stageID, f.base.Add(time.Microsecond)) != 1 {
-			t.Fatal("qualification did not invalidate the old sibling revision")
-		}
-		if err := f.repo.DeleteStage(f.ctx, f.actor, stageID, old); !errors.Is(err, ErrStagesChanged) {
-			t.Fatalf("stale delete after qualification=%v", err)
+		if f.count(`select count(*) from public.stages where id=$1 and is_qualified and updated_at=$2`, stageID, f.base) != 1 {
+			t.Fatal("qualification changed the existing qualified sibling stage")
 		}
 	})
 	t.Run("missing exact-microsecond foreign and forbidden requests preserve rows", func(t *testing.T) {

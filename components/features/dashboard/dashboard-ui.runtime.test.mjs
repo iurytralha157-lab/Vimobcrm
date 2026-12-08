@@ -105,9 +105,10 @@ for (const layout of ['desktop', 'mobile']) test(`KPI ${layout} separates repeat
   const tree = DashboardKpiGrid(props);
   const leads = tree.props.children[0].props.children[0];
   assert.equal(leads.props.spark, undefined, 'The card evolution is not an entry series');
+  assert.equal(leads.props.note, '2 reentradas');
   const html = renderToStaticMarkup(React.createElement(DashboardKpiGrid, props));
   assert.match(html, /aria-label="Leads: 27\. Ver detalhes"/);
-  assert.match(html, /25 iniciais · 2 reentradas/);
+  assert.match(html, /title="2 reentradas">2 reentradas<\/span>/);
   assert.match(html, /80,0% dos leads distintos/);
   assert.match(html, /20,0% dos leads distintos/);
   assert.match(html, /Entradas no CRM no período/);

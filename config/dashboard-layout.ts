@@ -7,9 +7,14 @@ export const DASHBOARD_LAYOUT = {
   mobileSources: "h-[clamp(320px,48dvh,390px)]",
 } as const;
 
+export const DASHBOARD_TOOLTIP_SURFACE =
+  "max-w-[min(280px,calc(100vw-32px))] rounded-[8px] bg-[var(--app-surface-solid)] px-3 py-2 text-[11px] font-light leading-4 text-[var(--app-text-primary)] shadow-md dark:shadow-md";
+
 // Darken the theme accent for small labels and actions with white text.
 export const DASHBOARD_CONTRAST = {
   accent: "bg-[color-mix(in_srgb,var(--primary)_76%,black)] text-primary-foreground",
   accentHover: "hover:bg-[color-mix(in_srgb,var(--primary)_66%,black)]",
   accentText: "text-[color-mix(in_srgb,var(--primary)_72%,black)] dark:text-[color-mix(in_srgb,var(--primary)_86%,white)]",
+  dialogAccent: "bg-vimob-accent text-primary-foreground",
+  dialogAccentHover: "hover:bg-vimob-accent/90",
 } as const;

@@ -3,10 +3,12 @@ import {
   getEmailAPIStatus,
   sendEmail,
 } from '@/lib/api/email'
+import { RequestBodyTooLargeError, readRequestJSONWithLimit } from '@/lib/security/limited-request-body'
 import { emailSendRequestSchema } from '@/lib/validation/email'
 import { timingSafeEqual } from 'crypto'
 
 export const runtime = 'nodejs'
+const MAX_EMAIL_BODY_BYTES = 64 * 1024
 
 function isAuthorizedInternalRequest(request: Request) {
   const secret = process.env.EMAIL_INTERNAL_SECRET?.trim()
@@ -37,8 +39,11 @@ export async function POST(request: Request) {
   let body: unknown
 
   try {
-    body = await request.json()
-  } catch {
+    body = await readRequestJSONWithLimit(request, MAX_EMAIL_BODY_BYTES)
+  } catch (error) {
+    if (error instanceof RequestBodyTooLargeError) {
+      return Response.json({ ok: false, message: 'Email request payload is too large.' }, { status: 413 })
+    }
     return Response.json(
       {
         ok: false,

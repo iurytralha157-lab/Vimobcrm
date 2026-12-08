@@ -68,6 +68,12 @@ a recuperacao. Transferencia de dono conserva a intencao de limpar a conta antig
 Antes de um POST, uma RPC fenced registra reserved -> started. Somente a
 transicao inicial permite criar. Timeout/5xx deixa started: a proxima tentativa
 pagina a lista incluindo completed/hidden/deleted e procura o marcador exato.
+
+A projeção do corpo e a checagem do snapshot ocorrem antes dessa transição.
+Quando o snapshot muda antes do envio, o item continua reservado e a próxima
+tentativa pode criar a tarefa. O processo mantém `started` quando perdeu a
+resposta depois de iniciar a chamada e reconcilia pelo marcador antes de
+autorizar outra criação.
 Nao repete POST sem saber o resultado. Zero ou varios candidatos exigem revisao;
 nao ha promessa de exactly-once da API externa. Resposta 4xx definitiva, exceto
 408, permite resetar a intencao de tarefa sem efeito remoto.

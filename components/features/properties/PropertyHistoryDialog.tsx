@@ -297,8 +297,7 @@ export function PropertyHistoryDialog({
                 const fallbackActorName = metadataString(
                   event.metadata?.user_name,
                 );
-                const actorName =
-                  actor?.name || (!isPublicationJob && actor?.email) || fallbackActorName;
+                const actorName = actor?.name || fallbackActorName;
                 const lowerTitle = title.toLowerCase();
                 const lowerMessage = message?.toLowerCase() || "";
                 const isAutomation =
@@ -355,11 +354,7 @@ export function PropertyHistoryDialog({
                       )}
                       <AvatarFallback className="bg-primary/50 text-[10px] font-light text-white">
                         {displayActor ? (
-                          getInitials(displayActor.name, {
-                            email: displayActor.email,
-                            fallback: "U",
-                            stripEmailDomain: true,
-                          })
+                          getInitials(displayActor.name, { fallback: "U" })
                         ) : (
                           <Bot className="h-4 w-4" />
                         )}

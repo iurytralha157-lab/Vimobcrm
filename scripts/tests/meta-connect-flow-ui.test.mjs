@@ -117,9 +117,9 @@ test("the editor counts only displayed mappings and keeps saved fields unavailab
   const config = { field_mapping: mapping, custom_fields_config: ["custom_question"] };
   const model = section("const FALLBACK_META_FIELDS =", "const PURPOSE_OPTIONS =", editorSource)
     + section("const formQuestions = getEditorQuestions(", "const updateFieldMapping", editorSource);
-  const render = (questionLookup, fieldMapping = mapping) => runProduction(model, {
-    form: {}, config, fieldMapping, questionLookup,
-  }, "{ formQuestions, mappedCount }");
+  const render = (questionLookup, fieldMapping = mapping, mappingConflicts = []) => runProduction(model, {
+    form: {}, config, fieldMapping, questionLookup, mappingConflicts,
+  }, "{ formQuestions, mappedCount, inheritedTargets }");
 
   const fallback = render({ status: "unavailable" });
   assert.equal(fallback.formQuestions.length, 7);
@@ -135,4 +135,16 @@ test("the editor counts only displayed mappings and keeps saved fields unavailab
   assert.equal(loaded.formQuestions[0].label, "Nome completo da Meta");
   assert.equal(loaded.formQuestions[1].label, "Qual sua preferência?");
   assert.equal(mapping.qual_e_seu_nome, "name");
+  const conflict = render({ status: "unavailable" }, mapping, [{ target: "name", fields: ["full_name", "inherited_field"] }]);
+  assert.ok(conflict.formQuestions.some(({ key }) => key === "inherited_field"));
+  assert.equal(conflict.inheritedTargets.get("inherited_field"), "name");
+});
+
+test("the editor suggests one canonical provider source per destination", () => {
+  const suggestions = section("const standardFieldSources:", "export function MetaFormConfigDialog", editorSource);
+  const questions = ["name", "visit_question", "full_name", "phone_number", "phone", "email"].map(key => ({ key }));
+  const expected = { full_name: "name", email: "email", phone_number: "phone" };
+  assert.deepEqual(runProduction(suggestions, { questions }, "suggestFieldMapping(questions)"), expected);
+  questions.reverse();
+  assert.deepEqual(runProduction(suggestions, { questions }, "suggestFieldMapping(questions)"), expected);
 });

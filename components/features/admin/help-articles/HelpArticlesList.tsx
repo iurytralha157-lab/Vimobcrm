@@ -48,7 +48,7 @@ export function HelpArticlesList({
   if (isLoading) {
     return (
       <div
-        className="app-card flex min-h-64 items-center justify-center text-sm text-muted-foreground"
+        className="app-card flex min-h-64 items-center justify-center text-[12px] font-light text-muted-foreground"
         role="status"
         aria-live="polite"
       >
@@ -62,8 +62,8 @@ export function HelpArticlesList({
     return (
       <div className="app-card flex min-h-64 flex-col items-center justify-center p-6 text-center" role="alert">
         <BookOpenText className="h-8 w-8 text-muted-foreground" strokeWidth={1.5} />
-        <p className="mt-3 text-sm font-medium">Não foi possível carregar os artigos</p>
-        <p className="mt-1 max-w-md text-sm text-muted-foreground">
+        <p className="mt-3 text-[13px] font-normal">Não foi possível carregar os artigos</p>
+        <p className="mt-1 max-w-md text-[12px] font-light text-muted-foreground">
           Verifique a estrutura conectada e tente novamente.
         </p>
         <Button
@@ -84,10 +84,10 @@ export function HelpArticlesList({
     return (
       <div className="app-card flex min-h-64 flex-col items-center justify-center p-6 text-center">
         <Search className="h-8 w-8 text-muted-foreground" strokeWidth={1.5} />
-        <p className="mt-3 text-sm font-medium">
+        <p className="mt-3 text-[13px] font-normal">
           {hasActiveFilters ? 'Nenhum artigo encontrado' : 'Nenhum artigo cadastrado'}
         </p>
-        <p className="mt-1 max-w-md text-sm text-muted-foreground">
+        <p className="mt-1 max-w-md text-[12px] font-light text-muted-foreground">
           {hasActiveFilters
             ? 'Ajuste os filtros ou limpe a busca para ver todos os artigos.'
             : 'Crie o primeiro guia para alimentar a Central de Ajuda e a busca da Página Inicial.'}
@@ -130,7 +130,7 @@ export function HelpArticlesList({
             </div>
             <div className="min-w-0 flex-1">
               <div className="flex flex-wrap items-center gap-2">
-                <h2 className="truncate text-sm font-medium">{article.title}</h2>
+                <h2 className="truncate text-[13px] font-normal">{article.title}</h2>
                 <Badge className={cn(
                   'rounded-[4px] border-0',
                   article.is_active

@@ -47,7 +47,7 @@ function fixture(saved: SyntheticLead, original: SyntheticLead = before, withUpl
     } }, createLead: { mutateAsync: () => { throw new Error('An edit must not create another lead'); } },
     pendingAttachments: withUpload ? [{ name: 'synthetic.pdf' }] : [], activeOrganization: { organizationId: before.organization_id },
     leadAttachmentsAPI: { upload: () => { h.uploads++; return new Promise<void>(resolve => { h.finishUpload = resolve; }); } },
-    setActiveTab: () => {}, setIsSubmitting: () => {}, removeLeadDraft: () => {}, draftKey: null,
+    setActiveTab: () => {}, showSection: () => {}, setIsSubmitting: () => {}, removeLeadDraft: () => {}, draftKey: null,
     setPendingAttachments: () => {}, setDraftRestored: () => {}, setErrors: () => {}, setAttachmentRecovery: () => {},
     onSaved: (lead: SyntheticLead) => callbacks.push(lead), onCreated: () => { throw new Error('No create callback for edits'); }, onOpenChange: () => {},
     requiresWonLeadFinancialReview, WON_LEAD_FINANCIAL_REVIEW_MESSAGE,

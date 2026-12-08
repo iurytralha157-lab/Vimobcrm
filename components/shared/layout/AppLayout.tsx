@@ -8,14 +8,8 @@ import { useIsMobile } from '@/hooks/use-mobile';
 import { FloatingChat } from '@/components/features/chat/FloatingChat';
 import { FloatingChatButton } from '@/components/features/chat/FloatingChatButton';
 import { OnlineUsersPanel } from '@/components/features/presence';
-import { WhatsAppRealtimeBus } from '@/contexts/WhatsAppRealtimeBus';
-import { LeadRealtimeBus } from '@/contexts/LeadRealtimeBus';
 import { WebPushPrompt } from '@/components/features/pwa/WebPushPrompt';
 import { SetupGuideDialog, SetupGuideTour } from '@/components/features/setup-guide';
-import { usePushNotifications } from '@/hooks/use-push-notifications';
-import { usePhoneReminder } from '@/hooks/use-phone-reminder';
-import { useWhatsAppSound } from '@/hooks/use-whatsapp-sound';
-import { useAuditFeed } from '@/hooks/use-audit-feed';
 import { useSystemSettings } from '@/hooks/use-system-settings';
 import { useOrganizationModules } from '@/hooks/use-organization-modules';
 import { useUserPermissions } from '@/hooks/use-user-permissions';
@@ -65,14 +59,6 @@ function MaintenanceBanner() {
 function AppLayoutContent({ children, title, belowHeader, disableMainScroll = false, borderless = false }: AppLayoutProps) {
   const isMobile = useIsMobile();
 
-  // Initialize native push notifications (only in Capacitor)
-  usePushNotifications();
-
-  // Daily reminder for users without phone number
-  usePhoneReminder();
-  useWhatsAppSound();
-  useAuditFeed();
-
   return (
     <div className={cn("app-shell h-screen flex flex-col w-full overflow-hidden pt-[env(safe-area-inset-top)]", borderless && "app-layout-borderless")}>
       {/* Maintenance Banner — non-dismissible, shown before header */}
@@ -107,9 +93,7 @@ function AppLayoutContent({ children, title, belowHeader, disableMainScroll = fa
       {/* Mobile Bottom Navigation */}
       {isMobile && <MobileBottomNav />}
 
-      {/* Presença da equipe, chat do WhatsApp e barramentos realtime */}
-      <LeadRealtimeBus />
-      <WhatsAppRealtimeBus />
+      {/* Presença da equipe e chat do WhatsApp */}
       <OnlineUsersPanel />
       <FloatingChatButton />
       <FloatingChat />

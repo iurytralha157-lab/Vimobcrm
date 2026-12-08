@@ -2,6 +2,8 @@ package leads
 
 import (
 	"context"
+	"crypto/sha256"
+	"encoding/hex"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -168,7 +170,7 @@ func TestLeadFeedbackRollsBackEveryPartialFailureAndFailsClosedWithoutStorage(t 
 			case "zero update":
 				f.zeroUpdate = true
 			case "incomplete receipt":
-				f.receipts[actor.OrganizationID+":"+actor.UserID+":"+attachmentTestKey] = feedbackFixtureReceipt{receipt: LeadFeedbackReceipt{CommandID: attachmentTestKey, LeadID: attachmentTestLead}, digest: feedbackCommandDigest(attachmentTestLead, "Synthetic note")}
+				f.receipts[actor.OrganizationID+":"+actor.UserID+":"+attachmentTestKey] = feedbackFixtureReceipt{receipt: LeadFeedbackReceipt{CommandID: attachmentTestKey, LeadID: attachmentTestLead}, digest: feedbackCommandDigest(attachmentTestLead, "note", "Synthetic note")}
 			}
 			_, err := submitFeedback(t, f, actor, attachmentTestLead, attachmentTestKey, "Synthetic note")
 			if err == nil {
@@ -217,5 +219,59 @@ func TestLeadFeedbackValidationAndStablePublicErrors(t *testing.T) {
 	}
 	if !errors.Is(feedbackReceiptStorageError(pgx.ErrNoRows), ErrLeadFeedbackStorageUnavailable) {
 		t.Fatal("missing receipt must fail closed")
+	}
+}
+
+func TestLeadFeedbackKindValidationAndDigest(t *testing.T) {
+	const command = "70000000-0000-4000-8000-000000000001"
+	for _, kind := range []string{"", "note", "call", "message"} {
+		input, err := (LeadFeedbackRequest{CommandID: command, Content: "Ligou", Kind: kind}).Validate()
+		if err != nil {
+			t.Fatalf("kind %q rejected: %v", kind, err)
+		}
+		want := kind
+		if want == "" {
+			want = "note"
+		}
+		if input.kind != want {
+			t.Fatalf("kind %q became %q, want %q", kind, input.kind, want)
+		}
+	}
+	if _, err := (LeadFeedbackRequest{CommandID: command, Content: "x", Kind: "email"}).Validate(); !errors.Is(err, ErrInvalidInput) {
+		t.Fatalf("unknown kind must be invalid input, got %v", err)
+	}
+	lead := "80000000-0000-4000-8000-000000000001"
+	// Notes keep the v1 digest, so receipts stored before kinds existed still replay.
+	raw, _ := json.Marshal([]string{"lead-feedback:v1", lead, "Ligou"})
+	sum := sha256.Sum256(raw)
+	if feedbackCommandDigest(lead, "note", "Ligou") != hex.EncodeToString(sum[:]) {
+		t.Fatal("note digest changed")
+	}
+	if feedbackCommandDigest(lead, "call", "Ligou") == feedbackCommandDigest(lead, "note", "Ligou") {
+		t.Fatal("a call and a note with the same text must not share a command digest")
+	}
+}
+
+func TestLeadFeedbackTypedCommandsPreserveKindAndReplay(t *testing.T) {
+	for _, kind := range []string{"call", "message"} {
+		t.Run(kind, func(t *testing.T) {
+			f, actor := newFeedbackFixture()
+			f.wantActivityKind = kind
+			submit := func(kind string) (leadFeedbackResult, error) {
+				input := leadFeedbackInput{commandID: attachmentTestKey, content: "Synthetic feedback", kind: kind}
+				return (Repository{}).recordFeedbackWithBegin(context.Background(), actor, attachmentTestLead, input, f.begin)
+			}
+			first, err := submit(kind)
+			if err != nil {
+				t.Fatal(err)
+			}
+			replay, err := submit(kind)
+			if err != nil || replay.receipt != first.receipt || len(f.activities) != 1 {
+				t.Fatalf("same type did not replay once, got %+v and %v", replay, err)
+			}
+			if _, err := submit("note"); !errors.Is(err, ErrLeadFeedbackConflict) {
+				t.Fatalf("reused identity accepted another type: %v", err)
+			}
+		})
 	}
 }

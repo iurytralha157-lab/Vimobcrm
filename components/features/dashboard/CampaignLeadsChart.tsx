@@ -80,7 +80,7 @@ export function CampaignLeadsChart({ filters, filtersReady }: CampaignLeadsChart
   const unattributed = visibleData?.unattributed.leadCount ?? 0;
 
   return (
-    <section ref={sectionRef} aria-labelledby="dashboard-campaigns-title" className="h-full min-w-0">
+    <section ref={sectionRef} aria-labelledby="dashboard-campaigns-title" className="app-scrollbar-on-hover h-full min-w-0">
       <div className="flex h-full min-w-0 flex-col rounded-[12px] bg-[var(--app-surface-solid)] p-4">
         <div className="mb-3 flex min-h-7 flex-wrap items-center justify-between gap-x-3 gap-y-2">
           <h3 id="dashboard-campaigns-title" className="min-w-0 truncate text-[14px] font-normal leading-5 text-[var(--app-text-primary)]">
@@ -90,11 +90,11 @@ export function CampaignLeadsChart({ filters, filtersReady }: CampaignLeadsChart
             {visibleData && rows.length > 25 ? (
               <div className="relative min-w-0 flex-1 sm:w-[200px] sm:flex-none">
                 <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[var(--app-text-tertiary)]" aria-hidden="true" />
-                <Input aria-label="Buscar campanha pelo nome ou ID" placeholder="Buscar campanha" value={search} maxLength={180} onChange={(event) => setView({ scope: filterScope, search: event.target.value, page: 1 })} className="h-8 rounded-[8px] border-0 bg-[var(--app-surface-soft)] py-0 pl-8 text-[12px] font-light shadow-none md:h-8" />
+                <Input aria-label="Buscar campanha pelo nome ou ID" placeholder="Buscar campanha" value={search} maxLength={180} onChange={(event) => setView({ scope: filterScope, search: event.target.value, page: 1 })} className="h-8 rounded-[8px] border-0 bg-[var(--app-surface-soft)] py-0 pl-8 text-[11px] font-light shadow-none md:h-8 md:text-[11px]" />
               </div>
             ) : null}
             {visibleData ? (
-              <span className="shrink-0 text-[12px] font-light text-[var(--app-text-secondary)]">
+              <span className="shrink-0 text-[11px] font-light text-[var(--app-text-secondary)]">
                 {rows.length.toLocaleString("pt-BR")} {rows.length === 1 ? "campanha" : "campanhas"}
               </span>
             ) : null}

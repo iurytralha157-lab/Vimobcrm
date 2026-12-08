@@ -111,7 +111,8 @@ func TestUpdateOrganizationUserPreservesRawMemberRoleAndEnforcesAuthority(t *tes
 		"lockCanonicalUserAccess",
 		"organizationMemberRoleForUpdate",
 		"canManageOrganizationMemberRole",
-		"memberRole = *desiredMemberRole",
+		"role = coalesce($3, role)",
+		"is_active = coalesce($4, is_active)",
 	} {
 		if !strings.Contains(function, required) {
 			t.Fatalf("UpdateOrganizationUser is missing %q", required)

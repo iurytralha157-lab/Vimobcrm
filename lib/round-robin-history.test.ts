@@ -55,7 +55,7 @@ test('contadores e horários operacionais são omitidos em snake_case e camelCas
     leads_count: 2, leadsCount: 2, leads_distributed: 2, last_assigned_at: 'b', lastDistributedAt: 'b',
     updatedAt: 'b', deleted_at: 'b', settings: { currentPosition: 2, nested: { leads_count: 2 } }, position: 2 };
   assert.deepEqual(distributionQueueHistoryChanges({ ...event, entity_type: 'distribution_queue_member', old_data: before, new_data: after }),
-    [{ key: 'position', label: 'Ordem', before: '1', after: '2' }]);
+    [{ key: 'position', label: 'Ordem na fila', before: '1', after: '2' }]);
 });
 
 test('ausência e null não geram mudanças vazias em snapshots nem no fallback antigo', () => {
@@ -133,4 +133,15 @@ test('opções operacionais de WhatsApp e tags têm rótulos do domínio', () =>
   } } });
   assert.ok(rows.every(row => !row.label.includes('_')));
   assert.ok(rows.some(row => row.label === 'Operação · Resposta automática pelo WhatsApp'));
+});
+
+test('critérios espelhados não repetem o mesmo campo e nomes livres permanecem literais', () => {
+  const meta = { match_type: 'meta_form', match_value: 'form-1', match: { meta_form_id: 'form-1' } };
+  const rows = distributionQueueHistoryChanges({ ...event, action: 'create', entity_type: 'distribution_queue_rule', new_data: { ...meta, conditions: meta } });
+  assert.deepEqual(rows.map(row => [row.key, row.after]).sort(), [
+    ['match.meta_form_id', 'form-1'], ['match_type', 'Formulário Meta'], ['match_value', 'form-1'],
+  ]);
+  assert.deepEqual(distributionQueueHistoryChanges({ ...event, old_data: { name: 'simple' }, new_data: { name: 'weighted' } }), [
+    { key: 'name', label: 'Nome', before: 'simple', after: 'weighted' },
+  ]);
 });

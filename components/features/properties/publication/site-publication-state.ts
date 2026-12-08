@@ -3,7 +3,7 @@ import type { PropertyChannelPublication } from '@/lib/validation'
 export type SitePublication = Pick<
   PropertyChannelPublication,
   'id' | 'desired_state' | 'observed_state' | 'published_version'
-> & Partial<Pick<PropertyChannelPublication, 'last_error' | 'legacy_visible' | 'checks'>> & {
+> & Partial<Pick<PropertyChannelPublication, 'last_error' | 'legacy_visible' | 'checks' | 'is_outdated'>> & {
   last_error_code?: string | null
   public_visible?: boolean
 }
@@ -67,7 +67,11 @@ export function getSitePublicationState(
   }
 
   if (publication.observed_state === 'published' && hasPublishedVersion) {
-    return { label: 'Publicado no site', canOpenPublicSite: true, tone: 'success' }
+    return {
+      label: publication.is_outdated ? 'Versão anterior no ar' : 'Publicado no site',
+      canOpenPublicSite: true,
+      tone: 'success',
+    }
   }
 
   if (hasVisibleVersion) {
@@ -86,6 +90,15 @@ function liveSitePublicationBlock(publication: SitePublication | null | undefine
   }
   if (publication?.checks?.some((check) => check.code === 'site_active' && !check.resolved)) {
     return { label: 'Site inativo', canOpenPublicSite: false, tone: 'neutral' }
+  }
+  if (publication?.checks?.some((check) => check.code === 'site_maintenance' && !check.resolved)) {
+    return { label: 'Site em manutenção', canOpenPublicSite: false, tone: 'neutral' }
+  }
+  if (publication?.checks?.some((check) => check.code === 'site_url' && !check.resolved)) {
+    return { label: 'URL do site pendente', canOpenPublicSite: false, tone: 'neutral' }
+  }
+  if (publication?.checks?.some((check) => check.code === 'inventory' && !check.resolved)) {
+    return { label: 'Estrutura indisponível', canOpenPublicSite: false, tone: 'neutral' }
   }
   return null
 }

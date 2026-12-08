@@ -45,13 +45,10 @@ export const organizationInvitationBatchSchema = z
 
 export const updateUserInputSchema = z.object({
   id: uuidSchema,
-  name: z.string().trim().min(2).max(180).optional(),
   role: z.enum(['admin', 'manager', 'user']).optional(),
   is_active: z.boolean().optional(),
-  avatar_url: z.string().trim().url().nullable().optional(),
-  whatsapp: z.string().trim().max(40).nullable().optional(),
 }).strict().refine(
-  (input) => Object.entries(input).some(([key, value]) => key !== 'id' && value !== undefined),
+  (input) => input.role !== undefined || input.is_active !== undefined,
   'Informe ao menos uma alteracao',
 )
 
@@ -86,6 +83,15 @@ export const apiUserOrganizationSchema = z.object({
 }).passthrough()
 
 export const apiUserListResponseSchema = apiEnvelopeSchema(z.array(apiUserSchema))
+export const apiOrganizationUserOptionsResponseSchema = apiEnvelopeSchema(z.array(
+  apiUserSchema.pick({ id: true, name: true, avatar_url: true, role: true, is_active: true }).strip(),
+))
+export const MAX_IMPORT_ASSIGNEE_EMAILS = 100
+export const importAssigneeEmailSchema = z.string().trim().toLowerCase().max(254).email()
+export const resolveImportAssigneesInputSchema = z.object({
+  emails: z.array(importAssigneeEmailSchema).min(1).max(MAX_IMPORT_ASSIGNEE_EMAILS),
+}).strict()
+export const apiResolveImportAssigneesResponseSchema = apiEnvelopeSchema(z.array(uuidSchema.nullable()))
 export const apiUserOrganizationListResponseSchema = apiEnvelopeSchema(z.array(apiUserOrganizationSchema))
 
 export const apiUpdateUserResponseSchema = z.object({

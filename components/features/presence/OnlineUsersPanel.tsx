@@ -119,7 +119,7 @@ function PresenceSummary({ counts }: { counts: OrganizationPresenceCounts }) {
           <span className="truncate text-[10px] font-normal text-[var(--app-text-secondary)]">
             {label}
           </span>
-          <span className="text-[10px] font-semibold tabular-nums text-[var(--app-text-primary)]">
+          <span className="text-[10px] font-normal tabular-nums text-[var(--app-text-primary)]">
             {counts[status]}
           </span>
         </div>
@@ -253,11 +253,11 @@ function PresencePanelContent({
         <div className="flex items-start justify-between gap-3 pr-1">
           <div className="min-w-0">
             {isDialog ? (
-              <SheetTitle className="min-w-0 truncate text-sm font-medium">
+              <SheetTitle className="min-w-0 truncate text-[13px] font-normal">
                 Presença da equipe
               </SheetTitle>
             ) : (
-              <h2 id={headingId} className="min-w-0 truncate text-sm font-medium">
+              <h2 id={headingId} className="min-w-0 truncate text-[13px] font-normal">
                 Presença da equipe
               </h2>
             )}
@@ -330,7 +330,7 @@ function PresencePanelContent({
                 aria-hidden="true"
                 className="h-8 w-8 text-[var(--app-text-tertiary)]"
               />
-              <p className="mt-3 text-xs font-medium">
+              <p className="mt-3 text-xs font-normal">
                 Não foi possível carregar a equipe
               </p>
               <p className="mt-1 text-[11px] font-light text-[var(--app-text-secondary)]">
@@ -364,7 +364,7 @@ function PresencePanelContent({
                 aria-hidden="true"
                 className="h-8 w-8 text-[var(--app-text-tertiary)]"
               />
-              <p className="mt-3 text-xs font-medium">
+              <p className="mt-3 text-xs font-normal">
                 {hasSearch
                   ? "Nenhum usuário encontrado"
                   : "Nenhum usuário ativo"}

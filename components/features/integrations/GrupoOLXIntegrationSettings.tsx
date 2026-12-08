@@ -819,7 +819,7 @@ export function GrupoOLXIntegrationSettings() {
             label="Responsável fixo"
             value={settingsDraft.defaultAssignedUserId || "none"}
             onValueChange={(value) => selectDestination("defaultAssignedUserId", value)}
-            items={users.filter((user) => user.is_active).map((user) => ({ value: user.id, label: user.name || user.email }))}
+            items={users.filter((user) => user.is_active).map((user) => ({ value: user.id, label: user.name }))}
             emptyLabel="Sem responsável fixo"
           />
           <SelectField

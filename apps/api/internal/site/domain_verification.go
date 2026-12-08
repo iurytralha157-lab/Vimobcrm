@@ -27,8 +27,16 @@ type DomainVerificationResult struct {
 }
 
 func (handler Handler) VerifyDomain(w http.ResponseWriter, r *http.Request) {
+	handler.verifyDomain(w, r, verifyDomainChallenge)
+}
+
+func (handler Handler) verifyDomain(w http.ResponseWriter, r *http.Request, checkChallenge func(context.Context, string, string) (bool, error)) {
 	tenantContext, ok := tenant.RequireOrganizationContext(w, r)
 	if !ok {
+		return
+	}
+	if !canManageSite(tenantContext) {
+		writeSiteError(w, r, tenant.ErrOrganizationAccessDenied)
 		return
 	}
 
@@ -48,7 +56,7 @@ func (handler Handler) VerifyDomain(w http.ResponseWriter, r *http.Request) {
 		CheckedAt: time.Now().UTC().Format(time.RFC3339),
 	}
 
-	verified, err := verifyDomainChallenge(r.Context(), domain, site.DomainVerificationToken)
+	verified, err := checkChallenge(r.Context(), domain, site.DomainVerificationToken)
 	if err != nil {
 		reason := "challenge_unavailable"
 		result.Reason = &reason
@@ -62,7 +70,7 @@ func (handler Handler) VerifyDomain(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	if _, err := handler.repo.MarkDomainVerified(r.Context(), tenantContext, domain); err != nil {
+	if err := handler.repo.MarkDomainVerified(r.Context(), tenantContext, domain, site.DomainVerificationToken); err != nil {
 		writeSiteError(w, r, err)
 		return
 	}

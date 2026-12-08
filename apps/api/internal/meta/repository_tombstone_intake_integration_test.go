@@ -283,7 +283,6 @@ func TestPendingMetaReplayKeepsTombstonedQueueIdentityAndDestination(t *testing.
 	}
 	leadID, reentry, err := repo.persistLead(
 		ctx,
-		map[string]any{"object": "page"},
 		map[string]any{"id": leadgenID},
 		change,
 		integration,

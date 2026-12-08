@@ -108,11 +108,11 @@ type CreateAPIKeyResult struct {
 }
 
 type UpdateProfileRequest struct {
-	Name      *string `json:"name"`
-	Whatsapp  *string `json:"whatsapp"`
-	CPF       *string `json:"cpf"`
-	ThemeMode *string `json:"theme_mode"`
-	Language  *string `json:"language"`
+	Name      *string             `json:"name"`
+	Whatsapp  optionalPatchString `json:"whatsapp"`
+	CPF       *string             `json:"cpf"`
+	ThemeMode *string             `json:"theme_mode"`
+	Language  *string             `json:"language"`
 }
 
 type UpdateOrganizationRequest struct {
@@ -139,9 +139,9 @@ type UpdateOrganizationRequest struct {
 }
 
 type UpdatePropertySettingsRequest struct {
-	PropertyEditPolicy             propertySettingsPatchString `json:"property_edit_policy"`
-	PropertyOwnerContactVisibility propertySettingsPatchString `json:"property_owner_contact_visibility"`
-	ExpectedUpdatedAt              string                      `json:"expected_updated_at"`
+	PropertyEditPolicy             optionalPatchString `json:"property_edit_policy"`
+	PropertyOwnerContactVisibility optionalPatchString `json:"property_owner_contact_visibility"`
+	ExpectedUpdatedAt              string              `json:"expected_updated_at"`
 }
 
 type PropertySettingsUpdateResult struct {
@@ -149,15 +149,13 @@ type PropertySettingsUpdateResult struct {
 	UpdatedAt string `json:"updated_at"`
 }
 
-// propertySettingsPatchString keeps PATCH omission distinct from an explicit
-// JSON null. These organization settings are non-nullable, so null must fail
-// instead of being silently interpreted as "leave unchanged".
-type propertySettingsPatchString struct {
+// optionalPatchString keeps an omitted key distinct from an explicit JSON null.
+type optionalPatchString struct {
 	Set   bool
 	Value *string
 }
 
-func (value *propertySettingsPatchString) UnmarshalJSON(data []byte) error {
+func (value *optionalPatchString) UnmarshalJSON(data []byte) error {
 	value.Set = true
 	if bytes.Equal(bytes.TrimSpace(data), []byte("null")) {
 		value.Value = nil

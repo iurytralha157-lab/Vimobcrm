@@ -147,7 +147,7 @@ export function HelpArticleStepEditor({
           <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-[6px] bg-primary text-xs font-medium text-primary-foreground">
             {index + 1}
           </span>
-          <p className="truncate text-sm font-medium">
+          <p className="truncate text-[13px] font-normal">
             {step.title || `Novo passo ${index + 1}`}
           </p>
         </div>

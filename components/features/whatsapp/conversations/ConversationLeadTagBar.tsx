@@ -27,6 +27,7 @@ export function ConversationLeadTagBar({ tags, availableTags, canManage, busy, l
   const hasCatalog = availableTags.length > 0;
   const visibleTags = availableTags.filter(tag => searchTextIncludes(tag.name, search));
   const removeClass = `flex h-6 w-6 shrink-0 items-center justify-center rounded-[4px] hover:bg-[var(--app-surface-hover)] disabled:opacity-50 ${WHATSAPP_NEUTRAL_FOCUS_CLASS_NAME}`;
+  if (tags.length === 0 && !(canManage && (hasCatalog || loading || failed))) return null;
   return (
     <div data-conversation-lead-tags className="mt-2 flex w-full min-w-0 flex-wrap gap-1.5">
       {tags.slice(0, 3).map(({ tag }) => (
@@ -48,7 +49,7 @@ export function ConversationLeadTagBar({ tags, availableTags, canManage, busy, l
       )}
       {canManage && (availableTags.length > 0 || loading || failed) && (
         <Popover onOpenChange={() => setSearch("")}>
-          <PopoverTrigger asChild><Button type="button" variant="ghost" size="sm" disabled={busy} className={`h-6 rounded-[4px] border-0 bg-[var(--app-surface-soft)] px-1.5 text-[10px] font-light ${WHATSAPP_NEUTRAL_FOCUS_CLASS_NAME}`} aria-label="Adicionar tag"><Plus className="mr-1 h-3 w-3" aria-hidden="true" />Tag</Button></PopoverTrigger>
+          <PopoverTrigger asChild><Button type="button" variant="ghost" size="sm" disabled={busy} className={`h-6 gap-1 rounded-[4px] border-0 bg-[var(--app-surface-soft)] px-1.5 text-[10px] font-light ${WHATSAPP_NEUTRAL_FOCUS_CLASS_NAME}`} aria-label="Adicionar tag"><Plus className="h-3 w-3" aria-hidden="true" />Tag</Button></PopoverTrigger>
           <PopoverContent data-conversation-tag-picker className="w-64 max-w-[calc(100vw-24px)] p-1" align="start" collisionPadding={12}>
             <ConversationTagSearchInput value={search} onChange={setSearch} />
             <div className="max-h-64 overflow-y-auto overscroll-contain" aria-busy={loading} onKeyDown={handleConversationTagOptionsKeyDown}>

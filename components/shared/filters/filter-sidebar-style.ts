@@ -57,7 +57,7 @@ export const FILTER_SIDEBAR_STYLE = String.raw`
 }
 
 .vimob-filter-sidebar[data-filter-sidebar] :is(input, button[role="combobox"], button[data-filter-active]):focus-visible {
-  box-shadow: 0 0 0 1px var(--primary) !important;
+  box-shadow: 0 0 0 1px var(--dashboard-focus-color, var(--primary)) !important;
 }
 
 .vimob-filter-sidebar [data-filter-search-container] { position: relative; }

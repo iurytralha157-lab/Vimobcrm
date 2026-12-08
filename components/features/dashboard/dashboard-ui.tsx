@@ -1,6 +1,7 @@
 import type { KeyboardEvent, ReactNode } from "react";
 
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
+import { DASHBOARD_TOOLTIP_SURFACE } from "@/config/dashboard-layout";
 import { cn } from "@/lib/utils";
 
 // Same tones as the Marketing reference, kept here so the Dashboard does not
@@ -67,8 +68,8 @@ function WithHint({ hint, children }: { hint?: string; children: ReactNode }) {
     <TooltipProvider delayDuration={250}>
       <Tooltip>
         <TooltipTrigger asChild>{children}</TooltipTrigger>
-        <TooltipContent className="app-header-popover max-w-[280px] rounded-[8px] border-0 text-[var(--app-text-primary)]">
-          <p className="text-[11px] font-light leading-snug">{hint}</p>
+        <TooltipContent className={cn(DASHBOARD_TOOLTIP_SURFACE, "dashboard-kpi-tooltip")}>
+          <p className="break-words">{hint}</p>
         </TooltipContent>
       </Tooltip>
     </TooltipProvider>
@@ -82,7 +83,6 @@ export function DashboardKpiCard({
   note,
   delta,
   hint,
-  wrapNote = false,
   className,
   onClick,
 }: {
@@ -92,7 +92,6 @@ export function DashboardKpiCard({
   note?: ReactNode;
   delta?: DashboardDelta | null;
   hint?: string;
-  wrapNote?: boolean;
   className?: string;
   onClick?: (trigger: HTMLElement) => void;
 }) {
@@ -104,17 +103,17 @@ export function DashboardKpiCard({
         aria-label={onClick ? `${label}: ${value}. Ver detalhes` : undefined}
         className={cn(
           DASHBOARD_PANEL,
-          "flex h-full min-w-0 flex-col p-3 transition-colors min-[1441px]:p-3.5",
+          "group/kpi flex h-full min-w-0 flex-col p-3 min-[1441px]:p-3.5",
           className,
           onClick
-            ? "cursor-pointer hover:bg-[var(--app-surface-hover)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
+            ? "cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
             : "cursor-default",
         )}
       >
-        <p className="truncate text-[12px] font-light leading-5 text-[var(--app-text-secondary)]">{label}</p>
+        <p className="truncate text-[12px] font-light leading-4 text-[var(--app-text-secondary)]">{label}</p>
         <p
           className={cn(
-            "mt-1 truncate font-normal leading-tight tabular-nums text-[var(--app-text-primary)] min-[1441px]:text-[24px]",
+            "mt-0.5 truncate font-normal leading-tight tabular-nums text-[var(--app-text-primary)] transition-colors duration-200 ease-out group-hover/kpi:text-vimob-accent motion-reduce:transition-none min-[1441px]:text-[24px]",
             // Long currency values still fit narrow cards.
             value.length > 12 ? "text-[16px] sm:text-[20px]" : value.length > 9 ? "text-[18px] sm:text-[20px]" : "text-[20px] min-[1441px]:text-[22px]",
           )}
@@ -122,9 +121,8 @@ export function DashboardKpiCard({
         >
           {value}
         </p>
-        <div className="min-h-2 flex-1" aria-hidden="true" />
-        <div className="flex items-baseline justify-between gap-2 border-t border-[var(--app-border)] pt-2 text-[11px] font-normal leading-4 text-[var(--app-text-secondary)]">
-          <span className={cn("min-w-0", wrapNote ? "line-clamp-2" : "truncate")} title={typeof note === "string" ? note : undefined}>{note ?? " "}</span>
+        <div className="mt-0.5 flex items-baseline justify-between gap-2 border-t border-[var(--app-border)] pt-0.5 text-[11px] font-normal leading-4 text-[var(--app-text-secondary)]">
+          <span className="min-w-0 truncate font-light" title={typeof note === "string" ? note : undefined}>{note ?? " "}</span>
           {delta ? (
             <span title="Comparado ao período anterior" className={cn("shrink-0 whitespace-nowrap tabular-nums", DELTA_TONE[delta.tone])}>
               {delta.text}

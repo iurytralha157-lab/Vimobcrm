@@ -3,9 +3,9 @@ import type { Locale } from 'date-fns';
 import { Calendar } from 'lucide-react';
 import type { ScheduleEvent } from '@/hooks/use-schedule-events';
 import { isAttendanceScheduleType } from '@/lib/schedule-outcome';
+import { formatScheduleZonedTime } from '@/lib/schedule-time-zone';
 import { cn } from '@/lib/utils';
 import { describeScheduleCountdown, pickNextScheduleEvent } from './next-schedule';
-import { formatDateSafely } from './utils';
 
 const typeLabels: Record<string, string> = {
   call: 'Ligação', email: 'E-mail', meeting: 'Reunião', task: 'Tarefa', message: 'Mensagem', visit: 'Visita',
@@ -14,6 +14,7 @@ const typeLabels: Record<string, string> = {
 type NextScheduleHighlightProps = {
   events: ScheduleEvent[];
   locale: Locale;
+  timeZone: string;
   manageable: boolean;
   mobile: boolean;
   onView: (event: ScheduleEvent) => void;
@@ -22,7 +23,7 @@ type NextScheduleHighlightProps = {
 };
 
 /** The next open appointment with a live countdown; red one hour before and while overdue. */
-export function NextScheduleHighlight({ events, locale, manageable, mobile, onView, onComplete, onReschedule }: NextScheduleHighlightProps) {
+export function NextScheduleHighlight({ events, locale, timeZone, manageable, mobile, onView, onComplete, onReschedule }: NextScheduleHighlightProps) {
   const next = pickNextScheduleEvent(events);
   const [now, setNow] = useState(() => Date.now());
   useEffect(() => {
@@ -30,34 +31,34 @@ export function NextScheduleHighlight({ events, locale, manageable, mobile, onVi
     const timer = window.setInterval(() => setNow(Date.now()), 30_000);
     return () => window.clearInterval(timer);
   }, [next]);
-  if (!next || next.is_masked) return null;
+  if (!next) return null;
 
   const countdown = describeScheduleCountdown(next.start_time, now);
-  const when = formatDateSafely(next.start_time, next.is_all_day ? "dd 'de' MMM" : "dd 'de' MMM, HH:mm", locale, '');
+  const day = new Intl.DateTimeFormat(locale.code, { timeZone, day: '2-digit', month: 'short' }).format(new Date(next.start_time));
+  const when = next.is_all_day ? day : `${day}, ${formatScheduleZonedTime(next.start_time, timeZone)}`;
   const canResolve = manageable && isAttendanceScheduleType(next.event_type);
-  const button = cn('rounded-[6px] px-3 text-xs font-light transition-colors', mobile ? 'h-10' : 'h-8');
+  const button = cn('rounded-[6px] px-2.5 transition-colors', mobile ? 'h-10 flex-1' : 'h-6');
+  const quiet = cn(button, countdown.alert ? 'bg-[var(--app-surface-solid)]' : 'bg-[var(--app-surface-soft)]', 'text-xs font-extralight! hover:bg-[var(--app-surface-hover)]');
 
   return (
-    <div data-next-schedule className={cn('mt-2 rounded-[6px] bg-[var(--app-surface-solid)] p-3', countdown.alert && 'ring-1 ring-red-500/40')}>
+    <div data-next-schedule className={cn('flex flex-col gap-1.5 rounded-[8px] p-2', countdown.alert ? 'bg-red-500/10' : 'bg-[var(--app-surface-solid)]')}>
       <div className="flex items-start gap-2.5">
-        <span className={cn('flex h-8 w-8 shrink-0 items-center justify-center rounded-[6px] text-white', countdown.alert ? 'bg-red-600' : 'bg-primary/50')}>
-          <Calendar strokeWidth={1.5} className="h-4 w-4" />
+        <span className={cn('flex h-7 w-7 shrink-0 items-center justify-center rounded-[6px] text-white', countdown.alert ? 'bg-red-600' : 'bg-primary/50')}>
+          <Calendar strokeWidth={1.5} className="h-3.5 w-3.5" />
         </span>
         <div className="min-w-0 flex-1">
           <p className="truncate text-[13px] font-normal">{typeLabels[next.event_type || ''] || 'Compromisso'} · {next.title}</p>
-          <p className="text-xs font-light text-[var(--app-text-tertiary)]">
-            {when}
-            {' · '}
-            <span role="timer" className={countdown.alert ? 'text-red-600 dark:text-red-400' : undefined}>{countdown.label}</span>
-          </p>
+          <p className={cn('mt-0.5 text-[11px] font-light', countdown.alert ? 'text-red-700 dark:text-red-300' : 'text-[var(--app-text-tertiary)]')}>{when}</p>
         </div>
       </div>
-      <div className="mt-2.5 flex flex-wrap justify-end gap-2">
-        <button type="button" onClick={() => onView(next)} className={cn(button, 'bg-[var(--app-surface-soft)] hover:bg-[var(--app-surface-hover)]')}>Ver</button>
+      <div className="flex flex-wrap items-center gap-1.5">
+        <span role="timer" className={cn('rounded-[6px] px-2 py-0.5 text-[11px] font-normal', countdown.alert ? 'bg-red-600 text-white' : 'bg-primary/10 text-primary')}>{countdown.label}</span>
+        <span className="flex-1" />
+        <button type="button" onClick={() => onView(next)} className={quiet}>Ver</button>
         {canResolve && (
           <>
-            <button type="button" onClick={() => onReschedule(next)} className={cn(button, 'bg-[var(--app-surface-soft)] hover:bg-[var(--app-surface-hover)]')}>Remarcar</button>
-            <button type="button" onClick={() => onComplete(next)} className={cn(button, 'bg-primary text-primary-foreground hover:bg-primary/90')}>Concluir</button>
+            <button type="button" onClick={() => onReschedule(next)} className={quiet}>Remarcar</button>
+            <button type="button" onClick={() => onComplete(next)} className={cn(button, 'bg-primary text-[11px] font-light text-primary-foreground hover:bg-primary/90')}>Concluir</button>
           </>
         )}
       </div>

@@ -2,6 +2,7 @@ package site
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"github.com/jackc/pgx/v5"
@@ -15,27 +16,40 @@ func (repo Repository) listPublicProperties(ctx context.Context, organizationID 
 	args := []any{organizationID}
 	where := publicPropertyWhereClauses(values, mode, &args)
 	whereSQL := strings.Join(where, "\n\t\t  and ")
-
-	var total int64
-	if err := repo.db.Pool().QueryRow(ctx, `
-		select count(*)
-		from `+publicPropertySnapshotJoinSQL()+`
-		where `+whereSQL, args...).Scan(&total); err != nil {
-		return nil, 0, err
+	orderBy := "page.created_at desc, page.id desc"
+	if mode != "latest" {
+		orderBy = "page.featured desc, " + orderBy
 	}
 
 	offset := (page - 1) * limit
-	rowArgs := append([]any{}, args...)
-	rowArgs = append(rowArgs, limit, offset)
-	limitIndex := len(rowArgs) - 1
-	offsetIndex := len(rowArgs)
-	properties, err := repo.queryJSONRows(ctx, `
-		select `+publicPropertyOutputSQL()+`
+	args = append(args, limit, offset)
+	limitIndex := len(args) - 1
+	offsetIndex := len(args)
+	var total int64
+	var raw []byte
+	// Share the eligibility scan between count and page within one snapshot.
+	// Keep snapshot JSON out of the sort and build full objects only for the page.
+	if err := repo.db.Pool().QueryRow(ctx, `
+		with matched as materialized (
+			select p.id, p.created_at, `+publicPropertyBooleanSQL("destaque", "p.is_featured")+` as featured
+			from `+publicPropertySnapshotJoinSQL()+`
+			where `+whereSQL+`
+		), page as (
+			select id, created_at, featured from matched page
+			order by `+orderBy+`
+			limit $`+strconv.Itoa(limitIndex)+` offset $`+strconv.Itoa(offsetIndex)+`
+		)
+		select (select count(*) from matched),
+		       coalesce(jsonb_agg(`+publicPropertyOutputSQL()+`
+		         order by `+orderBy+`), '[]'::jsonb)
 		from `+publicPropertySnapshotJoinSQL()+`
-		where `+whereSQL+`
-		order by `+publicPropertyBooleanSQL("destaque", "p.is_featured")+` desc, p.created_at desc, p.id desc
-		limit $`+strconv.Itoa(limitIndex)+` offset $`+strconv.Itoa(offsetIndex), rowArgs...)
-	if err != nil {
+		join page on page.id = p.id
+		where p.organization_id = $1::uuid
+	`, args...).Scan(&total, &raw); err != nil {
+		return nil, 0, err
+	}
+	var properties []map[string]any
+	if err := json.Unmarshal(raw, &properties); err != nil {
 		return nil, 0, err
 	}
 	for _, property := range properties {
@@ -210,8 +224,7 @@ func (repo Repository) listPublicPropertyFilterOptions(ctx context.Context, orga
 	var rawPurposes []byte
 	err := repo.db.Pool().QueryRow(ctx, `
 		with public_props as (
-			select p.*,
-			       `+publicPropertyTextSQL("tipo_imovel", "p.tipo")+` as public_tipo,
+			select `+publicPropertyTextSQL("tipo_imovel", "p.tipo")+` as public_tipo,
 			       `+publicPropertyTextSQL("cidade", "p.cidade")+` as public_cidade,
 			       `+publicPropertyTextSQL("bairro", "p.bairro")+` as public_bairro,
 			       `+publicPropertyTextSQL("condominio_nome", "null::text")+` as public_condominio,

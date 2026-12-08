@@ -131,7 +131,7 @@ function VisitRow({ visit, timezone, canOpenAgenda, canOpenLead, onNavigate }: {
             <Link
               href={`/agenda?event=${encodeURIComponent(visit.id)}`}
               onNavigate={onNavigate}
-              className={`inline-flex h-8 min-w-0 items-center justify-center gap-1 rounded-[6px] ${DASHBOARD_CONTRAST.accent} px-2.5 text-[12px] font-normal transition-colors ${DASHBOARD_CONTRAST.accentHover} focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary`}
+              className={`inline-flex h-8 min-w-0 items-center justify-center gap-1 rounded-[6px] ${DASHBOARD_CONTRAST.dialogAccent} px-2.5 text-[12px] font-normal transition-colors ${DASHBOARD_CONTRAST.dialogAccentHover} focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary`}
               aria-label={`Abrir compromisso de ${leadName} na Agenda`}
             >
               Abrir na Agenda <ArrowUpRight className="h-3 w-3 shrink-0" aria-hidden="true" />
@@ -253,7 +253,7 @@ export function DashboardVisitsDialog({ open, onOpenChange, onCloseAutoFocus, on
       <DialogContent onCloseAutoFocus={onCloseAutoFocus} aria-describedby={undefined} className="dashboard-dialog-shell flex h-[100dvh] max-h-[100dvh] w-screen max-w-none flex-col gap-0 overflow-hidden p-0 sm:h-[min(680px,calc(100dvh-32px))] sm:max-h-[calc(100dvh-32px)] sm:w-[min(960px,calc(100vw-32px))] sm:max-w-[960px] [&>button.absolute]:right-3 [&>button.absolute]:top-3 [&>button.absolute]:grid [&>button.absolute]:h-9 [&>button.absolute]:w-9 [&>button.absolute]:place-items-center sm:[&>button.absolute]:right-4 sm:[&>button.absolute]:top-4">
         <DialogHeader className="shrink-0 px-4 pb-3 pr-14 pt-[calc(0.75rem+env(safe-area-inset-top))] text-left sm:px-5 sm:pt-4">
           <DialogTitle className="flex items-center gap-2.5 text-[16px] font-medium leading-snug text-[var(--app-text-primary)]">
-            <span className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-[6px] ${DASHBOARD_CONTRAST.accent}`}>
+            <span className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-[6px] ${DASHBOARD_CONTRAST.dialogAccent}`}>
               <CalendarDays className="h-3.5 w-3.5" aria-hidden="true" />
             </span>
             Visitas e reuniões

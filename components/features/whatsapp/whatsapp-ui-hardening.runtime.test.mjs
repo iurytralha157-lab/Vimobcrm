@@ -67,7 +67,7 @@ before(async () => {
           ? rows : rows.filter(row=>!row.supervisory_lead_view),
         hasMoreConversations:!!h().more,
         isLoadingMoreConversations:!!h().loadingMore,
-        loadMoreConversations:()=>{},
+        loadMoreConversations:()=>h().onLoadMoreConversations?.(),
       };
     };
     export const useWhatsAppConversation=id=>({...h().emptyQuery,data:h().conversations.find(c=>c.id===id)||null,isFetched:true});

@@ -8,6 +8,23 @@ Ele não altera o frontend, não publica nada e não é uma certificação de ca
 produção. O resultado serve como evidência repetível de correção funcional, isolamento
 por perfil e comportamento sob concorrência controlada.
 
+Para capacidade de Realtime, registre dois ensaios com a imagem candidata e
+duas réplicas isoladas. Reproduza 6.000 SSE, 25 req/s e 120 s na mesma
+topologia antes de variar o perfil. Registre as janelas de pico, longa
+duração e parada de réplica, a versão, a mistura de tráfego, p95/p99,
+5xx, CPU, RSS, conexões do pool, espera do banco, WAL, atraso da fila e
+reconexões. Confira isolamento, ordem por cursor, repetição e perdas por
+evento. A meta de produção depende do perfil e dos SLOs aprovados.
+
+O candidato de 1/12/2026 passou a primeira fase complementar com 600
+SSE e 8 req/s. A rampa de 3.000 SSE e 25 req/s parou por 8 respostas
+503 em 142 requisições. O primeiro laboratório usou pgx direto
+após falha no bootstrap do Supavisor. O reteste corrigiu
+`_supavisor` e validou duas sessões TLS. Com o Supavisor, o
+failover isolado recuperou 6.000 SSE. A sustentação de 25 req/s
+parou por timeouts. O relatório P23/P24 guarda os recibos de
+cada topologia, a reconciliação dos avisos e as pendências de drenagem.
+
 ## Travas de segurança
 
 O processo recusa a execução antes de escrever se qualquer uma destas condições falhar:

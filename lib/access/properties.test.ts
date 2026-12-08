@@ -55,23 +55,24 @@ test("papel manager nao ignora uma permissao efetiva negada", () => {
 const readWorkspaceFile = (path: string) =>
   readFileSync(resolve(process.cwd(), path), "utf8").replace(/\r\n?/g, "\n");
 
-test("navegacao segmentada de imoveis cobre as nove rotas e destaca a rota ativa", () => {
+test("navegacao de imoveis mantem as sete secoes principais e destaca a rota ativa", () => {
   const source = readWorkspaceFile(
     "components/features/properties/PropertySectionTabs.tsx",
   );
 
   for (const href of [
     "/properties",
-    "/properties/ready",
-    "/properties/launches",
-    "/properties/rentals",
-    "/properties/third-party",
+    "/properties/search",
+    "/properties/map",
     "/properties/condominiums",
     "/properties/locations",
     "/properties/owners",
     "/properties/settings",
   ]) {
     assert.ok(source.includes(`href: "${href}"`), `rota ausente: ${href}`);
+  }
+  for (const href of ["/properties/ready", "/properties/launches", "/properties/rentals", "/properties/third-party"]) {
+    assert.equal(source.includes(`href: "${href}"`), false, `aba removida reapareceu: ${href}`);
   }
 
   assert.ok(source.includes("data-responsive-tab-scroll"));
@@ -311,16 +312,10 @@ test("editor liberado por policy nao recebe mutacoes exclusivas de property_mana
   assert.ok(formSource.includes("propertyOwnership?.can_edit === true"));
   assert.ok(catalogSource.includes("const canEditProperty = property.can_edit"));
   assert.ok(contextSource.includes("canManagePropertyCatalogs: boolean"));
-  assert.ok(
-    formSource.includes(
-      "canManagePropertyCatalogs &&\n      !loadingFeatures",
-    ),
-  );
-  assert.ok(
-    formSource.includes(
-      "canManagePropertyCatalogs &&\n      !loadingProximities",
-    ),
-  );
+  assert.ok(extrasSource.includes("allowAdd={canManagePropertyCatalogs}"));
+  assert.equal((extrasSource.match(/onAddNew=\{canManagePropertyCatalogs \?/g) ?? []).length, 2);
+  assert.ok(extrasSource.includes("isLoading={loadingFeatures}"));
+  assert.ok(extrasSource.includes("isLoading={loadingProximities}"));
   assert.ok(
     formSource.includes(
       "if (!canManagePropertyCatalogs || !canEditOwnerDetails) return",

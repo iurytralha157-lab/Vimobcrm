@@ -162,7 +162,7 @@ export function AiAgentsContent() {
                 </button>
               ))}
               {agents.length === 0 && (
-                <div className="rounded-md bg-[var(--app-surface-soft)] p-4 text-sm text-muted-foreground">
+                <div className="rounded-md bg-[var(--app-surface-soft)] p-4 text-[12px] font-light text-muted-foreground">
                   Nenhum agente encontrado.
                 </div>
               )}

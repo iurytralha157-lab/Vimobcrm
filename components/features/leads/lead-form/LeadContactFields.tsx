@@ -1,26 +1,29 @@
 import { InternationalPhoneInput } from '@/components/shared/forms/InternationalPhoneInput';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Textarea } from '@/components/ui/textarea';
-import { LeadSourceSelect } from '@/components/features/leads/LeadSourceSelect';
+import { cn } from '@/lib/utils';
+import type { ReactNode } from 'react';
 import type { LeadFormData, LeadFormErrors, UpdateLeadFormField } from '@/components/features/leads/lead-form/lead-form-data';
 
 type LeadContactFieldsProps = {
-  formData: Pick<LeadFormData, 'person_type' | 'name' | 'phone' | 'source' | 'email' | 'feedback'>;
+  formData: Pick<LeadFormData, 'person_type' | 'name' | 'phone' | 'email'>;
   errors: Pick<LeadFormErrors, 'name' | 'phone' | 'email' | 'contact'>;
   fieldIdPrefix: string;
-  sourceKey: string;
   isSubmitting: boolean;
   updateField: UpdateLeadFormField;
+  /** Shown right under the phone, e.g. when that number already has a card. */
+  phoneNotice?: ReactNode;
+  sourceField?: ReactNode;
 };
 
 export function LeadContactFields({
   formData,
   errors,
   fieldIdPrefix,
-  sourceKey,
   isSubmitting,
   updateField,
+  phoneNotice,
+  sourceField,
 }: LeadContactFieldsProps) {
   const fieldIds = {
     name: `${fieldIdPrefix}-lead-name`,
@@ -30,12 +33,11 @@ export function LeadContactFields({
   };
   const describedBy = (...ids: Array<string | false | null | undefined>) => ids.filter(Boolean).join(' ') || undefined;
   return (
-    <div className="space-y-4">
-      {/* Real Estate: Basic Info - Clean Layout */}
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-        <div className="space-y-1.5">
-          <Label htmlFor={fieldIds.name} className="text-sm font-medium">
-            {formData.person_type === 'company' ? 'Nome do contato / responsável *' : 'Nome completo *'}
+    <div className="space-y-3">
+      <div className="grid gap-3 sm:grid-cols-2">
+        <div className="space-y-1.5 sm:col-span-2">
+          <Label htmlFor={fieldIds.name}>
+            {formData.person_type === 'company' ? 'Nome do contato / responsável' : 'Nome'} <span className="text-primary">*</span>
           </Label>
           <Input
             id={fieldIds.name}
@@ -52,8 +54,8 @@ export function LeadContactFields({
             </p>
           ) : null}
         </div>
-        <div className="space-y-1.5">
-          <Label htmlFor={fieldIds.phone} className="text-sm font-medium">Telefone</Label>
+        <div className={cn('space-y-1.5', sourceField && 'sm:col-span-2')}>
+          <Label htmlFor={fieldIds.phone}>Telefone</Label>
           <InternationalPhoneInput
             id={fieldIds.phone}
             disabled={isSubmitting}
@@ -72,20 +74,9 @@ export function LeadContactFields({
             </p>
           ) : null}
         </div>
-      </div>
-
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+        {sourceField}
         <div className="space-y-1.5">
-          <Label className="text-sm font-medium">Origem</Label>
-          <LeadSourceSelect
-            key={sourceKey}
-            value={formData.source}
-            disabled={isSubmitting}
-            onValueChange={(value) => updateField('source', value)}
-          />
-        </div>
-        <div className="space-y-1.5">
-          <Label htmlFor={fieldIds.email} className="text-sm font-medium">Email</Label>
+          <Label htmlFor={fieldIds.email}>E-mail</Label>
           <Input
             id={fieldIds.email}
             type="email"
@@ -107,22 +98,13 @@ export function LeadContactFields({
           ) : null}
         </div>
       </div>
+      {phoneNotice}
       {errors.contact ? (
-        <p id={`${fieldIds.contact}-error`} className="-mt-2 text-xs font-medium text-destructive" role="alert">
+        <p id={`${fieldIds.contact}-error`} className="-mt-1 text-xs font-medium text-destructive" role="alert">
           {errors.contact}
         </p>
       ) : null}
 
-      <div className="space-y-1.5">
-        <Label className="text-sm font-medium">Observações / feedback inicial</Label>
-        <Textarea
-          value={formData.feedback}
-          onChange={(e) => updateField('feedback', e.target.value)}
-          placeholder="Contexto do atendimento, necessidades ou próximos passos..."
-          rows={4}
-        />
-        <p className="text-xs text-[var(--app-text-tertiary)]">Este texto entra no histórico como o primeiro feedback do lead.</p>
-      </div>
     </div>
   );
 }

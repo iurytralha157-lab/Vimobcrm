@@ -1,5 +1,36 @@
 # Distribuição e bolsão por fila — implementação local
 
+## Rodízio e retomada de 04/12/2026
+
+Em um banco local descartável com o schema de filas existente, aplique em
+ordem as migrations `20261204035341`, `20261204035401`, `20261204035508`,
+`20261204035518` e `20261204035746`. Use o mesmo checkout para rodar a API
+durante o ensaio. O modo com calendário exige a capacidade de admissão já
+descrita neste runbook. A sequência de migrations serve ao ensaio local e
+segue o bloqueio de publicação descrito em `supabase/README.md`.
+
+- Na primeira atribuição, a fila guarda a vez e a preferência ponderada em
+  `private.queue_distribution_cursors`. Uma equipe guarda também a vez entre
+  seus participantes. Sem elegível, a tentativa registra a espera e o cursor
+  permanece. O worker retoma a pendência pelo canal original. As entradas Meta
+  e WhatsApp conservam seus jobs específicos.
+- Na redistribuição, o motor prioriza quem ainda não recebeu aquele lead na
+  rodada. O cursor de redistribuição alterna entre as alternativas dessa rodada.
+  O histórico de atribuições, a nova vez e o responsável persistem juntos.
+  Pendências encerradas antes da mudança conservam o histórico.
+- Para ensaiar a abertura, use três corretores de teste e três leads novos.
+  Distribua o primeiro durante a janela, receba os outros dois fora do turno e
+  confirme a atribuição na janela seguinte. Compare a ordem pelos tíquetes
+  confirmados e depois repita o mesmo envio. Use também três leads de um mesmo
+  corretor e dois outros corretores elegíveis para conferir a redistribuição
+  em lote. Os testes SQL automatizam as transições e os horários simulados.
+
+Execute `node scripts/supabase/test-queue-runtime-sql.mjs <caminho-absoluto-do-PGlite>`
+e, no banco descartável com o schema, `supabase/tests/distribution_canonical.test.sql`.
+Se houver reversão da API, preserve as tabelas e os recibos da fila. Para
+reverter também o alocador SQL, recupere as definições anteriores e sincronize
+cada sequência antiga com o maior turno confirmado antes de retomar o worker.
+
 Este documento preserva as rodadas anteriores de homologação. O status desta
 etapa está no [fechamento local de 16/10/2026](#fechamento-local-de-16102026-baseline-formal-e-forward-239):
 baseline formal de 238 migrations representadas e execução real da forward 239.
@@ -443,6 +474,26 @@ O último comando só encerra a obrigação depois da parada verificada do worke
 e de duas amostras globais quiescentes; não reutilizar o cenário concluído como nova tentativa.
 
 ## Limites da validação e sequência para homologação
+
+### Conferência da escala semanal
+
+Use uma fila sintética no ambiente de homologação. Confira a API publicada
+nesse ambiente com `GET /v1/round-robins/capabilities` em sessão autorizada.
+`managedSchedules: true` exige o processador de fila, os cursores, a validação
+da escala, as regras de leitura do bolsão e a liberação de admissão no banco
+desse ambiente. Se retornar `false`, confira no catálogo e no histórico os
+contratos de `20261015022236` (validação), `20261015022536` e `20261015023126`
+(bolsão), `20261015023712` (processador) e `20261016035549` (cursores). Use a
+sequência revisada de migrações para o alvo após essa conferência. Verifique em
+separado se o worker de redistribuição está rodando.
+
+Na fila de teste, salve `09:10–18:50` em um dia e `22:05–06:15` em outro,
+com `America/Sao_Paulo`. Reabra a fila e confira os valores. Em seguida,
+verifique que um lead sintético recebido fora do turno fica no bolsão, que
+somente participantes autorizados conseguem acessá-lo e que a reabertura o
+distribui uma vez. Confira também o salvamento de uma fila sem escala. O
+roteiro automatizado de gravação e leitura é `scripts/supabase/test-queue-editor-roundtrip.mjs`,
+com o manifesto descartável local atestado da suíte de esquema completo.
 
 PGlite não comprova concorrência entre conexões reais. Os 51 casos PostgreSQL cobrem o substrato reduzido;
 HTTP cobre o schema completo de QA adaptado e a API autenticada. A cadeia histórica original permanece

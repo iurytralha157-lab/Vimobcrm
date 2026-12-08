@@ -1,11 +1,12 @@
-import { useState } from 'react';
+import { useId, useState } from 'react';
 import NextImage from 'next/image';
-import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog';
+import { Dialog, DialogClose, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog';
+import { SearchableFilterSelect } from '@/components/shared/SearchableFilterSelect';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { cn } from '@/lib/utils';
-import { Building2, Search, SlidersHorizontal, ChevronRight, ExternalLink, Clock, CheckCircle, KeyRound, Loader2, type LucideIcon } from 'lucide-react';
+import { Building2, Search, SlidersHorizontal, ChevronRight, ExternalLink, Clock, CheckCircle, KeyRound, Loader2, X, type LucideIcon } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
 import { useQuery } from '@tanstack/react-query';
 import { getPropertySiteInfo } from '@/lib/api/property-support';
@@ -21,8 +22,10 @@ import { usePropertyPickerSearch } from '@/hooks/properties/use-property-picker-
 import { useDebouncedValue } from '@/hooks/use-debounced-value';
 import { usePropertyTypes } from '@/hooks/use-property-types';
 import { usePropertyCities, usePropertyNeighborhoods } from '@/hooks/use-property-locations';
-import { getPropertyCatalogLocationId } from '@/lib/validation/property-filter-input';
-import formFieldStyles from './property-form/property-form-fields.module.css';
+import { getPropertyCatalogLocationId, getPropertyNumericFilterErrors } from '@/lib/validation/property-filter-input';
+import { parseNumericFilter } from '@/lib/validation/numeric-filter';
+import { PROPERTY_STATUS_LABELS, propertyDealLabel } from './property-display';
+import styles from './PropertyPickerDialog.module.css';
 
 export interface PropertyPickerProperty {
   id: string;
@@ -57,6 +60,11 @@ type PropertyStatusBadge = {
   className: string;
   icon: LucideIcon;
 };
+
+const EMPTY_FILTERS = { type: '', purpose: '', location: '', status: '', valor_min: '', valor_max: '', quartos_min: '', vagas_min: '' };
+const PURPOSE_OPTIONS = ['Venda', 'Aluguel', 'Venda e Aluguel', 'Temporada', 'Lançamento'];
+const ROOM_OPTIONS = [1, 2, 3, 4, 5];
+const FILTER_CONTROL = cn('h-9 w-full min-w-0 rounded-[6px] border-0 px-2.5 py-0 text-base font-light text-[var(--app-text-primary)] shadow-none focus-visible:ring-1 focus-visible:ring-[var(--app-text-secondary)] focus-visible:ring-offset-0 sm:text-xs md:text-xs', styles.filterControl);
 
 function normalizePropertyStatus(status?: string | null) {
   return (status || '')
@@ -124,9 +132,10 @@ export function PropertyPickerDialog({
   const open = controlledOpen ?? internalOpen;
   const [search, setSearch] = useState('');
   const [showFilters, setShowFilters] = useState(false);
-  const [filterType, setFilterType] = useState('');
-  const [filterPurpose, setFilterPurpose] = useState('');
-  const [filterLocation, setFilterLocation] = useState('');
+  const [filters, setFilters] = useState(EMPTY_FILTERS);
+  const filtersId = useId();
+  const priceErrorId = `${filtersId}-price-error`;
+  const updateFilter = (field: keyof typeof filters, value: string) => setFilters(current => ({ ...current, [field]: value }));
   const { user, activeOrganization } = useAuth();
   const { hasModule } = useOrganizationModules();
   const { hasPermission, isLoading: permissionsLoading } = useUserPermissions();
@@ -137,22 +146,33 @@ export function PropertyPickerDialog({
     && (hasPermission('property_view') || hasPermission('property_manage')));
   const { data: persistedProperty } = useProperty(canReadProperties ? selectedPropertyId || null : null);
   const debouncedSearch = useDebouncedValue(search.trim(), 300);
-  const { data: propertyTypes = [] } = usePropertyTypes({ enabled: open && canReadProperties && !disabled });
-  const { data: cities = [] } = usePropertyCities({ enabled: open && canReadProperties && !disabled });
-  const { data: neighborhoods = [] } = usePropertyNeighborhoods(undefined, { enabled: open && canReadProperties && !disabled });
+  const filtersEnabled = open && showFilters && canReadProperties && !disabled;
+  const { data: propertyTypes = [] } = usePropertyTypes({ enabled: filtersEnabled });
+  const { data: cities = [], isLoading: citiesLoading, isError: citiesError } = usePropertyCities({ enabled: filtersEnabled });
+  const { data: neighborhoods = [], isLoading: neighborhoodsLoading, isError: neighborhoodsError } = usePropertyNeighborhoods(undefined, { enabled: filtersEnabled });
   const locationOptions = [
     ...cities.map(city => ({ value: `city:${city.id}`, label: `${city.name}${city.uf ? ` (${city.uf})` : ''}`, cidade: city.name, uf: city.uf || undefined, city_id: getPropertyCatalogLocationId(city), bairro: undefined as string | undefined, neighborhood_id: undefined as string | undefined })),
     ...neighborhoods.map(item => ({ value: `neighborhood:${item.id}`, label: [item.name, item.city?.name, item.city?.uf].filter(Boolean).join(', '), cidade: item.city?.name, uf: item.city?.uf || undefined, city_id: getPropertyCatalogLocationId(item.city), bairro: item.name, neighborhood_id: getPropertyCatalogLocationId(item) })),
   ];
-  const selectedLocation = locationOptions.find(item => item.value === filterLocation);
-  const activeFilterCount = [filterType, filterPurpose, selectedLocation].filter(Boolean).length;
+  const selectedLocation = locationOptions.find(item => item.value === filters.location);
+  const activeFilterCount = Object.values(filters).filter(value => value.trim()).length;
+  const priceErrors = getPropertyNumericFilterErrors(filters);
+  const priceError = priceErrors.valor_min || priceErrors.valor_max;
+  const minPrice = parseNumericFilter(filters.valor_min);
+  const maxPrice = parseNumericFilter(filters.valor_max);
+  const debouncedMinPrice = useDebouncedValue(minPrice, 300);
+  const debouncedMaxPrice = useDebouncedValue(maxPrice, 300);
+  const priceUpdating = minPrice !== debouncedMinPrice || maxPrice !== debouncedMaxPrice;
   const remoteProperties = usePropertyPickerSearch({ search: debouncedSearch, filters: {
-    tipo_de_imovel: filterType || undefined,
-    tipo_de_negocio: filterPurpose || undefined,
+    tipo_de_imovel: filters.type || undefined,
+    tipo_de_negocio: filters.purpose || undefined,
     cidade: selectedLocation?.cidade, bairro: selectedLocation?.bairro,
     city_id: selectedLocation?.city_id, neighborhood_id: selectedLocation?.neighborhood_id, uf: selectedLocation?.uf,
-  }, enabled: open && canReadProperties && !disabled });
-  const pickerUpdating = remoteProperties.isFetching || search.trim() !== debouncedSearch;
+    status: filters.status || undefined,
+    valor_min: debouncedMinPrice, valor_max: debouncedMaxPrice,
+    quartos_min: filters.quartos_min || undefined, vagas_min: filters.vagas_min || undefined,
+  }, enabled: open && canReadProperties && !disabled && !priceError && !priceUpdating });
+  const pickerUpdating = remoteProperties.isFetching || search.trim() !== debouncedSearch || priceUpdating;
   const pickerLoading = isLoading || remoteProperties.isLoading || pickerUpdating;
 
   const { data: siteInfo } = useQuery({
@@ -164,7 +184,8 @@ export function PropertyPickerDialog({
     enabled: canReadProperties && open && !disabled,
   });
 
-  const filteredProperties = remoteProperties.isError ? [] : remoteProperties.properties;
+  const filteredProperties = remoteProperties.isError || priceError ? [] : remoteProperties.properties;
+  const totalProperties = remoteProperties.data?.pages[0]?.total;
   // The current scoped lookup is authoritative; caller snapshots can belong to
   // an organization that was active before a tenant transition.
   const selectedProperty = canReadProperties ? persistedProperty || filteredProperties.find(p => p.id === selectedPropertyId) : null;
@@ -176,9 +197,7 @@ export function PropertyPickerDialog({
     if (disabled || !canReadProperties) return;
     setSearch('');
     onSearchChange?.('');
-    setFilterType('');
-    setFilterPurpose('');
-    setFilterLocation('');
+    setFilters(EMPTY_FILTERS);
     setShowFilters(false);
     if (controlledOpen === undefined) setInternalOpen(true);
     onOpenChange?.(true);
@@ -224,79 +243,99 @@ export function PropertyPickerDialog({
       )}
 
       <Dialog open={open && !disabled} onOpenChange={handleOpenChange}>
-        <DialogContent className={cn("flex max-h-[90vh] w-[calc(100vw-2rem)] max-w-4xl flex-col overflow-hidden rounded-[8px] border-0 bg-[var(--app-surface-solid)] p-0 text-[var(--app-text-primary)] shadow-none", formFieldStyles.surface)}>
-          <div className="flex flex-col gap-3 border-b border-[var(--app-border)] p-4 pr-12 sm:flex-row sm:items-center">
-            <DialogTitle className="whitespace-nowrap text-sm font-normal">Selecionar imóvel</DialogTitle>
-            <div className="relative min-w-0 flex-1">
-              <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-muted-foreground" />
+        <DialogContent data-property-picker className={cn('flex h-[min(740px,calc(100dvh-1rem))] w-[calc(100%-1rem)] max-w-[1040px] flex-col gap-0 overflow-hidden p-0 sm:h-[min(740px,calc(100dvh-2rem))] sm:w-[calc(100%-2rem)]', styles.surface)}>
+          <header className="flex shrink-0 items-center gap-1.5 px-3 pt-3 pb-2 sm:gap-2 sm:px-4 sm:pt-4">
+            <DialogTitle className="flex shrink-0 items-center gap-2 whitespace-nowrap text-xs font-normal leading-5 sm:text-sm">
+              <span className="hidden size-6 shrink-0 place-items-center rounded-[6px] bg-primary/50 text-primary-foreground min-[480px]:grid">
+                <Building2 aria-hidden="true" strokeWidth={1.5} className="size-3.5" />
+              </span>
+              Selecionar imóvel
+            </DialogTitle>
+            <DialogDescription className="sr-only">Busque imóveis por código, nome ou localização e refine pelos filtros do catálogo.</DialogDescription>
+            <div className="relative ml-auto min-w-0 max-w-[380px] flex-1">
+              <Search aria-hidden="true" strokeWidth={1.5} className="pointer-events-none absolute left-2 top-1/2 size-3.5 -translate-y-1/2 text-[var(--app-text-secondary)] sm:left-2.5" />
               <Input
-                placeholder="Buscar por código, nome ou localização..."
+                placeholder="Buscar"
                 maxLength={120}
                 aria-label="Buscar imóveis"
-                className="h-8 rounded-[6px] border-0 bg-[var(--app-surface-soft)] pl-8 text-xs font-light shadow-none focus-visible:ring-1 focus-visible:ring-primary/30"
+                className={cn('h-9 rounded-[6px] border-0 py-0 pr-1.5 pl-7 text-base font-light shadow-none sm:pr-3 sm:pl-8 sm:text-xs md:text-xs', styles.search)}
                 value={search}
-                onChange={e => {
-                  setSearch(e.target.value);
-                  onSearchChange?.(e.target.value);
+                onChange={event => {
+                  setSearch(event.target.value);
+                  onSearchChange?.(event.target.value);
                 }}
               />
             </div>
             <Button
-              variant={showFilters || activeFilterCount > 0 ? 'secondary' : 'outline'}
+              type="button"
+              variant="ghost"
               size="sm"
-              className="h-8 shrink-0 rounded-[6px] border-0 bg-[var(--app-surface-soft)] px-3 text-xs font-light shadow-none hover:bg-[var(--app-surface-hover)]"
-              onClick={() => setShowFilters(!showFilters)}
+              className={cn('relative size-9 shrink-0 gap-1.5 rounded-[6px] bg-[var(--app-surface-soft)] px-0 text-xs font-light text-[var(--app-text-secondary)] shadow-none hover:bg-[var(--app-surface-hover)] hover:text-[var(--app-text-primary)] focus-visible:ring-1 focus-visible:ring-[var(--app-text-secondary)] focus-visible:ring-offset-0 min-[480px]:w-auto min-[480px]:px-2.5 [&_svg]:size-3.5', (showFilters || activeFilterCount > 0) && 'bg-[var(--app-surface-hover)] text-[var(--app-text-primary)]')}
+              onClick={() => setShowFilters(openFilters => !openFilters)}
               aria-expanded={showFilters}
-              aria-controls={showFilters ? "property-picker-filters" : undefined}
+              aria-controls={showFilters ? filtersId : undefined}
               aria-label={`Filtros de imóveis${activeFilterCount ? `, ${activeFilterCount} ${activeFilterCount === 1 ? 'ativo' : 'ativos'}` : ''}`}
             >
-              <SlidersHorizontal className="mr-1.5 h-3.5 w-3.5" />
-              Filtros
-              {activeFilterCount > 0 && <Badge variant="secondary" className="ml-1.5 px-1.5 text-[10px]">{activeFilterCount}</Badge>}
+              <SlidersHorizontal aria-hidden="true" strokeWidth={1.5} />
+              <span className="hidden min-[480px]:inline">Filtros</span>
+              {activeFilterCount > 0 && <span className="absolute top-0 right-0 rounded-[4px] bg-[var(--app-surface-solid)] px-1 text-[10px] tabular-nums min-[480px]:static" aria-hidden="true">{activeFilterCount}</span>}
             </Button>
-          </div>
+            <DialogClose asChild>
+              <Button type="button" variant="ghost" size="icon" aria-label="Fechar seletor de imóveis" className="size-9 shrink-0 rounded-[6px] bg-[var(--app-surface-soft)] text-xs font-light text-[var(--app-text-secondary)] hover:bg-[var(--app-surface-hover)] hover:text-[var(--app-text-primary)] focus-visible:ring-1 focus-visible:ring-[var(--app-text-secondary)] focus-visible:ring-offset-0 [&_svg]:size-3.5">
+                <X aria-hidden="true" strokeWidth={1.5} />
+              </Button>
+            </DialogClose>
+          </header>
 
-          {showFilters && (
-            <div id="property-picker-filters" className="grid grid-cols-1 gap-2 border-b border-[var(--app-border)] bg-[var(--app-surface-soft)] px-4 py-3 sm:grid-cols-3">
-              <select
-                className="h-8 min-w-0 rounded-[6px] border-0 bg-[var(--app-surface)] px-3 text-xs text-foreground outline-none ring-1 ring-[var(--app-border)] focus:ring-primary"
-                value={filterType}
-                aria-label="Tipo de imóvel"
-                onChange={e => setFilterType(e.target.value)}
-              >
-                <option value="">Todos os tipos</option>
-                {propertyTypes.map(t => (
-                  <option key={t} value={t!}>{t}</option>
-                ))}
-              </select>
-              <select
-                className="h-8 min-w-0 rounded-[6px] border-0 bg-[var(--app-surface)] px-3 text-xs text-foreground outline-none ring-1 ring-[var(--app-border)] focus:ring-primary"
-                value={filterPurpose}
-                aria-label="Finalidade do imóvel"
-                onChange={e => setFilterPurpose(e.target.value)}
-              >
-                <option value="">Todas finalidades</option>
-                {['Venda', 'Aluguel', 'Venda e Aluguel', 'Temporada', 'Lançamento'].map(t => (
-                  <option key={t} value={t!}>{t}</option>
-                ))}
-              </select>
-              <select
-                className="h-8 min-w-0 rounded-[6px] border-0 bg-[var(--app-surface)] px-3 text-xs text-foreground outline-none ring-1 ring-[var(--app-border)] focus:ring-primary"
-                value={filterLocation}
-                aria-label="Localização do imóvel"
-                onChange={e => setFilterLocation(e.target.value)}
-              >
-                <option value="">Todas localizações</option>
-                {locationOptions.map(loc => (
-                  <option key={loc.value} value={loc.value}>{loc.label}</option>
-                ))}
-              </select>
-            </div>
-          )}
-
-          <div className="flex-1 overflow-y-auto px-4 pb-4 pt-2">
-            {pickerUpdating && <p role="status" className="py-2 text-[12px] text-muted-foreground">Atualizando imóveis...</p>}
-            {remoteProperties.isError ? (
+          <div className="@container/picker min-h-0 flex-1 overflow-y-auto overscroll-contain px-3 pb-3 pt-1 sm:px-4 sm:pb-4">
+            {showFilters && (
+              <section id={filtersId} aria-label="Filtros de imóveis" className="mb-3 space-y-2.5 rounded-[8px] bg-[var(--app-surface-soft)] p-3">
+                <div className="grid grid-cols-2 gap-2.5 @min-[680px]/picker:grid-cols-4">
+                  <div className="min-w-0 space-y-1">
+                    <span className="block text-[11px] text-muted-foreground">Tipo</span>
+                    <SearchableFilterSelect modal ariaLabel="Tipo de imóvel" value={filters.type || null} options={propertyTypes.flatMap(type => type ? [{ value: type, label: type }] : [])} allLabel="Todos" onChange={value => updateFilter('type', value || '')} className={FILTER_CONTROL} />
+                  </div>
+                  <label className="min-w-0 space-y-1 text-[11px] text-muted-foreground">
+                    <span className="block">Finalidade</span>
+                    <select value={filters.purpose} onChange={event => updateFilter('purpose', event.target.value)} aria-label="Finalidade do imóvel" className={FILTER_CONTROL}>
+                      <option value="">Todas</option>
+                      {PURPOSE_OPTIONS.map(purpose => <option key={purpose} value={purpose}>{propertyDealLabel(purpose)}</option>)}
+                    </select>
+                  </label>
+                  <div className="min-w-0 space-y-1">
+                    <span className="block text-[11px] text-muted-foreground">Localização</span>
+                    <SearchableFilterSelect modal ariaLabel="Localização do imóvel" value={filters.location || null} options={locationOptions} allLabel="Cidade ou bairro" loading={citiesLoading || neighborhoodsLoading} error={citiesError || neighborhoodsError} onChange={value => updateFilter('location', value || '')} className={FILTER_CONTROL} />
+                  </div>
+                  <label className="min-w-0 space-y-1 text-[11px] text-muted-foreground">
+                    <span className="block">Status</span>
+                    <select value={filters.status} onChange={event => updateFilter('status', event.target.value)} aria-label="Status do imóvel" className={FILTER_CONTROL}>
+                      <option value="">Todos</option>
+                      {Object.entries(PROPERTY_STATUS_LABELS).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+                    </select>
+                  </label>
+                  {([['valor_min', 'Valor mínimo'], ['valor_max', 'Valor máximo']] as const).map(([field, label]) => (
+                    <label key={field} className="min-w-0 space-y-1 text-[11px] text-muted-foreground">
+                      <span className="block">{label}</span>
+                      <Input aria-label={label} aria-invalid={Boolean(priceErrors[field])} aria-describedby={priceErrors[field] ? priceErrorId : undefined} inputMode="decimal" maxLength={24} placeholder="R$" value={filters[field]} onChange={event => updateFilter(field, event.target.value)} className={FILTER_CONTROL} />
+                    </label>
+                  ))}
+                  {([['quartos_min', 'Quartos', 'Quartos mínimos'], ['vagas_min', 'Vagas', 'Vagas mínimas']] as const).map(([field, label, ariaLabel]) => (
+                    <label key={field} className="min-w-0 space-y-1 text-[11px] text-muted-foreground">
+                      <span className="block">{label}</span>
+                      <select aria-label={ariaLabel} value={filters[field]} onChange={event => updateFilter(field, event.target.value)} className={FILTER_CONTROL}>
+                        <option value="">Qualquer quantidade</option>
+                        {ROOM_OPTIONS.map(count => <option key={count} value={count}>{count}+</option>)}
+                      </select>
+                    </label>
+                  ))}
+                </div>
+                {activeFilterCount > 0 && <Button type="button" variant="ghost" size="sm" className="h-8 px-2 text-xs font-light text-[var(--app-text-secondary)]" onClick={() => setFilters(EMPTY_FILTERS)}>Limpar filtros</Button>}
+              </section>
+            )}
+            {pickerUpdating && !priceError && filteredProperties.length > 0 && !remoteProperties.isFetchingNextPage && <p role="status" className="pb-2 text-xs text-muted-foreground">Atualizando imóveis...</p>}
+            {priceError ? (
+              <p id={priceErrorId} role="alert" className="py-2 text-xs text-destructive">{priceError}</p>
+            ) : remoteProperties.isError ? (
               <div role="alert" className="space-y-2 py-6 text-[12px] text-muted-foreground">
                 <p>{pickerError}</p>
                 <Button variant="ghost" size="sm" disabled={pickerUpdating} onClick={() => void remoteProperties.refetch()}>Tentar novamente</Button>
@@ -311,7 +350,7 @@ export function PropertyPickerDialog({
                 <p className="text-xs font-light">{pickerLoading ? 'Carregando imóveis...' : 'Nenhum imóvel encontrado'}</p>
               </div>
             ) : (
-              <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3">
+              <div className="grid grid-cols-1 gap-2.5 @min-[420px]/picker:grid-cols-2 @min-[640px]/picker:grid-cols-3 @min-[850px]/picker:grid-cols-4">
                 {filteredProperties.map(p => {
                   const statusBadge = getPropertyStatusBadge(p.status);
                   const StatusIcon = statusBadge?.icon;
@@ -359,7 +398,7 @@ export function PropertyPickerDialog({
                           src={imageSource}
                           alt={p.title || 'Imóvel'}
                           fill
-                          sizes="220px"
+                          sizes="(max-width: 450px) 90vw, (max-width: 680px) 45vw, (max-width: 890px) 32vw, 246px"
                           className="object-cover"
                           unoptimized
                         />
@@ -387,19 +426,19 @@ export function PropertyPickerDialog({
                           <button
                             type="button"
                             aria-label={`Abrir ${p.code} no site`}
-                            className="absolute right-1.5 top-1.5 flex h-6 w-6 items-center justify-center rounded-[6px] bg-[var(--app-surface-solid)] text-primary shadow-none transition-colors hover:bg-[var(--app-surface-hover)]"
+                            className="absolute right-1.5 top-1.5 flex h-6 w-6 items-center justify-center rounded-[6px] bg-[var(--app-surface-solid)] text-[var(--app-text-secondary)] shadow-none transition-colors hover:bg-[var(--app-surface-hover)]"
                             title="Ver no site"
                             onClick={(e) => {
                               e.stopPropagation();
                               window.open(url, '_blank', 'noopener,noreferrer');
                             }}
                           >
-                            <ExternalLink className="h-3 w-3" />
+                            <ExternalLink aria-hidden="true" strokeWidth={1.5} className="size-3" />
                           </button>
                         ) : null;
                       })()}
                       </div>
-                      <div className="p-2 space-y-0.5">
+                      <div className="min-w-0 space-y-1 p-2.5">
                       <p className="truncate text-[11px] font-normal">{p.title || 'Sem título'}</p>
                       {p.bairro && (
                         <p className="text-[10px] text-muted-foreground truncate">
@@ -418,7 +457,21 @@ export function PropertyPickerDialog({
               </div>
             )}
           </div>
-          {!remoteProperties.isError && remoteProperties.hasNextPage && <Button variant="ghost" className="mx-4 mb-3 h-9" disabled={pickerUpdating} onClick={() => void remoteProperties.fetchNextPage()}>Carregar mais imóveis</Button>}
+          {!priceError && !remoteProperties.isError && filteredProperties.length > 0 && (
+            <footer className="flex shrink-0 items-center justify-between gap-2 bg-[var(--app-surface-soft)] px-3 py-2 sm:px-4">
+              <p className="text-[11px] text-muted-foreground" aria-live="polite">
+                {totalProperties != null && totalProperties > filteredProperties.length
+                  ? `${filteredProperties.length} de ${totalProperties} imóveis`
+                  : `${filteredProperties.length} ${filteredProperties.length === 1 ? 'imóvel' : 'imóveis'}`}
+              </p>
+              {remoteProperties.hasNextPage && (
+                <Button type="button" variant="ghost" size="sm" className="h-9 shrink-0 gap-1.5 rounded-[6px] bg-[var(--app-surface-solid)] px-3 text-xs font-light text-[var(--app-text-secondary)] shadow-none hover:bg-[var(--app-surface-hover)] hover:text-[var(--app-text-primary)]" disabled={pickerUpdating} onClick={() => void remoteProperties.fetchNextPage({ cancelRefetch: false })}>
+                  {remoteProperties.isFetchingNextPage && <Loader2 aria-hidden="true" className="size-3.5 animate-spin" />}
+                  {remoteProperties.isFetchingNextPage ? 'Carregando...' : 'Carregar mais imóveis'}
+                </Button>
+              )}
+            </footer>
+          )}
         </DialogContent>
       </Dialog>
     </>

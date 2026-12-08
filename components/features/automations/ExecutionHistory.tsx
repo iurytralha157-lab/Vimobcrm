@@ -204,7 +204,7 @@ export function ExecutionHistory({ automationId: initialAutomationId, canManage 
     <section aria-labelledby="automation-executions-title" className="@container overflow-hidden rounded-[8px] border border-[var(--app-border)] bg-[var(--app-surface)]">
       <div className="flex flex-wrap items-end gap-x-5 gap-y-3 p-4 sm:p-5">
         <div className="flex min-h-9 basis-full items-center gap-2 @min-[1200px]:shrink-0 @min-[1200px]:basis-auto">
-          <h2 id="automation-executions-title" className="text-base font-medium">Histórico de execuções</h2>
+          <h2 id="automation-executions-title" className="text-[14px] font-normal">Histórico de execuções</h2>
           {isFetching && !isLoading && <Loader2 className="h-4 w-4 animate-spin text-muted-foreground" aria-label="Atualizando execuções" />}
         </div>
 
@@ -212,7 +212,7 @@ export function ExecutionHistory({ automationId: initialAutomationId, canManage 
           <div className="grid basis-full grid-cols-2 gap-2 @min-[570px]:basis-auto @min-[570px]:grid-flow-col @min-[570px]:grid-cols-none @min-[570px]:items-end">
             {automations && automations.length > 0 && (
               <div className="col-span-2 min-w-0 @min-[570px]:col-span-1 @min-[570px]:w-52">
-                <label htmlFor="automation-history-flow" className="mb-1 block text-xs font-medium text-muted-foreground">Automação</label>
+                <label htmlFor="automation-history-flow" className="mb-1 block text-xs font-light text-muted-foreground">Automação</label>
                 <Select value={selectedAutomationId || '__all__'} onValueChange={(value) => { setSelectedAutomationId(value === '__all__' ? undefined : value); setOffset(0); }}>
                   <SelectTrigger id="automation-history-flow" className="h-9 w-full" aria-label="Filtrar por automação">
                     <SelectValue placeholder="Todas as automações" />
@@ -356,7 +356,7 @@ function ExecutionRow({ execution, canManage }: { execution: AutomationExecution
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
           <div className="flex items-center gap-2 flex-wrap">
-            <span className="text-sm font-medium truncate">{leadName}</span>
+            <span className="text-[13px] font-normal truncate">{leadName}</span>
             <span className={cn('rounded-[4px] px-2 py-0.5 text-xs font-medium leading-tight', statusConfig.badgeClass)}>
               {statusConfig.label}
             </span>

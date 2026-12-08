@@ -44,6 +44,8 @@ export const en = {
     conversations: 'Conversations',
     properties: 'Properties',
     propertiesAll: 'All Properties',
+    propertiesSearch: 'Find a property',
+    propertiesMap: 'Map',
     propertiesReady: 'Ready',
     propertiesDevelopments: 'Developments',
     propertiesRentals: 'Rentals',

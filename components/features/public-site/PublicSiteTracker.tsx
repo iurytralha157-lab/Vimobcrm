@@ -1,10 +1,11 @@
 "use client";
 
-import { useEffect } from "react";
+import { useCallback, useEffect, useSyncExternalStore } from "react";
 import { usePathname, useSearchParams } from "next/navigation";
 
 import { trackEvent } from "@/hooks/useTracking";
 import { createEngagementDurationTracker } from "@/lib/site/engagement-duration";
+import { hasPublicCookieConsent, subscribePublicCookieConsent } from "@/lib/site/public-consent";
 import {
   PUBLIC_TRACKING_HEARTBEAT_MS,
   pickPublicSiteSearchFilters,
@@ -22,8 +23,11 @@ export function PublicSiteTracker({
   const pathname = usePathname();
   const searchParams = useSearchParams();
   const serializedSearchParams = searchParams.toString();
+  const getConsent = useCallback(() => hasPublicCookieConsent(organizationId), [organizationId]);
+  const consent = useSyncExternalStore(subscribePublicCookieConsent, getConsent, () => false);
 
   useEffect(() => {
+    if (!consent) return;
     const durationTracker = createEngagementDurationTracker(
       document.visibilityState !== "hidden",
     );
@@ -80,7 +84,7 @@ export function PublicSiteTracker({
       document.removeEventListener("visibilitychange", handleVisibilityChange);
       recordDuration(true);
     };
-  }, [organizationId, pageTitle, pathname, propertyId, serializedSearchParams]);
+  }, [consent, organizationId, pageTitle, pathname, propertyId, serializedSearchParams]);
 
   return null;
 }

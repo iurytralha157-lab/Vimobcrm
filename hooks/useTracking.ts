@@ -7,6 +7,7 @@ import {
   sanitizePublicReferrer,
 } from "@/lib/public-site-attribution";
 import { createPublicSiteSessionStartCoordinator } from "@/lib/site/public-session";
+import { publicCookieConsentSignal } from "@/lib/site/public-consent";
 import type { PublicTrackingEventType } from "@/lib/site/public-tracking";
 import type { PublicTrackingInput } from "@/lib/validation";
 
@@ -56,6 +57,16 @@ export interface TrackEventParams {
 const coordinateSessionStart = createPublicSiteSessionStartCoordinator();
 
 export async function trackEvent(params: TrackEventParams) {
+  const consent = publicCookieConsentSignal(params.organizationId);
+  try {
+    if (consent.signal.aborted) return false;
+    return await sendConsentedTrackingEvent(params, consent.signal);
+  } finally {
+    consent.release();
+  }
+}
+
+async function sendConsentedTrackingEvent(params: TrackEventParams, signal: AbortSignal) {
   const attribution = getPublicSiteAttribution(params.organizationId, {
     recordActivity:
       params.eventType !== "page_duration" &&
@@ -101,22 +112,25 @@ export async function trackEvent(params: TrackEventParams) {
     {
       hasStarted: () =>
         hasPublicSiteSessionStarted(params.organizationId, sessionId),
-      start: () =>
-        publicSiteAPI.track({
+      start: () => {
+        signal.throwIfAborted();
+        return publicSiteAPI.track({
           ...payload,
           event_type: "session_start",
           metadata: sessionMetadata,
           gclid: attribution.gclid,
           fbclid: attribution.fbclid,
-        }),
+        }, signal);
+      },
       markStarted: () =>
         markPublicSiteSessionStarted(params.organizationId, sessionId),
     },
   );
+  if (signal.aborted) return false;
   if (params.eventType === "session_start") return sessionStarted;
 
   try {
-    await publicSiteAPI.track(payload);
+    await publicSiteAPI.track(payload, signal);
     return true;
   } catch {
     // Analytics must never interrupt the public site experience.

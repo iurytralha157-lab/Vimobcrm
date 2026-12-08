@@ -114,8 +114,8 @@ export function AdminPlansContent() {
 
       <div className="app-card flex items-center justify-between gap-3 p-3">
         <div className="min-w-0">
-          <h2 className="text-base font-medium">Planos comerciais</h2>
-          <p className="text-sm text-muted-foreground">{formatRecordsCount(plans.length)}</p>
+          <h2 className="text-[13px] font-normal">Planos comerciais</h2>
+          <p className="text-[12px] font-light text-muted-foreground">{formatRecordsCount(plans.length)}</p>
         </div>
         <Button
           onClick={openCreateDialog}
@@ -139,7 +139,7 @@ export function AdminPlansContent() {
             <div key={plan.id} className="app-card p-3">
               <div className="flex items-center justify-between gap-2">
                 <div className="min-w-0">
-                  <p className="truncate text-base font-medium">{plan.name}</p>
+                  <p className="truncate text-[13px] font-normal">{plan.name}</p>
                 </div>
                 <StatusBadge value={plan.is_active !== false} />
               </div>

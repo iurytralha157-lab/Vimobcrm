@@ -1,11 +1,14 @@
 import {
   apiDeleteUserImpactResponseSchema,
   apiDeleteUserResponseSchema,
+  apiOrganizationUserOptionsResponseSchema,
+  apiResolveImportAssigneesResponseSchema,
   apiUpdateUserResponseSchema,
   apiUserListResponseSchema,
   apiUserOrganizationListResponseSchema,
   deleteUserInputSchema,
   parseDomainInput,
+  resolveImportAssigneesInputSchema,
   updateUserInputSchema,
   uuidSchema,
   validateDomainResponse,
@@ -30,9 +33,11 @@ export type User = {
   updated_at: string;
 };
 
-export type UpdateUserInput = Partial<Pick<User, 'name' | 'role' | 'is_active' | 'avatar_url' | 'whatsapp'>> & {
+export type UpdateUserInput = Partial<Pick<User, 'role' | 'is_active'>> & {
   id: string;
 };
+
+export type OrganizationUserOption = Pick<User, 'id' | 'name' | 'avatar_url' | 'role' | 'is_active'>;
 
 export type DeleteUserImpact = {
   leads: number;
@@ -66,6 +71,8 @@ export type UserOrganization = {
 };
 
 export type OrganizationUsersScope = 'active' | 'management' | 'filters';
+type OrganizationUsersResult<Scope extends OrganizationUsersScope> =
+  Scope extends 'management' ? User[] : OrganizationUserOption[];
 
 export const usersAPI = {
   async listUserOrganizations() {
@@ -74,16 +81,33 @@ export const usersAPI = {
     return response.data;
   },
 
-  async listUsers(organizationId?: string | null, options?: { scope?: OrganizationUsersScope }) {
+  async listUsers<Scope extends OrganizationUsersScope = 'active'>(
+    organizationId?: string | null,
+    options?: { scope?: Scope },
+  ): Promise<OrganizationUsersResult<Scope>> {
     const scope = options?.scope ?? 'active';
     const query = scope === 'active'
       ? ''
       : `?include_inactive=${scope === 'management' ? 'true' : 'filters'}`;
-    const response = await vimobAPIRequest<Envelope<User[]>>(`/v1/users${query}`, {
+    const response = await vimobAPIRequest<unknown>(`/v1/users${query}`, {
       organizationId,
     });
-    validateDomainResponse(apiUserListResponseSchema, response, 'users.list');
-    return response.data;
+    const parsed = scope === 'management'
+      ? validateDomainResponse(apiUserListResponseSchema, response, 'users.management-list')
+      : validateDomainResponse(apiOrganizationUserOptionsResponseSchema, response, 'users.options');
+    return parsed.data as OrganizationUsersResult<Scope>;
+  },
+
+  async resolveImportAssignees(emails: string[], organizationId: string) {
+    const body = parseDomainInput(resolveImportAssigneesInputSchema, { emails }, 'users.import-assignees');
+    const response = await vimobAPIRequest<unknown>('/v1/users/import-assignees/resolve', {
+      method: 'POST',
+      body,
+      organizationId,
+    });
+    const { data } = validateDomainResponse(apiResolveImportAssigneesResponseSchema, response, 'users.import-assignees');
+    if (data.length !== body.emails.length) throw new Error('Resposta incompleta para responsáveis da importação.');
+    return data;
   },
 
   async updateUser(input: UpdateUserInput, organizationId?: string | null) {

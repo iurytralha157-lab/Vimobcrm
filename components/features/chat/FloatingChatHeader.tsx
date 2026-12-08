@@ -1,5 +1,5 @@
 import { useRef, useState, type Ref } from "react";
-import { ArrowLeft, ArrowRight, ExternalLink, MessageCircle, Search, Users, X } from "lucide-react";
+import { ArrowLeft, ArrowRight, ExternalLink, Maximize2, MessageCircle, Search, Users, X } from "lucide-react";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Badge, badgeVariants } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -74,6 +74,7 @@ type FloatingChatHeaderProps = {
   handleViewLead: (leadId: string) => void;
   isStartingConversation: boolean;
   mobile: boolean;
+  onOpenFullPage?: () => void;
   onToggleSearch: () => void;
   startupScope: string;
   unreadCount: number;
@@ -87,43 +88,60 @@ export function FloatingChatHeader({
   handleViewLead,
   isStartingConversation,
   mobile,
+  onOpenFullPage,
   onToggleSearch,
   startupScope,
   unreadCount,
 }: FloatingChatHeaderProps) {
+  const actionClass = cn(
+    "shrink-0 rounded-[6px] text-[var(--app-text-secondary)] hover:bg-[var(--app-surface-hover)] hover:text-[var(--app-text-primary)] [&_svg]:size-3.5",
+    mobile ? "h-11 w-11 max-[359px]:size-9" : "size-8",
+  );
+  const filledActionClass = cn(actionClass, "bg-[var(--app-surface-soft)]");
+  const openFullPageButton = onOpenFullPage && (
+    <Button
+      type="button"
+      variant="ghost"
+      size="icon"
+      aria-label="Abrir em tela inteira"
+      title="Abrir em tela inteira"
+      disabled={isStartingConversation}
+      className={filledActionClass}
+      onClick={onOpenFullPage}
+    >
+      <Maximize2 aria-hidden="true" strokeWidth={1.5} />
+    </Button>
+  );
+
   // Header padrao quando nao ha conversa ativa (lista de conversas)
   if (!activeConversation) {
     return (
-      <div className={cn(
-        "relative flex shrink-0 items-center justify-between bg-primary text-white",
-        mobile
-          ? "px-4 py-3"
-          : "z-10 h-12 px-3.5 shadow-[0_2px_8px_rgba(0,0,0,0.08)]"
+      <div data-floating-chat-header className={cn(
+        "relative flex shrink-0 items-center justify-between gap-2 bg-[var(--app-surface-solid)] px-3",
+        mobile ? "min-h-14" : "h-12",
       )} style={{ zIndex: isStartingConversation ? 60 : undefined }}>
-        <div className="flex items-center gap-2">
-          <MessageCircle className="h-4 w-4" />
-          <span className="text-[length:var(--app-font-size-caption)] font-semibold text-neutral-950">WhatsApp</span>
+        <div className="flex min-w-0 items-center gap-2">
+          <span className="grid size-7 shrink-0 place-items-center rounded-[6px] bg-[var(--app-surface-soft)] text-[var(--app-text-secondary)]">
+            <MessageCircle aria-hidden="true" strokeWidth={1.5} className="size-3.5" />
+          </span>
+          <span className="truncate text-[13px] font-medium leading-4 text-[var(--app-text-primary)]">WhatsApp</span>
           {unreadCount > 0 && (
-            <Badge variant="secondary" className="flex h-5 min-w-5 items-center justify-center px-1.5 text-[10px]">
+            <Badge variant="secondary" className="flex h-5 min-w-5 items-center justify-center rounded-[4px] border-0 bg-[var(--app-surface-soft)] px-1.5 text-[10px] font-light text-[var(--app-text-secondary)] tabular-nums">
               {unreadCount > 99 ? "99+" : unreadCount}
             </Badge>
           )}
         </div>
         <div className="flex items-center gap-1">
+          {openFullPageButton}
           <Button
             type="button"
             variant="ghost"
             size="icon"
             aria-label="Fechar chat do WhatsApp"
-            className={cn(
-              "rounded-[6px] bg-black/15 text-white hover:bg-black/25 hover:text-white [&_svg]:size-3.5",
-              mobile
-                ? "h-11 w-11"
-                : "h-8 w-8"
-            )}
+            className={filledActionClass}
             onClick={closeChat}
           >
-            <X />
+            <X aria-hidden="true" strokeWidth={1.5} />
           </Button>
         </div>
       </div>
@@ -152,9 +170,9 @@ export function FloatingChatHeader({
 
   return (
     <TooltipProvider>
-      <div className="relative shrink-0 border-b border-[var(--app-border)] bg-[var(--app-surface-solid)]" style={{ zIndex: isStartingConversation ? 60 : undefined }}>
+      <div data-floating-chat-header className="relative shrink-0 bg-[var(--app-surface-solid)]" style={{ zIndex: isStartingConversation ? 60 : undefined }}>
         {/* Linha 1: Navegacao e info principal */}
-        <div className="flex items-center gap-2 px-3 py-2">
+        <div className="flex min-w-0 items-center gap-2 px-3 py-2">
           {/* Botao Voltar */}
           <Tooltip>
             <TooltipTrigger asChild>
@@ -164,24 +182,21 @@ export function FloatingChatHeader({
                 size="icon"
                 aria-label="Voltar à lista de conversas"
                 disabled={isStartingConversation}
-                className={cn(
-                  "shrink-0 rounded-[6px] bg-[var(--app-surface-soft)] text-[var(--app-text-secondary)] hover:bg-[var(--app-surface-muted)] hover:text-[var(--app-text-primary)]",
-                  mobile ? "h-11 w-11" : "h-9 w-9",
-                )}
+                className={filledActionClass}
                 onClick={() => clearActiveConversation()}
               >
-                <ArrowLeft className="h-4 w-4" aria-hidden="true" />
+                <ArrowLeft aria-hidden="true" strokeWidth={1.5} />
               </Button>
             </TooltipTrigger>
             <TooltipContent side="bottom">Voltar</TooltipContent>
           </Tooltip>
 
           {/* Avatar */}
-          <Avatar className="h-8 w-8 shrink-0 border border-primary/20">
+          <Avatar className="h-8 w-8 shrink-0">
             <AvatarImage src={getConversationAvatarUrl(activeConversation)} fallbackSrc={activeConversation.contact_picture} alt={displayName} />
-            <AvatarFallback className="bg-primary/50 text-[12px] font-light text-primary-foreground">
+            <AvatarFallback className="bg-[var(--app-surface-soft)] text-[12px] font-light text-[var(--app-text-secondary)]">
               {activeConversation.is_group ? (
-                <Users className="h-4 w-4" />
+                <Users aria-hidden="true" strokeWidth={1.5} className="size-3.5" />
               ) : (
                 displayName?.[0]?.toUpperCase() || "?"
               )}
@@ -197,9 +212,9 @@ export function FloatingChatHeader({
           </div>
 
           {/* Acoes */}
-          <div className="flex min-w-fit shrink-0 items-center justify-end gap-1 pr-0.5">
-            <Button ref={conversationSearchRef} type="button" variant="ghost" size="icon" aria-label="Buscar nesta conversa" disabled={isStartingConversation} className={mobile ? "h-11 w-11" : "h-9 w-9"} onClick={onToggleSearch}>
-              <Search className="h-4 w-4" aria-hidden="true" />
+          <div className="flex shrink-0 items-center justify-end gap-1">
+            <Button ref={conversationSearchRef} type="button" variant="ghost" size="icon" aria-label="Buscar nesta conversa" disabled={isStartingConversation} className={actionClass} onClick={onToggleSearch}>
+              <Search aria-hidden="true" strokeWidth={1.5} />
             </Button>
             {leadId && (
               <Tooltip>
@@ -209,18 +224,16 @@ export function FloatingChatHeader({
                     size="icon"
                     aria-label="Ver lead no funil"
                     disabled={isStartingConversation}
-                    className={cn(
-                      "rounded-[6px] text-[var(--app-text-secondary)] hover:bg-[var(--app-surface-soft)] hover:text-[var(--app-text-primary)]",
-                      mobile ? "h-11 w-11" : "h-9 w-9",
-                    )}
+                    className={actionClass}
                     onClick={() => handleViewLead(leadId)}
                   >
-                    <ExternalLink className="h-4 w-4" />
+                    <ExternalLink aria-hidden="true" strokeWidth={1.5} />
                   </Button>
                 </TooltipTrigger>
                 <TooltipContent side="bottom">Ver Lead</TooltipContent>
               </Tooltip>
             )}
+            {openFullPageButton}
             <Tooltip>
               <TooltipTrigger asChild>
                 <Button
@@ -228,13 +241,10 @@ export function FloatingChatHeader({
                   variant="ghost"
                   size="icon"
                   aria-label="Fechar chat do WhatsApp"
-                  className={cn(
-                    "rounded-[6px] bg-[var(--app-surface-soft)] text-[var(--app-text-secondary)] hover:bg-[var(--app-surface-muted)] hover:text-[var(--app-text-primary)]",
-                    mobile ? "h-11 w-11" : "h-9 w-9",
-                  )}
+                  className={filledActionClass}
                   onClick={closeChat}
                 >
-                  <X className="h-4 w-4" aria-hidden="true" />
+                  <X aria-hidden="true" strokeWidth={1.5} />
                 </Button>
               </TooltipTrigger>
               <TooltipContent side="bottom">Fechar</TooltipContent>

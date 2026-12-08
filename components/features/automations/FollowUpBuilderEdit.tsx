@@ -780,7 +780,7 @@ function FollowUpBuilderEditInner({ automationId, onBack, onComplete }: FollowUp
           const selectedUser = users?.find(u => u.id === node.data.assign_user_id);
           dbNodes.push({
             id: node.id, node_type: 'action', action_type: 'assign_user',
-            config: { user_id: node.data.assign_user_id, user_name: selectedUser?.name || selectedUser?.email || node.data.user_name, actionType: 'assign_user' },
+            config: { user_id: node.data.assign_user_id, user_name: selectedUser?.name || node.data.user_name, actionType: 'assign_user' },
             ...pos,
           });
         } else if (node.type === 'distribute_lead') {

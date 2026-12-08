@@ -42,12 +42,17 @@ type ImoviewIntegrationRequest struct {
 	APIKey string `json:"api_key"`
 }
 
+// MetaFormConfigRequest saves how a Meta lead form feeds the CRM.
+// AssignedUserID sends every lead of the form straight to one member, without
+// a distribution queue: nil keeps the stored recipient so older clients that
+// never send the field cannot erase it, and "" clears it.
 type MetaFormConfigRequest struct {
 	IntegrationID      string            `json:"integrationId"`
 	FormID             string            `json:"formId"`
 	FormName           *string           `json:"formName"`
 	PropertyID         *string           `json:"propertyId"`
 	RoundRobinID       *string           `json:"roundRobinId"`
+	AssignedUserID     *string           `json:"assignedUserId"`
 	Purpose            *string           `json:"purpose"`
 	Source             *string           `json:"source"`
 	SourceDetails      *string           `json:"sourceDetails"`

@@ -225,7 +225,7 @@ func reconstructLeadHistoryPage(result leadHistoryPageResult, organizationID, le
 		data[key] = append(data[key].([]map[string]any), row.Data)
 	}
 	redactLeadHistoryAuditLogs(data["auditLogs"].([]map[string]any))
-	redactLeadHistoryAttachmentURLs(data)
+	redactLeadHistoryPrivateValues(data)
 	if result.LeadMeta == nil {
 		data["leadMeta"] = map[string]any{}
 	}

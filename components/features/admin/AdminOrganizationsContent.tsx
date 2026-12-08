@@ -218,30 +218,63 @@ export function AdminOrganizationsContent() {
           <VimobLoader label="Carregando organizações..." />
         </div>
       ) : (
-        <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
-          {filteredRows.map((org) => (
-            <div key={org.id} className="app-card card-hover p-4">
-              <div className="flex items-start justify-between gap-3">
-                <Link href={`/admin/organizations/${org.id}`} className="min-w-0 flex-1">
-                  <p className="truncate text-base font-medium">{org.name || "Organização sem nome"}</p>
-                  <p className="mt-1 truncate text-xs text-muted-foreground">{org.email || "E-mail não informado"}</p>
-                </Link>
-                <div className="flex shrink-0 items-center gap-1.5">
-                  <StatusBadge
-                    value={org.is_active === false ? "inactive" : org.subscription_status || "active"}
-                    activeLabel="Ativa"
-                  />
-                  <OrganizationListActions organization={org} />
-                </div>
-              </div>
-              <Link href={`/admin/organizations/${org.id}`} className="mt-4 grid grid-cols-2 gap-2 text-sm">
-                <MiniInfo label="Plano" value={org.plan_name || "Sem plano"} />
-                <MiniInfo label="Usuários cadastrados" value={formatNumber(org.user_count)} />
-                <MiniInfo label="CNPJ" value={org.cnpj || "--"} />
-                <MiniInfo label="Criada em" value={formatDate(org.created_at)} />
-              </Link>
-            </div>
-          ))}
+        <div className="app-card overflow-x-auto p-2 sm:p-3">
+          <table className="w-full border-separate [border-spacing:0_4px]">
+            <thead>
+              <tr>
+                {["Organização", "Plano", "Usuários", "CNPJ", "Status", "Criada em", ""].map((headerLabel) => (
+                  <th
+                    key={headerLabel}
+                    className="px-2.5 pb-1 text-left text-[10px] font-normal uppercase tracking-[.06em] text-[var(--app-text-tertiary)]"
+                  >
+                    {headerLabel}
+                  </th>
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              {filteredRows.map((org) => (
+                <tr key={org.id} className="group">
+                  <td className="rounded-l-[6px] bg-[var(--app-surface-soft)] px-2.5 py-2 transition-colors group-hover:bg-[var(--app-surface-hover)]">
+                    <Link href={`/admin/organizations/${org.id}`} className="flex min-w-0 items-center gap-2.5">
+                      <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-[6px] bg-primary/50 text-[10px] font-light text-primary-foreground">
+                        {(org.name || "O").charAt(0).toUpperCase()}
+                      </span>
+                      <span className="min-w-0">
+                        <span className="block max-w-[220px] truncate text-[12px] font-normal text-[var(--app-text-primary)]">
+                          {org.name || "Organização sem nome"}
+                        </span>
+                        <span className="block max-w-[220px] truncate text-[11px] font-light text-[var(--app-text-tertiary)]">
+                          {org.email || "E-mail não informado"}
+                        </span>
+                      </span>
+                    </Link>
+                  </td>
+                  <td className="bg-[var(--app-surface-soft)] px-2.5 py-2 text-[12px] font-light text-[var(--app-text-secondary)] transition-colors group-hover:bg-[var(--app-surface-hover)]">
+                    {org.plan_name || "Sem plano"}
+                  </td>
+                  <td className="bg-[var(--app-surface-soft)] px-2.5 py-2 text-[12px] font-light tabular-nums text-[var(--app-text-secondary)] transition-colors group-hover:bg-[var(--app-surface-hover)]">
+                    {formatNumber(org.user_count)}
+                  </td>
+                  <td className="hidden bg-[var(--app-surface-soft)] px-2.5 py-2 text-[12px] font-light text-[var(--app-text-secondary)] transition-colors group-hover:bg-[var(--app-surface-hover)] lg:table-cell">
+                    {org.cnpj || "--"}
+                  </td>
+                  <td className="bg-[var(--app-surface-soft)] px-2.5 py-2 transition-colors group-hover:bg-[var(--app-surface-hover)]">
+                    <StatusBadge
+                      value={org.is_active === false ? "inactive" : org.subscription_status || "active"}
+                      activeLabel="Ativa"
+                    />
+                  </td>
+                  <td className="hidden bg-[var(--app-surface-soft)] px-2.5 py-2 text-[12px] font-light text-[var(--app-text-secondary)] transition-colors group-hover:bg-[var(--app-surface-hover)] md:table-cell">
+                    {formatDate(org.created_at)}
+                  </td>
+                  <td className="rounded-r-[6px] bg-[var(--app-surface-soft)] px-2 py-2 text-right transition-colors group-hover:bg-[var(--app-surface-hover)]">
+                    <OrganizationListActions organization={org} />
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
         </div>
       )}
       {!organizations.isLoading && !organizationErrorMessage && filteredRows.length === 0 && (
@@ -291,7 +324,7 @@ export function OrganizationDetailContent({ organizationId }: { organizationId?:
           <div>
             <p className="text-xs font-light text-muted-foreground">Organização</p>
             <h2 className="mt-2 text-sm font-normal">{getString(organization, "name")}</h2>
-            <p className="mt-1 text-sm text-muted-foreground">{getString(organization, "email", "E-mail não informado")}</p>
+            <p className="mt-1 text-[12px] font-light text-muted-foreground">{getString(organization, "email", "E-mail não informado")}</p>
           </div>
           <div className="flex flex-wrap gap-2">
             <StatusBadge value={getOrganizationStatus(organization)} activeLabel="Ativa" />

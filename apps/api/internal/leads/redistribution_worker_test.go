@@ -1378,7 +1378,7 @@ func TestNextRoundRobinMemberAvailabilityUsesConfiguredSchedule(t *testing.T) {
 		"22222222-2222-4222-8222-222222222222",
 		"33333333-3333-4333-8333-333333333333",
 		"44444444-4444-4444-8444-444444444444",
-		leadRedistributionNoMemberDelay,
+		leadRedistributionRosterRetry,
 	)
 	if err != nil {
 		t.Fatalf("next round-robin availability: %v", err)
@@ -1438,7 +1438,39 @@ func TestRedistributionSelectionDelegatesAvailabilityToDatabasePreview(t *testin
 	}
 }
 
-func TestDeferRedistributionRestartsTimerWithoutWarningSpamOrAttempt(t *testing.T) {
+func TestRedistributionWaitsForRosterOrNextShiftWithoutFinishingPendingJob(t *testing.T) {
+	t.Parallel()
+	nextShift := time.Now().UTC().Add(2 * time.Hour)
+	for _, test := range []struct {
+		name         string
+		availability redistributionAvailabilityRow
+		deferred     time.Duration
+	}{
+		{name: "next shift already configured", availability: redistributionAvailabilityRow{hasAlternative: true, nextAt: nextShift}},
+		{name: "no structural alternative", deferred: leadRedistributionRosterRetry},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			store := &redistributionQueryExecutor{rows: []pgx.Row{
+				redistributionSelectionRow{err: pgx.ErrNoRows}, test.availability,
+			}}
+			start := time.Now().UTC()
+			_, canRedistribute, err := (Repository{}).selectOrDeferRedistribution(context.Background(), store,
+				redistributionJob{ID: "11111111-1111-4111-8111-111111111111"}, leadSnapshot{})
+			if err != nil || canRedistribute || len(store.execArgs) != 1 || len(store.execArgs[0]) != 2 {
+				t.Fatalf("pending redistribution did not defer once: eligible=%t, err=%v, writes=%#v", canRedistribute, err, store.execArgs)
+			}
+			actual := store.execArgs[0][1].(time.Time)
+			if test.deferred == 0 && !actual.Equal(nextShift) {
+				t.Fatalf("restart at %v, want next shift %v", actual, nextShift)
+			}
+			if test.deferred != 0 && (actual.Before(start.Add(test.deferred)) || actual.After(time.Now().UTC().Add(test.deferred))) {
+				t.Fatalf("absence of roster should be checked again after %s, got %v", test.deferred, actual)
+			}
+		})
+	}
+}
+
+func TestDeferRedistributionPreservesDeadlineWarningAndAttempt(t *testing.T) {
 	t.Parallel()
 
 	executor := &redistributionExecutor{}
@@ -1448,18 +1480,14 @@ func TestDeferRedistributionRestartsTimerWithoutWarningSpamOrAttempt(t *testing.
 		executor,
 		"11111111-1111-4111-8111-111111111111",
 		nextAvailableAt,
-		20,
-		5,
 	)
 	if err != nil {
 		t.Fatalf("defer redistribution: %v", err)
 	}
 
 	requiredFragments := []string{
-		"set status = 'pending'",
-		"due_at = $2::timestamptz + ($3::integer * interval '1 minute')",
-		"then $2::timestamptz + (($3::integer - $4::integer) * interval '1 minute')",
-		"warning_sent_at = null",
+		"warning_retry_at = greatest(warning_retry_at, $2::timestamptz)",
+		"redistribution_retry_at = greatest(redistribution_retry_at, $2::timestamptz)",
 		"'waiting_for_available_member', true",
 	}
 	for _, fragment := range requiredFragments {
@@ -1467,11 +1495,13 @@ func TestDeferRedistributionRestartsTimerWithoutWarningSpamOrAttempt(t *testing.
 			t.Fatalf("expected defer SQL to contain %q", fragment)
 		}
 	}
-	if strings.Contains(executor.sql, "attempt_count") {
-		t.Fatal("waiting for another scheduled member must not consume a redistribution attempt")
+	for _, field := range []string{"due_at", "warning_sent_at", "attempt_count", "set status"} {
+		if strings.Contains(executor.sql, field) {
+			t.Fatalf("waiting for another scheduled member changed %s", field)
+		}
 	}
-	if len(executor.args) != 4 {
-		t.Fatalf("defer args = %d, want 4", len(executor.args))
+	if len(executor.args) != 2 {
+		t.Fatalf("defer args = %d, want 2", len(executor.args))
 	}
 	if got := executor.args[1].(time.Time); !got.Equal(nextAvailableAt) {
 		t.Fatalf("next availability = %s, want %s", got, nextAvailableAt)

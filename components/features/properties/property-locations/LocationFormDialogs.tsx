@@ -66,8 +66,8 @@ export function CityFormDialog({
       }}
     >
       <DialogTrigger asChild>
-        <Button size="sm">
-          <Plus className="mr-2 h-4 w-4" />
+        <Button size="sm" className="h-8 shrink-0 gap-1.5 rounded-[6px] bg-primary/50 px-2.5 text-[11px] font-light text-primary-foreground shadow-none transition-colors hover:bg-primary hover:text-primary-foreground focus-visible:ring-1 focus-visible:ring-primary/30">
+          <Plus className="h-4 w-4" />
           Nova cidade
         </Button>
       </DialogTrigger>
@@ -253,8 +253,8 @@ export function CondominiumFormDialog({
       }}
     >
       <DialogTrigger asChild>
-        <Button size="sm">
-          <Plus className="mr-2 h-4 w-4" />
+        <Button size="sm" className="h-8 shrink-0 gap-1.5 rounded-[6px] bg-primary/50 px-2.5 text-[11px] font-light text-primary-foreground shadow-none transition-colors hover:bg-primary hover:text-primary-foreground focus-visible:ring-1 focus-visible:ring-primary/30">
+          <Plus className="h-4 w-4" />
           Novo condomínio
         </Button>
       </DialogTrigger>

@@ -3,6 +3,16 @@ export function normalizeDisplayName(value?: string | null, fallback = '') {
   return (value || '').normalize('NFKC').trim() || fallback;
 }
 
+/** Format a person's display label while preserving identifiers. */
+export function formatPersonDisplayName(value: string | null | undefined): string {
+  const name = value?.trim().replace(/\s+/gu, ' ') || '';
+  if (!name || /[\d<>_/@\\]/u.test(name)) return name;
+  return name.toLocaleLowerCase('pt-BR').replace(
+    /(^|[\s'’\-])(\p{L})/gu,
+    (_, separator: string, letter: string) => separator + letter.toLocaleUpperCase('pt-BR'),
+  );
+}
+
 const segmenter = typeof Intl.Segmenter === 'function'
   ? new Intl.Segmenter('pt-BR', { granularity: 'grapheme' }) : null;
 

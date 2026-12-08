@@ -111,9 +111,15 @@ func (service Service) Run(ctx context.Context, tenantContext tenant.Context, re
 		toolsUsed = append(toolsUsed, ToolResult{Name: "searchProperties", Data: contextData.Properties})
 	}
 
-	output, responseID, mode, err := service.generate(ctx, selected, request, contextData)
+	output, responseID, mode, usage, err := service.generate(ctx, selected, request, contextData)
 	if err != nil {
 		return RunResponse{}, err
+	}
+	if usage != nil {
+		service.repo.SaveAIEvent(ctx, tenantContext, "ai.provider_usage", map[string]any{
+			"inputTokens":  usage.InputTokens,
+			"outputTokens": usage.OutputTokens,
+		})
 	}
 
 	memory := map[string]any{
@@ -155,47 +161,70 @@ func (service Service) Run(ctx context.Context, tenantContext tenant.Context, re
 	return response, nil
 }
 
-func (service Service) generate(ctx context.Context, agent Agent, request RunRequest, contextData LeadContext) (string, string, string, error) {
+func (service Service) generate(ctx context.Context, agent Agent, request RunRequest, contextData LeadContext) (string, string, string, *providerUsage, error) {
 	if strings.TrimSpace(service.config.OpenAIAPIKey) == "" {
-		return service.simulatedResponse(agent, request, contextData), "", "simulated", nil
+		return service.simulatedResponse(agent, request, contextData), "", "simulated", nil, nil
 	}
 
 	instructions := buildInstructions(agent)
 	input := buildInput(request, contextData)
 	payload := map[string]any{
-		"model":        agent.Config.Model,
-		"instructions": instructions,
-		"input":        input,
-		"temperature":  agent.Config.Temperature,
+		"model":             agent.Config.Model,
+		"instructions":      instructions,
+		"input":             input,
+		"temperature":       agent.Config.Temperature,
+		"max_output_tokens": maxProviderOutputTokens,
+		"store":             false,
 	}
-	body, _ := json.Marshal(payload)
+	body, err := json.Marshal(payload)
+	if err != nil {
+		return "", "", "", nil, err
+	}
+	if len(body) > maxProviderRequestBytes {
+		return "", "", "", nil, ErrProviderInputTooLarge
+	}
 	httpRequest, err := http.NewRequestWithContext(ctx, http.MethodPost, strings.TrimRight(service.config.OpenAIBaseURL, "/")+"/responses", bytes.NewReader(body))
 	if err != nil {
-		return "", "", "", err
+		return "", "", "", nil, err
 	}
 	httpRequest.Header.Set("Authorization", "Bearer "+service.config.OpenAIAPIKey)
 	httpRequest.Header.Set("Content-Type", "application/json")
 
 	response, err := service.httpClient.Do(httpRequest)
 	if err != nil {
-		return "", "", "", err
+		return "", "", "", nil, err
 	}
 	defer response.Body.Close()
-	responseBody, _ := io.ReadAll(io.LimitReader(response.Body, 4<<20))
+	responseBody, err := io.ReadAll(io.LimitReader(response.Body, maxProviderResponseBytes+1))
+	if err != nil {
+		return "", "", "", nil, err
+	}
+	if len(responseBody) > maxProviderResponseBytes {
+		return "", "", "", nil, ErrProviderResponseTooLarge
+	}
 	if response.StatusCode < 200 || response.StatusCode >= 300 {
-		return "", "", "", fmt.Errorf("%w: openai status %d", ErrInvalidInput, response.StatusCode)
+		return "", "", "", nil, fmt.Errorf("%w: openai status %d", ErrInvalidInput, response.StatusCode)
 	}
 
 	var decoded map[string]any
 	if err := json.Unmarshal(responseBody, &decoded); err != nil {
-		return "", "", "", err
+		return "", "", "", nil, err
 	}
-	text := extractResponseText(decoded)
+	var reported struct {
+		Usage *providerUsage `json:"usage"`
+	}
+	if err := json.Unmarshal(responseBody, &reported); err != nil {
+		return "", "", "", nil, err
+	}
+	if reported.Usage != nil && (reported.Usage.InputTokens < 0 || reported.Usage.OutputTokens < 0) {
+		reported.Usage = nil
+	}
+	text := trimMax(extractResponseText(decoded), 4096)
 	if text == "" {
 		text = "Nao consegui gerar uma resposta agora. Revise o prompt do agente e tente novamente."
 	}
 	responseID, _ := decoded["id"].(string)
-	return text, responseID, "openai", nil
+	return text, responseID, "openai", reported.Usage, nil
 }
 
 func (service Service) simulatedResponse(agent Agent, request RunRequest, contextData LeadContext) string {
@@ -283,17 +312,6 @@ Regras fixas:
 
 Prompt configurado do agente:
 ` + agent.Config.Prompt)
-}
-
-func buildInput(request RunRequest, contextData LeadContext) string {
-	payload := map[string]any{
-		"userMessage":         request.Message,
-		"leadContext":         contextData.Lead,
-		"recentActivities":    contextData.Activities,
-		"candidateProperties": contextData.Properties,
-	}
-	body, _ := json.MarshalIndent(payload, "", "  ")
-	return string(body)
 }
 
 func extractResponseText(decoded map[string]any) string {

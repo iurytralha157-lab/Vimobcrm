@@ -168,8 +168,8 @@ export function AdminDatabaseContent() {
 
       <div className="app-card p-4">
         <div className="mb-4">
-          <h2 className="text-base font-medium">Checklist visual de estrutura</h2>
-          <p className="text-sm text-muted-foreground">
+          <h2 className="text-[13px] font-normal">Checklist visual de estrutura</h2>
+          <p className="text-[12px] font-light text-muted-foreground">
             Checagem feita via cliente Supabase da aplicação. Não executei SQL manual nem alterei schema.
           </p>
         </div>

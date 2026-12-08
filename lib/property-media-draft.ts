@@ -25,25 +25,12 @@ type PropertyMediaDraftFields = {
 export function normalizePropertyPhotoSelection(
   galleryImages: readonly string[],
   mainImage: string,
+  hiddenSiteImages: readonly string[] = [],
 ) {
-  const requestedMain = mainImage.trim()
-  const seen = new Set<string>()
-  const normalizedGallery: string[] = []
-
-  if (requestedMain) seen.add(requestedMain)
-  for (const candidate of galleryImages) {
-    const value = candidate.trim()
-    if (!value || seen.has(value)) continue
-    seen.add(value)
-    normalizedGallery.push(value)
-  }
-
-  if (requestedMain) {
-    return { mainImage: requestedMain, galleryImages: normalizedGallery }
-  }
-
-  const [fallbackMain = '', ...remainingGallery] = normalizedGallery
-  return { mainImage: fallbackMain, galleryImages: remainingGallery }
+  const selected = [...new Set([mainImage, ...galleryImages].map((image) => image.trim()).filter(Boolean))]
+  const hidden = new Set(hiddenSiteImages.map((image) => image.trim()))
+  const publicCover = selected.find((image) => !hidden.has(image)) ?? ''
+  return { mainImage: publicCover, galleryImages: selected.filter((image) => image !== publicCover) }
 }
 
 export function getPropertyPhotoCount(

@@ -60,7 +60,7 @@ func TestOrganizationUserHomeCatalogueIntegration(t *testing.T) {
 		t.Fatal(err)
 	}
 	repository := NewRepository(database, AuthAdminConfig{})
-	items, err := repository.ListOrganizationUsers(ctx, tenant.Context{OrganizationID: fixture.organizationID, UserID: fixture.actorUserID, MemberRole: "owner"}, OrganizationUserListActive)
+	items, err := repository.ListOrganizationUsers(ctx, tenant.Context{OrganizationID: fixture.organizationID, UserID: fixture.actorUserID, MemberRole: "owner"}, OrganizationUserListManagement)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -79,5 +79,8 @@ func TestOrganizationUserHomeCatalogueIntegration(t *testing.T) {
 	otherItems, err := repository.ListOrganizationUsers(ctx, tenant.Context{OrganizationID: originalOrganization, UserID: fixture.sourceUserID, MemberRole: "user"}, OrganizationUserListActive)
 	if err != nil || len(otherItems) != 1 || otherItems[0].ID != fixture.sourceUserID {
 		t.Fatal("the catalogue query crossed organization boundaries")
+	}
+	if otherItems[0].HomeOrganizationID != nil || otherItems[0].Email != "" || otherItems[0].Whatsapp != nil {
+		t.Fatal("an operational selector projected private management fields")
 	}
 }

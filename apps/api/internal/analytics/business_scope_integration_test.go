@@ -27,7 +27,7 @@ const (
 )
 
 func TestBusinessAnalyticsScopeAgainstLocalPostgres(t *testing.T) {
-	t.Setenv("FINANCIAL_ORGANIZATION_IDS", "")
+	t.Setenv("FINANCIAL_ORGANIZATION_IDS", businessOrg+","+businessOtherOrg)
 	databaseURL := strings.TrimSpace(os.Getenv("DASHBOARD_ANALYTICS_TEST_DATABASE_URL"))
 	if databaseURL == "" {
 		t.Skip("set DASHBOARD_ANALYTICS_TEST_DATABASE_URL to an isolated local dashboard_p1_analytics database")
@@ -177,7 +177,7 @@ func TestBusinessAnalyticsScopeAgainstLocalPostgres(t *testing.T) {
 		if _, err := repo.EnterpriseKPIs(ctx, viewer, url.Values{}); err != nil {
 			t.Errorf("financial reader denied: %v", err)
 		}
-		viewer.OrganizationName = "Synthetic Other Company"
+		t.Setenv("FINANCIAL_ORGANIZATION_IDS", "")
 		if _, err := repo.EnterpriseKPIs(ctx, viewer, url.Values{}); !errors.Is(err, tenant.ErrOrganizationAccessDenied) {
 			t.Errorf("unavailable module must be forbidden; got %v", err)
 		}
@@ -268,7 +268,7 @@ func TestBusinessAnalyticsScopeAgainstLocalPostgres(t *testing.T) {
 			}
 		}
 		viewer = admin
-		viewer.OrganizationName = "Synthetic Other Company"
+		t.Setenv("FINANCIAL_ORGANIZATION_IDS", "")
 		rows, err = repo.VGVByBroker(ctx, viewer, url.Values{})
 		if err != nil {
 			t.Fatal(err)

@@ -87,7 +87,7 @@ test("configuracao Meta so consulta e edita filas com permissao de distribuicao"
     metaFormDialog,
     /useRoundRobins\(\{\s*enabled: open && canManageDistribution,/,
   );
-  assert.match(metaFormDialog, /\{canManageDistribution \? \(/);
+  assert.match(metaFormDialog, /const queuePicker = canManageDistribution \? \(/);
   assert.match(
     metaFormDialog,
     /\{canManageDistribution && \(\s*<DistributionQueueEditor/,
@@ -272,14 +272,9 @@ test("gestao abre a criacao e a edicao de equipes e filas em paginas dedicadas",
   assert.equal([...teamEditor.matchAll(/await createTeam\.mutateAsync\(\{\s*\.\.\.attempt,\s*intent\s*\}\);?\s*assertCurrentIntent\(\)/g)].length, 2,
     "fresh creation and idempotent replay must retain their payload and revalidate the request intent");
   assert.match(teamEditor, /router\.push\(MANAGEMENT_TEAMS_URL\)/);
-  assert.match(
-    teamEditor,
-    /\{isEditing && team && \([\s\S]*?<details[\s\S]*?<TeamOperationalOverview/,
-  );
-  assert.match(
-    teamEditor,
-    /aside=\{isEditing && team \? <TeamChangeHistory teamId=\{team\.id\} \/> : draftPreview\}/,
-  );
+  assert.match(teamEditor, /overview=\{isEditing && team \? \([\s\S]*?<TeamOperationalOverview/);
+  assert.match(teamEditor, /aside=\{draftPreview\}/);
+  assert.match(teamEditor, /activeStep === "history"[\s\S]*?<TeamChangeHistory teamId=\{team\.id\} \/>/);
   assert.match(queuePage, /params:\s*Promise<\{ id: string \}>/);
   assert.match(
     queuePage,
@@ -309,11 +304,12 @@ test("gestao abre a criacao e a edicao de equipes e filas em paginas dedicadas",
     queueScreen,
     /<AppLayout title=\{title\} disableMainScroll>/,
   );
-  assert.match(queueScreen, /Criada por \{creator\} em \{createdAt\}/);
+  assert.match(queueScreen, /hint=\{`Criada por \$\{creator\}`\}/);
+  assert.match(queueScreen, /hint=\{`Desde \$\{createdAt\}`\}/);
   assert.doesNotMatch(queueScreen, /queue\.name/);
   assert.doesNotMatch(queueScreen, /Fila ativa|Fila inativa/);
-  assert.match(queueScreen, /aside=\{isEditing && queue \? <DistributionQueueChangeHistory/);
-  assert.match(queueScreen, /Indicadores da distribuição/);
+  assert.match(queueScreen, /history=\{isEditing && queue \? <DistributionQueueChangeHistory/);
+  assert.match(queueScreen, /label="Leads distribuídos"/);
   assert.match(queueLoading, /disableMainScroll/);
 });
 
@@ -354,13 +350,13 @@ test("editor de fila bloqueia salvamento inseguro e atualiza historico auditado"
   assert.match(submit, /const saved = await onSave\(payload\);\s*if \(!operation\.isCurrent\(\)\) return/);
   assert.match(submit, /catch \(error\) \{\s*if \(!operation\.isCurrent\(\)\) return/);
   assert.match(submit, /finally \{\s*operation\.finish\(\)/);
-  assert.match(editor, /<FormWizardLayout/);
+  assert.match(editor, /<EditorWorkspace/);
   assert.match(editor, /<FormWizardDiscardDialog/);
   assert.match(editor, /hasValidCriteria &&[\s\S]*?hasRequiredMembers &&[\s\S]*?hasRedistributionCapacity &&/);
   assert.match(editor, /disabled=\{!canSave\}/);
-  assert.match(editor, /<DialogHeader className="[^"\n]*border-b border-\[var\(--app-border\)\]/);
-  assert.match(editor, /className=\{FORM_WIZARD_DIALOG_CLASS_NAME\}/);
-  assert.match(editor, /className=\{FORM_WIZARD_PRIMARY_BUTTON_CLASS_NAME\}/);
+  assert.match(editor, /<EditorWorkspace/);
+  assert.match(editor, /className=\{EDITOR_WORKSPACE_DIALOG_CLASS_NAME\}/);
+  assert.match(editor, /className=\{EDITOR_PRIMARY_BUTTON_CLASS_NAME\}/);
   assert.match(editor, /addMember\("user", userId, user\.name\)/);
   assert.match(history, /useRoundRobinHistory\(queueId\)/);
   assert.match(history, /data-distribution-history-scroll/);
@@ -425,8 +421,8 @@ test("editor de fila oferece busca e deixa regras e tags mais legiveis", () => {
     membersSection,
     /placeholder="Buscar usuário por nome ou e-mail\.\.\."/,
   );
-  assert.match(membersSection, />Participantes<\/span>/);
-  assert.match(membersSection, /max-h-\[clamp\(220px,36dvh,360px\)\]/);
+  assert.match(membersSection, /title="Participantes"/);
+  assert.match(membersSection, /max-h-\[clamp\(240px,46dvh,520px\)\]/);
   assert.doesNotMatch(membersSection, /Sem equipe \(direto\)/);
   assert.doesNotMatch(membersSection, /onUpdateTeam/);
   assert.match(
@@ -456,10 +452,7 @@ test("editor de fila oferece busca e deixa regras e tags mais legiveis", () => {
     redistributionSection,
     /Redistribuição por inatividade/,
   );
-  assert.match(
-    redistributionSection,
-    /rounded-\[5px\][^"]*bg-primary\/50[^"]*text-white/,
-  );
+  assert.match(redistributionSection, /checked=\{Boolean\(settings\.enable_redistribution\)\}/);
   assert.match(
     redistributionSection,
     /aria-label="Ativar redistribuição por inatividade"/,
@@ -527,11 +520,11 @@ test("editor de equipe prioriza KPIs, selecao de escala e historico auditado", (
     /onClick=\{\(\) => \{\s*setActiveScheduleUserId\(user\.id\);\s*setActiveStep\("schedule"\);/,
   );
   assert.match(editor, /<TeamChangeHistory teamId=\{team\.id\} \/>/);
-  assert.match(editor, /TEAM_EDITOR_PANEL_HEIGHT_CLASS = "h-\[min\(600px,62dvh\)\] min-h-\[360px\]"/);
+  assert.match(editor, /TEAM_EDITOR_LOADING_PANEL_HEIGHT_CLASS = "h-\[600px\]"/);
   assert.match(editor, /<AppLayout title=\{title\} disableMainScroll>/);
-  assert.match(editor, /<FormWizardLayout/);
+  assert.match(editor, /<EditorWorkspace/);
   assert.match(editor, /<FormWizardDiscardDialog/);
-  assert.match(editor, /className=\{FORM_WIZARD_DIALOG_CLASS_NAME\}/);
+  assert.match(editor, /className=\{EDITOR_WORKSPACE_DIALOG_CLASS_NAME\}/);
   assert.match(editor, /disabled=\{!canSubmit\}/);
   assert.match(editor, /expected_revision: baseRevision/);
   assert.match(editor, /data-team-panel="members"/);
@@ -908,7 +901,7 @@ test("resposta automática da fila WhatsApp permanece opt-in e limitada", () => 
   );
   assert.match(
     autoReplySectionSource,
-    /data-tour="distribution-queue-whatsapp-auto-reply"/,
+    /tourId="distribution-queue-whatsapp-auto-reply"/,
   );
   assert.match(
     editorSource,

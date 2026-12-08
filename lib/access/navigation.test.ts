@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import test from "node:test";
 import {
@@ -110,16 +110,13 @@ test("rotas das dashboards repetem modulo e permissao do menu", () => {
     resolve(process.cwd(), "app/(protected)/marketing/page.tsx"),
     "utf8",
   );
-  const legacyCampaignsRoute = readFileSync(
-    resolve(process.cwd(), "app/(protected)/dashboard/campaigns/page.tsx"),
-    "utf8",
-  );
 
   assert.match(siteRoute, /module="site"/);
   assert.match(siteRoute, /permission="dashboard_site_view"/);
   assert.match(marketingRoute, /module="campaigns"/);
   assert.match(marketingRoute, /permission="dashboard_campaigns_view"/);
-  assert.match(legacyCampaignsRoute, /redirect\("\/marketing"\)/);
+  // A rota antiga /dashboard/campaigns foi excluida em 04/12/2026 a pedido do dono.
+  assert.equal(existsSync(resolve(process.cwd(), "app/(protected)/dashboard/campaigns")), false);
 });
 
 test("pagina inicial abre o catalogo principal sem exigir modulo ou permissao", () => {
@@ -206,7 +203,7 @@ test("menu de imoveis respeita as mesmas permissoes das paginas", () => {
   });
   assert.deepEqual(
     viewer[0]?.children?.map((item) => item.path),
-    ["/properties", "/properties/ready", "/properties/launches", "/properties/rentals", "/properties/third-party"],
+    ["/properties", "/properties/search"],
   );
 
   const propertyManager = filterNavigationItems(properties, {
@@ -217,10 +214,7 @@ test("menu de imoveis respeita as mesmas permissoes das paginas", () => {
     propertyManager[0]?.children?.map((item) => item.path),
     [
       "/properties",
-      "/properties/ready",
-      "/properties/launches",
-      "/properties/rentals",
-      "/properties/third-party",
+      "/properties/search",
       "/properties/condominiums",
       "/properties/locations",
       "/properties/owners",
@@ -248,10 +242,7 @@ test("menu de imoveis respeita as mesmas permissoes das paginas", () => {
     fullManager[0]?.children?.map((item) => item.path),
     [
       "/properties",
-      "/properties/ready",
-      "/properties/launches",
-      "/properties/rentals",
-      "/properties/third-party",
+      "/properties/search",
       "/properties/condominiums",
       "/properties/locations",
       "/properties/owners",

@@ -273,18 +273,29 @@ export function HomeAssistant({ firstName, quickActions }: HomeAssistantProps) {
           </div>
         ) : null}
 
-        <div className="mt-3 flex flex-wrap justify-center gap-1.5 sm:mt-4 sm:gap-2">
+        <div className="mt-3 grid w-full gap-2 text-left sm:mt-4 sm:gap-2.5 [grid-template-columns:repeat(auto-fill,minmax(min(200px,100%),1fr))]">
           {visibleQuickActions.map((action) => {
             const Icon = action.icon
             return (
               <Link
                 key={action.href}
                 href={action.href}
-                title={action.description}
-                className="inline-flex h-8 items-center gap-1.5 rounded-[6px] border-0 bg-[var(--app-surface-solid)] px-3 text-[11px] font-light text-[var(--app-text-secondary)] shadow-none transition-colors hover:bg-primary hover:text-primary-foreground focus-visible:bg-primary focus-visible:text-primary-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/35 sm:h-9 sm:gap-2 sm:px-3.5 sm:text-xs"
+                className="group flex min-h-[44px] items-center gap-2.5 rounded-[6px] border-0 bg-[var(--app-surface-solid)] px-2.5 py-2 shadow-none transition-colors hover:bg-[var(--app-surface-hover)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/35"
               >
-                <Icon className="h-3.5 w-3.5" strokeWidth={1.8} />
-                {action.label}
+                <span
+                  aria-hidden="true"
+                  className="flex h-[26px] w-[26px] shrink-0 items-center justify-center rounded-[6px] bg-primary/50 text-primary-foreground transition-colors group-hover:bg-primary group-focus-visible:bg-primary"
+                >
+                  <Icon className="h-3.5 w-3.5" strokeWidth={1.7} />
+                </span>
+                <span className="min-w-0">
+                  <span className="block truncate text-[12px] font-light text-[var(--app-text-primary)]">
+                    {action.label}
+                  </span>
+                  <span className="block truncate text-[11px] font-light text-[var(--app-text-tertiary)]">
+                    {action.description}
+                  </span>
+                </span>
               </Link>
             )
           })}

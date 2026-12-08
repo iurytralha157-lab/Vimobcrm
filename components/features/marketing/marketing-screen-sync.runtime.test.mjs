@@ -17,7 +17,7 @@ const { outputText } = ts.transpileModule(readFileSync(file, "utf8"), {
   },
 });
 
-function renderMarketing(connectionsQuery, rangeCoverage) {
+function renderMarketing(connectionsQuery, rangeCoverage, accountId = null) {
   const calls = [];
   const syncActions = [];
   const model = {
@@ -50,7 +50,7 @@ function renderMarketing(connectionsQuery, rangeCoverage) {
     "@/hooks/marketing": {
       useMarketingDashboard: () => model,
       useMarketingConnections: () => ({ ...connectionsQuery, refetch: () => calls.push("marketing-query") }),
-      useMarketingScopeFilters: () => ({}),
+      useMarketingScopeFilters: () => ({ accountId }),
       useSyncMarketingConnection: () => ({ mutate: (payload) => calls.push(payload) }),
     },
     "@/hooks/use-dashboard-filters": { getDateRangeFromPreset: () => model.dateRange },
@@ -103,12 +103,53 @@ test("com ativos selecionados, sincroniza o período pela conexão dedicada", ()
   assert.deepEqual(screen.calls, [{ connectionId: "marketing-connection", dateStart: "2026-11-01", dateStop: "2026-11-22" }]);
 });
 
+const paidAccount = (externalId, isSelected = true) => ({
+  type: "ad_account", external_id: externalId, is_selected: isSelected,
+});
+
+test("sincroniza pela conexão com a conta de anúncios selecionada no filtro", () => {
+  const screen = renderMarketing({ data: { enabled: true, connections: [
+    { id: "first-connection", assets: [paidAccount("123")] },
+    { id: "matching-connection", assets: [paidAccount("act_456")] },
+  ] } }, undefined, "456");
+  assert.equal(screen.syncActions.length, 1);
+  screen.syncActions[0].onClick();
+  assert.deepEqual(screen.calls, [{ connectionId: "matching-connection", dateStart: "2026-11-01", dateStop: "2026-11-22" }]);
+});
+
+test("uma conta filtrada sem ativo pago selecionado e válido impede outra sincronização", () => {
+  const screen = renderMarketing({ data: { enabled: true, connections: [
+    { id: "other-account", assets: [paidAccount("123"), paidAccount("456", false), {
+      type: "instagram_account", external_id: "456", is_selected: true,
+    }] },
+    { id: "expired", status: "expired", assets: [paidAccount("456")] },
+  ] } }, undefined, "456");
+  assert.equal(screen.syncActions.length, 0);
+  assert.equal(screen.calls.length, 0);
+});
+
+test("conexões dedicadas ambíguas precisam de uma seleção de conta sem duplicidade", () => {
+  const connectionsQuery = { data: { enabled: true, connections: [
+    { id: "first-connection", assets: [paidAccount("456")] },
+    { id: "second-connection", assets: [paidAccount("456")] },
+  ] } };
+  assert.equal(renderMarketing(connectionsQuery).syncActions.length, 0);
+  assert.equal(renderMarketing(connectionsQuery, undefined, "456").syncActions.length, 0);
+});
+
 test("datas de mídia parcial ficam explícitas quando o filtro inclui dias anteriores", () => {
   const screen = renderMarketing({ data: { enabled: true, connections: [
     { id: "marketing-connection", assets: [{ type: "ad_account", is_selected: true }] },
   ] } }, { coverageFrom: "2026-11-10", coverageTo: "2026-11-22" });
   assert.match(screen.html, /Há registros de anúncios de 10\/11\/2026 a 22\/11\/2026 neste recorte/);
   assert.match(screen.html, /buscar as datas selecionadas na Meta/);
+});
+
+test("uma conexão só com Instagram não exibe aviso de cobertura de anúncios", () => {
+  const screen = renderMarketing({ data: { enabled: true, connections: [
+    { id: "social-connection", assets: [{ type: "instagram_account", is_selected: true }] },
+  ] } }, { hasDailyFacts: false });
+  assert.doesNotMatch(screen.html, /Nenhum registro de anúncios neste recorte/);
 });
 
 test("uma conexão dedicada expirada leva à configuração sem recorrer ao login de leads", () => {

@@ -203,8 +203,8 @@ export function AutomationList({
   if (!automations || automations.length === 0) {
     return (
       <div className="flex min-h-[420px] flex-col items-center justify-center rounded-[8px] border border-[var(--app-border)] bg-[var(--app-surface)] px-6 py-16 text-center">
-        <div className="mb-4 rounded-[8px] bg-primary/15 p-4">
-          <Zap className="h-10 w-10 text-primary" />
+        <div className="mb-4 rounded-[8px] bg-primary/50 p-4 text-primary-foreground">
+          <Zap className="h-10 w-10" />
         </div>
         <h3 className="mb-2 text-[14px] font-normal">Nenhuma automação criada</h3>
         <p className="max-w-sm text-sm text-muted-foreground">
@@ -266,7 +266,7 @@ export function AutomationList({
                   </span>
                 </div>
 
-                <div className="rounded-[8px] bg-primary/12 p-2.5 text-primary">
+                <div className="rounded-[8px] bg-primary/50 p-2.5 text-primary-foreground">
                   <Zap className="h-5 w-5" />
                 </div>
               </button>
@@ -299,7 +299,7 @@ export function AutomationList({
                   checked={automation.is_active}
                   onCheckedChange={(checked) => toggleAutomation.mutate({ id: automation.id, is_active: checked })}
                   disabled={toggleAutomation.isPending}
-                  className="scale-75 data-[state=checked]:bg-green-500"
+                  className="scale-75 data-[state=checked]:bg-primary"
                   onClick={(event) => event.stopPropagation()}
                   title={automation.is_active ? 'Desativar' : 'Ativar'}
                   aria-label={`${automation.is_active ? 'Desativar' : 'Ativar'} automação ${automation.name}`}

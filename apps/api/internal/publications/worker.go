@@ -51,15 +51,17 @@ func (config WorkerConfig) normalized() WorkerConfig {
 	return config
 }
 
-func (repo Repository) StartWorker(ctx context.Context, logger *slog.Logger) {
+func (repo Repository) StartWorker(ctx context.Context, logger *slog.Logger) <-chan struct{} {
 	if !repo.config.Worker.Enabled {
-		return
+		return nil
 	}
 	if logger == nil {
 		logger = slog.Default()
 	}
 	workerID := publicationWorkerID()
+	done := make(chan struct{})
 	go func() {
+		defer close(done)
 		if repo.workerState != nil {
 			repo.workerState.running.Store(true)
 			defer repo.workerState.running.Store(false)
@@ -78,6 +80,7 @@ func (repo Repository) StartWorker(ctx context.Context, logger *slog.Logger) {
 			}
 		}
 	}()
+	return done
 }
 
 func publicationWorkerID() string {

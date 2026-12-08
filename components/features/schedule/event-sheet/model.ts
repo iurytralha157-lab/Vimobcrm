@@ -1,4 +1,4 @@
-import { differenceInMinutes, isSameDay } from "date-fns";
+import { addDays, differenceInMinutes, format, isSameDay } from "date-fns";
 import { formatBRLCurrencyWithDefaultDecimals } from "../../../../lib/utils/formatting";
 import {
   getLocalScheduleCivilDateKey,
@@ -295,4 +295,99 @@ export function applyTeamSelection({
         ? Array.from(new Set([...draftAssigneeIds, ...pendingIds]))
         : [...draftAssigneeIds],
   };
+}
+
+/** Time chips offered by the agenda form; any other time goes in "Outro horário". */
+export const scheduleTimeChips = [
+  "08:00", "09:00", "10:00", "11:00", "13:00",
+  "14:00", "15:00", "16:00", "17:00", "18:00",
+] as const;
+
+export const scheduleDurationOptions = [30, 60, 90, 120] as const;
+
+export function formatDurationLabel(minutes: number) {
+  if (minutes < 60) return `${minutes} min`;
+  const hours = Math.floor(minutes / 60);
+  const rest = Math.round(minutes % 60);
+  return rest ? `${hours}h${String(rest).padStart(2, "0")}` : `${hours}h`;
+}
+
+function capitalize(value: string) {
+  return value ? value[0].toUpperCase() + value.slice(1) : value;
+}
+
+const shortWeekdays = ["dom", "seg", "ter", "qua", "qui", "sex", "sáb"];
+
+/** Short day for summaries: "qui, 04/12". */
+export function formatScheduleDayShort(date: Date) {
+  return `${shortWeekdays[date.getDay()]}, ${format(date, "dd/MM")}`;
+}
+
+export interface QuickDayOption {
+  key: string;
+  date: Date;
+  label: string;
+  shortLabel: string;
+}
+
+/**
+ * Today, tomorrow and the coming Saturday (or Monday when Saturday is today or
+ * tomorrow). `today` is the civil date in the agenda time zone, as a local Date.
+ */
+export function getQuickDayOptions(today: Date): QuickDayOption[] {
+  const weekday = today.getDay();
+  const untilSaturday = (6 - weekday + 7) % 7;
+  const third =
+    untilSaturday > 1
+      ? addDays(today, untilSaturday)
+      : addDays(today, (1 - weekday + 7) % 7 || 7);
+  const dayName = (date: Date) =>
+    capitalize(`${shortWeekdays[date.getDay()]} ${format(date, "dd")}`);
+  const tomorrow = addDays(today, 1);
+  return [
+    { date: today, label: `Hoje · ${dayName(today)}`, shortLabel: "Hoje" },
+    { date: tomorrow, label: `Amanhã · ${dayName(tomorrow)}`, shortLabel: "Amanhã" },
+    { date: third, label: dayName(third), shortLabel: dayName(third) },
+  ].map((option) => ({ ...option, key: getLocalScheduleCivilDateKey(option.date) }));
+}
+
+const eventTypeNouns: Record<string, string> = {
+  visit: "Visita",
+  meeting: "Reunião",
+  call: "Ligação",
+  task: "Tarefa",
+  message: "Mensagem",
+  email: "E-mail",
+};
+
+/** Title used when the user leaves it blank: "Visita · Vista Park com Mariana". */
+export function buildAutoScheduleTitle({
+  eventType,
+  leadName,
+  propertyName,
+}: {
+  eventType: string;
+  leadName?: string | null;
+  propertyName?: string | null;
+}) {
+  const noun = eventTypeNouns[eventType] || "Atividade";
+  const firstName = leadName?.trim().split(/\s+/)[0];
+  const withLead = firstName ? ` com ${firstName}` : "";
+  if (eventType === "visit" && propertyName?.trim()) {
+    return `${noun} · ${propertyName.trim()}${withLead}`;
+  }
+  return `${noun}${withLead}`;
+}
+
+export type SchedulePlaceKind = "property" | "office" | "online" | "other";
+
+export function inferSchedulePlaceKind(
+  location: string,
+  propertyAddress: string | null,
+): SchedulePlaceKind {
+  const value = location.trim();
+  if (propertyAddress && value && value === propertyAddress) return "property";
+  if (/^escrit[oó]rio/i.test(value)) return "office";
+  if (/^online$/i.test(value) || /^https?:\/\//i.test(value)) return "online";
+  return "other";
 }

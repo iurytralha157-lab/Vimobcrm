@@ -1,13 +1,13 @@
 "use client";
 
-import { useState } from "react";
+import { useMemo, useState } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useQuery } from "@tanstack/react-query";
 import { AppLayout } from "@/components/shared/layout/AppLayout";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet";
 import {
   Plus,
   Search,
@@ -15,7 +15,6 @@ import {
   Building2,
   AlertTriangle,
   RefreshCw,
-  SlidersHorizontal,
   X,
 } from "lucide-react";
 import {
@@ -28,6 +27,7 @@ import { PropertyCard } from "@/components/features/properties/PropertyCard";
 import { PropertyDeleteDialog } from "@/components/features/properties/PropertyDeleteDialog";
 import { PropertyHistoryDialog } from "@/components/features/properties/PropertyHistoryDialog";
 import { PropertyPreviewDialog } from "@/components/features/properties/PropertyPreviewDialog";
+import { PropertyFilterSheet } from "@/components/features/properties/PropertyFilterSheet";
 import { PropertySectionTabs } from "@/components/features/properties/PropertySectionTabs";
 import { VimobLoader } from "@/components/shared/loading";
 import { useIsMobile } from "@/hooks/use-mobile";
@@ -45,11 +45,7 @@ import {
   canManageProperties,
   canUpdatePropertyAvailability,
 } from "@/lib/access/properties";
-import { cn } from "@/lib/utils";
-import { KpiCard, KpiRow } from "@/components/features/marketing/marketing-ui";
-import { formatCount } from "@/components/features/marketing/marketing-format";
-import { usePropertyCatalogStats } from "@/hooks/properties/use-property-catalog-stats";
-import { findPropertyPerson, formatPropertyMoney, plural } from "@/components/features/properties/property-display";
+import { findPropertyPerson, formatPropertyMoney } from "@/components/features/properties/property-display";
 import { ALL_FILTER_VALUE, PropertyFiltersPanel } from "@/components/features/properties/list/PropertyFiltersPanel";
 import { LaunchDevelopmentsSection } from "@/components/features/properties/list/LaunchDevelopmentsSection";
 import { getPresetFilters, type PropertyCatalogPreset } from "@/components/features/properties/list/property-catalog-presets";
@@ -104,6 +100,7 @@ const getSiteVisibilityValue = (filters: PropertyFilters) => {
 
 export default function Properties({ preset = "all" }: PropertiesScreenProps) {
   const router = useRouter();
+  const isLaunchCatalog = preset === "launches";
   const [search, setSearch] = useState("");
   const [filters, setFilters] = useState<PropertyFilters>(() =>
     getPresetFilters(preset),
@@ -180,13 +177,16 @@ export default function Properties({ preset = "all" }: PropertiesScreenProps) {
     isFetchingNextPage,
   } = useInfiniteProperties(debouncedSearch, 24, debouncedFilters, {
     enabled: !hasInvalidNumericFilters,
+    refreshOnReturn: true,
   });
 
-  const statsQuery = usePropertyCatalogStats(debouncedSearch, debouncedFilters, {
-    enabled: !hasInvalidNumericFilters,
-  });
-
-  const properties = data?.pages.flatMap((page) => page.properties) || [];
+  const properties = useMemo(() => {
+    const byId = new Map<string, Property>();
+    for (const page of data?.pages ?? []) {
+      for (const property of page.properties) byId.set(property.id, property);
+    }
+    return Array.from(byId.values());
+  }, [data]);
   const totalCount = data?.pages[0]?.totalCount || 0;
   const updateProperty = useUpdateProperty();
 
@@ -300,7 +300,6 @@ export default function Properties({ preset = "all" }: PropertiesScreenProps) {
     (neighborhood) => filters.neighborhood_id ? neighborhood.id === filters.neighborhood_id : neighborhood.name === filters.bairro,
   );
   const isRentalCatalog = preset === "rentals";
-  const isLaunchCatalog = preset === "launches";
   const isReadyCatalog = preset === "ready";
   const isThirdPartyCatalog = preset === "third_party";
   const activeSection = isRentalCatalog
@@ -326,7 +325,6 @@ export default function Properties({ preset = "all" }: PropertiesScreenProps) {
     : isLaunchCatalog
       ? "Buscar imóveis em lançamento"
       : "Buscar por endereço, nome, bairro ou código";
-  const stats = statsQuery.data;
   if (isLoading && !data) {
     return (
       <AppLayout title={pageTitle}>
@@ -344,32 +342,6 @@ export default function Properties({ preset = "all" }: PropertiesScreenProps) {
     <AppLayout title={pageTitle}>
       <div className="properties-screen animate-in space-y-3">
         <PropertySectionTabs activeSection={activeSection} />
-        {isLaunchCatalog ? (
-          <LaunchDevelopmentsSection canManageCatalog={canCreateProperty} />
-        ) : (
-          <KpiRow>
-            <KpiCard
-              label="Na carteira"
-              value={formatCount(stats?.total)}
-              note={stats ? `${plural(stats.sale, "de venda", "de venda")} · ${plural(stats.rental, "de locação", "de locação")}` : undefined}
-            />
-            <KpiCard
-              label="Disponíveis"
-              value={formatCount(stats?.available)}
-              note={stats ? plural(stats.reserved, "reservado", "reservados") : undefined}
-            />
-            <KpiCard
-              label="Publicados no site"
-              value={formatCount(stats ? stats.total - stats.private : undefined)}
-              note={stats ? `${formatCount(stats.private)} fora do site` : undefined}
-            />
-            <KpiCard
-              label="Vendidos e alugados"
-              value={formatCount(stats ? stats.sold + stats.rented : undefined)}
-              note={stats ? `${plural(stats.sold, "vendido", "vendidos")} · ${plural(stats.rented, "alugado", "alugados")}` : undefined}
-            />
-          </KpiRow>
-        )}
         <div className="min-w-0 space-y-3">
             <div className="app-toolbar flex flex-col gap-2 p-2 sm:flex-row sm:items-center">
               <div
@@ -382,7 +354,7 @@ export default function Properties({ preset = "all" }: PropertiesScreenProps) {
                   maxLength={120}
                   onChange={(event) => setSearch(event.target.value)}
                   placeholder={searchPlaceholder}
-                  className="h-9 rounded-[6px] border-0 bg-[var(--app-surface-soft)] py-0 pl-9 pr-9 text-[12px] font-light shadow-none focus-visible:ring-1 focus-visible:ring-primary/30 focus-visible:ring-offset-0"
+                  className="h-8 rounded-[6px] border-0 bg-[var(--app-surface-soft)] py-0 pl-9 pr-9 text-[12px] font-light shadow-none focus-visible:ring-1 focus-visible:ring-primary/30 focus-visible:ring-offset-0 md:text-[12px]"
                 />
                 {isFilterUpdating && (
                   <Loader2 className="absolute right-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 animate-spin text-primary" />
@@ -395,30 +367,59 @@ export default function Properties({ preset = "all" }: PropertiesScreenProps) {
                     ? "Atualizando carteira..."
                     : `${formatPtBRNumber(totalCount)} ${isRentalCatalog ? "imóveis para locação ou temporada" : isLaunchCatalog ? "imóveis em lançamento" : "imóveis"}`}
                 </span>
-                <Button
-                  data-tour="properties-filter-button"
-                  type="button"
-                  variant="ghost"
-                  onClick={() => setFiltersOpen(true)}
-                  className="h-8 shrink-0 gap-1.5 rounded-[6px] border-0 bg-[var(--app-surface-soft)] px-2.5 text-[12px] font-light text-[var(--app-text-primary)] shadow-none hover:bg-[var(--app-surface-hover)]"
+                <PropertyFilterSheet
+                  open={filtersOpen}
+                  onOpenChange={setFiltersOpen}
+                  activeCount={activeFilterCount}
+                  tourTarget="properties-filter-button"
                 >
-                  <SlidersHorizontal className="h-3.5 w-3.5" />
-                  {activeFilterCount > 0
-                    ? `Filtros (${activeFilterCount})`
-                    : "Filtros"}
-                </Button>
+                  <PropertyFiltersPanel
+                    preset={preset}
+                    filters={filters}
+                    activeFilterCount={activeFilterCount}
+                    numericFilterErrors={numericFilterErrors}
+                    statusFilterValue={statusFilterValue}
+                    siteVisibilityValue={siteVisibilityValue}
+                    propertyTypes={propertyTypes}
+                    cities={cities}
+                    selectedCityId={selectedCity?.id || null}
+                    neighborhoods={neighborhoods}
+                    selectedNeighborhoodId={selectedNeighborhood?.id || null}
+                    hasSelectedCity={Boolean(selectedCity)}
+                    condominiums={condominiums}
+                    users={users}
+                    isMobile={isMobile}
+                    updateFilter={updateFilter}
+                    updateCityFilter={updateCityFilter}
+                    updateNeighborhoodFilter={updateNeighborhoodFilter}
+                    updateStatusFilter={updateStatusFilter}
+                    updateSiteVisibilityFilter={updateSiteVisibilityFilter}
+                    clearFilters={clearFilters}
+                    onClose={() => setFiltersOpen(false)}
+                  />
+                </PropertyFilterSheet>
                 {canCreateProperty && (
                   <Button
                     data-tour="properties-new-button"
                     onClick={() => router.push("/properties/new")}
-                    className="h-8 shrink-0 rounded-[6px] bg-primary px-3 text-[12px] font-light text-primary-foreground shadow-none hover:bg-primary/90"
+                    className="h-8 shrink-0 gap-1.5 rounded-[6px] bg-primary/50 px-2.5 text-[11px] font-light text-primary-foreground shadow-none transition-colors hover:bg-primary hover:text-primary-foreground focus-visible:ring-1 focus-visible:ring-primary/30"
                   >
-                    <Plus className="mr-1.5 h-3.5 w-3.5" />
+                    <Plus className="h-4 w-4" />
                     {isMobile ? "Novo" : "Novo imóvel"}
                   </Button>
                 )}
               </div>
             </div>
+
+            {isLaunchCatalog ? (
+              <LaunchDevelopmentsSection canManageCatalog={canCreateProperty} />
+            ) : (filters.tipo_de_negocio === "Lançamento" || filters.portfolio_type === "launch") && (
+              <div className="flex justify-end">
+                <Link href="/properties/launches" className="rounded-[6px] px-2.5 py-1.5 text-[12px] text-[var(--app-text-secondary)] hover:bg-[var(--app-surface-hover)] hover:text-[var(--app-text-primary)]">
+                  Ver empreendimentos
+                </Link>
+              </div>
+            )}
 
             <div
               data-tour="properties-list"
@@ -570,44 +571,6 @@ export default function Properties({ preset = "all" }: PropertiesScreenProps) {
               )}
             </div>
         </div>
-
-        <Sheet open={filtersOpen} onOpenChange={setFiltersOpen}>
-          <SheetContent
-            side={isMobile ? "bottom" : "right"}
-            className={cn(
-              "overflow-hidden border-0 bg-[var(--app-surface-solid)] p-0 shadow-none",
-              isMobile
-                ? "h-[92dvh] rounded-t-[8px]"
-                : "w-[380px] rounded-l-[8px] sm:max-w-[380px]",
-            )}
-          >
-            <SheetTitle className="sr-only">Filtros dos imóveis</SheetTitle>
-            <PropertyFiltersPanel
-              preset={preset}
-              filters={filters}
-              activeFilterCount={activeFilterCount}
-              numericFilterErrors={numericFilterErrors}
-              statusFilterValue={statusFilterValue}
-              siteVisibilityValue={siteVisibilityValue}
-              propertyTypes={propertyTypes}
-              cities={cities}
-              selectedCityId={selectedCity?.id || null}
-              neighborhoods={neighborhoods}
-              selectedNeighborhoodId={selectedNeighborhood?.id || null}
-              hasSelectedCity={Boolean(selectedCity)}
-              condominiums={condominiums}
-              users={users}
-              isMobile={isMobile}
-              updateFilter={updateFilter}
-              updateCityFilter={updateCityFilter}
-              updateNeighborhoodFilter={updateNeighborhoodFilter}
-              updateStatusFilter={updateStatusFilter}
-              updateSiteVisibilityFilter={updateSiteVisibilityFilter}
-              clearFilters={clearFilters}
-              onClose={() => setFiltersOpen(false)}
-            />
-          </SheetContent>
-        </Sheet>
 
         <PropertyPreviewDialog
           property={previewProperty}

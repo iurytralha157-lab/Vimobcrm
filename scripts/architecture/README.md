@@ -17,4 +17,6 @@ No Go, `internal/app` compõe os serviços. Os domínios compartilham os pacotes
 - [Imports legados](import-boundary-baseline.json) capturados de uma cópia do commit `36885bb7`. O recorte contém 196 imports do frontend e 65 arestas Go.
 - [Paridade parcial do OpenAPI](../../packages/contracts/openapi/router-parity-baseline.json) capturada do roteador do commit `8839b384`. Das 621 operações registradas, 304 têm contrato. O registro contém as 315 lacunas legadas e os dois comandos operacionais privados com token dedicado.
 
+Exceção registrada em 07/12/2026: `schedule/event-sheet/EventFormSections.tsx -> properties/PropertyPickerDialog`. O formulário da Agenda foi dividido em arquivos e este herdou o mesmo import que `EventRelationsSections.tsx` já tinha no registro. O seletor não foi exposto pelo `index` de imóveis porque esse `index` é importado por páginas de servidor e carrega as telas inteiras do domínio.
+
 Cada gate falha para desvios novos e indica entradas superadas para remover do registro no mesmo diff. O modo `--report` imprime os achados para revisão. Uma rota pública nova entra no YAML com seu contrato. Um comando privado exige uma exceção explícita por método e caminho. Uma dependência nova cruza o domínio pela interface pública.

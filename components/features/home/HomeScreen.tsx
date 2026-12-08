@@ -10,6 +10,7 @@ import { useUserPermissions } from "@/hooks/use-user-permissions";
 import type { HomePublicationCard } from "@/lib/api/home";
 import { isBillingAccessBlocked } from "@/lib/billing-access";
 
+import { AttentionCenterPanel } from "@/components/features/attention";
 import { HomeAssistant } from "./HomeAssistant";
 import { HomeNoticeRail } from "./HomeNoticeRail";
 import { HomePublicationCarousel } from "./HomePublicationCarousel";
@@ -125,12 +126,20 @@ export default function HomeScreen() {
         ) : null}
       </div>
 
-      <div className="mx-auto w-full max-w-[980px] pb-8">
+      <div className="mx-auto w-full max-w-[980px]">
         <HomeAssistant
           firstName={getFirstName(profile?.name)}
           quickActions={quickActions}
         />
       </div>
+
+      {accessReady && !billingBlocked ? (
+        <div className="mx-auto mt-6 w-full max-w-[980px] pb-8">
+          <AttentionCenterPanel />
+        </div>
+      ) : (
+        <div className="pb-8" aria-hidden="true" />
+      )}
     </AppLayout>
   );
 }

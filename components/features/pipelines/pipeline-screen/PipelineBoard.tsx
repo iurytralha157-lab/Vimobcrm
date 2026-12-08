@@ -350,7 +350,7 @@ export function PipelineBoard({
                       ) : canEditPipeline ? (
                         <button
                           type="button"
-                          className="min-w-0 flex-1 truncate text-left !text-[12px] font-normal text-foreground outline-none transition-colors hover:text-primary focus-visible:text-primary focus-visible:underline disabled:cursor-wait disabled:opacity-60"
+                          className="min-w-0 flex-1 truncate text-left !text-[11px] font-normal text-foreground outline-none transition-colors hover:text-primary focus-visible:text-primary focus-visible:underline disabled:cursor-wait disabled:opacity-60"
                           onClick={() => onStartEditingStage(stage)}
                           disabled={Boolean(savingStageNameId)}
                           aria-label={`Renomear coluna ${stage.name}`}
@@ -359,7 +359,7 @@ export function PipelineBoard({
                           {stage.name}
                         </button>
                       ) : (
-                        <h3 title={stage.name} className="min-w-0 flex-1 truncate !text-[12px] font-normal text-foreground">
+                        <h3 title={stage.name} className="min-w-0 flex-1 truncate !text-[11px] font-normal text-foreground">
                           {stage.name}
                         </h3>
                       )}
@@ -390,7 +390,7 @@ export function PipelineBoard({
                       <Badge
                         data-pipeline-part="stage-count"
                         variant="secondary"
-                        className="flex h-5 min-w-5 shrink-0 items-center justify-center rounded-[4px] border-0 bg-[var(--app-surface-soft)] px-1.5 py-0 !text-[12px] font-light text-muted-foreground shadow-none"
+                        className="flex h-4 min-w-4 shrink-0 items-center justify-center rounded-[4px] border-0 bg-[var(--app-surface-soft)] px-1 py-0 !text-[11px] font-light text-muted-foreground shadow-none"
                       >
                         {stageCountMetaMap.get(stage.id)?.total ??
                           stage.total_lead_count ??

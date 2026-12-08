@@ -5,7 +5,7 @@ import test, { afterEach } from 'node:test';
 import { MutationObserver } from '@tanstack/react-query';
 import { apiCreateLeadResponseSchema, leadCreateInputSchema } from '../../../lib/validation/leads.ts';
 import { parseDomainInput, validateDomainResponse } from '../../../lib/validation/common.ts';
-import { buildLeadEditFields, changedLeadFields, uploadLeadFiles } from '../../../lib/lead-edit-session.ts';
+import { buildLeadEditFields, changedLeadFields, postCreateQualification, uploadLeadFiles } from '../../../lib/lead-edit-session.ts';
 import { toQueuePool } from '../../../lib/queue-pool.ts';
 import { getGlobalSignOutSessionId } from '../../../lib/auth/global-sign-out.ts';
 import { captureLeadRequestIntent } from '../../../lib/lead-request-intent.ts';
@@ -161,14 +161,14 @@ function dialogFixture(saveResult, edit = false, changed = true, access = {}) {
     sensitiveProfileError: false, formData,
     isSubmitting: false, attachmentRecovery: null, editReadDenied: access.editReadDenied ?? false,
     canUploadAttachments: access.canUploadAttachments ?? true,
-    buildLeadEditFields, changedLeadFields, uploadLeadFiles,
+    buildLeadEditFields, changedLeadFields, uploadLeadFiles, postCreateQualification,
     session, captureLeadRequestIntent, getGlobalSignOutSessionId, submissionScope, submissionScopeKey,
     requiresWonLeadFinancialReview, WON_LEAD_FINANCIAL_REVIEW_MESSAGE,
     editBaseFormRef: { current: { ...formData, name: changed ? 'Nome anterior' : formData.name } },
     editBaseLeadRef: { current: { id: ID, updated_at: '2026-10-12T18:00:00Z', can_operate: true } },
     setAttachmentRecovery: value => recoveries.push(value),
     validateBasicStep: () => true, validateProfileStep: () => true, validateManagementStep: () => true,
-    setActiveTab: () => {}, setIsSubmitting: value => states.push(value),
+    setActiveTab: () => {}, showSection: () => {}, setIsSubmitting: value => states.push(value),
     parseCurrencyInput: () => undefined,
     createLead: { mutateAsync: async input => { submissions.push(input); return saveResult; } }, updateLead: { mutateAsync: async (input) => { updates.push(input); return saveResult; } },
     expectedPreviousLeadId: 'unlinked', confirmHistoryLink: true,

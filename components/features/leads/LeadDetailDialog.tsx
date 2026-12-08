@@ -1,17 +1,19 @@
-import { useState, useEffect, useMemo, useRef, useId, type ReactNode } from 'react';
+import { useState, useEffect, useRef, useId, useMemo, useSyncExternalStore, type ReactNode } from 'react';
 import { useQueryClient, type QueryKey } from '@tanstack/react-query';
 import { getClientRateLimitMessage } from '@/lib/client-action-rate-limit';
+import { copyTextToClipboard } from '@/lib/clipboard';
 import { PropertyPickerDialog } from '@/components/features/properties/PropertyPickerDialog';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
+import {
+  AlertDialog, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter,
+  AlertDialogHeader, AlertDialogTitle,
+} from '@/components/ui/alert-dialog';
 
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
-import { Drawer, DrawerContent, DrawerDescription, DrawerTitle } from '@/components/ui/drawer';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
-import { useIsMobile } from '@/hooks/use-mobile';
 import {
-  ArrowLeftRight, Calendar, ChevronLeft, ChevronRight, Clock, Crosshair, FileEdit, FileText, Home, Mail, MessageCircle, Phone, Plus, RotateCw, UserRound, X,
+  ArrowLeftRight, Calendar, Check, ChevronRight, Clock, Crosshair, FileText, Filter, Home, Mail, MessageCircle, Phone, Plus, RotateCw, UserRound, X,
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { getTagColorStyleWithWhiteText } from '@/lib/tag-color';
@@ -31,17 +33,18 @@ import { useLeadStatusConfirmation } from '@/hooks/leads/use-lead-status-confirm
 import { useLeadTagOptimism } from '@/hooks/leads/use-lead-tag-optimism';
 import { isDefiniteLeadFieldRejection, useLeadFieldOptimism } from '@/hooks/leads/use-lead-field-optimism';
 import { useCreateActivity } from '@/hooks/use-activities';
-import { useLead, useUpdateLead, useAddLeadTag, useRemoveLeadTag } from '@/hooks/use-leads';
+import { useLead, useUpdateLead, useAddLeadTag, useRemoveLeadTag, useDeleteLead } from '@/hooks/use-leads';
 import type { Lead } from '@/hooks/use-leads';
 import { useProperty } from '@/hooks/use-properties';
-import { ScheduleEvent, EventType } from '@/hooks/use-schedule-events';
+import { useScheduleCapabilities, type ScheduleEvent, type EventType } from '@/hooks/use-schedule-events';
 import { useLeadSchedulePreview } from '@/hooks/leads/use-lead-schedule-preview';
 import { useLeadMeta } from '@/hooks/use-lead-meta';
 import { useLeadAttachments, useUploadLeadAttachment, type LeadAttachment } from '@/hooks/use-lead-attachments';
 import { useLanguage } from '@/contexts/LanguageContext';
 import { useAuth } from '@/contexts/AuthContext';
 import { useFloatingChat } from '@/contexts/FloatingChatContext';
-import { LeadUnifiedThread } from '@/components/features/leads/LeadUnifiedThread';
+import { SdrDistributionButton } from '@/components/features/leads/SdrDistributionButton';
+import { LeadUnifiedThread, shouldShowEvent } from '@/components/features/leads/LeadUnifiedThread';
 import { ReentryBadge } from '@/components/features/leads/ReentryBadge';
 import { CopyLeadPhoneButton } from '@/components/features/leads/CopyLeadPhoneButton';
 import { QueuePoolClaimButton } from '@/components/features/leads/QueuePoolClaimButton';
@@ -57,6 +60,8 @@ import { formatResponseTime } from '@/hooks/use-lead-timeline';
 import { useLeadHistory } from '@/hooks/use-lead-history';
 import { useOrganizationModules } from '@/hooks/use-organization-modules';
 import { useUserPermissions } from '@/hooks/use-user-permissions';
+import { useLeadWhatsAppFallback } from '@/hooks/leads/use-lead-whatsapp-fallback';
+import { isTenantContextForOrganization } from '@/lib/access/tenant-navigation';
 import { useTeams } from '@/hooks/use-teams';
 import { appendOptimisticLeadHistoryEvent, removeOptimisticLeadHistoryEvent } from '@/hooks/use-optimistic-lead-history';
 import { leadsAPI } from '@/lib/api/leads';
@@ -66,17 +71,32 @@ import { canOperateLeadFromFreshRead, leadProgressCapability, mergeLeadOperation
 import pipelineDetailStyles from '@/components/features/leads/lead-detail/PipelineLeadDetail.module.css';
 import { LeadTagPickerContent } from '@/components/features/leads/lead-detail/LeadTagPickerContent';
 import { LeadDetailActions } from '@/components/features/leads/lead-detail/LeadDetailActions';
+import { LeadDetailMoreActions } from '@/components/features/leads/lead-detail/LeadDetailMoreActions';
+import { LeadWhatsAppFallbackAction } from '@/components/features/leads/lead-detail/LeadWhatsAppFallbackAction';
+import { LeadHistoryTimeline } from '@/components/features/leads/lead-detail/LeadHistoryTimeline';
+import { pickNextCadenceTask } from '@/components/features/leads/lead-detail/LeadNextActionCard';
+import { pickNextScheduleEvent } from '@/components/features/leads/lead-detail/next-schedule';
+import { LeadPropertiesPanel, type LeadLinkedProperty } from '@/components/features/leads/lead-detail/LeadPropertiesPanel';
+import { LeadVisitForm } from '@/components/features/leads/lead-detail/LeadVisitForm';
+import { LeadTransferPanel, TransferFunnelSection } from '@/components/features/leads/lead-detail/LeadTransferPanel';
+import { normalizeLeadCardHistory } from '@/components/features/leads/lead-detail/history-categories';
 import { LeadDetailAssigneePicker } from '@/components/features/leads/lead-detail/LeadDetailAssigneePicker';
 import { LeadDetailAttachments } from '@/components/features/leads/lead-detail/LeadDetailAttachments';
 import { LeadDetailStageNav } from '@/components/features/leads/lead-detail/LeadDetailStageNav';
 import { DesktopLeadLayout, MobileLeadLayout, type LeadDetailLayoutProps } from '@/components/features/leads/lead-detail/LeadDetailLayout';
 import type { LeadDetailTab, LeadDetailTabId } from '@/components/features/leads/lead-detail/LeadDetailTabBar';
 import { LeadOriginPanel } from '@/components/features/leads/lead-detail/LeadOriginPanel';
+import { formAnswersFromHistory } from '@/components/features/leads/lead-detail/origin-answers';
 import { LeadProfileDetails } from '@/components/features/leads/lead-detail/LeadProfileDetails';
+import type { LeadProfileFieldDraft, LeadProfileFieldUpdate } from '@/components/features/leads/lead-detail/LeadProfileFieldEditor';
+import { isDefinitiveLeadReadDenial } from '@/lib/lead-read-access';
 import { daysSince, describeRecentReentry, formatElapsedShort, isContactStale } from '@/components/features/leads/lead-detail/lead-detail-metrics';
-import { formatDateSafely } from '@/components/features/leads/lead-detail/utils';
+import { formatDateSafely, leadDetailActionClassName } from '@/components/features/leads/lead-detail/utils';
+import { getNextContactDate, shouldScanForVisibleScheduleEvent } from '@/components/features/leads/lead-detail/next-schedule';
+import { getConfirmedScheduleTimeZone } from '@/lib/schedule-time-zone';
 import { useCadenceOverdueCount } from '@/hooks/leads/use-cadence-overdue-count';
 import { LeadDetailReadNotice } from '@/components/features/leads/lead-detail/LeadDetailReadNotice';
+import { LeadDetailWindow } from '@/components/features/leads/lead-detail/LeadDetailWindow';
 import { getLeadDetailReadState } from '@/components/features/leads/lead-detail/read-recovery';
 import type { TagCatalog } from '@/lib/validation/tag-catalog';
 import { VimobAPIError } from '@/lib/api/vimob-client';
@@ -84,9 +104,8 @@ import { getGlobalSignOutSessionId } from '@/lib/auth/global-sign-out';
 import { getPipelineStageOutcome } from '@/lib/pipeline-stage-outcome';
 import { capturePipelineMoveRevision, type PipelineMoveRevision } from '@/lib/pipeline-move-revision';
 import { getLeadAssigneeAvailability } from '@/lib/lead-assignee-availability';
-import { isAttendanceScheduleType, isFinalScheduleStatus } from '@/lib/schedule-outcome';
 import { compareServerRevisions } from '@/lib/compare-server-revisions';
-import { getDisplayInitial, normalizeDisplayName } from '@/lib/display-name';
+import { formatPersonDisplayName, getDisplayInitial, normalizeDisplayName } from '@/lib/display-name';
 import { mergeLeadServerResponse } from '@/lib/merge-lead-server-response';
 import { requiresWonLeadFinancialReview, WON_LEAD_FINANCIAL_REVIEW_MESSAGE } from '@/components/features/leads/lead-detail/financial-review';
 import { getLeadStatusFinancialReviewMessage } from '@/lib/lead-financial-review';
@@ -116,7 +135,7 @@ import {
   type SelectableLeadProperty,
 } from './lead-detail';
 
-export type { LeadDetailLead, LeadDetailNavigation } from './lead-detail';
+export type { LeadDetailLead, LeadDetailPipelineContext } from './lead-detail';
 
 type LeadStageMoveIntent = {
   stageId: string;
@@ -133,32 +152,26 @@ type LeadAssigneeSelection = {
   requestOperation: LeadRequestOperation;
 };
 
-function useIsLeadDetailTablet(maxWidth: number) {
-  const [isTablet, setIsTablet] = useState(false);
-
-  useEffect(() => {
-    const media = window.matchMedia(`(min-width: 768px) and (max-width: ${maxWidth}px)`);
-    const sync = () => setIsTablet(media.matches);
-    let cancelled = false;
-    queueMicrotask(() => {
-      if (!cancelled) sync();
-    });
-    media.addEventListener('change', sync);
-    return () => {
-      cancelled = true;
-      media.removeEventListener('change', sync);
+function useLeadDetailDrawer(maxWidth: number) {
+  const viewport = useMemo(() => {
+    const media = typeof window === 'undefined' ? null : window.matchMedia(`(max-width: ${maxWidth}px)`);
+    return {
+      subscribe: (notify: () => void) => {
+        media?.addEventListener('change', notify);
+        return () => media?.removeEventListener('change', notify);
+      },
+      matches: () => media?.matches ?? false,
     };
   }, [maxWidth]);
-
-  return isTablet;
+  return useSyncExternalStore(viewport.subscribe, viewport.matches, () => false);
 }
 
 export function LeadDetailDialog({
   lead: leadProp,
-  navigation,
+  pipelineContext,
   stages,
   onClose,
-  onEdit,
+  initialTab = 'atividades',
   allTags,
   allUsers,
   allUsersState,
@@ -167,13 +180,14 @@ export function LeadDetailDialog({
   verifiedRead,
   readAccessPending = false,
   readAccessBlocked = false,
+  onRetryReadAccess,
+  openingContent,
 }: LeadDetailDialogProps) {
   const lead = leadProp ?? ({} as LeadDetailLead);
-  const { activeOrganization, profile, organization, user, session } = useAuth();
+  const { activeOrganization, profile, organization, user, session, isSuperAdmin, tenantContext } = useAuth();
   const { language } = useLanguage();
   const mobileTabsId = useId();
-  const isMobile = useIsMobile();
-  const isTablet = useIsLeadDetailTablet(variant === 'contacts' ? 1199 : 1023);
+  const useDrawer = useLeadDetailDrawer(variant === 'contacts' ? 1199 : 1023);
   const dateLocale = language === 'pt-BR' ? ptBR : enUS;
   const [tagPopoverOpen, setTagPopoverOpen] = useState(false);
   const [assigneePopoverOpen, setAssigneePopoverOpen] = useState(false);
@@ -183,16 +197,18 @@ export function LeadDetailDialog({
   // Keep assignment intent beside this legacy action; extract detail actions into lead-detail after the CAS boundary is stable.
   const assigneeSelectionRef = useRef<LeadAssigneeSelection | null>(null);
   const [scheduleFormOpen, setScheduleFormOpen] = useState(false);
+  const [visitFormOpen, setVisitFormOpen] = useState(false);
   const [editingScheduleEvent, setEditingScheduleEvent] = useState<ScheduleEvent | null>(null);
   const [readOnlyScheduleEvent, setReadOnlyScheduleEvent] = useState<ScheduleEvent | null>(null);
   const [scheduleDefaultType, setScheduleDefaultType] = useState<EventType>('call');
   const [scheduleInitialOutcome, setScheduleInitialOutcome] = useState<'pick' | 'rescheduled' | undefined>(undefined);
   const [scheduleDefaults, setScheduleDefaults] = useState<{ date: Date; time: string; title: string } | null>(null);
   // "Agendar próximo contato": days from today, or null when not requested.
-  const [nextContactDays, setNextContactDays] = useState<number | null>(null);
+  const [nextContactChoice, setNextContactChoice] = useState<{ scope: string; days: number | null }>();
   // The "entrou de novo" notice can be closed for the re-entry it describes.
   const [dismissedReentryAt, setDismissedReentryAt] = useState<string | null>(null);
   const [detailTabState, setDetailTabState] = useState<{ leadId: string | null; tab: LeadDetailTabId }>({ leadId: null, tab: 'atividades' });
+  const [profileEdit, setProfileEdit] = useState<{ scope: string; draft: LeadProfileFieldDraft } | null>(null);
   const [selectedTask, setSelectedTask] = useState<LeadCadenceTaskState | null>(null);
   const [taskInspectOnly, setTaskInspectOnly] = useState(false);
   const [roteiroDialogOpen, setRoteiroDialogOpen] = useState(false);
@@ -213,11 +229,14 @@ export function LeadDetailDialog({
     useState<ReopenStatusConfirmation | null>(null);
   const [assigneeScheduleConfirmation, setAssigneeScheduleConfirmation] =
     useState<AssigneeScheduleConfirmation | null>(null);
+  const [deleteIntent, setDeleteIntent] = useState<{ id: string; isCurrent: () => boolean } | null>(null);
   const handleCloseLeadDetail = () => {
     statusConfirmation.clear();
     assigneeSelectionRef.current = null;
     setAssigneeScheduleConfirmation(null);
     setReadOnlyScheduleEvent(null);
+    setDeleteIntent(null);
+    setProfileEdit(null);
     onClose();
   };
   const queryClient = useQueryClient();
@@ -232,13 +251,14 @@ export function LeadDetailDialog({
 
   const leadId = leadProp?.id ?? null;
   const panelSessionId = getGlobalSignOutSessionId(session);
-  // Another lead opened in the same card starts on Atividades again.
-  const detailTab: LeadDetailTabId = detailTabState.leadId === leadId ? detailTabState.tab : 'atividades';
+  const detailTab: LeadDetailTabId = detailTabState.leadId === leadId ? detailTabState.tab : initialTab;
   const setDetailTab = (tab: LeadDetailTabId) => setDetailTabState({ leadId, tab });
   const attachmentUploadDraft = useLeadAttachmentUploadDraft(activeOrganization.organizationId || null, leadId,
     user?.id || null, getGlobalSignOutSessionId(session));
   const isUploading = attachmentUploadDraft.draft?.phase === 'pending';
   const outcomeScopeKey = `${activeOrganization.organizationId}:${leadId}:${user?.id}:${getGlobalSignOutSessionId(session)}:${verifiedRead?.selectionVersion}`;
+  const nextContactDays = nextContactChoice?.scope === outcomeScopeKey ? nextContactChoice.days : null;
+  const setNextContactDays = (days: number | null) => setNextContactChoice({ scope: outcomeScopeKey, days });
   const outcomeDraft = useLeadOutcomeDraft(`${outcomeScopeKey}:cadence:${taskForOutcome?.id || ''}`);
   const quickActionDraft = useLeadCardOutcomeDraft(activeOrganization.organizationId, user?.id,
     getGlobalSignOutSessionId(session), leadId || '', quickActionOutcomeType);
@@ -246,19 +266,25 @@ export function LeadDetailDialog({
   const detailReadState = getLeadDetailReadState({ leadId, organizationId: activeOrganization.organizationId,
     leadOrganizationId: leadProp?.organization_id, query: { data: fullLeadQuery.data, dataUpdatedAt: fullLeadQuery.dataUpdatedAt,
       isSuccess: fullLeadQuery.isSuccess, isFetching: fullLeadQuery.isFetching, isFetchedAfterMount: fullLeadQuery.isFetchedAfterMount,
-      isError: fullLeadQuery.isError, error: fullLeadQuery.error }, verifiedRead });
+      isError: fullLeadQuery.isError, error: fullLeadQuery.error }, verifiedRead, readAccessBlocked, readAccessPending });
   const retryLeadRead = () => {
-    if (detailReadState.canRetry) void fullLeadQuery.refetch({ cancelRefetch: false });
+    if (!detailReadState.canRetry) return;
+    if (readAccessBlocked && onRetryReadAccess) onRetryReadAccess();
+    else void fullLeadQuery.refetch({ cancelRefetch: false });
   };
   const statusConfirmation = useLeadStatusConfirmation(leadId, fullLeadQuery.data,
     readAccessBlocked || readAccessPending || fullLeadQuery.isFetching || !fullLeadQuery.isSuccess);
   const leadHistoryQuery = useLeadHistory(leadId, { paginated: variant === 'pipeline' });
+  const leadCardHistory = useMemo(
+    () => normalizeLeadCardHistory((leadHistoryQuery.data ?? []).filter(shouldShowEvent)),
+    [leadHistoryQuery.data],
+  );
   const [lostReasonLocal, setLostReasonLocal] = useState(lead?.lost_reason || '');
   const [lostReasonDialogOpen, setLostReasonDialogOpen] = useState(false);
   const [pendingLostStageMove, setPendingLostStageMove] = useState<LeadStageMoveIntent | null>(null);
   const [stageMovePending, setStageMovePending] = useState(false);
   const stageMovePendingRef = useRef(false);
-  const { draft: feedback, updateDraft: setFeedback, acknowledgeSavedDraft, getSubmission } = useLeadFeedbackDraft(
+  const { draft: feedback, updateDraft: setFeedback, kind: feedbackKind, updateKind: setFeedbackKind, acknowledgeSavedDraft, getSubmission } = useLeadFeedbackDraft(
     leadProp?.organization_id || activeOrganization.organizationId || null, leadId, user?.id || null,
   );
 
@@ -270,22 +296,22 @@ export function LeadDetailDialog({
     let mutationStarted = false;
     try {
       operation = captureDetailOperation();
+      const nextContactDate = canManageLeadSchedule && scheduleTimeZone && nextContactDays !== null
+        ? getNextContactDate(Date.now(), nextContactDays, scheduleTimeZone)
+        : null;
       const command = getSubmission(submittedDraft);
       mutationStarted = true;
       await recordLeadFeedback.mutateAsync({ ...command, leadId: lead.id });
       if (!operation.isCurrent()) return;
       acknowledgeSavedDraft(submittedDraft, command.commandId);
       if (operation.isCurrent()) toast.success('Feedback registrado com sucesso!');
-      if (operation.isCurrent() && nextContactDays !== null && canManageLeadSchedule) {
+      if (operation.isCurrent() && nextContactDate) {
         // The agenda form opens prefilled; nothing is scheduled until the user confirms it there.
-        const date = new Date();
-        date.setHours(0, 0, 0, 0);
-        date.setDate(date.getDate() + nextContactDays);
         setNextContactDays(null);
         setScheduleInitialOutcome(undefined);
         setEditingScheduleEvent(null);
         setScheduleDefaultType('call');
-        setScheduleDefaults({ date, time: '09:00', title: `Retornar contato com ${normalizeDisplayName(localLead?.name || lead.name, 'o lead')}` });
+        setScheduleDefaults({ date: nextContactDate, time: '09:00', title: `Retornar contato com ${normalizeDisplayName(localLead?.name || lead.name, 'o lead')}` });
         setScheduleFormOpen(true);
       }
     } catch (error) {
@@ -383,20 +409,62 @@ export function LeadDetailDialog({
   );
   const { hasModule } = useOrganizationModules();
   const updateLead = useUpdateLead();
+  const deleteLead = useDeleteLead();
   const recordLeadFeedback = useRecordLeadFeedback();
   const dealStatusChange = useDealStatusChange();
-  const canUseLeadActions = detailReadState.kind === 'ready' && !readAccessBlocked && !poolReadOnly && !isUpdatingAssignee && !updateLead.isPending && !recordLeadFeedback.isPending && !dealStatusChange.isPending && !stageMovePending && !readAccessPending;
-  const canOperateLead = canUseLeadActions && canOperateLeadFromFreshRead(
+  // The board re-checks access to the open lead every 30s and on window focus. While that background
+  // re-check of an already confirmed read runs, controls keep their state instead of flashing disabled
+  // (which also stole focus from the feedback field). A failed re-check still blocks everything via
+  // readAccessBlocked/detailReadState, and the API authorizes every action on its own.
+  const backgroundRecheck = Boolean(verifiedRead) && detailReadState.kind === 'ready' && !readAccessBlocked
+    && fullLeadQuery.isSuccess && (readAccessPending || fullLeadQuery.isFetching);
+  const operationRead = backgroundRecheck ? { ...fullLeadQuery, isFetching: false } : fullLeadQuery;
+  const hasReadyLeadAccess = detailReadState.kind === 'ready' && !readAccessBlocked && !poolReadOnly
+    && (!readAccessPending || backgroundRecheck);
+  const leadActionPending = isUpdatingAssignee || updateLead.isPending || recordLeadFeedback.isPending
+    || dealStatusChange.isPending || stageMovePending;
+  const hasLeadOperationAccess = hasReadyLeadAccess && canOperateLeadFromFreshRead(
     hasLeadOperatePermission,
-    fullLeadQuery,
+    operationRead,
     verifiedRead,
   );
-  const canProgressLead = canUseLeadActions && canOperateLeadFromFreshRead(
+  const canOperateLead = hasLeadOperationAccess && !leadActionPending;
+  // An already verified read can keep its controls visible during a refresh.
+  // Execution still requires the fresh capabilities below.
+  const refreshingConfirmedLead = detailReadState.kind === 'revalidating' && !readAccessBlocked &&
+    !poolReadOnly && hasLeadOperatePermission;
+  const refreshingOperation = refreshingConfirmedLead && fullLeadQuery.data?.can_operate === true;
+  const showLeadOperationControls = hasLeadOperationAccess || refreshingOperation;
+  const profileEditScope = JSON.stringify([activeOrganization.organizationId, leadId, user?.id, panelSessionId]);
+  const discardProfileEdit = profileEdit && (profileEdit.scope !== profileEditScope || !hasLeadOperatePermission || poolReadOnly ||
+    fullLeadQuery.data?.can_operate === false || (detailReadState.hideDetails && !readAccessBlocked) ||
+    isDefinitiveLeadReadDenial(fullLeadQuery.error));
+  if (discardProfileEdit) setProfileEdit(null);
+  const profileDraft = discardProfileEdit ? null : profileEdit?.draft;
+  const leadOperationRevalidating = refreshingOperation && !leadActionPending;
+  const leadProgressRevalidating = refreshingConfirmedLead && !leadActionPending &&
+    leadProgressCapability(fullLeadQuery.data) === true;
+  const revalidatingControlTone = leadOperationRevalidating ? 'disabled:opacity-100' : undefined;
+  const canProgressLead = hasReadyLeadAccess && !leadActionPending && canOperateLeadFromFreshRead(
     hasLeadOperatePermission,
-    fullLeadQuery,
+    operationRead,
     verifiedRead,
     'progress',
   );
+  const memberRole = isTenantContextForOrganization(activeOrganization.organizationId, tenantContext)
+    ? tenantContext?.memberRole : undefined;
+  const canDeleteLead = canOperateLead && (isSuperAdmin ||
+    ((memberRole === 'admin' || memberRole === 'owner') && hasPermission('lead_delete')));
+  const currentDeleteIntent = deleteIntent?.id === leadId && deleteIntent.isCurrent() ? deleteIntent : null;
+  const handleDeleteLead = async () => {
+    if (!currentDeleteIntent || !canDeleteLead || deleteLead.isPending) return;
+    try {
+      await deleteLead.mutateAsync(currentDeleteIntent.id);
+      if (currentDeleteIntent.isCurrent()) handleCloseLeadDetail();
+    } catch {
+      // The existing deletion mutation reports the error and keeps the confirmation open for retry.
+    }
+  };
   const outcomeBlockedReason = detailReadState.blockedReason || (
     poolReadOnly ? 'Assuma o lead antes de registrar o resultado.' : !hasLeadOperatePermission
       ? 'Seu acesso a este lead permite apenas visualização.' : 'Aguarde a atualização em andamento para registrar o resultado.'
@@ -408,7 +476,25 @@ export function LeadDetailDialog({
     actorId: user?.id || null, sessionId: getGlobalSignOutSessionId(session), setLead: setLocalLead });
   const handleOpenLeadEdit = () => {
     if (!canOperateLead) return;
-    onEdit?.(localLead || lead);
+    setDetailTab('dados');
+  };
+  const handleSaveLeadField = async (updates: LeadProfileFieldUpdate, expectedUpdatedAt: string) => {
+    if (!canOperateLead || !localLead || localLead.id !== leadId || localLead.updated_at !== expectedUpdatedAt) return false;
+    const previous = localLead;
+    try {
+      const operation = captureDetailOperation();
+      const saved = await updateLead.mutateAsync({ id: previous.id, expectedUpdatedAt, ...updates });
+      if (!operation.isCurrent()) return false;
+      setLocalLead((current) => current?.id === saved.id ? mergeLeadDetailMutation(current, saved) : current);
+      if (updates.profile) {
+        void queryClient.invalidateQueries({ queryKey: ['lead-sensitive-profile', previous.organization_id, previous.id], exact: true });
+      }
+      if (requiresWonLeadFinancialReview(previous, saved)) toast.warning(WON_LEAD_FINANCIAL_REVIEW_MESSAGE);
+      else toast.success('Dados do lead atualizados.');
+      return true;
+    } catch {
+      return false;
+    }
   };
   const hasPropertiesModule = hasModule('properties');
   const hasAgendaModule = hasModule('agenda');
@@ -418,6 +504,10 @@ export function LeadDetailDialog({
     (hasPermission('whatsapp_view') || hasPermission('whatsapp_operate'));
   const canOperateLeadWhatsApp =
     hasLeadWhatsAppModule && hasPermission('whatsapp_operate');
+  const whatsappFallback = useLeadWhatsAppFallback(localLead?.phone, Boolean(
+    !hideWhatsAppAction && canProgressLead && canOperateLeadWhatsApp && localLead?.id === leadId
+      && localLead?.organization_id === activeOrganization.organizationId,
+  ));
   const openLeadWhatsApp = (message?: string, canOpenCapturedAccess?: () => boolean) => {
     if (canOpenCapturedAccess && !canOpenCapturedAccess()) return false;
     const currentLead = localLead || lead;
@@ -454,47 +544,31 @@ export function LeadDetailDialog({
     (hasPermission('property_view') || hasPermission('property_manage'));
   const canViewLeadSchedule = hasAgendaModule && hasPermission('schedule_view');
   const canManageLeadSchedule = hasAgendaModule && canOperateLead && hasPermission('schedule_manage');
+  const scheduleCapabilities = useScheduleCapabilities({ enabled: Boolean(leadId && (canViewLeadSchedule || canManageLeadSchedule)) });
+  const scheduleTimeZone = getConfirmedScheduleTimeZone(scheduleCapabilities);
+  const showLeadScheduleAction = hasAgendaModule && showLeadOperationControls && hasPermission('schedule_manage');
   const selectedPropertyId = localLead?.interest_property_id || localLead?.property_id || editForm.property_id || null;
   const { data: persistedProperty, isSuccess: hasLoadedProperty } = useProperty(canViewProperties && leadProp ? selectedPropertyId : null);
   const propertyOptions = mergePropertyFallback(
     mergePropertyFallback([], persistedProperty || null),
     getLeadPropertyFallback(localLead),
   );
+  const linkedProperty: LeadLinkedProperty | null = selectedPropertyId
+    ? (persistedProperty?.id === selectedPropertyId ? persistedProperty : propertyOptions.find((item) => item.id === selectedPropertyId)) ?? null
+    : null;
   const schedulePreview = useLeadSchedulePreview(leadId, canViewLeadSchedule);
   const {
     events: scheduleEvents,
     isPending: schedulePending,
     isError: scheduleError,
     refetch: refetchScheduleEvents,
+    fetchNextPage: fetchNextSchedulePage,
   } = schedulePreview;
-  const scheduleSummaryLabel = useMemo(() => {
-    if (schedulePending && scheduleEvents.length === 0) return 'Carregando compromissos...';
-    if (scheduleError && scheduleEvents.length === 0) return 'Não foi possível carregar os compromissos';
-    if (scheduleEvents.length === 0) return 'Nenhum compromisso';
-    const appointments = scheduleEvents.filter((event) =>
-      isAttendanceScheduleType(event.event_type),
-    );
-    const simpleCommitmentsCount = scheduleEvents.length - appointments.length;
-    const openCount = appointments.filter((event) => !isFinalScheduleStatus(event.status)).length;
-    const completedCount = appointments.filter((event) => event.status === 'completed').length;
-    const noShowCount = appointments.filter((event) => event.status === 'no_show').length;
-    const rescheduledCount = appointments.filter((event) => event.outcome === 'rescheduled').length;
-    const appointmentTotalLabel = appointments.length === 1
-      ? appointments[0]?.event_type === 'visit' ? '1 visita' : '1 reunião'
-      : `${appointments.length} visitas/reuniões`;
-    return [
-      appointments.length > 0
-        ? appointmentTotalLabel
-        : 'Nenhuma visita/reunião',
-      openCount > 0 ? `${openCount} em aberto` : null,
-      completedCount > 0 ? `${completedCount} realizada${completedCount === 1 ? '' : 's'}` : null,
-      noShowCount > 0 ? `${noShowCount} no-show` : null,
-      rescheduledCount > 0 ? `${rescheduledCount} remarcada${rescheduledCount === 1 ? '' : 's'}` : null,
-      simpleCommitmentsCount > 0
-        ? `+ ${simpleCommitmentsCount} compromisso${simpleCommitmentsCount === 1 ? '' : 's'} simples`
-        : null,
-    ].filter(Boolean).join(' · ') + (schedulePreview.hasNextPage ? ' · lista parcial' : '');
-  }, [scheduleEvents, schedulePending, scheduleError, schedulePreview.hasNextPage]);
+  const shouldFetchSchedulePage = canViewLeadSchedule && scheduleTimeZone && schedulePreview.hasNextPage &&
+    !schedulePreview.isFetching && !scheduleError && shouldScanForVisibleScheduleEvent(scheduleEvents);
+  useEffect(() => {
+    if (shouldFetchSchedulePage) void fetchNextSchedulePage({ cancelRefetch: false });
+  }, [fetchNextSchedulePage, shouldFetchSchedulePage]);
   const leadMetaQuery = useLeadMeta(leadId);
   const leadMeta = leadMetaQuery.data;
   const completeCadenceTask = useCompleteCadenceTask();
@@ -772,10 +846,18 @@ export function LeadDetailDialog({
     setScheduleInitialOutcome(undefined);
     setScheduleDefaults(null);
   };
-  // A transient access failure hides all portals but retains the unsaved form and its original CAS revision.
-  if (!leadProp || !localLead || readAccessBlocked) return null;
+  const renderLeadWindow = (title: string, description: string, content: ReactNode, overlays?: ReactNode) => (
+    <LeadDetailWindow useDrawer={useDrawer} variant={variant} title={title} description={description}
+      onClose={handleCloseLeadDetail} dialogClassName={variant === 'pipeline' ? pipelineDetailStyles.dialog : undefined}
+      overlays={overlays}>
+      {content}
+    </LeadDetailWindow>
+  );
+  if (!leadProp || !localLead) {
+    return openingContent ? renderLeadWindow('Abrindo lead', 'Verificando o acesso ao lead.', openingContent) : null;
+  }
 
-  const assigneeName = localLead.assignee?.name || '';
+  const assigneeName = formatPersonDisplayName(localLead.assignee?.name);
   const leadTags = Array.isArray(localLead.tags) ? localLead.tags.filter(hasTagId) : [];
   const safeAllTags = Array.isArray(allTags) ? allTags.filter(Boolean) : [];
   const safeAllUsers = Array.isArray(allUsers) ? allUsers.filter(Boolean) : [];
@@ -893,7 +975,7 @@ export function LeadDetailDialog({
     const selectedUser = userId ? assignableUsers.find(u => u.id === userId) : null;
     const optimisticLead: LeadDetailLead = mergeLeadOperationCapability(localLead, {
       ...localLead, assigned_user_id: userId,
-      assignee: selectedUser ? { id: selectedUser.id, name: selectedUser.name, email: selectedUser.email, avatar_url: selectedUser.avatar_url } : undefined,
+      assignee: selectedUser ? { id: selectedUser.id, name: selectedUser.name, avatar_url: selectedUser.avatar_url } : undefined,
       can_operate: undefined,
       can_progress: undefined,
     });
@@ -908,39 +990,31 @@ export function LeadDetailDialog({
     let pipelineSnapshots: Array<[QueryKey, unknown]> = [];
 
     try {
-      if (userId) {
+      if (userId && !options?.skipScheduleConfirmation) {
         const teamMember = teams
           .flatMap((team) => team.members || [])
           .find((member) => member.user_id === userId);
 
         if (teamMember) {
-          const availabilityList = await loadAssigneeAvailability(teamMember.id);
+          const availabilityList = await loadAssigneeAvailability(teamMember.id).catch(() => null);
           if (!mutationOperation.isCurrent()) return;
-          const scheduleAvailability = getLeadAssigneeAvailability(availabilityList, teamMember.id, new Date());
-          const availability = scheduleAvailability.today;
-
-          if (availability) {
-            const isOutsideSchedule = !scheduleAvailability.available;
-
-            if (isOutsideSchedule && !options?.skipScheduleConfirmation) {
+          const scheduleAvailability = availabilityList && getLeadAssigneeAvailability(availabilityList, teamMember.id, new Date());
+          if (!scheduleAvailability?.available) {
+            let description = 'Não foi possível consultar a escala deste responsável.';
+            if (scheduleAvailability?.today) {
+              const availability = scheduleAvailability.today;
               const startTime = availability.start_time || '00:00:00';
               const endTime = availability.end_time || '23:59:59';
-              assigneeSelectionRef.current = selection;
-              setAssigneeScheduleConfirmation({
-                leadId: lead.id,
-                userId,
-                userName: selectedUser?.name || selectedUser?.email || 'Este usuário',
-                description: `A escala de hoje é das ${startTime.slice(0, 5)} às ${endTime.slice(0, 5)} (${scheduleAvailability.timeZone}).`,
-              });
-              return;
+              description = `A escala de hoje é das ${startTime.slice(0, 5)} às ${endTime.slice(0, 5)} (${scheduleAvailability.timeZone}).`;
+            } else if (scheduleAvailability) {
+              description = 'Não há uma escala ativa para hoje.';
             }
-          } else if (!scheduleAvailability.available && !options?.skipScheduleConfirmation) {
             assigneeSelectionRef.current = selection;
             setAssigneeScheduleConfirmation({
               leadId: lead.id,
               userId,
-              userName: selectedUser?.name || selectedUser?.email || 'Este usuário',
-              description: 'Não há uma escala ativa para hoje.',
+              userName: selectedUser?.name || 'Este usuário',
+              description,
             });
             return;
           }
@@ -981,7 +1055,7 @@ export function LeadDetailDialog({
       void fullLeadQuery.refetch();
 
       toast.success(userId
-        ? `Lead transferido para ${selectedUser?.name || selectedUser?.email || 'o novo responsável'}`
+        ? `Lead transferido para ${selectedUser?.name || 'o novo responsável'}`
         : 'Responsável removido do lead');
     } catch (error: unknown) {
       if (isDefiniteLeadFieldRejection(error) && fieldOptimism.isCurrent(receipt)) restorePipelineCache(pipelineSnapshots);
@@ -1438,23 +1512,22 @@ export function LeadDetailDialog({
       : leadHistoryQuery.isError && !localLead.first_response_at
         ? 'Indisponível'
         : leadHistoryQuery.historyComplete === false ? 'Histórico parcial' : 'Não registrado';
-  const openVisitForm = () => {
-    setScheduleInitialOutcome(undefined);
-    setScheduleDefaults(null);
-    setEditingScheduleEvent(null);
-    setScheduleDefaultType('visit');
-    setScheduleFormOpen(true);
+  const handleCompleteNextCadence = () => {
+    const next = pickNextCadenceTask(leadCadenceState);
+    if (next) handleCadenceTaskClick(next.task);
   };
+  const openVisitForm = () => setVisitFormOpen(true);
   const currentStageName = stages.find((stage) => stage.id === localLead.stage_id)?.name || 'sem etapa';
   const renderAssigneePicker = (mobile: boolean) => (
     <LeadDetailAssigneePicker mobile={mobile} open={assigneePopoverOpen} disabled={!canTransferLead}
+      revalidating={leadOperationRevalidating}
       updating={isUpdatingAssignee} assigneeName={assigneeName} users={assignableUsers}
       catalogState={allUsersState} catalogBlocked={assigneeCatalogBlocked}
       portalClassName={variant === 'pipeline' ? pipelineDetailStyles.portal : undefined}
       searchClassName={variant === 'pipeline' ? pipelineDetailStyles.assigneeSearch : undefined}
       onOpenChange={handleAssigneePopoverChange} onSelect={handleAssignUser} />
   );
-  const renderInterestProperty = () => {
+  const renderInterestProperty = (trigger?: ReactNode) => {
     if (!hasPropertiesModule) return null;
     const status = persistedProperty?.status?.trim().toLowerCase();
     const showInactiveNotice = variant === 'pipeline' && canOperateLead && canViewProperties &&
@@ -1468,6 +1541,7 @@ export function LeadDetailDialog({
           selectedPropertyId={selectedPropertyId}
           onSelect={(property) => void handleSelectInterestProperty(property)}
           disabled={!canOperateLead || !canViewProperties}
+          trigger={trigger}
         />
         {showInactiveNotice && (
           <p className="rounded-[8px] bg-[var(--app-surface-soft)] px-3 py-2 text-xs text-muted-foreground">
@@ -1483,19 +1557,18 @@ export function LeadDetailDialog({
       inputRef={fileInputRef} uploadDraft={attachmentUploadDraft.draft} onUpload={handleFileUpload}
       onOpen={handleOpenAttachment} onRefetch={() => void refetchAttachments()} onClearDraft={attachmentUploadDraft.clear} />
   );
-  const renderActionSections = (mobile: boolean, split = false) => (
+  const renderActionSections = (mobile: boolean) => (
     <LeadDetailActions
       mobile={mobile}
-      split={split}
+      now={detailOpenedAt}
       schedule={{
         visible: canViewLeadSchedule, manageable: canManageLeadSchedule, events: scheduleEvents,
-        summary: scheduleSummaryLabel, locale: dateLocale, error: scheduleError, pending: schedulePending,
+        locale: dateLocale, timeZone: scheduleTimeZone, error: scheduleError, pending: schedulePending,
         hasNextPage: schedulePreview.hasNextPage, fetchingNextPage: schedulePreview.isFetchingNextPage,
+        onFetchMore: () => void fetchNextSchedulePage({ cancelRefetch: false }),
         onRefetch: () => void refetchScheduleEvents(),
-        onFetchNextPage: () => void schedulePreview.fetchNextPage(),
         onEditEvent: (event) => handleEditScheduleEvent(event),
         onResolveEvent: handleEditScheduleEvent,
-        onSchedule: openVisitForm,
       }}
       cadence={{
         appearance: variant === 'pipeline' ? 'pipeline' : 'default',
@@ -1503,29 +1576,37 @@ export function LeadDetailDialog({
         isCompleting: cadenceActionPending || completeCadenceTask.isPending, canOperate: canOperateLead,
         onRetry: () => void refetchLeadCadence(), onTaskClick: handleCadenceTaskClick,
         onTaskInspect: (task) => { setTaskInspectOnly(true); setSelectedTask(task); setRoteiroDialogOpen(true); },
+        onComplete: handleCadenceTaskClick,
       }}
-      feedback={{ value: feedback, canProgress: canProgressLead, pending: updateLead.isPending, onChange: setFeedback, onSave: handleSaveFeedback, nextContact: canManageLeadSchedule ? { days: nextContactDays, onChange: setNextContactDays } : undefined }}
+      feedback={{
+        value: feedback, kind: feedbackKind, canProgress: canProgressLead, pending: updateLead.isPending || recordLeadFeedback.isPending,
+        revalidating: leadProgressRevalidating,
+        onChange: setFeedback, onKindChange: setFeedbackKind, onSave: handleSaveFeedback,
+        nextContact: showLeadScheduleAction && scheduleTimeZone ? { days: nextContactDays, onChange: setNextContactDays } : undefined,
+        leadFirstName: normalizeDisplayName(localLead.name, 'o lead').split(/\s+/)[0],
+      }}
     />
   );
 
+  const tagChipSize = 'h-6 rounded-[5px] px-2 text-[10px]';
   const renderTagList = (mobile: boolean) => (
-    <div className="flex flex-wrap gap-1.5">
+    <div className="flex flex-wrap items-center gap-1">
       {leadTags.map((tag) => (
         <Badge
           key={tag.id}
-          className={cn('flex h-6 items-center gap-1 rounded-[5px] border-0 px-2 text-[10px] font-light text-white', variant === 'pipeline' && pipelineDetailStyles.tag)}
+          className={cn('flex items-center gap-1 border-0 font-light text-white', tagChipSize, variant === 'pipeline' && pipelineDetailStyles.tag)}
           style={getTagColorStyleWithWhiteText(tag.color?.trim() || null)}
         >
           <span className={mobile ? 'max-w-[140px] truncate' : undefined}>{tag.name || 'Tag'}</span>
-          <button disabled={!canOperateLead || isTagMutationPending} type="button" aria-label={`Remover tag ${tag.name || 'Tag'}`} title="Remover tag" className="rounded-[3px] p-0.5 hover:bg-primary-foreground/15 disabled:hidden" onClick={() => handleRemoveTag(tag.id)}>
+          {showLeadOperationControls && <button disabled={!canOperateLead || isTagMutationPending} type="button" aria-label={`Remover tag ${tag.name || 'Tag'}`} title="Remover tag" className={cn('rounded-[3px] p-0.5 hover:bg-primary-foreground/15 disabled:opacity-50', !isTagMutationPending && revalidatingControlTone)} onClick={() => handleRemoveTag(tag.id)}>
             <X className="h-2.5 w-2.5" />
-          </button>
+          </button>}
         </Badge>
       ))}
-      <Popover open={tagPopoverOpen} onOpenChange={(open) => (!open || (canOperateLead && !isTagMutationPending)) && setTagPopoverOpen(open)}>
+      {showLeadOperationControls && <Popover open={tagPopoverOpen} onOpenChange={(open) => (!open || (canOperateLead && !isTagMutationPending)) && setTagPopoverOpen(open)}>
         <PopoverTrigger asChild>
-          <Button disabled={!canOperateLead || isTagMutationPending} variant="ghost" size="sm" className={cn('rounded-[5px] border-0 px-2 text-[10px] font-light disabled:hidden', mobile ? 'h-8 bg-[var(--app-surface-soft)]' : 'h-6 bg-[var(--app-surface-solid)]')}>
-            <Plus strokeWidth={1.5} className="mr-1 h-3 w-3" />
+          <Button disabled={!canOperateLead || isTagMutationPending} variant="ghost" size="sm" className={cn(leadDetailActionClassName, tagChipSize, '[&_svg]:size-3', mobile ? 'bg-[var(--app-surface-soft)]' : 'bg-[var(--app-surface-solid)]', !isTagMutationPending && revalidatingControlTone)}>
+            <Plus strokeWidth={1.5} />
             Tag
           </Button>
         </PopoverTrigger>
@@ -1534,7 +1615,7 @@ export function LeadDetailDialog({
             <LeadTagPickerContent leadId={localLead.id} assignedTagIds={leadTagIds} disabled={!canOperateLead || isTagMutationPending} enabled={tagPopoverOpen} onAddTag={tag => handleAddTag(tag.id, tag)} onClose={() => setTagPopoverOpen(false)} />
           ) : <TagSelectorPopoverContent availableTags={availableTags} onAddTag={handleAddTag} onClose={() => setTagPopoverOpen(false)} />}
         </PopoverContent>
-      </Popover>
+      </Popover>}
     </div>
   );
 
@@ -1544,12 +1625,15 @@ export function LeadDetailDialog({
     const profileVariant = variant === 'pipeline' ? 'pipeline' : 'default';
     const portalClassName = variant === 'pipeline' ? pipelineDetailStyles.portal : undefined;
     const firstName = leadName.split(/\s+/)[0] || leadName;
-    const actionHeight = mobile ? 'h-11' : 'h-8';
+    const actionHeight = mobile ? 'h-10' : 'h-8';
     // Desktop chips sit on the grey identity block; on mobile they sit on the white card.
     const chipBg = mobile ? 'bg-[var(--app-surface-soft)]' : 'bg-[var(--app-surface-solid)]';
     const campaignValue = campaignTrackingDetails || leadMetaQuery.isPending || leadMetaQuery.isError
       ? <CampaignTrackingHover leadMeta={campaignTrackingDetails} variant={profileVariant} loading={leadMetaQuery.isPending} error={leadMetaQuery.isError} onRetry={() => void leadMetaQuery.refetch()} />
       : null;
+    const nextFollowUp = pickNextScheduleEvent(scheduleEvents.filter((event) => !event.is_masked));
+    const nextFollowUpLabel = !canViewLeadSchedule ? null
+      : nextFollowUp ? formatDateSafely(nextFollowUp.start_time, "dd/MM 'às' HH:mm", ptBR, 'Sem data') : 'Sem data';
     const contactRows: Array<{ label: string; value: ReactNode }> = [
       { label: 'Nome', value: <LeadProfileHover lead={localLead} canRevealSensitive={canOperateLead} variant={profileVariant} /> },
       { label: 'Telefone', value: formatPhoneForDisplay(localLead.phone || '') },
@@ -1558,6 +1642,8 @@ export function LeadDetailDialog({
       { label: 'Entrou em', value: localLead.created_at ? formatDateSafely(localLead.created_at, 'dd/MM/yyyy', ptBR, '') : null },
       { label: 'Primeiro contato', value: firstResponseLabel },
       { label: 'Campanha', value: campaignValue },
+      { label: 'Funil', value: pipelineContext?.pipelineName || null },
+      { label: 'Follow-up', value: nextFollowUpLabel },
     ].filter((row) => Boolean(row.value));
 
     const daysInFunnel = daysSince(localLead.created_at, detailOpenedAt);
@@ -1568,47 +1654,62 @@ export function LeadDetailDialog({
       { value: firstResponseSeconds === null ? '—' : formatResponseTime(firstResponseSeconds), label: '1º contato' },
     ];
 
-    const status = (
+    const funnelName = pipelineContext?.pipelineName || null;
+    const statusSelect = (
       <div onClick={(event) => event.stopPropagation()} onPointerDown={(event) => event.stopPropagation()}>
         <Select value={localLead.deal_status || 'open'} onValueChange={handleDealStatusChange} disabled={!canOperateLead || dealStatusChange.isPending || stageMovePending}>
-          <SelectTrigger aria-label="Status do negócio" className={cn('gap-1 rounded-[6px] border-0 px-2.5 text-xs font-light', mobile ? 'h-10 w-[110px]' : 'h-8 w-full', getDealStatusTriggerClass(localLead.deal_status), !mobile && (localLead.deal_status || 'open') === 'open' && '!bg-[var(--app-surface-solid)]')}>
+          <SelectTrigger aria-label="Status do negócio" className={cn(leadDetailActionClassName, actionHeight, mobile ? 'w-[110px]' : 'w-full', getDealStatusTriggerClass(localLead.deal_status), !mobile && (localLead.deal_status || 'open') === 'open' && '!bg-[var(--app-surface-solid)]', revalidatingControlTone)}>
             <SelectValue>{dealStatusLabel}</SelectValue>
           </SelectTrigger>
           <SelectContent className={portalClassName}>
-            <SelectItem value="open" className={mobile ? 'min-h-10' : undefined}>Aberto</SelectItem>
-            <SelectItem value="won" className={mobile ? 'min-h-10' : undefined}>Ganho</SelectItem>
-            <SelectItem value="lost" className={mobile ? 'min-h-10' : undefined}>Perdido</SelectItem>
+            <SelectItem value="open" className={cn('text-xs font-[200]!', mobile && 'min-h-10')}>Aberto</SelectItem>
+            <SelectItem value="won" className={cn('text-xs font-[200]!', mobile && 'min-h-10')}>Ganho</SelectItem>
+            <SelectItem value="lost" className={cn('text-xs font-[200]!', mobile && 'min-h-10')}>Perdido</SelectItem>
           </SelectContent>
         </Select>
       </div>
     );
+    // Desktop shows the funnel next to the status (display only; moving funnels is not done from the card).
+    const status = !mobile && funnelName ? (
+      <div className="grid grid-cols-2 gap-2">
+        <div className="flex h-8 min-w-0 items-center gap-1.5 rounded-[6px] bg-[var(--app-surface-solid)] px-2.5 text-xs font-light" title={`Funil ${funnelName}`}>
+          <Filter strokeWidth={1.5} className="h-3.5 w-3.5 shrink-0 text-[var(--app-text-tertiary)]" />
+          <span className="truncate">{funnelName}</span>
+        </div>
+        {statusSelect}
+      </div>
+    ) : statusSelect;
 
+    const iconAction = cn('h-auto min-w-0 rounded-[6px] border-0 shadow-none [&_svg]:size-3.5', chipBg, actionHeight);
+    const whatsappClass = cn(leadDetailActionClassName, 'min-w-0 px-2 font-[300]!', actionHeight);
+    const whatsappLabel = <><MessageCircle strokeWidth={1.5} />WhatsApp</>;
     const quickActions = (
-      <div className="flex gap-2">
-        {localLead.phone && (
-          <Button disabled={!canProgressLead} variant="ghost" size="sm" aria-label={`Ligar para ${leadName}`} title="Ligar" onClick={handleQuickPhone} className={cn('w-12 shrink-0 rounded-[6px] border-0 shadow-none', chipBg, actionHeight)}>
-            <Phone strokeWidth={1.5} className="h-4 w-4" />
+      <div className="grid grid-cols-[1fr_1.6fr_1fr] gap-2">
+        <Button disabled={!canProgressLead || !localLead.phone} variant="ghost" size="sm" aria-label={`Ligar para ${leadName}`} title={localLead.phone ? 'Ligar' : 'Sem telefone'} onClick={handleQuickPhone} className={cn(iconAction, leadProgressRevalidating && localLead.phone && 'disabled:opacity-100')}>
+          <Phone strokeWidth={1.5} />
+        </Button>
+        {hideWhatsAppAction ? <span /> : whatsappFallback ? (
+          <LeadWhatsAppFallbackAction links={whatsappFallback} className={whatsappClass} portalClassName={portalClassName}>
+            {whatsappLabel}
+          </LeadWhatsAppFallbackAction>
+        ) : (
+          <Button disabled={!canOpenLeadWhatsApp || !localLead.phone} size="sm" onClick={handleQuickWhatsApp} className={whatsappClass}>
+            {whatsappLabel}
           </Button>
         )}
-        {!hideWhatsAppAction && (
-          <Button disabled={!canOpenLeadWhatsApp || !localLead.phone} size="sm" onClick={handleQuickWhatsApp} className={cn('min-w-0 flex-1 rounded-[6px] border-0 px-2 text-xs font-light shadow-none', actionHeight)}>
-            <MessageCircle strokeWidth={1.5} className="mr-1 h-4 w-4" />
-            WhatsApp
-          </Button>
-        )}
-        {mobile && canManageLeadSchedule && (
-          <Button variant="ghost" size="sm" aria-label="Agendar visita" title="Agendar visita" onClick={openVisitForm} className={cn('w-12 shrink-0 rounded-[6px] border-0 shadow-none', chipBg, actionHeight)}>
-            <Calendar strokeWidth={1.5} className="h-4 w-4" />
-          </Button>
-        )}
-        {localLead.email && (
-          <Button disabled={!canProgressLead} variant="ghost" size="sm" aria-label={`Enviar e-mail para ${leadName}`} title="Enviar e-mail" onClick={handleQuickEmail} className={cn('w-12 shrink-0 rounded-[6px] border-0 shadow-none', chipBg, actionHeight)}>
-            <Mail strokeWidth={1.5} className="h-4 w-4" />
-          </Button>
-        )}
+        <Button disabled={!canProgressLead || !localLead.email} variant="ghost" size="sm" aria-label={`Enviar e-mail para ${leadName}`} title={localLead.email ? 'Enviar e-mail' : 'Sem e-mail cadastrado'} onClick={handleQuickEmail} className={cn(iconAction, leadProgressRevalidating && localLead.email && 'disabled:opacity-100')}>
+          <Mail strokeWidth={1.5} />
+        </Button>
       </div>
     );
 
+    const formAnswerCount = formAnswersFromHistory(leadHistoryQuery.data).length;
+    const formAnswersLabel = formAnswerCount > 0 ? `${formAnswerCount} ${formAnswerCount === 1 ? 'resposta' : 'respostas'}`
+      : leadHistoryQuery.isPending ? 'Carregando…'
+      : leadHistoryQuery.isError ? 'Indisponível'
+      : leadHistoryQuery.historyComplete ? 'Nenhuma' : 'Histórico parcial';
+    const campaignLabel = campaignTrackingDetails?.campaign_name ||
+      (leadMetaQuery.isPending ? 'Carregando…' : leadMetaQuery.isError ? 'Indisponível' : 'Sem campanha');
     const tabs: LeadDetailTab[] = [
       { id: 'atividades', label: 'Atividades', icon: Clock, alert: cadenceOverdueCount || undefined },
       ...(hasPropertiesModule ? [{ id: 'imoveis' as const, label: 'Imóveis', icon: Home }] : []),
@@ -1619,9 +1720,10 @@ export function LeadDetailDialog({
     ];
     const activeTab = tabs.some((tab) => tab.id === detailTab) ? detailTab : 'atividades';
 
-    const history = (
+    const whatsappThread = (
       <LeadUnifiedThread
         historyPagination={variant === 'pipeline'}
+        messagesOnly
         leadId={lead.id}
         leadName={leadName}
         leadAvatarUrl={leadAvatarUrl}
@@ -1630,49 +1732,89 @@ export function LeadDetailDialog({
     );
 
     const panels: Record<LeadDetailTabId, ReactNode> = {
-      atividades: mobile ? (
+      atividades: (
         <div className="space-y-3">
-          {renderActionSections(true)}
-          <div data-tour="lead-detail-history" className="h-[calc(100dvh-120px)] min-h-[420px] overflow-hidden rounded-[8px] bg-[var(--app-surface-soft)]">{history}</div>
-        </div>
-      ) : (
-        <div className="flex min-h-0 flex-1 flex-col gap-3">
-          <div className="lead-detail-v2-scroll max-h-[48%] shrink-0 space-y-3 overflow-y-auto">{renderActionSections(false, true)}</div>
-          <div data-tour="lead-detail-history" className="min-h-[260px] flex-1 overflow-hidden rounded-[8px] bg-[var(--app-surface-soft)]">{history}</div>
+          {renderActionSections(mobile)}
+          <LeadHistoryTimeline
+            events={leadCardHistory}
+            loading={leadHistoryQuery.isPending}
+            error={leadHistoryQuery.isError}
+            onRetry={() => void leadHistoryQuery.refetch()}
+            hasOlder={leadHistoryQuery.hasOlderHistory}
+            loadingOlder={leadHistoryQuery.isFetchingOlderHistory}
+            onLoadOlder={() => void leadHistoryQuery.fetchOlderHistory()}
+            now={detailOpenedAt}
+            mobile={mobile}
+            whatsappConversation={<div className={mobile ? 'h-[70dvh]' : 'h-full'}>{whatsappThread}</div>}
+            whatsappHeader={{
+              phone: localLead.phone ? formatPhoneForDisplay(localLead.phone) : null,
+              onOpen: !whatsappFallback && canOpenLeadWhatsApp && localLead.phone && !hideWhatsAppAction ? handleQuickWhatsApp : undefined,
+              action: whatsappFallback && (
+                <LeadWhatsAppFallbackAction links={whatsappFallback} className="h-6 rounded-[6px] px-2.5 text-[11px] font-light" portalClassName={portalClassName}>
+                  Abrir conversa
+                </LeadWhatsAppFallbackAction>
+              ),
+            }}
+            stickyInPanel={!mobile}
+            onCall={localLead.phone && canProgressLead ? handleQuickPhone : undefined}
+          />
         </div>
       ),
       imoveis: (
-        <section className="space-y-2 rounded-[8px] bg-[var(--app-surface-soft)] p-3">
-          <h3 className="text-[11px] font-normal uppercase tracking-[0.06em] text-[var(--app-text-tertiary)]">Imóvel de interesse</h3>
-          <p className="text-xs font-light text-[var(--app-text-secondary)]">O imóvel vinculado aparece no card, na agenda e nas propostas deste lead.</p>
-          {renderInterestProperty()}
-        </section>
+        <LeadPropertiesPanel
+          key={localLead.id}
+          leadFirstName={normalizeDisplayName(localLead.name, 'o lead').split(/\s+/)[0]}
+          property={linkedProperty}
+          profile={{ cidade: localLead.cidade, bairro: localLead.bairro, faixaValor: localLead.faixa_valor_imovel, finalidade: localLead.finalidade_compra }}
+          picker={renderInterestProperty(
+            <Button type="button" size="sm" variant="ghost" disabled={!canOperateLead || !canViewProperties}
+              className={cn('gap-1 rounded-[6px] px-3 font-[200]! shadow-none [&_svg]:size-3.5',
+                selectedPropertyId ? 'bg-[var(--app-surface-solid)]' : 'bg-primary text-primary-foreground hover:bg-primary/90 hover:text-primary-foreground',
+                mobile ? 'h-9 text-[13px]' : 'h-7 text-xs')}>
+              <Home strokeWidth={1.5} />
+              {selectedPropertyId ? 'Trocar imóvel' : 'Vincular'}
+            </Button>,
+          )}
+          canSearch={canViewProperties}
+          canLink={canOperateLead && canViewProperties}
+          mobile={mobile}
+          onLink={(property) => void handleSelectInterestProperty(property)}
+          onSchedule={canManageLeadSchedule ? openVisitForm : undefined}
+        />
       ),
       arquivos: renderAttachments(mobile),
       dados: (
-        <section className="rounded-[8px] bg-[var(--app-surface-soft)]">
-          <div className="flex items-center justify-between px-3 pt-3">
-            <h3 className="text-[11px] font-normal uppercase tracking-[0.06em] text-[var(--app-text-tertiary)]">Ficha do lead</h3>
-            {!mobile && canOperateLead && (
-              <button type="button" onClick={handleOpenLeadEdit} className="lead-detail-subtle-action inline-flex h-7 items-center gap-1 rounded-[6px] bg-[var(--app-surface-solid)] px-2 text-[11px] font-light hover:text-primary">
-                <FileEdit strokeWidth={1.5} className="h-3.5 w-3.5" />
-                Editar
-              </button>
-            )}
-          </div>
-          <LeadProfileDetails lead={localLead} canRevealSensitive={canOperateLead} />
-        </section>
+        <LeadProfileDetails
+          key={profileEditScope}
+          lead={localLead}
+          canRevealSensitive={canOperateLead}
+          layout="sections"
+          onSave={showLeadOperationControls || profileDraft ? handleSaveLeadField : undefined}
+          fieldDraft={profileDraft}
+          onFieldDraftChange={(draft) => setProfileEdit(draft ? { scope: profileEditScope, draft } : null)}
+          editDisabled={!canOperateLead}
+          onEditInterestProperty={canOperateLead && hasPropertiesModule && canViewProperties ? () => setDetailTab('imoveis') : undefined}
+          extra={{
+            negocio: [['Funil', pipelineContext?.pipelineName || null], ['Etapa', currentStageName], ['Status', dealStatusLabel]],
+            qualificacao: [
+              ['Origem', getLeadSourceLabel(leadSource)],
+              ['Campanha', campaignLabel],
+              ['Primeiro contato', firstResponseLabel || null],
+              ['Respostas do formulário', formAnswersLabel],
+            ],
+          }}
+        />
       ),
       transferir: (
-        <section className="space-y-3 rounded-[8px] bg-[var(--app-surface-soft)] p-3">
-          <div>
-            <h3 className="text-[11px] font-normal uppercase tracking-[0.06em] text-[var(--app-text-tertiary)]">Trocar responsável</h3>
-            <p className="mt-1 text-xs font-light text-[var(--app-text-secondary)]">
-              Hoje em {currentStageName} com {assigneeName || 'ninguém'}.{!canTransferLead && ' Você não tem permissão para transferir este lead.'}
-            </p>
-          </div>
-          {renderAssigneePicker(mobile)}
-        </section>
+        <LeadTransferPanel
+          location={[pipelineContext?.pipelineName, currentStageName].filter(Boolean).join(' › ')}
+          assigneeName={assigneeName || null}
+          canTransfer={showLeadOperationControls}
+          assigneePicker={renderAssigneePicker(mobile)}
+          pipelineDistribution={canTransferLead ? <SdrDistributionButton lead={localLead} wrap={(button) => <TransferFunnelSection>{button}</TransferFunnelSection>} /> : null}
+          events={leadCardHistory}
+          historyPartial={leadHistoryQuery.historyComplete === false}
+        />
       ),
       origem: (
         <LeadOriginPanel
@@ -1685,6 +1827,10 @@ export function LeadDetailDialog({
           onRetryTracking={() => void leadMetaQuery.refetch()}
           historyEvents={leadHistoryQuery.data}
           historyComplete={leadHistoryQuery.historyComplete !== false}
+          answersStatus={leadHistoryQuery.isError || leadHistoryQuery.olderHistoryError ? 'error' : leadHistoryQuery.isPending ? 'loading' : undefined}
+          hasOlderAnswers={leadHistoryQuery.hasOlderHistory}
+          loadingOlderAnswers={leadHistoryQuery.isFetchingOlderHistory}
+          onLoadOlderAnswers={() => void leadHistoryQuery.fetchOlderHistory()}
         />
       ),
     };
@@ -1697,23 +1843,14 @@ export function LeadDetailDialog({
         <p className="min-w-0 flex-1 text-xs font-light">
           <span className="font-normal">{firstName}</span> entrou de novo {reentryLabel}. O lead não foi duplicado.
         </p>
-        <button type="button" onClick={() => setDetailTab('origem')} className={cn('shrink-0 rounded-[6px] bg-[var(--app-surface-solid)] px-2.5 text-xs font-light hover:text-primary', mobile ? 'h-10' : 'h-7')}>Ver origem</button>
+        <button type="button" onClick={() => setDetailTab('origem')} className={cn(leadDetailActionClassName, actionHeight, 'shrink-0 bg-[var(--app-surface-solid)] hover:text-primary')}>Ver origem</button>
         <button type="button" aria-label="Fechar aviso de reentrada" onClick={() => setDismissedReentryAt(lead.last_entry_at ?? null)} className={cn('flex shrink-0 items-center justify-center rounded-[6px] hover:bg-[var(--app-surface-hover)]', mobile ? 'h-10 w-10' : 'h-7 w-7')}>
           <X strokeWidth={1.5} className="h-3.5 w-3.5" />
         </button>
       </div>
     ) : null;
-    const navButton = 'flex h-8 w-8 shrink-0 items-center justify-center rounded-[6px] bg-[var(--app-surface-soft)] transition-colors hover:bg-[var(--app-surface-hover)] disabled:opacity-40 disabled:hover:bg-[var(--app-surface-soft)]';
-    const leadNavigation = !mobile && navigation ? (
-      <div className="flex shrink-0 items-center gap-1.5">
-        <button type="button" aria-label="Lead anterior" disabled={!navigation.onPrevious} onClick={navigation.onPrevious} className={navButton}><ChevronLeft strokeWidth={1.5} className="h-4 w-4" /></button>
-        <span className="whitespace-nowrap text-xs font-light text-[var(--app-text-tertiary)]">{navigation.position} de {navigation.total} em {navigation.stageName}</span>
-        <button type="button" aria-label="Próximo lead" disabled={!navigation.onNext} onClick={navigation.onNext} className={navButton}><ChevronRight strokeWidth={1.5} className="h-4 w-4" /></button>
-      </div>
-    ) : undefined;
-
+    const nextCadence = pickNextCadenceTask(leadCadenceState);
     const layoutProps: LeadDetailLayoutProps = {
-      leadNavigation,
       notice: reentryNotice,
       readNotice: <LeadDetailReadNotice state={detailReadState} onRetry={retryLeadRead} />,
       stageNav: (
@@ -1724,6 +1861,7 @@ export function LeadDetailDialog({
           daysInStage={daysSince(localLead.stage_entered_at, detailOpenedAt)}
           mobile={mobile}
           disabled={!canProgressLead}
+          revalidating={leadProgressRevalidating}
           portalClassName={portalClassName}
           needsConfirmation={(stage) => getPipelineStageOutcome(stage, stageAutomations) !== 'lost'}
           onMove={(stageId) => void handleMoveToStage(stageId)}
@@ -1731,13 +1869,14 @@ export function LeadDetailDialog({
       ),
       // The picker's open state is shared: only one instance may exist at a time.
       assignee: activeTab === 'transferir' ? (
-        <div className={cn('flex min-w-0 items-center rounded-[6px] bg-[var(--app-surface-soft)] px-3 text-xs font-light text-[var(--app-text-secondary)]', mobile ? 'h-10' : 'h-8')}>
+        <div className={cn(leadDetailActionClassName, actionHeight, 'flex min-w-0 items-center bg-[var(--app-surface-soft)] text-[var(--app-text-primary)]')}>
+          <UserRound strokeWidth={1.5} className="size-3.5 shrink-0" />
           <span className="truncate">{assigneeName || 'Sem responsável'}</span>
         </div>
       ) : renderAssigneePicker(mobile),
       closeButton: (
         <button type="button" aria-label="Fechar detalhes do lead" title="Fechar" onClick={handleCloseLeadDetail} className={cn('flex shrink-0 items-center justify-center rounded-[6px] bg-[var(--app-surface-soft)] transition-colors hover:bg-[var(--app-surface-hover)]', mobile ? 'h-10 w-10' : 'h-8 w-8')}>
-          {mobile ? <ChevronLeft strokeWidth={1.5} className="h-5 w-5" /> : <X strokeWidth={1.5} className="h-4 w-4" />}
+          <X strokeWidth={1.5} className="size-3.5" />
         </button>
       ),
       scrollKey: `${activeOrganization.organizationId}:${lead.id}:${user?.id}:${panelSessionId}`,
@@ -1749,7 +1888,7 @@ export function LeadDetailDialog({
         badges: (
           <>
             <ReentryBadge count={lead.reentry_count} lastEntryAt={lead.last_entry_at} />
-            <QueuePoolClaimButton lead={localLead} compact disabled={fullLeadQuery.isFetching || readAccessPending} />
+            <QueuePoolClaimButton lead={localLead} compact disabled={!backgroundRecheck && (fullLeadQuery.isFetching || readAccessPending)} />
           </>
         ),
         copyPhone: localLead.phone ? <CopyLeadPhoneButton phone={localLead.phone} className={cn('shrink-0 bg-transparent hover:bg-[var(--app-surface-hover)]', mobile ? 'h-10 w-10' : 'h-8 w-8')} /> : null,
@@ -1758,31 +1897,64 @@ export function LeadDetailDialog({
       tags: renderTagList(mobile),
       status,
       quickActions,
-      interestProperty: hasPropertiesModule && activeTab !== 'imoveis' ? renderInterestProperty() : null,
-      contact: { rows: contactRows, onEdit: canOperateLead ? handleOpenLeadEdit : undefined },
+      interestProperty: hasPropertiesModule && activeTab !== 'imoveis' ? (
+        <button type="button" onClick={() => setDetailTab('imoveis')}
+          className="flex w-full min-w-0 items-center gap-2 rounded-[6px] bg-[var(--app-surface-solid)] px-2.5 py-1.5 text-left hover:text-primary">
+          <Home strokeWidth={1.5} className="h-3.5 w-3.5 shrink-0 text-[var(--app-text-tertiary)]" />
+          <span className="min-w-0 flex-1">
+            <span className="block truncate text-xs font-normal">{linkedProperty ? linkedProperty.title || linkedProperty.code || 'Imóvel' : 'Nenhum imóvel vinculado'}</span>
+            {linkedProperty && (
+              <span className="block truncate text-[11px] font-light text-[var(--app-text-tertiary)]">
+                {[['inactive', 'inativo'].includes(linkedProperty.status?.trim().toLowerCase() ?? '') ? 'Inativo' : null, linkedProperty.bairro, linkedProperty.cidade].filter(Boolean).join(' · ') || 'Ver detalhes'}
+              </span>
+            )}
+          </span>
+          <ChevronRight strokeWidth={1.5} className="h-3.5 w-3.5 shrink-0 text-[var(--app-text-tertiary)]" />
+        </button>
+      ) : null,
+      contact: { rows: contactRows, onEdit: showLeadOperationControls ? handleOpenLeadEdit : undefined, editDisabled: !canOperateLead },
       tabIdPrefix: mobileTabsId,
       tabs,
       activeTab,
       onTabChange: setDetailTab,
-      tabActions: canManageLeadSchedule ? (
-        <Button size="sm" variant="ghost" onClick={openVisitForm} className="h-8 rounded-[6px] border-0 bg-[var(--app-surface-soft)] px-3 text-xs font-light shadow-none">
-          <Calendar strokeWidth={1.5} className="h-4 w-4" />
-          Agendar visita
-        </Button>
-      ) : undefined,
+      tabActions: (
+        <>
+          {showLeadScheduleAction && (
+            <Button size="sm" variant="ghost" disabled={!canManageLeadSchedule} onClick={openVisitForm} className={cn(leadDetailActionClassName, actionHeight, 'shrink-0 bg-[var(--app-surface-soft)]', revalidatingControlTone)}>
+              <Calendar strokeWidth={1.5} />
+              Agendar visita
+            </Button>
+          )}
+          {nextCadence && showLeadOperationControls && leadCadenceState?.deal_status === 'open' && (
+            <Button size="sm" disabled={!canOperateLead || cadenceActionPending || completeCadenceTask.isPending} onClick={handleCompleteNextCadence} className={cn(leadDetailActionClassName, actionHeight, 'min-w-0 max-w-[230px]', !cadenceActionPending && !completeCadenceTask.isPending && revalidatingControlTone)}>
+              <Check strokeWidth={1.5} />
+              <span className="truncate">Concluir {nextCadence.task.title.charAt(0).toLowerCase() + nextCadence.task.title.slice(1)}</span>
+            </Button>
+          )}
+          <LeadDetailMoreActions
+            mobile={mobile}
+            onEdit={canOperateLead ? handleOpenLeadEdit : undefined}
+            onTransfer={canOperateLead ? () => setDetailTab('transferir') : undefined}
+            onCopyLink={async () => {
+              const url = new URL('/crm/pipelines', window.location.origin);
+              url.searchParams.set('lead_id', localLead.id);
+              if (await copyTextToClipboard(url.href)) {
+                toast.success('Link do lead copiado.');
+              } else {
+                toast.error('Não foi possível copiar o link do lead.');
+              }
+            }}
+            onWin={canOperateLead && localLead.deal_status !== 'won' ? () => void handleDealStatusChange('won') : undefined}
+            onLose={canOperateLead && localLead.deal_status !== 'lost' ? () => void handleDealStatusChange('lost') : undefined}
+            onDelete={canDeleteLead ? () => setDeleteIntent({ id: localLead.id, ...captureDetailOperation() }) : undefined}
+          />
+        </>
+      ),
       panel: panels[activeTab],
-      panelScrolls: activeTab !== 'atividades',
+      panelScrolls: true,
     };
 
-    return mobile ? <MobileLeadLayout {...layoutProps} /> : (
-      <>
-        <DialogHeader className="sr-only">
-          <DialogTitle>{leadName}</DialogTitle>
-          <DialogDescription>Dados, ações e histórico do lead.</DialogDescription>
-        </DialogHeader>
-        <DesktopLeadLayout {...layoutProps} />
-      </>
-    );
+    return mobile ? <MobileLeadLayout {...layoutProps} /> : <DesktopLeadLayout {...layoutProps} />;
   };
 
   const overlays = (<>
@@ -1850,73 +2022,40 @@ export function LeadDetailDialog({
       scheduleInitialOutcome={scheduleInitialOutcome}
       scheduleDefaults={scheduleDefaults}
     />
+    <AlertDialog open={Boolean(currentDeleteIntent)} onOpenChange={(open) => !open && !deleteLead.isPending && setDeleteIntent(null)}>
+      <AlertDialogContent className="z-[170] w-[calc(100%_-_2rem)] rounded-lg">
+        <AlertDialogHeader>
+          <AlertDialogTitle>Excluir lead?</AlertDialogTitle>
+          <AlertDialogDescription>{leadName} será removido do CRM. Esta ação é permanente.</AlertDialogDescription>
+        </AlertDialogHeader>
+        <AlertDialogFooter>
+          <AlertDialogCancel disabled={deleteLead.isPending}>Cancelar</AlertDialogCancel>
+          <Button type="button" variant="destructive" disabled={!canDeleteLead || deleteLead.isPending} onClick={() => void handleDeleteLead()}>
+            {deleteLead.isPending ? 'Excluindo…' : 'Excluir lead'}
+          </Button>
+        </AlertDialogFooter>
+      </AlertDialogContent>
+    </AlertDialog>
+    {visitFormOpen && hasAgendaModule && (
+      <LeadVisitForm
+        open={visitFormOpen}
+        onOpenChange={setVisitFormOpen}
+        lead={{
+          id: lead.id, name: leadName, phoneLabel: localLead.phone ? formatPhoneForDisplay(localLead.phone) : null,
+          assignedUserId: localLead.assigned_user_id || null, assigneeName: assigneeName || null, assigneeAvatarUrl: localLead.assignee?.avatar_url ?? null,
+        }}
+        property={linkedProperty}
+        renderPropertyPicker={canViewProperties ? ({ selectedId, onSelect, trigger }) => (
+          <PropertyPickerDialog properties={linkedProperty ? [linkedProperty] : []} selectedPropertyId={selectedId} onSelect={onSelect} trigger={trigger} />
+        ) : undefined}
+      />
+    )}
   </>);
 
-  // Render mobile or desktop version - use JSX directly instead of component functions
-  if (isMobile || isTablet) {
-    return (
-      <>
-        <Drawer open={Boolean(leadProp)} onOpenChange={(open) => !open && handleCloseLeadDetail()}>
-          <DrawerContent
-            className="lead-mobile-drawer mx-auto w-full overflow-hidden rounded-t-[8px] border-0 bg-[var(--app-surface-solid)] p-0 text-[var(--app-text-primary)] shadow-none md:max-w-[760px]"
-            showHandle={false}
-            onInteractOutside={(event) => {
-              const target = event.target as HTMLElement | null;
-              const isInsideAnotherDialog = target?.closest('.vimob-dialog-content');
-              if (
-                target?.closest('[data-radix-popper-content-wrapper], [role="listbox"]') ||
-                isInsideAnotherDialog
-              ) {
-                event.preventDefault();
-              }
-            }}
-          >
-            <DrawerTitle className="sr-only">
-              {detailReadState.hideDetails ? 'Acesso ao lead' : leadName ? `Detalhes do lead ${leadName}` : 'Detalhes do lead'}
-            </DrawerTitle>
-            <DrawerDescription className="sr-only">Dados, ações e histórico do lead.</DrawerDescription>
-            {detailReadState.hideDetails
-              ? <LeadDetailReadNotice state={detailReadState} onRetry={retryLeadRead} onClose={handleCloseLeadDetail} />
-              : <>{renderLeadLayout(true)}</>}
-          </DrawerContent>
-        </Drawer>
-        {!detailReadState.hideDetails && overlays}
-      </>
-    );
+  if (detailReadState.hideDetails) {
+    return renderLeadWindow('Acesso ao lead', 'Confirme o acesso para visualizar os detalhes.',
+      <LeadDetailReadNotice state={detailReadState} onRetry={retryLeadRead} onClose={handleCloseLeadDetail} />);
   }
-  return (
-    <>
-      <Dialog
-        open={Boolean(leadProp)}
-        onOpenChange={(open) => {
-          if (!open && document.documentElement.dataset.setupGuideActiveStep === 'pipeline') return;
-          if (!open) handleCloseLeadDetail();
-        }}
-      >
-        <DialogContent
-          data-tour="lead-detail-dialog"
-          data-lead-detail-variant={variant}
-          className={cn('lead-detail-dialog-content flex h-[92vh] max-h-[92vh] w-[96vw] max-w-[1180px] flex-col gap-0 overflow-hidden rounded-[8px] border-none bg-[var(--app-surface-solid)] p-0 text-[var(--app-text-primary)] shadow-none lg:h-[min(720px,84vh)] lg:max-h-[84vh] lg:w-[92vw] xl:w-[min(1180px,92vw)]', variant === 'pipeline' && pipelineDetailStyles.dialog)}
-          style={{ border: 'none', outline: 'none' }}
-          onInteractOutside={(event) => {
-            const target = event.target as Element | null;
-            const isInsideAnotherDialog = target?.closest?.('.vimob-dialog-content') && !target?.closest?.('.lead-detail-dialog-content');
-            if (
-              target?.closest?.('[data-radix-popper-content-wrapper], [role="listbox"]') ||
-              isInsideAnotherDialog
-            ) {
-              event.preventDefault();
-            }
-          }}
-        >
-          {/* Inline JSX instead of <DesktopContent /> to prevent re-mounting */}
-          {detailReadState.hideDetails ? <>
-            <DialogHeader className="sr-only"><DialogTitle>Acesso ao lead</DialogTitle><DialogDescription>Confirme o acesso para visualizar os detalhes.</DialogDescription></DialogHeader>
-            <LeadDetailReadNotice state={detailReadState} onRetry={retryLeadRead} onClose={handleCloseLeadDetail} />
-          </> : renderLeadLayout(false)}
-        </DialogContent>
-      </Dialog>
-      {!detailReadState.hideDetails && overlays}
-    </>
-  );
+  return renderLeadWindow(useDrawer && leadName ? `Detalhes do lead ${leadName}` : leadName || 'Detalhes do lead',
+    'Dados, ações e histórico do lead.', renderLeadLayout(useDrawer), overlays);
 }

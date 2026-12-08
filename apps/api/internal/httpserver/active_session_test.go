@@ -111,7 +111,35 @@ func TestSensitiveRouteFailsClosedWithoutSessionChecker(t *testing.T) {
 	}
 }
 
+func TestSensitiveRoutesRejectAnExpiredJWTBeforeSessionLookup(t *testing.T) {
+	for _, recovery := range []bool{false, true} {
+		checker := &activeSessionTestChecker{active: true}
+		next := http.HandlerFunc(func(http.ResponseWriter, *http.Request) {
+			t.Fatal("expired JWT reached the protected handler")
+		})
+		handler := RequireActiveSession(checker, next)
+		method := "password"
+		if recovery {
+			method = "recovery"
+			handler = RequirePasswordChangeAuth(newMiddlewareTestVerifier(t), handler)
+		} else {
+			handler = RequireAuth(newMiddlewareTestVerifier(t), handler)
+		}
+		request := activeSessionRequestWithExpiry(t, []authpkg.AuthenticationMethod{{Method: method}},
+			activeSessionTestSessionID, time.Now().Add(-5*time.Second))
+		response := httptest.NewRecorder()
+		handler.ServeHTTP(response, request)
+		if response.Code != http.StatusUnauthorized || checker.calls != 0 || !strings.Contains(response.Body.String(), "session_expired") {
+			t.Fatalf("expired JWT: status=%d, checks=%d, response=%s", response.Code, checker.calls, response.Body)
+		}
+	}
+}
+
 func activeSessionTestRequest(t *testing.T, methods []authpkg.AuthenticationMethod, sessionID string) *http.Request {
+	return activeSessionRequestWithExpiry(t, methods, sessionID, time.Now().Add(time.Hour))
+}
+
+func activeSessionRequestWithExpiry(t *testing.T, methods []authpkg.AuthenticationMethod, sessionID string, expiry time.Time) *http.Request {
 	t.Helper()
 	claims := authpkg.Claims{
 		SessionID:             sessionID,
@@ -120,7 +148,7 @@ func activeSessionTestRequest(t *testing.T, methods []authpkg.AuthenticationMeth
 			Subject:   activeSessionTestUserID,
 			Issuer:    "https://example.supabase.co/auth/v1",
 			Audience:  jwt.ClaimStrings{"authenticated"},
-			ExpiresAt: jwt.NewNumericDate(time.Now().Add(time.Hour)),
+			ExpiresAt: jwt.NewNumericDate(expiry),
 		},
 	}
 	signed, err := jwt.NewWithClaims(jwt.SigningMethodHS256, claims).SignedString([]byte(middlewareTestJWTSecret))

@@ -9,6 +9,7 @@ import { getMarketingPeriodValidation, splitMarketingSyncRange } from "@/lib/ana
 import {
   createEmptyMarketingCampaignInsights,
   DomainValidationError,
+  type MarketingCampaignInsights,
   type MetaMarketingSyncResponse,
 } from "@/lib/validation";
 
@@ -29,6 +30,7 @@ export interface CampaignAggregated {
   crm_attributed_leads: number;
   capture_gap: number;
   capture_rate: number | null;
+  formReconciliation?: MarketingCampaignInsights["campaigns"][number]["formReconciliation"];
   contacted_count: number;
   responded_count: number;
   qualified_count: number;
@@ -269,7 +271,7 @@ export function useCampaignInsights(filters: CampaignInsightsFilters, options: {
 }
 
 function emptyResult() {
-  const { social, socialDaily } = createEmptyMarketingCampaignInsights();
+  const { social, socialDaily, summary } = createEmptyMarketingCampaignInsights();
   return {
     campaigns: [] as CampaignAggregated[],
     topCreatives: [] as TopCreative[],
@@ -277,47 +279,7 @@ function emptyResult() {
     media: [] as MarketingMediaAsset[],
     socialDaily,
     social,
-    summary: {
-      totalLeads: 0,
-      reportedLeads: 0,
-      metaReportedLeads: 0,
-      metaReportedConversations: 0,
-      reportedResults: 0,
-      crmAttributedLeads: 0,
-      captureGap: 0,
-      captureRate: null as number | null,
-      totalContacted: 0,
-      totalResponded: 0,
-      totalQualified: 0,
-      totalWon: 0,
-      crmSalesCount: null as number | null,
-      crmAttributedSales: null as number | null,
-      totalLost: 0,
-      totalOpen: 0,
-      totalRevenue: 0,
-      totalCampaigns: 0,
-      totalAdsets: 0,
-      totalAds: 0,
-      totalSpend: null as number | null,
-      currency: null as string | null,
-      currencyBreakdown: [] as Array<{ currency: string; spend: number }>,
-      avgCpl: null as number | null,
-      totalImpressions: null as number | null,
-      totalReach: null as number | null,
-      totalClicks: null as number | null,
-      totalLinkClicks: null as number | null,
-      conversations_count: 0,
-      reportedCpl: null as number | null,
-      cpql: null as number | null,
-      cac: null as number | null,
-      ctr: null as number | null,
-      cpc: null as number | null,
-      cpm: null as number | null,
-      responseRate: null as number | null,
-      qualificationRate: null as number | null,
-      conversionRate: null as number | null,
-      roas: null as number | null,
-    },
+    summary,
     connection: {
       isConnected: false,
       connectedPages: 0,
@@ -333,6 +295,7 @@ function emptyResult() {
       qualification: "qualified_stage_history",
       reportedResultsRule: "meta_leads_plus_messaging_conversations_non_unique",
       reportedResultsMayOverlap: true,
+      formReconciliationCoverage: null,
       hasDailyFacts: false,
       hasAccountFacts: false,
       hasCRMAttribution: false,

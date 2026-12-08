@@ -36,6 +36,10 @@ const PRIVATE_LINK_SURFACES = [
 const nextConfig: NextConfig = {
   output: "standalone",
   distDir: process.env.NEXT_DIST_DIR || ".next",
+  turbopack: {
+    // Dependência opcional do unzipper (via exceljs) que o projeto não instala. Ver lib/stubs/optional-aws-s3.ts.
+    resolveAlias: { "@aws-sdk/client-s3": "./lib/stubs/optional-aws-s3.ts" },
+  },
   images: {
     remotePatterns: [
       { protocol: "https", hostname: "**.fbcdn.net", port: "", pathname: "/**" },

@@ -136,8 +136,8 @@ function NotificationDispatcherSettings({
     <div className="app-card p-4">
       <div className="mb-4 flex items-start justify-between gap-3">
         <div className="min-w-0">
-          <h2 className="text-base font-medium">Disparador WhatsApp</h2>
-          <p className="text-sm text-muted-foreground">Instância global chamada pelo backend para avisos no WhatsApp.</p>
+          <h2 className="text-[13px] font-normal">Disparador WhatsApp</h2>
+          <p className="text-[12px] font-light text-muted-foreground">Instância global chamada pelo backend para avisos no WhatsApp.</p>
         </div>
         <Badge className={cn("border-0", form.enabled ? "bg-emerald-500/12 text-emerald-400" : "bg-[var(--app-surface-soft)] text-muted-foreground")}>
           {form.enabled ? "Ativo" : "Inativo"}
@@ -405,8 +405,8 @@ function NotificationDeliveryOperationsPanel() {
     <div className="app-card p-4">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
         <div>
-          <h2 className="text-base font-medium">Operação da fila de notificações</h2>
-          <p className="text-sm text-muted-foreground">
+          <h2 className="text-[13px] font-normal">Operação da fila de notificações</h2>
+          <p className="text-[12px] font-light text-muted-foreground">
             Estado por canal, tentativas pendentes e reprocessamento manual auditado.
           </p>
         </div>
@@ -568,7 +568,7 @@ export function AdminSettingsContent({ technical = false }: { technical?: boolea
           <NotificationDeliveryOperationsPanel />
         </>
       ) : (
-        <div className="app-card p-4 text-sm text-muted-foreground">
+        <div className="app-card p-4 text-[12px] font-light text-muted-foreground">
           As configurações sensíveis ficam disponíveis apenas na área técnica e nunca são devolvidas pela API.
         </div>
       )}

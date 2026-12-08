@@ -42,6 +42,16 @@ O gate falha para função sem manifesto, fonte divergente, configuração JWT
 implícita ou conflitante, tombstone com acesso privilegiado e função aposentada
 ainda configurada como executável.
 
+## Conector Firecrawl
+
+`firecrawl-scrape` permanece no gateway como `ACTIVE/TOMBSTONE` para
+informar a retirada com HTTP 410. O handler responde sem consultar o
+provedor ou ler credenciais. A busca de consumidores no checkout encontrou
+somente o próprio conector e suas referências de manifesto e configuração.
+Antes de publicar, verifique o tráfego no gateway implantado e confirme a
+resposta com uma fixture. Se houver consumidor externo, registre sua
+finalidade e migração antes do corte.
+
 ## Envio legado de WhatsApp
 
 O proxy canônico `evolution-go-proxy` é agora `ACTIVE/TOMBSTONE` no manifesto:

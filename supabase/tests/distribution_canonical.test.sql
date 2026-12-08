@@ -1,7 +1,7 @@
 begin;
 
 create extension if not exists pgtap with schema extensions;
-select plan(92);
+select plan(94);
 
 select has_table(
   'private',
@@ -321,7 +321,7 @@ values
     'd1000000-0000-4000-8000-000000000001',
     'd2000000-0000-4000-8000-000000000004',
     'user',
-    false
+    true
   ),
   (
     'd1000000-0000-4000-8000-000000000002',
@@ -636,6 +636,12 @@ values
     true
   );
 
+-- Configure the participant while the organization membership is valid.
+-- Revoking the membership afterwards gives the same stale-roster scenario.
+update public.organization_members set is_active=false
+where organization_id='d1000000-0000-4000-8000-000000000001'
+  and user_id='d2000000-0000-4000-8000-000000000004';
+
 insert into public.round_robin_rules (
   id,
   organization_id,
@@ -735,7 +741,7 @@ select ok(
   (
     select
       distribution_ticket is not null
-      and algorithm_version = 'queue_ticket_iwrr_v1'
+      and algorithm_version = 'queue_durable_smooth_v1'
       and slot_count = 1
       and candidate_position = 1
     from private.lead_distribution_events
@@ -746,7 +752,7 @@ select ok(
     select
       count(*) = 1
       and min((metadata->>'distribution_ticket')::bigint) is not null
-      and min(metadata->>'algorithm_version') = 'queue_ticket_iwrr_v1'
+      and min(metadata->>'algorithm_version') = 'queue_durable_smooth_v1'
     from public.round_robin_logs
     where round_robin_id = 'd7000000-0000-4000-8000-000000000001'
       and member_id = 'd8000000-0000-4000-8000-000000000001'
@@ -1029,7 +1035,7 @@ select ok(
       and member_id = 'd8000000-0000-4000-8000-000000000004'
       and reason = 'canonical_round_robin'
   ),
-  'interleaved weighted tickets preserve the configured 1:3 entry allocation'
+  'durable weighted turns preserve the configured 1:3 entry allocation'
 );
 
 select is(
@@ -1298,7 +1304,7 @@ select ok(
       and lower(procedure.prosrc) like '%''america/sao_paulo''%'
     from pg_catalog.pg_proc as procedure
     where procedure.oid =
-      'private.distribute_lead(uuid,uuid,text,uuid,boolean,text,timestamptz)'::regprocedure
+      'private.distribute_lead_legacy_before_queue_runtime(uuid,uuid,text,uuid,boolean,text,timestamptz)'::regprocedure
   ),
   'distribution validates the configured timezone without scanning the timezone catalog inside the queue lock'
 );
@@ -1830,6 +1836,41 @@ create temporary table edge_pool_results (
   result jsonb not null
 ) on commit drop;
 
+create temporary table pool_test_roster on commit drop as
+select id, is_active from public.round_robin_members
+where round_robin_id = 'd7000000-0000-4000-8000-000000000001'
+  and user_id is distinct from 'd2000000-0000-4000-8000-000000000004';
+
+update public.round_robin_members set is_active = false where id in (select id from pool_test_roster);
+
+insert into edge_pool_results values (
+  'waiting', public.redistribute_lead_from_pool_backend(
+    'd1000000-0000-4000-8000-000000000001', 'd9000000-0000-4000-8000-000000000040',
+    'pool:test:atomic-40', 'd7000000-0000-4000-8000-000000000001', 'd2000000-0000-4000-8000-000000000003',
+    '2026-09-08 05:10:00+00', 0, '2026-09-08 05:29:00+00'
+  )
+);
+
+select ok(
+  (select result->>'reason' = 'no_available_members' and not result ? 'distribution_event_id'
+   from edge_pool_results where label='waiting')
+  and not exists (select 1 from private.lead_distribution_events
+    where organization_id='d1000000-0000-4000-8000-000000000001' and idempotency_key='pool:test:atomic-40')
+  and exists (select 1 from public.leads where id='d9000000-0000-4000-8000-000000000040'
+    and assigned_user_id='d2000000-0000-4000-8000-000000000003' and redistribution_count=0),
+  'an unavailable pool attempt preserves the owner and leaves the stable key available for retry'
+);
+
+update public.round_robin_members as member set is_active=roster.is_active from pool_test_roster as roster where member.id=roster.id;
+
+insert into private.lead_distribution_events (
+  organization_id, lead_id, idempotency_key, requested_round_robin_id, round_robin_id, source, outcome, result, completed_at
+) values (
+  'd1000000-0000-4000-8000-000000000001', 'd9000000-0000-4000-8000-000000000040', 'pool:test:atomic-40',
+  'd7000000-0000-4000-8000-000000000001', 'd7000000-0000-4000-8000-000000000001',
+  'pool', 'no_available_members', '{"success":false,"reason":"no_available_members"}', clock_timestamp()
+);
+
 insert into edge_pool_results (label, result)
 values (
   'first',
@@ -1855,6 +1896,16 @@ select ok(
     where label = 'first'
   ),
   'pool aggregate returns only after canonical assignment is finalized'
+);
+
+select ok(
+  (select count(*)=1 from private.lead_distribution_events
+   where organization_id='d1000000-0000-4000-8000-000000000001' and idempotency_key='pool:test:atomic-40'
+     and outcome='no_available_members')
+  and exists (select 1 from private.lead_distribution_events event join edge_pool_results first_attempt
+    on first_attempt.label='first' and event.id=(first_attempt.result->>'distribution_event_id')::uuid
+    where event.outcome='assigned' and event.idempotency_key like 'pool-resume:%'),
+  'the original unavailable receipt stays in history and the same operation can now distribute'
 );
 
 select ok(
@@ -2558,13 +2609,13 @@ select ok(
     select
       lower(procedure.prosrc) like '%for no key update%'
       and lower(procedure.prosrc) not like '%for update;%'
-      and lower(procedure.prosrc)
-        like '%private.next_round_robin_ticket(v_queue.id)%'
+      and lower(procedure.prosrc) like '%private.allocate_initial_queue_recipient(%'
+      and lower(procedure.prosrc) not like '%private.next_round_robin_ticket(%'
     from pg_catalog.pg_proc as procedure
     where procedure.oid =
-      'private.distribute_lead(uuid,uuid,text,uuid,boolean,text,timestamptz)'::regprocedure
+      'private.distribute_lead_legacy_before_queue_runtime(uuid,uuid,text,uuid,boolean,text,timestamptz)'::regprocedure
   ),
-  'function keeps the lead safety lock without restoring a queue or member lock convoy'
+  'first assignment retains the lead lock and advances the durable queue cursor'
 );
 
 -- Canonical availability regressions. These calls exercise the database

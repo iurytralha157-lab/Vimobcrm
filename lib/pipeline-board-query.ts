@@ -18,6 +18,10 @@ export type PipelineBoardQueryFilters = {
   filterUserIds?: string[];
   unassigned?: boolean;
   teamId?: string;
+  propertyId?: string;
+  propertyDealType?: string;
+  propertyPortfolioType?: string;
+  propertyTypeName?: string;
 };
 
 export type PipelineLeadMetaFilterQueryParams = {
@@ -156,6 +160,10 @@ export function buildPipelineBoardQuery(params: {
     filterUserIds: serializeOptionalIds(filters?.filterUserIds),
     unassigned: filters?.unassigned ? true : undefined,
     teamId: filters?.teamId,
+    propertyId: filters?.propertyId,
+    propertyDealType: filters?.propertyDealType,
+    propertyPortfolioType: filters?.propertyPortfolioType,
+    propertyTypeName: filters?.propertyTypeName,
   };
 }
 

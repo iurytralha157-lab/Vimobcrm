@@ -3,6 +3,7 @@ import { toast } from 'sonner'
 import { usePropertyMutation } from '@/hooks/properties/use-property-mutation'
 import { useOptionalActiveOrganizationId as useOrganizationId } from '@/hooks/use-active-organization'
 import { propertyCatalogAPI, type PropertyCatalogItem } from '@/lib/api/property-catalog'
+import { seedPropertyCatalogWithRetry } from '@/lib/properties/property-catalog-seed'
 
 export interface PropertyFeature {
   id: string
@@ -87,10 +88,13 @@ export function useSeedDefaultFeatures() {
       if (!scope.actorId) throw new Error('Usuário não autenticado')
       if (!organizationId) throw new Error('Usuário não possui organização')
 
-      await propertyCatalogAPI.seedFeatures(organizationId, DEFAULT_FEATURES, scope.requestIntent)
+      await seedPropertyCatalogWithRetry(
+        () => propertyCatalogAPI.seedFeatures(organizationId, DEFAULT_FEATURES, scope.requestIntent),
+        () => scope.isCurrent() && queryClient.getQueryData<PropertyFeature[]>(['property-features', organizationId])?.length === 0,
+      )
     },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['property-features'] })
+    onSuccess: (_data, _input, scope) => {
+      queryClient.invalidateQueries({ queryKey: ['property-features', scope.organizationId], exact: true })
     },
   })
 }

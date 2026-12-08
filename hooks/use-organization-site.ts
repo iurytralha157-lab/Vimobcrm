@@ -90,33 +90,72 @@ export function useUpdateSiteFooterLogo() {
   })
 }
 
-export function useUploadSiteAsset() {
+const SITE_ASSET_FIELDS = {
+  logo: 'logo_url',
+  footer_logo: 'footer_logo_url',
+  favicon: 'favicon_url',
+  hero: 'hero_image_url',
+  banner: 'page_banner_url',
+  about: 'about_image_url',
+  watermark: 'watermark_logo_url',
+} as const satisfies Record<SiteAssetType, keyof OrganizationSite>
+
+const SITE_IMAGE_TYPES = ['image/jpeg', 'image/png', 'image/webp', 'image/gif']
+const SITE_ICON_TYPES = [...SITE_IMAGE_TYPES, 'image/x-icon', 'image/vnd.microsoft.icon']
+const SITE_IMAGE_EXTENSIONS = ['.jpg', '.jpeg', '.png', '.webp', '.gif']
+const SITE_ICON_EXTENSIONS = [...SITE_IMAGE_EXTENSIONS, '.ico']
+
+export function getSiteAssetAccept(type: SiteAssetType) {
+  return (type === 'favicon'
+    ? [...SITE_ICON_TYPES, ...SITE_ICON_EXTENSIONS]
+    : [...SITE_IMAGE_TYPES, ...SITE_IMAGE_EXTENSIONS]).join(',')
+}
+
+export function useUpdateSiteAsset() {
   const queryClient = useQueryClient()
   const { activeOrganization } = useAuth()
   const organizationId = activeOrganization.organizationId
 
   return useMutation({
-    mutationFn: async ({ file, type }: { file: File; type: SiteAssetType }) => {
+    mutationFn: async ({ file, type }: { file: File | null; type: SiteAssetType }) => {
       if (!organizationId) throw new Error('Organização não encontrada.')
 
-      const maxSize = type === 'favicon' ? 1 : 10
-      if (file.size > maxSize * 1024 * 1024) {
-        throw new Error(`Arquivo muito grande. O limite e ${maxSize}MB.`)
+      let url: string | null = null
+      if (file) {
+        const favicon = type === 'favicon'
+        const maxSize = favicon ? 1 : 10
+        if (file.size > maxSize * 1024 * 1024) {
+          throw new Error(`Arquivo muito grande. O limite é ${maxSize} MB.`)
+        }
+
+        const mime = file.type.toLowerCase()
+        const lowerName = file.name.toLowerCase()
+        const allowed = !mime || mime === 'application/octet-stream'
+          ? (favicon ? SITE_ICON_EXTENSIONS : SITE_IMAGE_EXTENSIONS).some((extension) => lowerName.endsWith(extension))
+          : (favicon ? SITE_ICON_TYPES : SITE_IMAGE_TYPES).includes(mime)
+        if (!allowed) {
+          throw new Error(favicon ? 'Envie uma imagem PNG, JPEG, WebP, GIF ou ICO.' : 'Envie uma imagem PNG, JPEG, WebP ou GIF.')
+        }
+        url = await siteAPI.uploadAsset({ file, type }, organizationId)
       }
 
-      const allowedTypes = ['image/jpeg', 'image/png', 'image/webp', 'image/gif', 'image/svg+xml', 'image/x-icon', 'image/vnd.microsoft.icon']
-      if (!allowedTypes.includes(file.type)) {
-        throw new Error(`Tipo de arquivo nao permitido: ${file.type}`)
+      const field = SITE_ASSET_FIELDS[type]
+      await siteAPI.updateSite({ [field]: url }, organizationId)
+      const saved = await siteAPI.getSite(organizationId).catch(() => null)
+      if (!saved || saved.organization_id !== organizationId || saved[field] !== url) {
+        throw new Error('Não foi possível confirmar a imagem atual. Confira a configuração antes de tentar novamente.')
       }
-
-      return siteAPI.uploadAsset({ file, type }, organizationId)
+      return saved
     },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['organization-site', organizationId] })
+    onSuccess: async (saved, { file }) => {
+      const queryKey = ['organization-site', organizationId]
+      await queryClient.cancelQueries({ queryKey })
+      queryClient.setQueryData(queryKey, saved)
+      toast.success(file ? 'Imagem salva nas configurações do site.' : 'Imagem removida das configurações do site.')
     },
     onError: (error: unknown) => {
-      console.error('Error uploading asset:', error)
-      toast.error('Erro ao fazer upload: ' + getErrorMessage(error))
+      void queryClient.invalidateQueries({ queryKey: ['organization-site', organizationId] })
+      toast.error(getErrorMessage(error) || 'Não foi possível atualizar a imagem.')
     },
   })
 }

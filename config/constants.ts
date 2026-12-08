@@ -6,6 +6,8 @@ export const FEATURES = {
   ENABLE_INTEGRATIONS: true,
   ENABLE_GOOGLE_CALENDAR_INTEGRATION: true,
   ENABLE_ATTENTION_CENTER: true,
+  // Mapa de imóveis oculto por enquanto. Troque para true para ele voltar ao menu, às abas e à rota.
+  ENABLE_PROPERTY_MAP: false,
 } as const
 
 // Routes
@@ -16,7 +18,6 @@ export const ROUTES = {
   LOGIN: '/login',
   SIGNUP: '/cadastro',
   DASHBOARD: '/dashboard',
-  DASHBOARD_CAMPAIGNS: '/dashboard/campaigns',
   MARKETING: '/marketing',
   RESET_PASSWORD: '/reset-password',
 } as const

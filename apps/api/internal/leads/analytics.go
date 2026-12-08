@@ -1021,7 +1021,7 @@ func scanHistoryJSONArray(row pgx.Row) ([]map[string]any, error) {
 	if err := json.Unmarshal(raw, &out); err != nil {
 		return nil, err
 	}
-	redactLeadHistoryAttachmentURLs(out)
+	redactLeadHistoryPrivateValues(out)
 	return out, nil
 }
 
@@ -1038,7 +1038,7 @@ func scanHistoryJSONObject(row pgx.Row) (map[string]any, error) {
 	if err := json.Unmarshal(raw, &out); err != nil {
 		return nil, err
 	}
-	redactLeadHistoryAttachmentURLs(out)
+	redactLeadHistoryPrivateValues(out)
 	return out, nil
 }
 

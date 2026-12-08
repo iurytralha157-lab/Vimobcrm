@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { changedLeadFields, getLeadDraftKey, normalizeLeadInterestPropertyIds, shouldInitializeLeadForm, uploadLeadFiles } from '@/lib/lead-edit-session';
+import { buildLeadEditFields, changedLeadFields, getLeadDraftKey, normalizeLeadInterestPropertyIds, postCreateQualification, shouldInitializeLeadForm, uploadLeadFiles } from '@/lib/lead-edit-session';
 
 test('a new server snapshot cannot reinitialize the same open edit session', () => {
   assert.equal(shouldInitializeLeadForm(null, 'org:user:lead', false), false);
@@ -47,4 +47,23 @@ test('document upload stops scheduling after the initiating form scope ends', as
   const remaining = await uploadLeadFiles(['a', 'b', 'c'], async file => { attempts.push(file); active = false; }, () => active);
   assert.deepEqual(attempts, ['a']);
   assert.deepEqual(remaining, ['b', 'c']);
+});
+
+test('qualification answers sent after creation skip unanswered questions', () => {
+  assert.equal(postCreateQualification({ finalidade_compra: ' ', procura_financiamento: null, trabalha: undefined }), null);
+  assert.deepEqual(postCreateQualification({ finalidade_compra: ' Morar ', procura_financiamento: false, trabalha: null }), { finalidade_compra: 'Morar', procura_financiamento: false });
+});
+
+test('an edit sends a qualification answer only when it changed, and can clear it', () => {
+  const form = {
+    name: 'Ana', phone: '', email: '', feedback: '', source: 'manual', cargo: '', empresa: '', profissao: '', renda_familiar: '',
+    valor_interesse: '', property_id: '', interest_property_ids: [] as string[], person_type: 'individual' as const, gender: '' as const,
+    social_name: '', birth_date: '', cpf: '', rg: '', cnpj: '', corporate_name: '', trade_name: '', state_registration: '',
+    finalidade_compra: 'Morar', faixa_valor_imovel: '', procura_financiamento: true, is_own_resource: null, trabalha: null,
+  };
+  const parse = () => undefined;
+  const base = buildLeadEditFields(form, parse);
+  assert.deepEqual(changedLeadFields(base, buildLeadEditFields({ ...form, name: 'Ana Silva' }, parse)), { name: 'Ana Silva' });
+  assert.deepEqual(changedLeadFields(base, buildLeadEditFields({ ...form, procura_financiamento: null, faixa_valor_imovel: 'R$ 1 a 2 mi' }, parse)),
+    { faixa_valor_imovel: 'R$ 1 a 2 mi', procura_financiamento: null });
 });

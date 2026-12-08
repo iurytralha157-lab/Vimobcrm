@@ -66,6 +66,7 @@ type routeDependencies struct {
 	automationStageHandler   leads.AutomationStageCommandHandler
 	automationQueueHandler   leads.AutomationDistributionCommandHandler
 	operationsChecks         operationsChecksHandler
+	workerHealth             workerHealthHandler
 	marketingHandler         *marketing.Handler
 	meHandler                me.Handler
 	metaHandler              meta.Handler
@@ -219,6 +220,7 @@ func registerRoutes(mux *http.ServeMux, dependencies routeDependencies) {
 	mux.Handle("POST /v1/internal/automations/distribution-command", dependencies.automationQueueHandler)
 	mux.HandleFunc("POST /v1/internal/operations/sla-check", dependencies.operationsChecks.sla)
 	mux.HandleFunc("POST /v1/internal/operations/pool-check", dependencies.operationsChecks.pool)
+	mux.HandleFunc("GET /v1/internal/operations/worker-health", dependencies.workerHealth.serve)
 	mux.Handle("GET /v1/me", withActiveAuthTenant(http.HandlerFunc(meHandler.Show)))
 	mux.Handle("GET /v1/me/account-status", withActiveAuth(http.HandlerFunc(meHandler.ShowAccountStatus)))
 	mux.Handle("GET /v1/me/profile", withActiveAuthTenant(http.HandlerFunc(meHandler.ShowProfile)))
@@ -783,6 +785,7 @@ func registerRoutes(mux *http.ServeMux, dependencies routeDependencies) {
 	mux.Handle("GET /v1/property-summaries", withModulePermission("properties", permissions.PropertyView, http.HandlerFunc(propertiesHandler.ListPropertySummaries)))
 	mux.Handle("GET /v1/user-organizations", withActiveAuth(http.HandlerFunc(usersHandler.ListUserOrganizations)))
 	mux.Handle("GET /v1/users", withActiveOrganization(http.HandlerFunc(usersHandler.ListOrganizationUsers)))
+	mux.Handle("POST /v1/users/import-assignees/resolve", withActivePermission(permissions.LeadImport, tenant.RequirePermission(permissions.LeadOperate, http.HandlerFunc(usersHandler.ResolveImportAssignees))))
 	mux.Handle("POST /v1/users", withActivePermission(permissions.UsersManage, http.HandlerFunc(usersHandler.CreateOrganizationUser)))
 	mux.Handle("PATCH /v1/users/{id}", withActivePermission(permissions.UsersManage, http.HandlerFunc(usersHandler.UpdateOrganizationUser)))
 	mux.Handle("GET /v1/users/{id}/delete-impact", withActivePermission(permissions.UsersManage, http.HandlerFunc(usersHandler.GetDeleteUserImpact)))

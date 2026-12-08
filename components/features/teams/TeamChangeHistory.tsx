@@ -126,11 +126,11 @@ export function TeamChangeHistory({ teamId }: { teamId: string }) {
   return (
     <section
       data-team-panel="history"
-      className="flex h-full w-full min-w-0 flex-col overflow-hidden rounded-[8px] bg-[var(--app-surface-solid)] p-2 sm:p-3"
+      className="flex h-full min-h-[360px] w-full min-w-0 flex-1 flex-col overflow-hidden rounded-[8px] bg-[var(--app-surface-soft)] p-3.5 sm:p-4"
     >
-      <div className="flex shrink-0 items-center gap-2 px-1 pb-2">
-        <span className="grid h-8 w-8 shrink-0 place-items-center rounded-[6px] bg-primary/50 text-white">
-          <History className="h-4 w-4" aria-hidden="true" />
+      <div className="flex shrink-0 items-center gap-2.5 pb-3">
+        <span className="grid h-7 w-7 shrink-0 place-items-center rounded-[6px] bg-primary/50 text-white">
+          <History className="h-3.5 w-3.5" aria-hidden="true" />
         </span>
         <h2 className="min-w-0 truncate text-[13px] font-normal">
           Histórico de alterações
@@ -151,12 +151,12 @@ export function TeamChangeHistory({ teamId }: { teamId: string }) {
             ))}
           </div>
         ) : historyQuery.isError && displayHistory.length === 0 ? (
-          <div className="rounded-[6px] bg-[var(--app-surface-soft)] px-3 py-4 text-[11px] leading-4 text-[var(--app-text-tertiary)]">
+          <div className="rounded-[6px] bg-[var(--app-surface-solid)] px-3 py-4 text-[11px] leading-4 text-[var(--app-text-tertiary)]">
             O histórico está indisponível no momento. A edição da equipe
             continua disponível.
           </div>
         ) : displayHistory.length === 0 ? (
-          <div className="rounded-[6px] bg-[var(--app-surface-soft)] px-3 py-4 text-[11px] leading-4 text-[var(--app-text-tertiary)]">
+          <div className="rounded-[6px] bg-[var(--app-surface-solid)] px-3 py-4 text-[11px] leading-4 text-[var(--app-text-tertiary)]">
             Ainda não há alterações auditadas para esta equipe.
           </div>
         ) : (
@@ -180,9 +180,9 @@ export function TeamChangeHistory({ teamId }: { teamId: string }) {
                 return (
                   <li
                     key={event.id}
-                    className="flex min-w-0 gap-2 rounded-[6px] bg-[var(--app-surface-soft)] p-2"
+                    className="flex min-w-0 gap-2 rounded-[6px] bg-[var(--app-surface-solid)] p-2"
                   >
-                    <span className="mt-0.5 grid h-7 w-7 shrink-0 place-items-center rounded-[5px] bg-[var(--app-surface-solid)] text-[var(--app-text-secondary)]">
+                    <span className="mt-0.5 grid h-7 w-7 shrink-0 place-items-center rounded-[5px] bg-[var(--app-surface-soft)] text-[var(--app-text-secondary)]">
                       <Icon className="h-3.5 w-3.5" aria-hidden="true" />
                     </span>
                     <div className="min-w-0 flex-1">
@@ -199,7 +199,7 @@ export function TeamChangeHistory({ teamId }: { teamId: string }) {
                       </p>
                       <details className="mt-1 text-[10px] text-[var(--app-text-secondary)]">
                         <summary className="cursor-pointer">Detalhes da alteração</summary>
-                        <div className="mt-1 space-y-1 rounded-[5px] bg-[var(--app-surface-solid)] p-2">
+                        <div className="mt-1 space-y-1 rounded-[5px] bg-[var(--app-surface-soft)] p-2">
                           {events.flatMap(getTeamHistoryDetails).map((detail, index) => (
                             <p key={`${detail.label}:${index}`} className="break-words"><span className="font-normal">{detail.label}</span>: {detail.before ? `${detail.before} → ` : ""}{detail.after}</p>
                           ))}

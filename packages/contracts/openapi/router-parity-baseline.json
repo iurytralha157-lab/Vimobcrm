@@ -319,6 +319,7 @@
   ],
   "contractOnly": [],
   "privateOperations": {
+    "GET /v1/internal/operations/worker-health": "Dedicated-token observation of bounded worker queue aggregates.",
     "POST /v1/internal/operations/sla-check": "Dedicated-token command for the internal SLA scheduler.",
     "POST /v1/internal/operations/pool-check": "Dedicated-token command for the internal pool scheduler."
   }

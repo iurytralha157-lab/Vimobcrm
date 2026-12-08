@@ -1,22 +1,36 @@
 import { isFinalScheduleStatus } from '@/lib/schedule-outcome';
+import { getNextScheduleCivilDate, getScheduleCivilDateKey, scheduleCivilDateKeyToLocalDate } from '@/lib/schedule-time-zone';
 
 /** The appointment turns red this long before it starts (and stays red while overdue). */
 export const NEXT_SCHEDULE_ALERT_MINUTES = 60;
 
-type SchedulePoint = { id: string; start_time: string | null; status?: string | null };
+type SchedulePoint = { id: string; start_time: string | null; status?: string | null; is_masked?: boolean | null };
 
-/** Earliest appointment that was not completed, cancelled or marked as no-show (overdue ones included). */
-export function pickNextScheduleEvent<T extends SchedulePoint>(events: T[]): T | null {
+/** Earliest visible appointment still open, including overdue appointments. */
+export function pickNextScheduleEvent<T extends SchedulePoint>(events: readonly T[]): T | null {
   let next: T | null = null;
   let nextTime = Number.POSITIVE_INFINITY;
   for (const event of events) {
-    if (isFinalScheduleStatus(event.status)) continue;
+    if (event.is_masked || isFinalScheduleStatus(event.status)) continue;
     const time = event.start_time ? Date.parse(event.start_time) : Number.NaN;
     if (!Number.isFinite(time) || time >= nextTime) continue;
     next = event;
     nextTime = time;
   }
   return next;
+}
+
+export function shouldScanForVisibleScheduleEvent(events: readonly SchedulePoint[]) {
+  // The API orders open and masked events before visible, finalized events.
+  return events.some((event) => event.is_masked) &&
+    !events.some((event) => !event.is_masked && isFinalScheduleStatus(event.status)) &&
+    !pickNextScheduleEvent(events);
+}
+
+export function getNextContactDate(now: number, days: number, timeZone: string) {
+  const today = getScheduleCivilDateKey(now, timeZone);
+  const targetDay = today ? getNextScheduleCivilDate(today, days) : null;
+  return targetDay ? scheduleCivilDateKeyToLocalDate(targetDay) : null;
 }
 
 /** "em 3 dias", "em 2h 5min", "em 40 min", "agora", "atrasado há 20 min". */

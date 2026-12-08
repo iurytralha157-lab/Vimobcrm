@@ -205,7 +205,7 @@ async function processEvent(client: SupabaseClient, event: AutomationEvent): Pro
     const versionIDs = automations.map((item) => item.active_flow_version_id).filter(Boolean);
     const { data: versions, error: versionError } = await client
       .from("automation_flow_versions")
-      .select("id,automation_id,trigger_type,trigger_config,first_node_key,requires_review")
+      .select("id,automation_id,trigger_type,trigger_config,first_node_key,requires_review,created_by")
       .eq("organization_id", event.organization_id)
       .eq("trigger_type", event.event_type)
       .eq("requires_review", false)
@@ -215,10 +215,15 @@ async function processEvent(client: SupabaseClient, event: AutomationEvent): Pro
     for (const version of versions || []) {
       const automation = automationByVersion.get(version.id);
       const config = { ...(version.trigger_config || {}), flow_version_id: version.id };
-      if (!automation || !triggerMatches(config, event, automation.created_by)) continue;
+      if (!automation) continue;
+      const triggerAuthor = event.event_type === "inactivity" ? version.created_by : automation.created_by;
+      if (!triggerMatches(config, event, triggerAuthor)) continue;
       const causalDepth = Number(event.payload?.causal_depth || 0);
       const executionData = {
         trigger_data: event.payload || {}, variables: {},
+        ...(event.event_type === "inactivity" && config.filter_user_id === "__me__"
+          ? { assignee_filter_source: "published_version" }
+          : {}),
         causal_depth: Number.isFinite(causalDepth) ? causalDepth : 0,
         origin_execution_id: event.payload?.origin_execution_id || null,
       };
@@ -656,9 +661,41 @@ async function executeAction(client: SupabaseClient, execution: ClaimedExecution
   return data;
 }
 
-async function updateStep(client: SupabaseClient, stepID: string, update: Record<string, any>): Promise<void> {
-  const { error } = await client.from("automation_execution_steps").update(update).eq("id", stepID).eq("status", "running");
-  if (error) throw error;
+class AutomationStepJournalUnconfirmed extends Error {
+  constructor() {
+    super("automation_step_journal_unconfirmed");
+  }
+}
+
+class AutomationStepFailureFinalized extends Error {}
+
+async function finalizeStep(
+  client: SupabaseClient,
+  execution: ClaimedExecution,
+  stepID: string,
+  nodeKey: string,
+  result: { outcome: "succeeded" | "failed" | "cancelled"; next?: string | null; output?: Record<string, any>; error?: string },
+): Promise<boolean> {
+  try {
+    const { data, error } = await client.rpc("finalize_automation_step", {
+      p_organization_id: execution.organization_id,
+      p_execution_id: execution.id,
+      p_step_id: stepID,
+      p_node_key: nodeKey,
+      p_lease_token: execution.locked_by,
+      p_attempt: Math.max(1, Number(execution.attempt_count || 1)),
+      p_outcome: result.outcome,
+      p_next_node_key: result.next ?? null,
+      p_output: result.output ?? {},
+      p_error_code: result.error ?? null,
+    });
+    if (error) throw error;
+    return data === true;
+  } catch {
+    // A dropped response can have committed. Leave ownership for recovery
+    // instead of writing an unfenced failure or replaying an external effect.
+    throw new AutomationStepJournalUnconfirmed();
+  }
 }
 
 async function failExecution(client: SupabaseClient, execution: ClaimedExecution, error: unknown): Promise<void> {
@@ -669,20 +706,23 @@ async function failExecution(client: SupabaseClient, execution: ClaimedExecution
     locked_at: null,
     locked_by: null,
     updated_at: new Date().toISOString(),
-  }).eq("id", execution.id).eq("locked_by", execution.locked_by || "").in("status", ["running", "queued"]);
+  }).eq("id", execution.id).eq("organization_id", execution.organization_id)
+    .eq("locked_by", execution.locked_by || "").eq("attempt_count", Math.max(1, Number(execution.attempt_count || 1))).eq("status", "running");
 }
 
 async function renewExecutionLease(client: SupabaseClient, execution: ClaimedExecution): Promise<boolean> {
-  const { data, error } = await client.from("automation_executions").update({
-    locked_at: new Date().toISOString(), updated_at: new Date().toISOString(),
-  }).eq("id", execution.id)
-    .eq("organization_id", execution.organization_id)
-    .eq("status", "running")
-    .eq("locked_by", execution.locked_by || "")
-    .is("cancellation_requested_at", null)
-    .select("id");
-  if (error) throw error;
-  return data?.length === 1;
+  try {
+    const { data, error } = await client.rpc("renew_automation_step_lease", {
+      p_organization_id: execution.organization_id,
+      p_execution_id: execution.id,
+      p_lease_token: execution.locked_by,
+      p_attempt: Math.max(1, Number(execution.attempt_count || 1)),
+    });
+    if (error) throw error;
+    return data === true;
+  } catch {
+    throw new AutomationStepJournalUnconfirmed();
+  }
 }
 
 async function loadExecutionContext(client: SupabaseClient, execution: ClaimedExecution, graph: FlowGraph): Promise<Record<string, any>> {
@@ -801,33 +841,21 @@ async function runExecution(client: SupabaseClient, execution: ClaimedExecution)
       if (node.type === "condition" && branch === "unknown" && !target) {
         throw new Error("unclassified_reply_requires_review");
       }
-      await updateStep(client, step.id, { status: "succeeded", output: { ...output, next_node_key: target }, completed_at: new Date().toISOString() });
-      if (!target) {
-        const { data: completed, error: completeError } = await client.from("automation_executions").update({
-          status: "completed", current_node_key: null, completed_at: new Date().toISOString(), locked_at: null, locked_by: null, updated_at: new Date().toISOString(),
-        }).eq("id", execution.id).eq("status", "running").eq("locked_by", execution.locked_by || "").select("id");
-        if (completeError) throw completeError;
-        if (completed?.length !== 1) return;
-        return;
-      }
-      const { data: advanced, error: advanceError } = await client.from("automation_executions").update({
-        current_node_key: target, locked_at: new Date().toISOString(), updated_at: new Date().toISOString(),
-      }).eq("id", execution.id).eq("status", "running").eq("locked_by", execution.locked_by || "").select("id");
-      if (advanceError) throw advanceError;
-      if (advanced?.length !== 1) return;
+      const committed = await finalizeStep(client, execution, step.id, node.id, {
+        outcome: "succeeded", next: target, output: { ...output, next_node_key: target },
+      });
+      if (!committed || !target) return;
       execution.current_node_key = target;
     } catch (nodeError) {
+      if (nodeError instanceof AutomationStepJournalUnconfirmed) throw nodeError;
       const { data: latest } = await client.from("automation_executions")
-        .select("status,cancellation_requested_at").eq("id", execution.id).maybeSingle();
+        .select("status,cancellation_requested_at").eq("id", execution.id).eq("organization_id", execution.organization_id).maybeSingle();
       if (latest?.status === "cancelled" || latest?.cancellation_requested_at) {
-        await updateStep(client, step.id, { status: "cancelled", error_message: "cancelled", completed_at: new Date().toISOString() });
+        await finalizeStep(client, execution, step.id, node.id, { outcome: "cancelled", error: "cancelled" });
         return;
       }
       if (!(await moduleEnabled(client, execution.organization_id))) {
-        await updateStep(client, step.id, { status: "cancelled", error_message: "module_disabled", completed_at: new Date().toISOString() });
-        await client.from("automation_executions").update({
-          status: "cancelled", completed_at: new Date().toISOString(), error_message: "module_disabled", locked_at: null, locked_by: null,
-        }).eq("id", execution.id).eq("status", "running").eq("locked_by", execution.locked_by || "");
+        await finalizeStep(client, execution, step.id, node.id, { outcome: "cancelled", error: "module_disabled" });
         return;
       }
       if ((node.action_type === "move_lead" || node.action_type === "distribute_lead") &&
@@ -837,8 +865,11 @@ async function runExecution(client: SupabaseClient, execution: ClaimedExecution)
           leaseToken: execution.locked_by || "", effectKey: `automation:${execution.id}:${node.id}:${node.action_type}`,
         }, step.id)) return;
       }
-      await updateStep(client, step.id, { status: "failed", error_message: safeAutomationError(nodeError), completed_at: new Date().toISOString() });
-      throw nodeError;
+      const code = safeAutomationError(nodeError);
+      if (await finalizeStep(client, execution, step.id, node.id, { outcome: "failed", error: code })) {
+        throw new AutomationStepFailureFinalized(code);
+      }
+      return;
     }
   }
   const { data: checkpointed, error: checkpointError } = await client.from("automation_executions").update({
@@ -855,6 +886,7 @@ export async function processExecutions(limit = 25): Promise<RuntimeResult> {
   if (error) throw error;
   let completed = 0;
   let failed = 0;
+  let unconfirmed = 0;
   const claimed = data || [];
   await Promise.all(claimed.map(async (raw: any) => {
     const execution = { ...raw, locked_by: id } as ClaimedExecution;
@@ -862,11 +894,15 @@ export async function processExecutions(limit = 25): Promise<RuntimeResult> {
       await runExecution(client, execution);
       completed += 1;
     } catch (executionError) {
+      if (executionError instanceof AutomationStepJournalUnconfirmed) {
+        unconfirmed += 1;
+        return;
+      }
       failed += 1;
-      await failExecution(client, execution, executionError);
+      if (!(executionError instanceof AutomationStepFailureFinalized)) await failExecution(client, execution, executionError);
     }
   }));
-  return { claimed: data?.length || 0, completed, failed };
+  return { claimed: data?.length || 0, completed, failed, unconfirmed };
 }
 
 export async function processSpecificExecution(executionID: string): Promise<RuntimeResult> {
@@ -892,7 +928,10 @@ export async function processSpecificExecution(executionID: string): Promise<Run
     await runExecution(client, execution);
     return { accepted: true, status: "processed" };
   } catch (executionError) {
-    await failExecution(client, execution, executionError);
+    if (executionError instanceof AutomationStepJournalUnconfirmed) {
+      return { accepted: true, status: "finalization_unconfirmed" };
+    }
+    if (!(executionError instanceof AutomationStepFailureFinalized)) await failExecution(client, execution, executionError);
     throw executionError;
   }
 }

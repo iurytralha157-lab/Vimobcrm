@@ -1,7 +1,7 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 grant usage on schema extensions to anon, service_role;
-select plan(50);
+select plan(62);
 
 insert into auth.users (id, instance_id, aud, role, email, encrypted_password,
   email_confirmed_at, raw_app_meta_data, raw_user_meta_data, created_at, updated_at,
@@ -32,7 +32,9 @@ from public.users where id in (
   'df100000-0000-4000-8000-000000000001', 'df100000-0000-4000-8000-000000000002',
   'df100000-0000-4000-8000-000000000003', 'df100000-0000-4000-8000-000000000004',
   'df100000-0000-4000-8000-000000000005'
-);
+)
+on conflict (user_id, organization_id) do update
+set role = excluded.role, is_active = excluded.is_active;
 insert into auth.sessions (id, user_id, created_at, updated_at)
 select ('df600000-0000-4000-8000-' || right(id::text, 12))::uuid, id, now(), now()
 from public.users where email like 'session-read-%@example.test';
@@ -46,6 +48,13 @@ insert into public.leads (id, organization_id, assigned_user_id, team_id, name, 
   ('df300000-0000-4000-8000-000000000002', 'df200000-0000-4000-8000-000000000001', 'df100000-0000-4000-8000-000000000003', null, 'Broker', 'manual'),
   ('df300000-0000-4000-8000-000000000003', 'df200000-0000-4000-8000-000000000001', null, 'df400000-0000-4000-8000-000000000001', 'Queue', 'manual'),
   ('df300000-0000-4000-8000-000000000004', 'df200000-0000-4000-8000-000000000002', 'df100000-0000-4000-8000-000000000005', null, 'Foreign', 'manual');
+update public.leads set metadata = '{"webhook_payload":{"fixture":"mixed receipt"}}'::jsonb
+where id in ('df300000-0000-4000-8000-000000000001', 'df300000-0000-4000-8000-000000000004');
+insert into public.lead_meta (lead_id, organization_id, campaign_name, payload, raw_payload) values
+  ('df300000-0000-4000-8000-000000000001', 'df200000-0000-4000-8000-000000000001',
+    'Synthetic A', '{"webhook_payload":{"fixture":"mixed receipt"}}', '{"webhook_payload":{"fixture":"mixed receipt"}}'),
+  ('df300000-0000-4000-8000-000000000004', 'df200000-0000-4000-8000-000000000002',
+    'Synthetic B', '{"webhook_payload":{"fixture":"mixed receipt"}}', '{"webhook_payload":{"fixture":"mixed receipt"}}');
 insert into public.lead_attachments (id, lead_id, file_name, file_url)
 select ('df700000-0000-4000-8000-' || right(id::text, 12))::uuid, id,
   'synthetic.txt', 'https://files.example.test/synthetic'
@@ -98,6 +107,14 @@ select is((select count(*)::integer from public.leads), 1, 'active user preserve
 select is((select count(*)::integer from public.lead_attachments), 1, 'active user preserves own attachment scope');
 select is((select count(*)::integer from public.leads where organization_id = 'df200000-0000-4000-8000-000000000002'), 0,
   'active session grants no cross-tenant access');
+select is((select array_agg(campaign_name) from public.lead_meta), array['Synthetic A'],
+  'first tenant preserves only its own typed attribution');
+select throws_ok('select metadata from public.leads', '42501', null, 'lead metadata requires the canonical API');
+select throws_ok('select payload from public.lead_meta', '42501', null, 'lead Meta payload requires the canonical API');
+select throws_ok('select raw_payload from public.lead_meta', '42501', null, 'raw lead Meta payload requires the canonical API');
+select throws_ok('select * from public.leads', '42501', null, 'lead wildcard cannot include metadata');
+select throws_ok('select * from public.lead_meta', '42501', null, 'lead Meta wildcard cannot include payload');
+select throws_ok('select to_jsonb(l) from public.leads l', '42501', null, 'whole-row lead serialization cannot include metadata');
 reset role;
 delete from auth.sessions where id = 'df600000-0000-4000-8000-000000000001';
 set local role authenticated;
@@ -151,6 +168,10 @@ select is((select count(*)::integer from public.leads), 1, 'active member of sec
 select is((select count(*)::integer from public.lead_attachments), 1, 'second tenant member preserves its own attachment');
 select is((select count(*)::integer from public.leads where organization_id = 'df200000-0000-4000-8000-000000000001'), 0,
   'second tenant cannot read the first organization');
+select is((select array_agg(campaign_name) from public.lead_meta), array['Synthetic B'],
+  'second tenant preserves only its own typed attribution');
+select throws_ok('select id from public.lead_meta where raw_payload is not null', '42501', null,
+  'second tenant cannot use raw payload in a predicate');
 
 reset role;
 select set_config('request.jwt.claim.sub', '', true);
@@ -162,11 +183,16 @@ select set_config('request.jwt.claims', '{}', true);
 set local role service_role;
 select is((select count(*)::integer from public.leads), 4, 'trusted service role preserves its existing RLS bypass without a browser session');
 select is((select count(*)::integer from public.lead_attachments), 4, 'service role preserves all attachment reads');
+select is((select count(*)::integer from public.leads where metadata ? 'webhook_payload'), 2,
+  'trusted service role can still read the historical lead copies');
+select is((select count(*)::integer from public.lead_meta where payload ? 'webhook_payload' and raw_payload ? 'webhook_payload'), 2,
+  'trusted service role can still read the historical lead Meta copies');
 reset role;
 select is((select count(*)::integer from public.leads), 4, 'database administrator preserves operational access');
 set local role anon;
 select throws_ok('select * from public.leads', '42501', 'permission denied for table leads', 'anon lead grant stays closed');
 select throws_ok('select * from public.lead_attachments', '42501', 'permission denied for table lead_attachments', 'anon attachment grant stays closed');
+select throws_ok('select id from public.lead_meta', '42501', null, 'anon cannot read even typed lead Meta columns');
 reset role;
 select * from finish();
 rollback;

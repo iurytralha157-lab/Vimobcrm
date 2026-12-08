@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"testing"
+	"time"
 
 	"github.com/jackc/pgx/v5"
 	"github.com/vimob-crm/vimob-crm/apps/api/internal/permissions"
@@ -24,16 +25,17 @@ func TestStageInactivityRedistributionPostgres(t *testing.T) {
 		Permissions: []string{permissions.AutomationsManage}, EnabledModules: manager.EnabledModules}
 	mover := &fakeInactivityMover{}
 	redistributionOutcome := "queue_unavailable"
+	opening := time.Now().UTC().Truncate(time.Second).Add(time.Hour)
 	var calls int
 	repo := f.repo.WithStageInactivityRuntime(true).WithStageInactivityMover(mover.move).
-		WithStageInactivityRedistributor(func(ctx context.Context, tx pgx.Tx, request StageInactivityRedistributionRequest) (string, error) {
+		WithStageInactivityRedistributor(func(ctx context.Context, tx pgx.Tx, request StageInactivityRedistributionRequest) (string, time.Time, error) {
 			calls++
 			if request.RoundRobinID != queue || request.OrganizationID != org || request.LeadID != lead || request.StageID != source || request.ActorID != manager.UserID {
 				t.Fatalf("redistribution request = %#v", request)
 			}
 			_, err := tx.Exec(ctx, `update public.leads set stage_id=$3::uuid, assigned_user_id=$4::uuid, stage_entered_at=clock_timestamp()
  where organization_id=$1::uuid and id=$2::uuid`, org, lead, target, inactivityFixtureID(402))
-			return redistributionOutcome, err
+			return redistributionOutcome, opening, err
 		})
 
 	save := func(actor tenant.Context, targetQueue string, previous *StageAutomation, enable bool) (StageAutomation, error) {
@@ -100,8 +102,9 @@ func TestStageInactivityRedistributionPostgres(t *testing.T) {
  where id=$1 and stage_id=$2 and assigned_user_id=$3`, lead, source, manager.UserID) != 1 {
 		t.Fatal("failed allocation changed lead or triggered a move before its deadline")
 	}
-	if f.count(`select count(*) from private.stage_inactivity_jobs where automation_id=$1 and status='pending' and attempts=1`, active.ID) != 1 {
-		t.Fatal("unavailable distribution did not schedule a bounded retry")
+	if f.count(`select count(*) from private.stage_inactivity_jobs
+ where automation_id=$1 and status='pending' and attempts=0 and next_attempt_at=$2`, active.ID, opening) != 1 {
+		t.Fatal("unavailable distribution did not preserve its budget and schedule the next opening")
 	}
 
 	redistributionOutcome = "redistributed"

@@ -1,9 +1,9 @@
 "use client";
 
 import Link from "next/link";
-import { FormEvent, useEffect, useMemo, useRef, useState } from "react";
+import { FormEvent, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
-import { Eye, EyeOff, Loader2 } from "lucide-react";
+import { AlertCircle, Check, Eye, EyeOff, Loader2, Mail, RefreshCw, type LucideIcon } from "lucide-react";
 import { adminAPI } from "@/lib/api/admin";
 import { authAPI } from "@/lib/api/auth";
 import { VimobAPIError } from "@/lib/api/vimob-client";
@@ -60,8 +60,36 @@ const invitationActionClass =
   "auth-primary-action inline-flex h-11 items-center justify-center rounded-[6px] px-5 text-[12px] font-light shadow-none outline-none transition-colors focus-visible:ring-1 focus-visible:ring-primary/40 disabled:cursor-not-allowed disabled:opacity-55";
 const invitationFieldClass =
   "auth-login-field h-12 w-full rounded-[6px] border-0 bg-[var(--app-surface-solid)] px-4 text-base text-[var(--app-text-primary)] shadow-none outline-none ring-0 transition-colors placeholder:text-[var(--app-text-secondary)] focus:bg-[var(--app-surface-solid)] focus:ring-1 focus:ring-primary/40 disabled:cursor-not-allowed disabled:opacity-60 sm:text-sm";
-const invitationStateTitleClass = "text-[14px] font-normal text-[var(--app-text-primary)]";
 const invitationStateTextClass = "text-[12px] font-light leading-5 text-[var(--app-text-secondary)]";
+
+/** Approved Acesso prototype: states open with a tinted icon block, a title and one short paragraph. */
+function InvitationStateBlock({
+  tone,
+  icon: Icon,
+  title,
+  children,
+}: Readonly<{
+  tone: "success" | "error" | "neutral";
+  icon: LucideIcon;
+  title: string;
+  children: ReactNode;
+}>) {
+  return (
+    <div className="space-y-3 text-left">
+      <span
+        aria-hidden="true"
+        className={cn(
+          "flex h-10 w-10 items-center justify-center rounded-[8px] text-white",
+          tone === "success" ? "bg-emerald-600/70" : tone === "error" ? "bg-destructive/60" : "bg-primary/50",
+        )}
+      >
+        <Icon className="h-5 w-5" strokeWidth={1.6} />
+      </span>
+      <h1 className="text-[20px] font-normal text-[var(--app-text-primary)]">{title}</h1>
+      <p className={invitationStateTextClass}>{children}</p>
+    </div>
+  );
+}
 
 type InvitationField =
   | "name"
@@ -415,26 +443,32 @@ export function InvitationScreen({ token }: { token: string | null; }) {
 
   return (
     <div className="w-full max-w-[400px]">
-      <header className="mb-8 text-left lg:mb-10">
-        <h1 className="text-[20px] font-normal text-[var(--app-text-primary)]">
-          Aceitar convite
-        </h1>
-        <p className="mt-1.5 text-[12px] font-light text-[var(--app-text-tertiary)]">
-          Complete seu acesso ao Vimob CRM
-        </p>
-      </header>
+      {!confirmedInvitation && invitationState !== "unavailable" && invitationState !== "invalid" && invitationState !== "expired" ? (
+        <header className="mb-8 text-left lg:mb-10">
+          {invitation ? (
+            <p className="text-[12px] font-light text-[var(--app-text-tertiary)]">
+              Convite para{" "}
+              <span className="text-[var(--app-text-secondary)]">{organizationName}</span>
+            </p>
+          ) : null}
+          <h1 className={cn("text-[20px] font-normal text-[var(--app-text-primary)]", invitation && "mt-1")}>
+            Aceitar convite
+          </h1>
+          <p className="mt-1.5 text-[12px] font-light text-[var(--app-text-tertiary)]">
+            {invitation && existingAccount
+              ? "Entre com sua conta para aceitar este convite."
+              : invitation
+                ? `Você foi convidado como ${roleLabel}. Crie sua senha para entrar.`
+                : "Complete seu acesso ao Vimob CRM"}
+          </p>
+        </header>
+      ) : null}
 
       {confirmedInvitation ? (
-        <div className="space-y-5 text-center" role="status" aria-live="polite">
-          <div className="rounded-[6px] border border-primary/25 bg-primary/10 p-4">
-            <h2 className={invitationStateTitleClass}>Convite aceito</h2>
-            <p className={cn(invitationStateTextClass, "mt-2")}>
-              {confirmedInvitation.message}
-            </p>
-            <p className="mt-2 text-[11px] font-light leading-5 text-[var(--app-text-tertiary)]">
-              Seu acesso a {confirmedInvitation.organizationName} já foi confirmado.
-            </p>
-          </div>
+        <div className="space-y-6 text-left" role="status" aria-live="polite">
+          <InvitationStateBlock tone="success" icon={Check} title="Convite aceito">
+            {confirmedInvitation.message} Seu acesso a {confirmedInvitation.organizationName} já foi confirmado.
+          </InvitationStateBlock>
           <Link
             href={confirmedInvitation.nextStep === "login" ? postAcceptanceLoginPath : selectOrganizationPath}
             className={cn(invitationActionClass, "h-12 w-full")}
@@ -451,13 +485,10 @@ export function InvitationScreen({ token }: { token: string | null; }) {
           <Loader2 className="h-5 w-5 animate-spin text-[var(--app-text-tertiary)]" />
         </div>
       ) : invitationState === "unavailable" ? (
-        <div className="space-y-5 text-center">
-          <div className="rounded-[6px] border border-primary/25 bg-primary/10 p-4">
-            <h2 className={invitationStateTitleClass}>Consulta indisponível</h2>
-            <p className={cn(invitationStateTextClass, "mt-2")}>
-              Não foi possível consultar este convite agora. Seu link não foi invalidado.
-            </p>
-          </div>
+        <div className="space-y-6 text-left">
+          <InvitationStateBlock tone="neutral" icon={RefreshCw} title="Consulta indisponível">
+            Não foi possível consultar este convite agora. Seu link não foi invalidado.
+          </InvitationStateBlock>
           <button
             type="button"
             onClick={() => void retryLookup()}
@@ -468,25 +499,19 @@ export function InvitationScreen({ token }: { token: string | null; }) {
           </button>
         </div>
       ) : invitationState === "invalid" ? (
-        <div className="space-y-5 text-center">
-          <div className="rounded-[6px] border border-primary/25 bg-primary/10 p-4">
-            <h2 className={invitationStateTitleClass}>Link de convite inválido</h2>
-            <p className={cn(invitationStateTextClass, "mt-2")}>
-              Confira se o link foi copiado por completo ou solicite um novo convite.
-            </p>
-          </div>
+        <div className="space-y-6 text-left">
+          <InvitationStateBlock tone="error" icon={AlertCircle} title="Link de convite inválido">
+            Confira se o link foi copiado por completo ou solicite um novo convite.
+          </InvitationStateBlock>
           <Link href="/login" className={cn(invitationActionClass, "h-12 w-full")}>
             Ir para login
           </Link>
         </div>
       ) : invitationState === "expired" ? (
-        <div className="space-y-5 text-center">
-          <div className="rounded-[6px] border border-primary/25 bg-primary/10 p-4">
-            <h2 className={invitationStateTitleClass}>Convite expirado ou já utilizado</h2>
-            <p className={cn(invitationStateTextClass, "mt-2")}>
-              Solicite um novo convite ao administrador da organização.
-            </p>
-          </div>
+        <div className="space-y-6 text-left">
+          <InvitationStateBlock tone="error" icon={AlertCircle} title="Convite expirado ou já utilizado">
+            Solicite um novo convite ao administrador da organização.
+          </InvitationStateBlock>
           <Link href="/login" className={cn(invitationActionClass, "h-12 w-full")}>
             Ir para login
           </Link>
@@ -498,10 +523,27 @@ export function InvitationScreen({ token }: { token: string | null; }) {
           className="space-y-4"
           aria-busy={isSubmitting}
         >
-          <div className="rounded-[6px] border border-primary/25 bg-primary/10 p-4 text-[13px] font-light text-[var(--app-text-secondary)]">
-            <p className="font-normal text-[var(--app-text-primary)]">Convite para {organizationName}</p>
-            <p className="mt-1 break-words text-[var(--app-text-tertiary)]">{email}</p>
-            <p className="mt-1 text-[var(--app-text-tertiary)]">Função: {roleLabel}</p>
+          <div className="space-y-2">
+            <label htmlFor="invitation-email" className="block text-[13px] font-light text-[var(--app-text-primary)]">
+              E-mail do convite
+            </label>
+            <div className="relative">
+              <span className="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-4 text-[var(--app-text-tertiary)]">
+                <Mail className="h-4 w-4" />
+              </span>
+              <input
+                id="invitation-email"
+                type="email"
+                value={email}
+                readOnly
+                disabled
+                aria-describedby="invitation-role-note"
+                className={cn(invitationFieldClass, "pl-11 opacity-100 disabled:opacity-100")}
+              />
+            </div>
+            <p id="invitation-role-note" className="text-[11px] font-light text-[var(--app-text-tertiary)]">
+              Entrando como {roleLabel} em {organizationName}.
+            </p>
           </div>
 
           {existingAccount ? (
@@ -618,7 +660,7 @@ export function InvitationScreen({ token }: { token: string | null; }) {
                   placeholder="+55 (00) 00000-0000"
                 />
               </div>
-              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+              <div className="space-y-4">
                 <div className="space-y-2">
                   <label htmlFor="invitation-password" className="block text-[13px] font-light text-[var(--app-text-primary)]">
                     Senha
@@ -659,7 +701,7 @@ export function InvitationScreen({ token }: { token: string | null; }) {
                 </div>
                 <div className="space-y-2">
                   <label htmlFor="invitation-password-confirm" className="block text-[13px] font-light text-[var(--app-text-primary)]">
-                    Confirmar
+                    Confirmar senha
                   </label>
                   <div className="relative">
                     <input

@@ -1172,7 +1172,7 @@ export const TOUR_PLANS: Partial<Record<SetupStepId, TourPlan>> = {
       {
         selector: '[data-tour="site-appearance-settings"]',
         title: "Aparencia e identidade",
-        body: "Configure logo, tema, cores, hero, banners e marca d'agua. Confira o contraste em desktop e mobile.",
+        body: "Escolha o modelo do site (Editorial ou Classico), as cores, o tamanho da logo e a marca d'agua. Confira o contraste em desktop e mobile.",
         action: {
           type: "click",
           selector: '[data-tour="site-tab-appearance"]',
@@ -1202,7 +1202,7 @@ export const TOUR_PLANS: Partial<Record<SetupStepId, TourPlan>> = {
       {
         selector: '[data-tour="site-contact-settings"]',
         title: "Contato e atendimento",
-        body: "Revise telefone, WhatsApp, e-mail e endereco usados nos formularios e botoes publicos.",
+        body: "Revise telefone, WhatsApp, e-mail, endereco e redes sociais usados no rodape, nos formularios e nos botoes publicos.",
         action: {
           type: "click",
           selector: '[data-tour="site-tab-contact"]',
@@ -1210,13 +1210,13 @@ export const TOUR_PLANS: Partial<Record<SetupStepId, TourPlan>> = {
         },
       },
       {
-        selector: '[data-tour="site-social-settings"]',
-        title: "Redes sociais",
-        body: "Cadastre os links oficiais que aparecem no rodape e em outros pontos publicos do site.",
+        selector: '[data-tour="site-form-settings"]',
+        title: "Formulario e leads",
+        body: "Confira o WhatsApp do site e para qual fila de distribuicao vao os contatos que chegam pelo formulario.",
         action: {
           type: "click",
-          selector: '[data-tour="site-tab-social"]',
-          waitFor: '[data-tour="site-social-settings"]',
+          selector: '[data-tour="site-tab-form"]',
+          waitFor: '[data-tour="site-form-settings"]',
         },
       },
       {

@@ -10,6 +10,7 @@ import type {
   WebhookIntegration,
 } from "@/lib/api";
 import { shouldRetryIntegrationQuery } from "@/lib/api/integration-query";
+import type { WebhookBacklogPolicy } from "@/lib/validation/webhooks";
 
 export type { WebhookIntegration };
 
@@ -80,8 +81,8 @@ export function useToggleWebhook() {
   const organizationId = useActiveOrganizationId();
 
   return useMutation({
-    mutationFn: ({ id, is_active }: { id: string; is_active: boolean }) =>
-      webhooksAPI.update({ id, is_active }, organizationId),
+    mutationFn: (updates: Pick<UpdateWebhookInput, "id" | "backlog_policy"> & { is_active: boolean }) =>
+      webhooksAPI.update(updates, organizationId),
     onSuccess: (_, variables) => {
       queryClient.invalidateQueries({ queryKey: ["webhooks", organizationId] });
       toast.success(
@@ -99,7 +100,10 @@ export function useRegenerateToken() {
   const organizationId = useActiveOrganizationId();
 
   return useMutation({
-    mutationFn: (id: string) => webhooksAPI.regenerateToken(id, organizationId),
+    mutationFn: (input: string | { id: string; backlog_policy: WebhookBacklogPolicy }) =>
+      typeof input === "string"
+        ? webhooksAPI.regenerateToken(input, organizationId)
+        : webhooksAPI.regenerateToken(input.id, organizationId, input.backlog_policy),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["webhooks", organizationId] });
       toast.success("Token regenerado!");

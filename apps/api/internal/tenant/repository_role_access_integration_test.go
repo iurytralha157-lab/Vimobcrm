@@ -35,27 +35,35 @@ func TestRoleDeactivationRevalidatesCachedAccessAcrossOrganizations(t *testing.T
 		t.Fatalf("open isolated test postgres: %v", err)
 	}
 	t.Cleanup(admin.Close)
-	var suffix [8]byte
-	if _, err := rand.Read(suffix[:]); err != nil {
-		t.Fatalf("generate isolated database name: %v", err)
-	}
-	databaseName := "vimob_tenant_roles_" + hex.EncodeToString(suffix[:])
-	if _, err := admin.Pool().Exec(ctx, "create database "+databaseName); err != nil {
-		t.Fatalf("create isolated database: %v", err)
-	}
-	t.Cleanup(func() {
-		cleanupCtx, cleanupCancel := context.WithTimeout(context.Background(), 10*time.Second)
-		defer cleanupCancel()
-		if _, err := admin.Pool().Exec(cleanupCtx, "drop database "+databaseName+" with (force)"); err != nil {
-			t.Errorf("drop isolated database %s: %v", databaseName, err)
+	database := admin
+	if os.Getenv("VIMOB_TENANT_ROLE_MEMORY_FIXTURE") == "1" {
+		var marker bool
+		if err := database.Pool().QueryRow(ctx, "select to_regnamespace('vimob_tenant_role_test_fixture') is not null").Scan(&marker); err != nil || !marker {
+			t.Fatal("missing disposable tenant role fixture marker")
 		}
-	})
-	parsed.Path = "/" + databaseName
-	database, err := dbpkg.NewPostgres(ctx, dbpkg.Config{URL: parsed.String(), MaxConns: 4, HealthTimeout: 3 * time.Second})
-	if err != nil {
-		t.Fatalf("open isolated database: %v", err)
+	} else {
+		var suffix [8]byte
+		if _, err := rand.Read(suffix[:]); err != nil {
+			t.Fatalf("generate isolated database name: %v", err)
+		}
+		databaseName := "vimob_tenant_roles_" + hex.EncodeToString(suffix[:])
+		if _, err := admin.Pool().Exec(ctx, "create database "+databaseName); err != nil {
+			t.Fatalf("create isolated database: %v", err)
+		}
+		t.Cleanup(func() {
+			cleanupCtx, cleanupCancel := context.WithTimeout(context.Background(), 10*time.Second)
+			defer cleanupCancel()
+			if _, err := admin.Pool().Exec(cleanupCtx, "drop database "+databaseName+" with (force)"); err != nil {
+				t.Errorf("drop isolated database %s: %v", databaseName, err)
+			}
+		})
+		parsed.Path = "/" + databaseName
+		database, err = dbpkg.NewPostgres(ctx, dbpkg.Config{URL: parsed.String(), MaxConns: 4, HealthTimeout: 3 * time.Second})
+		if err != nil {
+			t.Fatalf("open isolated database: %v", err)
+		}
+		t.Cleanup(database.Close)
 	}
-	t.Cleanup(database.Close)
 	for _, statement := range strings.Split(tenantRoleTestSchema, ";") {
 		statement = strings.TrimSpace(statement)
 		if statement == "" {
@@ -220,6 +228,27 @@ func TestRoleDeactivationRevalidatesCachedAccessAcrossOrganizations(t *testing.T
 		got, err := candidate.Resolve(ctx, userID, orgB)
 		if err != nil || !got.HasPermission(permissions.UsersManage) {
 			t.Fatalf("warm Agenda resolver must read current overrides, got %#v (%v)", got, err)
+		}
+	})
+	t.Run("conflicting aliases deny consistently on cold, warm, and transaction paths", func(t *testing.T) {
+		if _, err := database.Pool().Exec(ctx, `insert into public.user_permission_overrides values ($1,$2,'users_manage',true)`, orgB, userID); err != nil {
+			t.Fatal(err)
+		}
+		t.Cleanup(func() {
+			if _, err := database.Pool().Exec(ctx, `delete from public.user_permission_overrides where organization_id=$1 and user_id=$2 and permission_key='users_manage'`, orgB, userID); err != nil {
+				t.Error(err)
+			}
+		})
+		cold, acquires := assertColdParity(t, userID, orgB, nil)
+		if cold.HasPermission(permissions.UsersManage) || acquires != 2 {
+			t.Fatalf("cold conflicting override must deny without a legacy retry: %#v (%d acquisitions)", cold.Permissions, acquires)
+		}
+		candidate := NewRepository(database).WithMemberProfileRead()
+		for _, state := range []string{"cold", "warm"} {
+			got, err := candidate.Resolve(ctx, userID, orgB)
+			if err != nil || got.HasPermission(permissions.UsersManage) || got.HasPermission("settings_users") {
+				t.Fatalf("%s conflicting override decision: %#v (%v)", state, got.Permissions, err)
+			}
 		}
 	})
 	t.Run("member profile read falls back for a super-admin even with membership", func(t *testing.T) {

@@ -45,10 +45,10 @@ export function LeadDetailTabBar({ idPrefix, tabs, active, mobile, onChange, act
       aria-label="Seções do lead"
       aria-orientation="horizontal"
       onKeyDown={onKeyDown}
-      className={mobile ? 'grid' : 'flex min-w-0 items-end gap-4 overflow-hidden xl:gap-5'}
+      className={mobile ? 'grid gap-0.5' : 'flex min-w-0 items-end gap-3 xl:gap-5'}
       style={mobile ? { gridTemplateColumns: `repeat(${tabs.length}, minmax(0, 1fr))` } : undefined}
     >
-      {tabs.map((tab) => {
+      {tabs.map((tab, index) => {
         const selected = tab.id === active;
         const Icon = tab.icon;
         const counter = tab.alert ? tab.alert : tab.count;
@@ -63,24 +63,30 @@ export function LeadDetailTabBar({ idPrefix, tabs, active, mobile, onChange, act
             tabIndex={selected ? 0 : -1}
             onClick={() => onChange(tab.id)}
             className={cn(
-              'relative shrink-0 font-light transition-colors',
-              mobile ? 'flex min-h-12 flex-col items-center justify-center gap-1 px-0.5 text-[10px]' : 'flex h-9 items-center gap-1 whitespace-nowrap text-[13px]',
+              'relative min-w-0 font-light transition-colors',
+              mobile ? 'flex min-h-12 flex-col items-center justify-center gap-1 px-0.5 text-[10px]' : 'flex h-8 items-center gap-1 whitespace-nowrap text-xs',
               selected ? 'text-[var(--app-text-primary)]' : 'text-[var(--app-text-secondary)] hover:text-[var(--app-text-primary)]',
             )}
           >
-            {mobile && <Icon strokeWidth={1.5} className={cn('h-[18px] w-[18px]', selected && 'text-primary')} />}
+            {mobile && <Icon strokeWidth={1.5} className={cn('size-3.5', selected && 'text-primary')} />}
             <span className="truncate">{tab.label}</span>
             {Boolean(counter) && (
               <span
                 aria-label={tab.alert ? `${counter} atrasadas` : `${counter}`}
                 className={cn(
-                  'inline-flex h-4 min-w-4 items-center justify-center rounded-full px-1 text-[10px] leading-none',
+                  'inline-flex h-3.5 min-w-3.5 shrink-0 items-center justify-center rounded-full px-1 text-[9px] leading-none',
                   tab.alert ? 'bg-primary text-white' : 'bg-[var(--app-surface-soft)] text-[var(--app-text-tertiary)]',
                   mobile ? 'absolute right-1 top-1' : 'ml-1',
                 )}
               >
                 {counter}
               </span>
+            )}
+            {index < tabs.length - 1 && (
+              <span aria-hidden data-lead-tab-separator className={cn(
+                'pointer-events-none absolute top-1/2 size-0.5 -translate-y-1/2 rounded-full bg-primary/40',
+                mobile ? '-right-0.5' : '-right-[7px] xl:-right-[11px]',
+              )} />
             )}
             <span aria-hidden className={cn('absolute inset-x-0 bottom-0 h-0.5 rounded-full', selected ? 'bg-primary' : 'bg-transparent')} />
           </button>
@@ -93,7 +99,8 @@ export function LeadDetailTabBar({ idPrefix, tabs, active, mobile, onChange, act
   return (
     <div className="flex min-w-0 items-end justify-between gap-3 border-b border-[var(--app-border)]">
       {list}
-      {actions && <div className="flex shrink-0 items-center gap-2 pb-1.5">{actions}</div>}
+      {/* Tabs never shrink; the actions give way (their labels truncate) so no tab is hidden. */}
+      {actions && <div className="flex min-w-0 items-center justify-end gap-2 pb-1.5">{actions}</div>}
     </div>
   );
 }

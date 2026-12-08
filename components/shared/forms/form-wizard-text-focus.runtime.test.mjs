@@ -29,7 +29,7 @@ import {createRoot} from 'react-dom/client';
 import {FormWizardDiscardDialog} from '@/components/shared/forms/FormWizardDiscardDialog';
 import {DistributionQueueWhatsAppAutoReplySection} from '@/components/features/round-robin/distribution-queue-editor/DistributionQueueWhatsAppAutoReplySection';
 import {Dialog,DialogContent,DialogHeader,DialogTitle} from '@/components/ui/dialog';
-import {FORM_WIZARD_DIALOG_CLASS_NAME} from '@/config/form-wizard';
+import {EDITOR_WORKSPACE_DIALOG_CLASS_NAME,FORM_WIZARD_DIALOG_CLASS_NAME} from '@/config/form-wizard';
 function AppLayout({children}){return <main>{children}</main>}
 ${teamDialog.getText(teamAst)}
 function FocusEditor({kind}){

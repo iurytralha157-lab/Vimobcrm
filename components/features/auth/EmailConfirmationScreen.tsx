@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { MailCheck } from "lucide-react";
 import { useEffect, useState } from "react";
 import { VimobLoader } from "@/components/shared/loading";
 import { getValidatedEmailConfirmationURL } from "@/lib/auth/email-confirmation-link";
@@ -49,6 +50,12 @@ export function EmailConfirmationScreen() {
   return (
     <div className="w-full max-w-[400px] text-left">
       <header className="mb-8 lg:mb-10">
+        <span
+          aria-hidden="true"
+          className="mb-4 flex h-10 w-10 items-center justify-center rounded-[8px] bg-primary/50 text-white"
+        >
+          <MailCheck className="h-5 w-5" strokeWidth={1.6} />
+        </span>
         <h1 className="text-[20px] font-normal text-[var(--app-text-primary)]">
           Confirmar e-mail
         </h1>

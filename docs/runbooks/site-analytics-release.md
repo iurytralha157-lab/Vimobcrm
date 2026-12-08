@@ -47,3 +47,28 @@ API.
 
 Sem essas evidências, build e testes locais aprovados não significam que o
 dashboard está pronto para produção.
+
+## Preferência e minimização do P17
+
+A medição de navegação, o identificador de analytics, a atribuição de
+campanha do navegador e scripts de terceiros dependem de aceitação por
+organização. O texto anterior de confirmação do aviso foi substituído
+por escolha explícita de aceitar ou recusar. A chave de armazenamento
+está na versão 3 para que a decisão antiga não habilite esse novo contrato.
+O visitante pode alterar a escolha nas **Preferências de privacidade**.
+A revogação cancela envios próprios que ainda podem ser interrompidos,
+limpa o agendamento e recarrega o documento com scripts ativos quando
+a recusa sobrevive à recarga. Quando os dois armazenamentos recusam
+a gravação, o histórico da entrada atual pode preservar a recusa. Se
+o navegador bloquear todos esses mecanismos, a recusa em memória
+continua em vigor no documento atual e a recarga automática aguarda.
+
+O formulário ainda recebe solicitações após a recusa e o servidor
+registra o recibo técnico da conversão pelo identificador da submissão.
+O evento de exclusão de lead preserva ator, organização, entidade e
+horário e deixa de duplicar o perfil excluído em `old_data`.
+
+A decisão de retenção precisa incluir eventos do site, conversas,
+auditoria, exportações, Storage, operadores e backups. Prepare uma prévia
+agregada com período e finalidade aprovada antes de qualquer alteração
+em registros existentes.

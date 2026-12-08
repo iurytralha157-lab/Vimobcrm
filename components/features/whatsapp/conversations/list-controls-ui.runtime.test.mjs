@@ -26,11 +26,9 @@ let bootstrap = source.slice(0, boundary)
     const ts=require('typescript');`)
   .replace('export const useUsers=()=>h().emptyQuery;', 'export const useUsers=()=>h().emptyQuery;export const useOrganizationUsers=()=>h().emptyQuery;')
   .replace('export const getDateRangeFromPreset=()=>null;', 'export const datePresetOptions=[];export const getDateRangeFromPreset=()=>null;')
-  .replace('export const useWhatsAppConversations=()=>({...h().emptyQuery,data:h().conversations});', 'export const useWhatsAppConversations=()=>({...h().emptyQuery,data:h().conversations,hasMoreConversations:h().listHasMore,isLoadingMoreConversations:h().listBusy,loadMoreConversations:()=>h().listCalls.push(\'more\')});')
   .replace('export const useWhatsAppConversationFilterOptions=()=>h().emptyQuery;', 'export const useWhatsAppConversationFilterOptions=()=>({...h().emptyQuery,data:{teams:[],users:[],pipelines:[],sources:[],pages:[],campaigns:[],adSets:[],ads:[],tags:[]}});')
   .replace('export const ConversationFilters=()=>null;', `export { ConversationFilters } from ${JSON.stringify(join(repository, 'components/features/whatsapp/conversations/ConversationFilters.tsx').replaceAll('\\', '/'))};`)
   .replace("export const ConversationList=p=>React.createElement('div',null,p.conversations.map(c=>React.createElement('button',{key:c.id,onClick:()=>p.onSelect(c)},'Abrir '+c.id)));", `export { ConversationList } from ${JSON.stringify(join(repository, 'components/features/whatsapp/conversations/ConversationList.tsx').replaceAll('\\', '/'))};`)
-  .replace("permissions:['lead_operate','whatsapp_view','whatsapp_operate'],", "listHasMore:true,listBusy:false,listCalls:[],permissions:['lead_operate','whatsapp_view','whatsapp_operate'],")
   .replace("import React,{useEffect} from 'react';import{createRoot}", `import {SharedFilters} from ${JSON.stringify(join(repository, 'components/shared/SharedFilters.tsx').replaceAll('\\', '/'))};
     import React,{useEffect} from 'react';import{createRoot}`)
   .replace("      if(h.mode==='panel')", `      if(h.mode==='default-filter')return React.createElement('section',{'data-default-filter':true},React.createElement(SharedFilters,{datePreset:null,onDatePresetChange:noop,customDateRange:null,onCustomDateRangeChange:noop,teamId:null,onTeamChange:noop,userId:null,onUserChange:noop,pipelineId:null,onPipelineChange:noop,source:null,onSourceChange:noop,pageId:null,onPageChange:noop,campaignId:null,onCampaignChange:noop,tagIds:[],onTagsChange:noop,dealStatus:null,onDealStatusChange:noop,searchQuery:'',onSearchChange:noop,onClear:()=>h.listCalls.push('default-clear'),hasActiveFilters:true,hideSearch:true,loadDynamicOptions:false,scopeTeams:[],scopeUsers:[]}));
@@ -38,7 +36,6 @@ let bootstrap = source.slice(0, boundary)
   .replace("await page.route('**/*',r=>r.abort());", "const network=[];await page.route('**/*',r=>{network.push(r.request().url());return r.abort();});t.after(()=>assert.deepEqual(network,[],'no external network')); ")
   .replace('e=>errors.push(e.message)', 'e=>errors.push(e.stack || e.message)')
   .replace("await page.setContent('<div id=\"root\"></div>');", "await page.setContent('<main class=\"app-shell\"><div id=\"root\"></div></main>');");
-assert.ok(bootstrap.includes('listCalls.push(\'more\')'));
 assert.ok(bootstrap.includes("mode==='default-filter'"));
 assert.ok(bootstrap.includes('export { ConversationFilters }'));
 await writeFile(join(directory, 'bootstrap.mjs'), `${bootstrap}\nexport {harness,conversation};`);
@@ -67,6 +64,9 @@ async function fixture(t, mode = 'screen') {
     const h = window.harness;
     h.sessions = [{ ...h.sessions[0], status: 'connected' }];
     h.conversations = [conversation];
+    h.more = true;
+    h.listCalls = [];
+    h.onLoadMoreConversations = () => h.listCalls.push('more');
     h.filters = { ...h.filters, setSearchQuery: value => { h.filters = { ...h.filters, searchQuery: value }; h.listCalls.push(['query', value]); h.render(); } };
     h.render(mode);
     if (mode === 'floating') h.ctx.openChat();
@@ -77,7 +77,8 @@ async function fixture(t, mode = 'screen') {
 async function pixels(locator, property) {
   return locator.evaluate((node, property) => {
     const context = document.createElement('canvas').getContext('2d');
-    context.fillStyle = getComputedStyle(node)[property];
+    const style = getComputedStyle(node);
+    context.fillStyle = property.startsWith('--') ? style.getPropertyValue(property) : style[property];
     context.fillRect(0, 0, 1, 1);
     return Array.from(context.getImageData(0, 0, 1, 1).data);
   }, property);
@@ -89,7 +90,7 @@ async function typography(locator, pseudo) {
   }, pseudo);
 }
 
-test('page and floating list controls use caption typography and orange at 50 percent across widths and themes', async t => {
+test('list controls and the floating title use their caption and accent styles across widths and themes', async t => {
   for (const mode of ['screen', 'floating']) {
     const page = await fixture(t, mode);
     for (const width of [390, 1440]) {
@@ -113,8 +114,11 @@ test('page and floating list controls use caption typography and orange at 50 pe
         } else {
           const heading = page.getByText('WhatsApp', { exact: true });
           assert.equal((await typography(heading)).size, '12px');
-          assert.equal((await typography(heading)).weight, '300');
-          assert.ok(Math.abs((await pixels(heading.locator('../..'), 'backgroundColor'))[3] - 128) <= 1);
+          assert.equal((await typography(heading)).weight, '400', 'the floating title uses the app emphasis weight');
+          const header = heading.locator('../..');
+          const background = await pixels(header, 'backgroundColor');
+          assert.equal(background[3], 255);
+          assert.deepEqual(background, await pixels(header, '--primary'));
         }
         assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth), false, `${mode}/${width}/${theme} has no horizontal overflow`);
       }
@@ -169,7 +173,7 @@ test('list query and pagination retain their handlers and busy state with no wri
     await more.click();
     assert.deepEqual(await page.evaluate(() => window.harness.listCalls.filter(call => call === 'more')), ['more']);
     if (mode === 'screen') assert.deepEqual(await page.evaluate(() => window.harness.listCalls.filter(Array.isArray)), [['query', 'lead']]);
-    await page.evaluate(mode => { window.harness.listBusy = true; window.harness.render(mode); }, mode);
+    await page.evaluate(mode => { window.harness.loadingMore = true; window.harness.render(mode); }, mode);
     assert.equal(await more.isDisabled(), true);
     assert.deepEqual(await page.evaluate(() => window.harness.requests), []);
   }

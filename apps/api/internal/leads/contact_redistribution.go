@@ -234,7 +234,7 @@ func (repo Repository) redistributeContact(ctx context.Context, resolver tenant.
 		current.Data["operational_effects_suppressed"] == true {
 		return failure("lead_ineligible")
 	}
-	recipient, err := selectContactRedistributionRecipient(ctx, tx, actor.OrganizationID, request.RoundRobinID, current.TeamID)
+	recipient, err := selectContactRedistributionRecipient(ctx, tx, actor.OrganizationID, request.RoundRobinID, current.TeamID, current.AssignedUserID)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return failure("queue_unavailable")
 	}

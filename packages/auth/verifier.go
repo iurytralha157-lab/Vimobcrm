@@ -32,6 +32,7 @@ type User struct {
 	Email                 string                 `json:"email,omitempty"`
 	Role                  string                 `json:"role,omitempty"`
 	SessionID             string                 `json:"sessionId,omitempty"`
+	ExpiresAt             time.Time              `json:"-"`
 	AuthenticationMethods []AuthenticationMethod `json:"authenticationMethods,omitempty"`
 	Claims                map[string]any         `json:"-"`
 }
@@ -53,6 +54,10 @@ func (user User) IsPasswordRecovery() bool {
 	}
 
 	return false
+}
+
+func (user User) JWTExpired(at time.Time) bool {
+	return !user.ExpiresAt.IsZero() && !at.Before(user.ExpiresAt)
 }
 
 type Verifier struct {
@@ -141,6 +146,7 @@ func (verifier *Verifier) Verify(ctx context.Context, rawToken string) (User, er
 		Email:                 claims.Email,
 		Role:                  claims.Role,
 		SessionID:             claims.SessionID,
+		ExpiresAt:             claims.ExpiresAt.Time,
 		AuthenticationMethods: append([]AuthenticationMethod(nil), claims.AuthenticationMethods...),
 		Claims: map[string]any{
 			"issuer":                claims.Issuer,

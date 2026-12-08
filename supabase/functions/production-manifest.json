@@ -4,7 +4,7 @@
   "captured_at": "2026-08-09T12:39:15.763Z",
   "purpose": "Canonical Edge Function deployment inventory. ACTIVE entries are routable; RETIRED entries are inventory-only.",
   "source_hash_algorithm": "sha256-tree-utf8-lf-v1",
-  "shared_source_sha256": "7cc95ad117a2c050e364a41ba3504e19c58a546f542dc3fbfc2d5cc7bc5841a7",
+  "shared_source_sha256": "46ae8fbf2fb2f5675fb0daa97f9bd4dcf25ff5a842c0ee8c1cebe471f50d71d3",
   "functions": [
     {
       "slug": "ai-agent-responder",
@@ -299,12 +299,12 @@
     {
       "slug": "firecrawl-scrape",
       "status": "ACTIVE",
-      "lifecycle": "LIVE",
+      "lifecycle": "TOMBSTONE",
       "version": 632,
       "verify_jwt": false,
       "auth_boundary": "HANDLER_MANAGED",
       "captured_deployment_sha256": null,
-      "source_sha256": "18df7886b14b37d1ea06ebbc3b79df0291f6e24f0c934dcae2e77e78bc5c965c"
+      "source_sha256": "1aa51f6875af7535485cfcc0f9d811d6b5985aeab2bac1ddd91acd68a9eb4efe"
     },
     {
       "slug": "generic-webhook",
@@ -638,13 +638,13 @@
     },
     {
       "slug": "resolve-site-domain",
-      "status": "ACTIVE",
-      "lifecycle": "LIVE",
+      "status": "RETIRED",
+      "lifecycle": "RETIRED",
       "version": 647,
       "verify_jwt": false,
-      "auth_boundary": "HANDLER_MANAGED",
+      "auth_boundary": "NOT_ROUTABLE",
       "captured_deployment_sha256": "678f743a5d0406eaf236959632c630ea093ab213833cd55da977466b7e19b520",
-      "source_sha256": "36a9d4bd00b631c1da385d6c312f9a0947176c6b5ca983209d2ae249b03f6487"
+      "source_sha256": "7c922e6c803625a904788af0bd720717ce92d28d78dafc9536b40c20afc66986"
     },
     {
       "slug": "seed-organization-data",
@@ -749,12 +749,12 @@
     {
       "slug": "telephony-recording-proxy",
       "status": "ACTIVE",
-      "lifecycle": "LIVE",
+      "lifecycle": "TOMBSTONE",
       "version": 657,
       "verify_jwt": false,
       "auth_boundary": "HANDLER_MANAGED",
       "captured_deployment_sha256": null,
-      "source_sha256": "b259fcfe61e75ca544f2599ef368189df78b010a6d8c20445ed83a5656352433"
+      "source_sha256": "91a0415aff2ebaad4e2081a4c63dc1908da0d825fd25cb8eb515a479f95135ab"
     },
     {
       "slug": "threecplus-webhook",
@@ -778,13 +778,13 @@
     },
     {
       "slug": "verify-domain-dns",
-      "status": "ACTIVE",
-      "lifecycle": "LIVE",
+      "status": "RETIRED",
+      "lifecycle": "RETIRED",
       "version": 638,
       "verify_jwt": false,
-      "auth_boundary": "HANDLER_MANAGED",
+      "auth_boundary": "NOT_ROUTABLE",
       "captured_deployment_sha256": null,
-      "source_sha256": "ebfc3fe59f2c16a69b2192d4c41384774d27ef70a025428743e6f3f64e0bd9cd"
+      "source_sha256": "33a605750b19b917d283b8042bb12ce60e425ce469861ed36e3fcbf287a0522c"
     },
     {
       "slug": "vista-scheduled-sync",

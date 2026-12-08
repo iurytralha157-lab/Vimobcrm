@@ -37,6 +37,7 @@ type ContactPageResponse struct {
 	Page          int       `json:"page"`
 	Limit         int       `json:"limit"`
 	ExportVersion string    `json:"exportVersion,omitempty"`
+	identityOnly  bool
 }
 
 func (repo Repository) ListContactsPage(ctx context.Context, tenantContext tenant.Context, filter ContactListFilter) (ContactPageResponse, error) {
@@ -49,7 +50,9 @@ func (repo Repository) ListContactsPage(ctx context.Context, tenantContext tenan
 	if err != nil {
 		return ContactPageResponse{}, err
 	}
-	repo.hydrateContactAvatars(ctx, tenantContext.OrganizationID, page.Data)
+	if !page.identityOnly {
+		repo.hydrateContactAvatars(ctx, tenantContext.OrganizationID, page.Data)
+	}
 	return page, nil
 }
 
@@ -63,7 +66,9 @@ func (repo Repository) readContactsPageInSnapshot(ctx context.Context, tx contac
 	}
 	readContext := contactListReadContext{queryer: tx, total: total}
 	var contacts []Contact
-	if filter.Mode == "compact" {
+	if filter.ExportProjection == "identity" {
+		contacts, err = listContactExportIdentity(ctx, tx, tenantContext, filter, total)
+	} else if filter.Mode == "compact" {
 		contacts, err = repo.listContactsCompact(ctx, tenantContext, filter, readContext)
 	} else {
 		contacts, err = repo.listContactsFull(ctx, tenantContext, filter, readContext)
@@ -74,7 +79,10 @@ func (repo Repository) readContactsPageInSnapshot(ctx context.Context, tx contac
 	if err := tx.Commit(ctx); err != nil {
 		return ContactPageResponse{}, err
 	}
-	return ContactPageResponse{Data: contacts, Total: total, Page: filter.Page, Limit: filter.Limit, ExportVersion: version}, nil
+	return ContactPageResponse{
+		Data: contacts, Total: total, Page: filter.Page, Limit: filter.Limit, ExportVersion: version,
+		identityOnly: filter.ExportProjection == "identity",
+	}, nil
 }
 
 // Each export page verifies the entire filtered set. The hash covers the raw
@@ -92,10 +100,17 @@ func contactExportSetState(ctx context.Context, queryer contactReadQueryer, tena
 		err := queryer.QueryRow(ctx, `select count(*)::bigint from public.leads l where `+strings.Join(where, " and "), args...).Scan(&count)
 		return count, "", err
 	}
-	args, propertyVisibility := appendCanonicalPropertyVisibility(args, tenantContext, "visible_property")
+	var versionQuery string
+	if filter.ExportProjection == "identity" {
+		versionQuery = contactIdentityVersionQuery(where)
+	} else {
+		var propertyVisibility string
+		args, propertyVisibility = appendCanonicalPropertyVisibility(args, tenantContext, "visible_property")
+		versionQuery = contactExportSetQuery(where, propertyVisibility)
+	}
 	var total int64
 	var version string
-	err = queryer.QueryRow(ctx, contactExportSetQuery(where, propertyVisibility), args...).Scan(&total, &version)
+	err = queryer.QueryRow(ctx, versionQuery, args...).Scan(&total, &version)
 	if err != nil {
 		return 0, "", err
 	}

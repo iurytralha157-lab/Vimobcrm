@@ -104,15 +104,15 @@ export function UsersRowsPreview({
       <div className="app-card overflow-hidden">
         <div className="flex items-center justify-between gap-3 border-b border-[var(--app-border)] p-4">
           <div>
-            <h2 className="text-base font-medium">{title}</h2>
-            <p className="text-sm text-muted-foreground">{formatRecordsCount(0)}</p>
+            <h2 className="text-[13px] font-normal">{title}</h2>
+            <p className="text-[12px] font-light text-muted-foreground">{formatRecordsCount(0)}</p>
           </div>
           {headerAction}
         </div>
         <div className="flex min-h-[220px] flex-col items-center justify-center p-8 text-center">
           <ShieldCheck className="mb-4 h-10 w-10 text-muted-foreground/50" />
-          <h3 className="text-base font-medium">{title}</h3>
-          <p className="mt-2 max-w-md text-sm text-muted-foreground">{empty}</p>
+          <h3 className="text-[13px] font-normal">{title}</h3>
+          <p className="mt-2 max-w-md text-[12px] font-light text-muted-foreground">{empty}</p>
         </div>
       </div>
     );
@@ -122,8 +122,8 @@ export function UsersRowsPreview({
     <div className="app-card overflow-hidden">
       <div className="flex items-center justify-between gap-3 border-b border-[var(--app-border)] p-4">
         <div>
-          <h2 className="text-base font-medium">{title}</h2>
-          <p className="text-sm text-muted-foreground">{formatRecordsCount(rows.length)}</p>
+          <h2 className="text-[13px] font-normal">{title}</h2>
+          <p className="text-[12px] font-light text-muted-foreground">{formatRecordsCount(rows.length)}</p>
         </div>
         {headerAction}
       </div>
@@ -157,14 +157,14 @@ export function UsersRowsPreview({
             >
               <div className="p-4 lg:hidden">
                 <div className="flex items-start gap-3">
-                  <Avatar className="h-10 w-10 shrink-0 border border-[var(--app-border)]">
+                  <Avatar className="h-10 w-10 shrink-0 border-0">
                     {avatarUrl ? <AvatarImage src={avatarUrl} className="object-cover" /> : <AvatarImage src={undefined} />}
-                    <AvatarFallback className="bg-primary/12 text-xs font-medium text-primary">
+                    <AvatarFallback className="bg-primary/50 text-xs font-light text-primary-foreground">
                       {getInitials(name)}
                     </AvatarFallback>
                   </Avatar>
                   <div className="min-w-0 flex-1">
-                    <p className="truncate text-sm font-medium">{name}</p>
+                    <p className="truncate text-[13px] font-normal">{name}</p>
                     <p className="mt-0.5 truncate text-xs text-muted-foreground">{email}</p>
                   </div>
                   <StatusBadge value={user.is_active !== false} />
@@ -187,12 +187,12 @@ export function UsersRowsPreview({
                 <div className="flex min-w-0 items-center gap-3">
                   <Avatar className="h-9 w-9 shrink-0 border border-[var(--app-border)]">
                     {avatarUrl ? <AvatarImage src={avatarUrl} className="object-cover" /> : <AvatarImage src={undefined} />}
-                    <AvatarFallback className="bg-primary/12 text-xs font-medium text-primary">
+                    <AvatarFallback className="bg-primary/50 text-xs font-light text-primary-foreground">
                       {getInitials(name)}
                     </AvatarFallback>
                   </Avatar>
                   <div className="min-w-0">
-                    <p className="truncate text-sm font-medium">{name}</p>
+                    <p className="truncate text-[13px] font-normal">{name}</p>
                     <p className="truncate text-xs text-muted-foreground">{email}</p>
                   </div>
                 </div>
@@ -210,7 +210,7 @@ export function UsersRowsPreview({
                 </div>
 
                 <div className="min-w-0">
-                  <p className="truncate text-sm text-muted-foreground">{createdAt}</p>
+                  <p className="truncate text-[12px] font-light text-muted-foreground">{createdAt}</p>
                 </div>
 
                 <div className="flex justify-end">
@@ -353,7 +353,7 @@ function CreateOrganizationUserDialog({ organizationId }: { organizationId?: str
       </DialogHeader>
 
         <div className="grid gap-3 px-4 py-3">
-          <p className="text-sm text-muted-foreground">
+          <p className="text-[12px] font-light text-muted-foreground">
             O usuário receberá um link seguro, confirmará o e-mail e definirá a própria senha.
           </p>
           <div className="grid gap-3 md:grid-cols-2">

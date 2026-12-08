@@ -23,9 +23,8 @@ func TestAppCloseStopsClaimsAndWaitsForWhatsAppQueues(t *testing.T) {
 			}
 
 			application := &App{
-				whatsappQueueCancel: stopQueues,
-				whatsappOutboxDone:  outboxDone,
-				whatsappWebhookDone: webhookDone,
+				cancelDurableWorkers: stopQueues,
+				durableWorkers:       []workerExit{{"whatsapp_outbox", outboxDone}, {"whatsapp_webhook", webhookDone}},
 			}
 			closed := make(chan struct{})
 			go func() {

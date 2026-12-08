@@ -48,6 +48,7 @@ const { TeamCreationPreview } = loadPreviewSource("components/features/teams/Tea
 const { createDefaultAvailabilityWeek } = loadPreviewSource("components/features/teams/availability-week.ts");
 const { DistributionQueueCreationPreview } = loadPreviewSource("components/features/round-robin/DistributionQueueCreationPreview.tsx");
 const { createEmptyDistributionQueueFormData } = loadPreviewSource("lib/round-robin/distribution-queue-form.ts");
+const { createQueueOperatingSchedule } = loadPreviewSource("lib/round-robin/operating-schedule.ts");
 const { DistributionQueueScheduleSection } = loadPreviewSource("components/features/round-robin/distribution-queue-editor/DistributionQueueScheduleSection.tsx");
 
 test("team preview retains saved seconds and marks missing clocks for review", () => {
@@ -99,11 +100,12 @@ test("queue schedule remains optional and the preview states closed collection w
   assert.ok(optional.includes('Definir horário da fila'));
   assert.ok(optional.includes('funcionamento padrão'));
   assert.ok(optional.includes('escala é opcional'));
-  assert.ok(!optional.includes('id="queue-operating-timezone"'));
-  assert.ok(!optional.includes('id="queue-day-'));
+  assert.ok(!optional.includes('Fuso horário'));
   const formData = createEmptyDistributionQueueFormData();
-  formData.settings.operating_schedule.timezone = 'America/Sao_Paulo';
-  formData.settings.operating_schedule.days[1] = { day_of_week: 1, is_active: true, is_all_day: false, start_time: '22:00', end_time: '06:00' };
+  assert.equal(formData.settings.operating_schedule, undefined);
+  const schedule = { ...createQueueOperatingSchedule(), timezone: 'America/Sao_Paulo' };
+  schedule.days[1] = { day_of_week: 1, is_active: true, is_all_day: false, start_time: '22:00', end_time: '06:00' };
+  formData.settings.operating_schedule = schedule;
   const html = renderToStaticMarkup(React.createElement(DistributionQueueCreationPreview, { formData, criteria: [], tagNames: [] }));
   for (const label of ['America/Sao_Paulo', '22:00', '06:00', 'do dia seguinte', 'bolsão da fila']) assert.ok(html.includes(label), label);
   assert.ok(!html.includes('08:00'));
@@ -112,9 +114,18 @@ test("queue schedule remains optional and the preview states closed collection w
 test("unavailable queue schedule renders its state without schedule management controls", () => {
   const unavailable = renderToStaticMarkup(React.createElement(DistributionQueueScheduleSection, { available: false, onChange() {}, onPoolNotificationsChange() {} }));
   assert.ok(unavailable.includes('escala semanal ainda não está disponível'));
-  assert.ok(unavailable.includes('salvar uma fila sem escala semanal'));
   assert.ok(!unavailable.includes('Definir horário da fila'));
   assert.ok(!/<(?:button|input|select)\b|role="switch"/.test(unavailable));
+});
+
+test("queue editor distinguishes a pending availability check from a failed request", () => {
+  const props = { available: false, onChange() {}, onPoolNotificationsChange() {}, onRetry() {} };
+  const checking = renderToStaticMarkup(React.createElement(DistributionQueueScheduleSection, { ...props, checking: true }));
+  assert.match(checking, /Verificando disponibilidade/);
+  assert.doesNotMatch(checking, /Tentar novamente/);
+  const failed = renderToStaticMarkup(React.createElement(DistributionQueueScheduleSection, props));
+  assert.match(failed, /Não foi possível verificar/);
+  assert.match(failed, /Tentar novamente/);
 });
 
 test("WhatsApp reply preview requires its campaign condition and enabled setting", () => {

@@ -6,6 +6,7 @@ import { toast } from "sonner";
 import { z } from "zod";
 
 import { trackEvent } from "@/hooks/useTracking";
+import { hasPublicCookieConsent } from "@/lib/site/public-consent";
 import { publicSiteContactSchema } from "@/lib/validation";
 import { submitContactForm } from "@/hooks/use-public-site";
 import { cn } from "@/lib/utils";
@@ -72,7 +73,7 @@ export function PublicContactForm({
   async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
 
-    const attribution = getPublicSiteAttribution(organizationId);
+    const attribution = hasPublicCookieConsent(organizationId) ? getPublicSiteAttribution(organizationId) : {};
     const payload = {
       organization_id: organizationId,
       name: formData.name,

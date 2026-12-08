@@ -1,2 +1,10 @@
 export { QueuePoolClaimButton } from './QueuePoolClaimButton';
 export type { LeadAssigneeCatalogState } from './lead-detail/types';
+export { InfoLine } from './lead-detail/InfoLine';
+export { CampaignTrackingHover } from './lead-detail/CampaignTrackingHover';
+export { LeadProfileHover } from './lead-detail/LeadProfileHover';
+export { buildCampaignTrackingDetails, getLeadSourceLabel } from './lead-detail/tracking';
+export { daysSince, formatElapsedShort, isContactStale } from './lead-detail/lead-detail-metrics';
+export { resolvedFirstResponse } from './lead-detail/first-response';
+export { pickNextScheduleEvent } from './lead-detail/next-schedule';
+export { formatDateSafely } from './lead-detail/utils';

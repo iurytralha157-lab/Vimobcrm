@@ -4,6 +4,7 @@ import {
   unauthorizedHelpFallbackResponse,
 } from '@/lib/help/help-fallback-route.server'
 import { searchBundledAuthenticatedHelpArticles } from '@/lib/help/help-content.server'
+import { RequestBodyTooLargeError, readRequestJSONWithLimit } from '@/lib/security/limited-request-body'
 import { helpSearchInputSchema } from '@/lib/validation'
 
 export const runtime = 'nodejs'
@@ -16,20 +17,15 @@ export async function POST(request: Request) {
     return unauthorizedHelpFallbackResponse()
   }
 
-  const rawBody = await request.text()
-  if (new TextEncoder().encode(rawBody).byteLength > MAX_SEARCH_BODY_BYTES) {
-    return helpFallbackJSON({
-      error: {
-        code: 'invalid_help_input',
-        message: 'Help search payload is too large.',
-      },
-    }, 400)
-  }
-
   let body: unknown
   try {
-    body = JSON.parse(rawBody)
-  } catch {
+    body = await readRequestJSONWithLimit(request, MAX_SEARCH_BODY_BYTES)
+  } catch (error) {
+    if (error instanceof RequestBodyTooLargeError) {
+      return helpFallbackJSON({
+        error: { code: 'request_body_too_large', message: 'Help search payload is too large.' },
+      }, 413)
+    }
     return helpFallbackJSON({
       error: {
         code: 'invalid_json',

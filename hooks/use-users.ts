@@ -4,19 +4,21 @@ import { toast } from 'sonner';
 import { useAuth } from '@/contexts/AuthContext';
 import { usersAPI, type DeleteUserInput, type UpdateUserInput, type User } from '@/lib/api/users';
 
-export type { DeleteUserImpact, DeleteUserInput, UpdateUserInput, User } from '@/lib/api/users';
+export type { DeleteUserImpact, DeleteUserInput, UpdateUserInput, OrganizationUserOption as User } from '@/lib/api/users';
 
 export type OrganizationUsersScope = 'active' | 'management' | 'filters';
 
-export function useOrganizationUsers(options?: { enabled?: boolean; scope?: OrganizationUsersScope; cacheTrustScope?: QueryDataTrustScope }) {
-  const { activeOrganization } = useAuth();
+export function useOrganizationUsers<Scope extends OrganizationUsersScope = 'active'>(
+  options?: { enabled?: boolean; scope?: Scope; cacheTrustScope?: QueryDataTrustScope },
+) {
+  const { activeOrganization, user } = useAuth();
   const orgId = activeOrganization.organizationId;
   const scope = options?.scope ?? 'active';
 
   return useQueryWithDataTrust({
-    queryKey: ['organization-users', orgId, scope],
-    queryFn: () => usersAPI.listUsers(orgId, { scope }),
-    enabled: !!orgId && (options?.enabled ?? true),
+    queryKey: ['organization-users', orgId, user?.id, scope],
+    queryFn: () => usersAPI.listUsers(orgId, options),
+    enabled: !!orgId && !!user?.id && (options?.enabled ?? true),
     staleTime: 1000 * 60 * 10,
     gcTime: 1000 * 60 * 60,
     refetchOnWindowFocus: false,
@@ -39,14 +41,14 @@ export function useDeleteUserImpact(userId?: string | null, enabled = true) {
 }
 
 export function useUpdateUser() {
-  const { activeOrganization } = useAuth();
+  const { activeOrganization, user } = useAuth();
   const queryClient = useQueryClient();
   const orgId = activeOrganization.organizationId;
 
   return useMutation({
     mutationFn: (input: UpdateUserInput) => usersAPI.updateUser(input, orgId),
     onSuccess: (updatedUser: User) => {
-      queryClient.setQueriesData<User[]>({ queryKey: ['organization-users', orgId] }, (current) => {
+      queryClient.setQueryData<User[]>(['organization-users', orgId, user?.id, 'management'], (current) => {
         if (!Array.isArray(current)) return current;
         return current.map((user) => (user.id === updatedUser.id ? { ...user, ...updatedUser } : user));
       });

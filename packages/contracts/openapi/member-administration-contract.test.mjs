@@ -11,7 +11,7 @@ test('member administration router operations are documented', () => {
   const operations = [...routes.matchAll(
     /mux\.Handle(?:Func)?\("(GET|POST|PUT|PATCH|DELETE) (\/v1\/(?:me\/account-status|user-organizations|users(?:\/[^\"]*)?|settings\/(?:roles|permissions|users|user-roles|has-permission)(?:\/[^\"]*)?))"/g,
   )];
-  assert.equal(operations.length, 20);
+  assert.equal(operations.length, 21);
   for (const [, method, path] of operations) {
     assert.ok(document.paths[path]?.[method.toLowerCase()], `${method} ${path} is missing from OpenAPI`);
   }

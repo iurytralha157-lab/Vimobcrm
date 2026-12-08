@@ -48,7 +48,7 @@ func TestReconciliationRevalidatesDurableJobBeforeProviderCalls(t *testing.T) {
 		"organization_row.is_active = true",
 		"job.status = 'processing'",
 		"job.locked_by = $3",
-		"job.locked_at >= now()",
+		"job.locked_at >= clock_timestamp()",
 		"from private.billing_organization_asaas_cleanup_claims cleanup",
 		"cleanup.completed_at is null",
 	} {

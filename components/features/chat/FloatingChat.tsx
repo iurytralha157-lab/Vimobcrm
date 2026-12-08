@@ -9,6 +9,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } f
 import { FloatingChatHeader } from "@/components/features/chat/FloatingChatHeader";
 import { FloatingChatSurface } from "@/components/features/chat/FloatingChatSurface";
 import { FloatingConversationFilters } from "@/components/features/chat/FloatingConversationFilters";
+import { FloatingConversationRows } from "@/components/features/chat/FloatingConversationRows";
 import { FloatingMessagesViewport } from "@/components/features/chat/FloatingMessagesViewport";
 import { useFilterPanelLayout } from "@/contexts/FilterPanelLayoutContext";
 import {
@@ -1611,7 +1612,7 @@ export function FloatingChat() {
           </DialogTitle>
           <DialogDescription>
             Selecione qual instância usar para enviar mensagem para{" "}
-            <span className="font-medium text-foreground">
+            <span className="font-normal text-foreground">
               {pendingStartData?.leadName || pendingStartData?.phone}
             </span>
           </DialogDescription>
@@ -1628,7 +1629,7 @@ export function FloatingChat() {
               <div className="flex items-center gap-3 w-full">
                 <div className="w-3 h-3 rounded-full bg-green-500 shrink-0 animate-pulse motion-reduce:animate-none" />
                 <div className="flex flex-col items-start flex-1 min-w-0">
-                  <span className="font-medium truncate">
+                  <span className="font-normal truncate">
                     {session.instance_name}
                   </span>
                   {session.phone_number && (
@@ -1650,6 +1651,17 @@ export function FloatingChat() {
   // IMPORTANTE: usuarios SEM sessao WhatsApp ainda podem abrir o chat para
   // visualizar o historico de mensagens de leads (somente leitura).
   if (!chatVisible) return null;
+
+  function openFullPage() {
+    const query = new URLSearchParams();
+    if (activeConversation) {
+      query.set("conversation", activeConversation.id);
+      const leadId = activeConversation.lead?.id || activeConversation.lead_id;
+      if (leadId) query.set("lead", leadId);
+    }
+    closeChat();
+    router.push(query.size ? `/crm/conversas?${query}` : "/crm/conversas");
+  }
 
   const DisconnectedState = () => <div className="flex-1 flex flex-col items-center justify-center p-6 text-center bg-[var(--app-surface-solid)]">
       <Phone className="h-12 w-12 text-muted-foreground mb-4" />
@@ -1699,7 +1711,7 @@ export function FloatingChat() {
             </div> : (messagesFailed || reconciliationFailed) && (messages?.length ?? 0) === 0 ? <div className="flex flex-col items-center justify-center gap-3 px-5 py-12 text-center" role="alert">
               <MessageCircle className="h-9 w-9 text-muted-foreground" aria-hidden="true" />
               <div>
-                <p className="text-sm font-medium">Não foi possível carregar as mensagens</p>
+                <p className="text-[13px] font-normal">Não foi possível carregar as mensagens</p>
                 <p className="mt-1 text-xs text-muted-foreground">Tente novamente sem sair da conversa.</p>
               </div>
               <Button type="button" size="sm" variant="secondary" onClick={() => void (reconciliationFailed ? retryReconciliation() : refetchMessages())}>
@@ -1899,12 +1911,16 @@ export function FloatingChat() {
   );
   const searchingConversations = searchTerm.trim() !== debouncedSearchTerm.trim()
     || (Boolean(searchTerm.trim()) && loadingConversations);
-  const ConversationList = () => <div className="flex-1 overflow-hidden min-h-0 w-full max-w-full overflow-x-hidden bg-[var(--app-surface-solid)]">
+  const conversationList = <div className="flex-1 overflow-hidden min-h-0 w-full max-w-full overflow-x-hidden bg-[var(--app-surface-solid)]">
       <ScrollArea
         ref={conversationListScrollAreaRef}
-        className="h-full w-full max-w-full"
+        className="h-full w-full max-w-full [&_[data-radix-scroll-area-viewport]]:[overflow-anchor:none]"
       >
-        <div className="flex w-full max-w-full flex-col divide-y divide-[var(--app-border)]">
+        <FloatingConversationRows
+          order={filteredConversations.map(({ id }) => id)}
+          scopeKey={JSON.stringify([conversationListPositionKey, whatsappQueryScope.accessScope, debouncedSearchTerm])}
+          visible={chatSurfaceVisible}
+        >
           {(conversationsFailed || sessionsFailed) && Boolean(conversations?.length) && (
             <div role="status" className="flex items-center justify-between gap-2 px-3 py-2 text-xs text-muted-foreground">
               <span>Não foi possível atualizar. Exibindo conversas já carregadas.</span>
@@ -1917,20 +1933,20 @@ export function FloatingChat() {
               <span className="sr-only">{searchingConversations ? "Buscando conversas" : "Carregando conversas"}</span>
             </div> : (conversationsFailed || sessionsFailed) && !conversations?.length ? <div className="flex flex-col items-center justify-center px-5 py-12 text-center" role="alert">
               <MessageCircle className="mb-3 h-8 w-8 text-[var(--app-text-tertiary)]" />
-              <p className="text-xs font-medium text-foreground">Não foi possível atualizar o WhatsApp</p>
+              <p className="text-xs font-normal text-foreground">Não foi possível atualizar o WhatsApp</p>
               <p className="mt-1 text-[11px] font-light text-muted-foreground">Verifique a conexão e tente novamente.</p>
               <Button
                 type="button"
                 variant="ghost"
                 size="sm"
-                className="mt-3 h-8 rounded-[6px] bg-primary/10 px-3 text-[11px] font-medium text-primary shadow-none hover:bg-primary/15 hover:text-primary"
+                className="mt-3 h-8 rounded-[6px] bg-primary/10 px-3 text-[11px] font-light text-primary shadow-none hover:bg-primary/15 hover:text-primary"
                 onClick={() => void Promise.all([refetchSessions(), refetchConversations()])}
               >
                 Tentar novamente
               </Button>
             </div> : !filteredConversations || filteredConversations.length === 0 ? <div className="flex flex-col items-center justify-center px-5 py-12 text-center">
               <MessageCircle className="mb-3 h-8 w-8 text-[var(--app-text-tertiary)]" />
-              <p className="text-xs font-medium text-foreground">
+              <p className="text-xs font-normal text-foreground">
                 {searchTerm ? "Nenhuma conversa encontrada" : activeConversationFilterCount > 0 ? "Nenhuma conversa com estes filtros" : "Nenhuma conversa"}
               </p>
               <p className="mt-1 text-[11px] font-light text-muted-foreground">
@@ -1941,7 +1957,7 @@ export function FloatingChat() {
                   type="button"
                   variant="ghost"
                   size="sm"
-                  className="mt-3 h-8 rounded-[6px] bg-primary/10 px-3 text-[11px] font-medium text-primary shadow-none hover:bg-primary/15 hover:text-primary"
+                  className="mt-3 h-8 rounded-[6px] bg-primary/10 px-3 text-[11px] font-light text-primary shadow-none hover:bg-primary/15 hover:text-primary"
                   onClick={clearConversationFilters}
                 >
                   Limpar filtros
@@ -2001,7 +2017,7 @@ export function FloatingChat() {
                 </div>
               )}
             </>}
-        </div>
+        </FloatingConversationRows>
       </ScrollArea>
     </div>;
 
@@ -2134,7 +2150,7 @@ export function FloatingChat() {
   ) : (
     <>
       {conversationFilters}
-      {ConversationList()}
+      {conversationList}
     </>
   );
 
@@ -2173,6 +2189,7 @@ export function FloatingChat() {
             conversationSearchRef={conversationSearchRef}
             handleViewLead={handleViewLead}
             isStartingConversation={isStartingConversation}
+            onOpenFullPage={hasWhatsAppViewPermission ? openFullPage : undefined}
             onToggleSearch={() => messageNavigation.setOpen(!messageNavigation.open)}
             startupScope={startupScope}
             unreadCount={unreadCount}

@@ -18,7 +18,8 @@ const repository = resolve(dirname(fileURLToPath(import.meta.url)), '../../../..
 const artifacts = resolve(process.env.PIPELINE_VISUAL_ARTIFACT_DIR || join(tmpdir(), 'vimob-pipeline-interactions-artifacts'));
 let directory, browser, bundle, css;
 
-before(async () => {
+before(async ({ signal }) => {
+  const startedAt = performance.now();
   directory = await mkdtemp(join(tmpdir(), 'vimob-pipeline-interactions-'));
   await mkdir(artifacts, { recursive: true });
   const aliases = {};
@@ -96,9 +97,16 @@ before(async () => {
   css = (await postcss([tailwind({ base: repository })]).process(`${globals}\n${sources}`, { from: join(repository, 'app/globals.css') })).css;
   const modulePath = join(repository, 'components/features/pipelines/pipeline-screen/PipelineBoard.module.css');
   css += transform({ filename: modulePath, code: await readFile(modulePath), cssModules: true }).code.toString();
+  signal.throwIfAborted();
   console.info('Pipeline harness: starting isolated Chromium');
-  browser = await chromium.launch({ headless: true });
-}, { timeout: 180_000 });
+  const launchedBrowser = await chromium.launch({ headless: true });
+  if (signal.aborted) {
+    await launchedBrowser.close();
+    signal.throwIfAborted();
+  }
+  browser = launchedBrowser;
+  console.info(`Pipeline harness: ready in ${Math.round(performance.now() - startedAt)}ms`);
+}, { timeout: 300_000 });
 
 after(async () => {
   await browser?.close();

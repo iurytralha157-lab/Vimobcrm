@@ -245,9 +245,6 @@ verify_jwt = false
 [functions.recurring-entries-generator]
 verify_jwt = false
 
-[functions.resolve-site-domain]
-verify_jwt = false
-
 [functions.seed-organization-data]
 verify_jwt = false
 
@@ -267,9 +264,6 @@ verify_jwt = false
 verify_jwt = false
 
 [functions.telephony-recording-proxy]
-verify_jwt = false
-
-[functions.verify-domain-dns]
 verify_jwt = false
 
 [functions.vista-scheduled-sync]

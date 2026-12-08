@@ -1,4 +1,4 @@
-import { ContactLeadActionMenuItems, type ContactLeadActionKind } from "@/components/features/contacts/contacts-screen/ContactLeadActionMenuItems";
+import { ContactEditLeadMenuItem, ContactLeadActionMenuItems, type ContactLeadActionKind } from "@/components/features/contacts/contacts-screen/ContactLeadActionMenuItems";
 import { Badge } from "@/components/ui/badge";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
@@ -56,6 +56,7 @@ interface ContactCardProps {
   contact: Contact;
   sourceLabels: Record<string, string>;
   onViewDetails?: () => void;
+  onEditDetails?: () => void;
   onWhatsApp?: () => void;
   onDelete?: () => void;
   onLeadAction?: (kind: ContactLeadActionKind) => void;
@@ -68,6 +69,7 @@ export function ContactCard({
   contact,
   sourceLabels,
   onViewDetails,
+  onEditDetails,
   onWhatsApp,
   onDelete,
   onLeadAction,
@@ -97,7 +99,21 @@ export function ContactCard({
       onClick={onViewDetails}
     >
       <div className={cn('grid items-start gap-2', onSelect ? 'grid-cols-[24px_36px_minmax(0,1fr)_32px]' : 'grid-cols-[36px_minmax(0,1fr)_32px]')}>
-        {onSelect && <label htmlFor={`contact-select-${contact.id}`} className="flex min-h-9 cursor-pointer items-center justify-center" onClick={(event) => event.stopPropagation()}><Checkbox id={`contact-select-${contact.id}`} aria-label={`Selecionar ${normalizeDisplayName(contact.name)}`} checked={selected} disabled={selectionDisabled} onCheckedChange={onSelect} /></label>}
+        {onSelect && (
+          <label
+            htmlFor={`contact-select-${contact.id}`}
+            className="-my-1 -ml-1 flex min-h-11 w-8 cursor-pointer items-center justify-center has-[:disabled]:cursor-not-allowed"
+            onClick={(event) => event.stopPropagation()}
+          >
+            <Checkbox
+              id={`contact-select-${contact.id}`}
+              aria-label={`Selecionar ${normalizeDisplayName(contact.name)}`}
+              checked={selected}
+              disabled={selectionDisabled}
+              onCheckedChange={onSelect}
+            />
+          </label>
+        )}
         <Avatar className="h-9 w-9 shrink-0 rounded-[6px] [&_img]:rounded-[6px]">
           <AvatarImage
             src={contact.whatsapp_avatar_url || undefined}
@@ -167,25 +183,26 @@ export function ContactCard({
             align="end"
             sideOffset={8}
             collisionPadding={12}
-            className="app-header-popover w-52 p-2"
+            className="app-header-popover w-52 p-1.5"
           >
             <DropdownMenuItem
               onClick={(event) => {
                 event.stopPropagation();
                 onViewDetails?.();
               }}
-              className="cursor-pointer gap-2 rounded-[4px] px-2.5 py-2 text-[14px] font-light text-[var(--app-text-primary)] transition-colors focus:bg-[var(--app-surface-hover)] focus:text-[var(--app-text-primary)]"
+              className="h-8 cursor-pointer gap-2 rounded-[6px] px-2 py-0 text-[12px] font-light text-[var(--app-text-primary)] transition-colors focus:bg-[var(--app-surface-hover)] focus:text-[var(--app-text-primary)]"
             >
               <ExternalLink className="h-3.5 w-3.5 shrink-0 text-[var(--app-text-tertiary)]" />
               Ver detalhes
             </DropdownMenuItem>
+            {onEditDetails && <ContactEditLeadMenuItem onSelect={onEditDetails} disabled={selectionDisabled} />}
             {contact.phone && onWhatsApp && (
               <DropdownMenuItem
                 onClick={(event) => {
                   event.stopPropagation();
                   onWhatsApp?.();
                 }}
-                className="cursor-pointer gap-2 rounded-[4px] px-2.5 py-2 text-[14px] font-light text-[var(--app-text-primary)] transition-colors focus:bg-[var(--app-surface-hover)] focus:text-[var(--app-text-primary)]"
+                className="h-8 cursor-pointer gap-2 rounded-[6px] px-2 py-0 text-[12px] font-light text-[var(--app-text-primary)] transition-colors focus:bg-[var(--app-surface-hover)] focus:text-[var(--app-text-primary)]"
               >
                 <MessageCircle className="h-3.5 w-3.5 shrink-0 text-[var(--app-text-tertiary)]" />
                 WhatsApp
@@ -194,7 +211,7 @@ export function ContactCard({
             {contact.email && (
               <DropdownMenuItem
                 asChild
-                className="cursor-pointer gap-2 rounded-[4px] px-2.5 py-2 text-[14px] font-light text-[var(--app-text-primary)] transition-colors focus:bg-[var(--app-surface-hover)] focus:text-[var(--app-text-primary)]"
+                className="h-8 cursor-pointer gap-2 rounded-[6px] px-2 py-0 text-[12px] font-light text-[var(--app-text-primary)] transition-colors focus:bg-[var(--app-surface-hover)] focus:text-[var(--app-text-primary)]"
               >
                 <a href={`mailto:${contact.email}`}>
                   <Mail className="h-3.5 w-3.5 shrink-0 text-[var(--app-text-tertiary)]" />
@@ -216,7 +233,7 @@ export function ContactCard({
                     event.stopPropagation();
                     onDelete();
                   }}
-                  className="cursor-pointer gap-2 rounded-[4px] px-2.5 py-2 text-[14px] font-light text-destructive transition-colors focus:bg-destructive/10 focus:text-destructive data-[highlighted]:!bg-destructive/10 data-[highlighted]:!text-destructive"
+                  className="h-8 cursor-pointer gap-2 rounded-[6px] px-2 py-0 text-[12px] font-light text-destructive transition-colors focus:bg-destructive/10 focus:text-destructive data-[highlighted]:!bg-destructive/10 data-[highlighted]:!text-destructive"
                 >
                   <Trash2 className="h-3.5 w-3.5 shrink-0 text-destructive" />
                   Excluir contato
@@ -232,21 +249,21 @@ export function ContactCard({
           <Badge
             variant="secondary"
             className={cn(
-              "h-5 shrink-0 gap-1 rounded-[4px] border-0 px-1.5 text-[10px] font-light whitespace-nowrap",
+              "h-5 shrink-0 gap-1 rounded-[6px] border-0 px-1.5 text-[10px] font-light whitespace-nowrap",
               dealStatusConfig[status].className,
             )}
           >
             <StatusIcon className="h-2.5 w-2.5 shrink-0" />
             {dealStatusConfig[status].label}
           </Badge>
-          <ReentryBadge count={contact.reentry_count} lastEntryAt={contact.last_entry_at} />
+          <ReentryBadge count={contact.reentry_count} lastEntryAt={contact.last_entry_at} className="rounded-[6px]" />
           {(contact.stage_name || contact.pipeline_name) && (
             <Badge
               variant="secondary"
               tabIndex={0}
               aria-label={`${contact.stage_name || "Sem estágio"}. Funil: ${contact.pipeline_name || "Sem funil"}`}
               title={`${contact.stage_name || "Sem estágio"} · Funil: ${contact.pipeline_name || "Sem funil"}`}
-              className="h-5 min-w-0 max-w-[min(100%,180px)] rounded-[4px] border-0 bg-[var(--app-surface-soft)] px-1.5 text-[10px] font-light text-[var(--app-text-secondary)] outline-none focus-visible:ring-1 focus-visible:ring-primary/30"
+              className="h-5 min-w-0 max-w-[min(100%,180px)] rounded-[6px] border-0 bg-[var(--app-surface-soft)] px-1.5 text-[10px] font-light text-[var(--app-text-secondary)] outline-none focus-visible:ring-1 focus-visible:ring-primary/30"
             >
               <span className="min-w-0 truncate">{contact.stage_name || "Sem estágio"}</span>
             </Badge>
@@ -255,7 +272,7 @@ export function ContactCard({
             <Badge
               variant="secondary"
               title={sourceLabels[contact.source] || contact.source}
-              className="h-5 min-w-0 max-w-[min(100%,180px)] rounded-[4px] border-0 bg-[var(--app-surface-soft)] px-1.5 text-[10px] font-light text-[var(--app-text-secondary)]"
+              className="h-5 min-w-0 max-w-[min(100%,180px)] rounded-[6px] border-0 bg-[var(--app-surface-soft)] px-1.5 text-[10px] font-light text-[var(--app-text-secondary)]"
             >
               <span className="min-w-0 truncate">{sourceLabels[contact.source] || contact.source}</span>
             </Badge>
@@ -268,7 +285,7 @@ export function ContactCard({
               <Badge
                 key={tag.id}
                 variant="secondary"
-                className="h-5 min-w-0 max-w-full rounded-[4px] border-0 px-1.5 py-0 text-[10px] font-light leading-[14px]"
+                className="h-5 min-w-0 max-w-full rounded-[6px] border-0 px-1.5 py-0 text-[10px] font-light leading-[14px]"
                 title={tag.name}
                 style={{ backgroundColor: tag.color, color: "#ffffff" }}
               >
@@ -276,7 +293,7 @@ export function ContactCard({
               </Badge>
             ))}
             {contact.tags.length > 2 && (
-              <Badge variant="secondary" className="h-5 shrink-0 rounded-[4px] border-0 bg-[var(--app-surface-soft)] px-1.5 text-[9px] font-light text-[var(--app-text-secondary)]">
+              <Badge variant="secondary" className="h-5 shrink-0 rounded-[6px] border-0 bg-[var(--app-surface-soft)] px-1.5 text-[9px] font-light text-[var(--app-text-secondary)]">
                 +{contact.tags.length - 2}
               </Badge>
             )}
@@ -308,7 +325,7 @@ export function ContactCard({
       </div>
 
       {isLost && contact.lost_reason && (
-        <div className="mt-2 flex min-w-0 items-start gap-1.5 rounded-[4px] bg-red-500/10 px-2 py-1.5">
+        <div className="mt-2 flex min-w-0 items-start gap-1.5 rounded-[6px] bg-red-500/10 px-2 py-1.5">
           <XCircle className="mt-0.5 h-3 w-3 shrink-0 text-red-600 dark:text-red-400" />
           <p className="min-w-0 line-clamp-2 break-words text-[10px] font-light leading-4 text-red-700 dark:text-red-300 [overflow-wrap:anywhere]" title={contact.lost_reason}>
             <span className="font-medium">Motivo:</span> {contact.lost_reason}

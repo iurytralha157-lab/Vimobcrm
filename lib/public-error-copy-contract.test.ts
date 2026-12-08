@@ -3,7 +3,6 @@ import { readdirSync, readFileSync } from 'node:fs'
 import path from 'node:path'
 import test from 'node:test'
 import { runInNewContext } from 'node:vm'
-import type { ErrorInfo } from 'next/dist/client/components/error-boundary'
 import * as jsxRuntime from 'react/jsx-runtime'
 import ts from 'typescript'
 
@@ -62,13 +61,12 @@ function findRuntimeButton(node: unknown, button: unknown): RuntimeElement | und
 }
 
 for (const sourceFile of ['app/error.tsx', 'app/(protected)/error.tsx']) {
-  test(`error boundary ${sourceFile}: retry click preserves the Next callback and telemetry`, async () => {
+  test(`error boundary ${sourceFile}: retry click preserves the Next callback and sanitized telemetry`, async () => {
     const effects: Array<{ run: () => void; dependencies: unknown[] }> = []
     const reports: Record<string, unknown>[] = []
-    const logged: unknown[][] = []
     const Button = () => null
     const Icon = () => null
-    const compiledModule = { exports: {} as { default?: (props: ErrorInfo) => unknown } }
+    const compiledModule = { exports: {} as { default?: (props: { error: Error & { digest?: string }; retry: () => void }) => unknown } }
     const code = ts.transpileModule(readFileSync(sourceFile, 'utf8'), {
       fileName: sourceFile,
       compilerOptions: {
@@ -92,37 +90,33 @@ for (const sourceFile of ['app/error.tsx', 'app/(protected)/error.tsx']) {
     runInNewContext(code, {
       exports: compiledModule.exports, module: compiledModule, require: loadMock,
       window: { location }, navigator: { userAgent: 'Synthetic boundary test' },
-      console: { error: (...args: unknown[]) => logged.push(args) },
     }, { filename: sourceFile, timeout: 1_000 })
 
     const error = Object.assign(new Error('Synthetic boundary failure'), { digest: 'synthetic-digest' })
     let retryCalls = 0
-    let resetCalls = 0
     const component = compiledModule.exports.default
     assert.ok(component)
-    const tree = component({ error, retry: () => { retryCalls++ }, reset: () => { resetCalls++ } })
+    const tree = component({ error, retry: () => { retryCalls++ } })
     const button = findRuntimeButton(tree, Button)
     const click = button?.props?.onClick
     assert.ok(typeof click === 'function', 'the recovery button must expose a click handler')
     assert.equal(retryCalls, 0, 'rendering must not invoke recovery')
     click()
-    assert.equal(retryCalls, 1, 'the click must invoke the retry supplied by Next')
-    assert.equal(resetCalls, 0, 'recovery must use retry rather than only reset the boundary')
+    assert.equal(retryCalls, 1, 'the click must invoke the retry supplied by this Next version')
 
     assert.equal(effects.length, 1)
     assert.equal(effects[0].dependencies.length, 1)
     assert.equal(effects[0].dependencies[0], error)
     effects[0].run()
     await Promise.resolve()
-    assert.equal(logged.length, 1)
-    assert.equal(logged[0][1], error)
     assert.equal(reports.length, 1)
     assert.equal(reports[0].source, 'frontend')
     assert.equal(reports[0].severity, 'error')
     assert.equal(reports[0].category, 'react_error_boundary')
     assert.equal(reports[0].component, sourceFile.replace(/\.tsx$/, ''))
-    assert.equal(reports[0].fingerprint, error.digest)
-    assert.equal(reports[0].stack, error.stack)
-    assert.equal(reports[0].url, location.href)
+    assert.equal(reports[0].message, 'Application error boundary')
+    assert.equal(Object.hasOwn(reports[0], 'stack'), false, 'telemetry must not receive a stack trace')
+    assert.equal(Object.hasOwn(reports[0], 'url'), false, 'telemetry must not receive browser URLs')
+    assert.equal(Object.hasOwn(reports[0], 'fingerprint'), false, 'telemetry must not receive the raw error digest')
   })
 }

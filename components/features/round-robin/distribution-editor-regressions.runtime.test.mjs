@@ -15,6 +15,90 @@ const settle = page => page.waitForFunction(() => {
   return fields && !fields.disabled;
 });
 
+test('history keeps the filter beside the heading and separates the changed participant from the author', async () => {
+  const data = { user_id: 'participant', position: 2, weight: 2, is_active: true };
+  const member = { entity_type: 'distribution_queue_member', entity_id: 'member', created_at: '2026-12-01T15:05:00Z',
+    user: { name: 'Gestora de teste' }, subject_user: { id: 'participant', name: 'Corretora de teste' } };
+  const events = [
+    { ...member, id: 'added', action: 'create', new_data: data },
+    { ...member, id: 'updated', action: 'update', old_data: data, new_data: { ...data, position: 3, weight: 5 } },
+    { id: 'queue', action: 'create', entity_type: 'distribution_queue', entity_id: 'queue', created_at: member.created_at, new_data: { name: 'Fila de teste' } },
+  ];
+  const { page, errors } = await harness.open({ kind: 'edit', width: 1150, height: 800, historyPages: [events] });
+  try {
+    await page.getByRole('tab', { name: 'Histórico', exact: true }).click();
+    const heading = page.getByRole('heading', { name: 'Histórico de alterações', exact: true });
+    const filter = page.getByRole('combobox', { name: 'Filtrar histórico de alterações', exact: true });
+    const assertHeader = async () => {
+      const [title, select] = await Promise.all([heading.boundingBox(), filter.boundingBox()]);
+      assert.ok(Math.abs((title.y + title.height / 2) - (select.y + select.height / 2)) <= 2);
+      assert.ok(title.x + title.width <= select.x);
+    };
+    await assertHeader();
+    const added = page.getByRole('listitem').filter({ hasText: 'Inclusão na fila · Corretora de teste' });
+    assert.match(await added.innerText(), /Por Gestora de teste/);
+    assert.equal(await added.getByText('Peso de distribuição', { exact: true }).isVisible(), false);
+    await added.getByText('Ver detalhes', { exact: true }).click();
+    assert.equal(await added.getByText('Peso de distribuição', { exact: true }).isVisible(), true);
+    assert.doesNotMatch(await added.innerText(), /Antes:|Não definido/);
+    const edited = page.getByRole('listitem').filter({ hasText: 'Participação alterada · Corretora de teste' });
+    assert.match(await edited.textContent(), /Peso de distribuição.*2 → .*5/);
+    assert.match(await edited.textContent(), /Ordem na fila.*2 → .*3/);
+    await page.setViewportSize({ width: 320, height: 640 });
+    await filter.click();
+    await page.getByRole('option', { name: 'Configuração da fila', exact: true }).click();
+    await assertHeader();
+    assert.equal(await page.getByText('Fila de distribuição criada', { exact: true }).isVisible(), true);
+    assert.equal(await added.count(), 0);
+    assert.deepEqual(errors, []);
+  } finally { await page.close(); }
+});
+
+test('weekly hours remain optional and save the exact selected shift after changing steps', async () => {
+  const { page, errors } = await harness.open({ kind: 'edit', width: 1150, height: 800, managedSchedulesAvailable: true });
+  try {
+    const schedule = page.getByRole('tab', { name: 'Horário da fila', exact: true });
+    await schedule.click();
+    await page.getByRole('button', { name: 'Definir horário da fila', exact: true }).click();
+    await page.getByLabel('Fuso horário', { exact: true }).fill('America/Sao_Paulo');
+    const monday = page.getByRole('switch', { name: 'Distribuir em Segunda-feira', exact: true });
+    await monday.click();
+    const allDay = page.getByRole('switch', { name: 'Distribuir 24h em Segunda-feira', exact: true });
+    const start = page.getByLabel('Início em Segunda-feira', { exact: true });
+    const end = page.getByLabel('Fim em Segunda-feira', { exact: true });
+    await start.fill('22:10');
+    await end.fill('08:50');
+    await page.getByText('Termina no dia seguinte.', { exact: true }).waitFor();
+    await allDay.click();
+    await review(page).click();
+    await schedule.click();
+    await allDay.click();
+    assert.equal(await start.inputValue(), '22:10');
+    assert.equal(await end.inputValue(), '08:50');
+    await end.fill('');
+    await monday.click();
+    assert.equal(await page.getByText('Defina início e fim diferentes ou selecione dia inteiro.').count(), 0);
+    await monday.click();
+    await start.fill('09:10');
+    await end.fill('18:50');
+    await page.setViewportSize({ width: 320, height: 640 });
+    await page.waitForFunction(() => {
+      const row = document.querySelector('input[aria-label="Início em Segunda-feira"]').parentElement;
+      return row.clientWidth > 0 && row.scrollWidth <= row.clientWidth + 1;
+    });
+    await review(page).click();
+    await save(page).click();
+    await page.waitForFunction(() => window.fixture.state.saves.length === 1);
+    const payload = await page.evaluate(() => window.fixture.state.saves[0]);
+    assert.equal(payload.expectedRevision, 3);
+    assert.equal(payload.settings.operating_schedule.days.length, 7);
+    assert.deepEqual(payload.settings.operating_schedule.days[1], {
+      day_of_week: 1, is_active: true, is_all_day: false, start_time: '09:10', end_time: '18:50',
+    });
+    assert.deepEqual(errors, []);
+  } finally { await page.close(); }
+});
+
 for (const failReload of [false, true]) {
   test(`slow reload blocks later edits and releases controls on ${failReload ? 'failure' : 'success'}`, async () => {
     const { page, errors } = await harness.open({ kind: 'edit', saveStatus: 'error', reloadStatus: 'defer' });

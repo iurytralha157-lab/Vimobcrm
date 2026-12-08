@@ -62,6 +62,10 @@ services:
         - traefik.http.routers.vimob-api.tls=true
         - traefik.http.routers.vimob-api.tls.certresolver=${TRAEFIK_CERT_RESOLVER:-letsencryptresolver}
         - traefik.http.services.vimob-api.loadbalancer.server.port=8081
+        - traefik.http.services.vimob-api.loadbalancer.healthcheck.path=/readyz
+        - traefik.http.services.vimob-api.loadbalancer.healthcheck.interval=15s
+        - traefik.http.services.vimob-api.loadbalancer.healthcheck.timeout=12s
+        - traefik.http.services.vimob-api.loadbalancer.healthcheck.followredirects=false
     environment:
       API_ENV: production
       API_HOST: 0.0.0.0
@@ -72,6 +76,7 @@ services:
       VIMOB_API_URL: ${VIMOB_API_URL:-https://api.vimobcrm.com.br}
       NEXT_PUBLIC_VIMOB_API_URL: ${NEXT_PUBLIC_VIMOB_API_URL:-https://api.vimobcrm.com.br}
       AUTOMATION_RUNTIME_WORKER_ENABLED: ${AUTOMATION_RUNTIME_WORKER_ENABLED:-true}
+      AUTOMATION_RUNTIME_DURABLE_COORDINATION_ENABLED: ${AUTOMATION_RUNTIME_DURABLE_COORDINATION_ENABLED:-false}
       STAGE_INACTIVITY_WORKER_ENABLED: ${STAGE_INACTIVITY_WORKER_ENABLED:-false}
       AUTOMATION_COMMAND_TOKEN: ${AUTOMATION_COMMAND_TOKEN:-}
       OPERATIONS_CHECKS_COMMAND_TOKEN: ${OPERATIONS_CHECKS_COMMAND_TOKEN:-}
@@ -95,6 +100,7 @@ services:
       DATABASE_URL: ${DATABASE_URL}
       DATABASE_MAX_CONNS: ${DATABASE_MAX_CONNS:-8}
       DATABASE_MIN_CONNS: ${DATABASE_MIN_CONNS:-0}
+      FINANCIAL_ORGANIZATION_IDS: ${FINANCIAL_ORGANIZATION_IDS:-}
       DATABASE_MAX_CONN_LIFETIME: ${DATABASE_MAX_CONN_LIFETIME:-30m}
       DATABASE_MAX_CONN_IDLE_TIME: ${DATABASE_MAX_CONN_IDLE_TIME:-2m}
       DATABASE_HEALTH_TIMEOUT: ${DATABASE_HEALTH_TIMEOUT:-10s}
@@ -123,6 +129,10 @@ services:
       ASAAS_API_KEY: ${ASAAS_API_KEY:-}
       ASAAS_BASE_URL: ${ASAAS_BASE_URL:-https://api.asaas.com/v3}
       ASAAS_RECONCILIATION_ENABLED: ${ASAAS_RECONCILIATION_ENABLED:-true}
+      ASAAS_BILLING_SPLIT_WORKERS_ENABLED: ${ASAAS_BILLING_SPLIT_WORKERS_ENABLED:-false}
+      ASAAS_RECONCILIATION_INTERVAL: ${ASAAS_RECONCILIATION_INTERVAL:-5m}
+      ASAAS_RECONCILIATION_BATCH: ${ASAAS_RECONCILIATION_BATCH:-50}
+      ASAAS_REQUEST_TIMEOUT: ${ASAAS_REQUEST_TIMEOUT:-10s}
       EVOLUTION_GO_API_URL: ${EVOLUTION_GO_API_URL:-}
       EVOLUTION_GO_API_KEY: ${EVOLUTION_GO_API_KEY:-}
       EVOLUTION_GO_IMAGE_DIGEST: ${EVOLUTION_GO_IMAGE_DIGEST:-}

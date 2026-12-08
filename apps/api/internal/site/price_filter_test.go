@@ -3,6 +3,7 @@ package site
 import (
 	"math"
 	"net/url"
+	"slices"
 	"strings"
 	"testing"
 )
@@ -78,5 +79,21 @@ func TestAddPublicPriceRangeFilterKeepsBoundsOnTheSameOffer(t *testing.T) {
 	}
 	if !strings.Contains(clause, " and ") || !strings.Contains(clause, " or ") {
 		t.Fatalf("expected grouped ranges joined by OR: %s", clause)
+	}
+}
+
+func TestPublicPropertyWhereClausesRecognizeAccentedLaunches(t *testing.T) {
+	for _, value := range []string{"lancamento", "Lançamento", "lanÃ§amento", "launch", "release"} {
+		t.Run(value, func(t *testing.T) {
+			args := []any{"organization"}
+			publicPropertyWhereClauses(url.Values{"finalidade": {value}}, "", &args)
+			if len(args) != 2 {
+				t.Fatalf("expected one deal filter, got %#v", args)
+			}
+			aliases, ok := args[1].([]string)
+			if !ok || !slices.Contains(aliases, "lançamento") || !slices.Contains(aliases, "lanã§amento") {
+				t.Fatalf("expected current and legacy published launch values, got %#v", args[1])
+			}
+		})
 	}
 }

@@ -17,6 +17,8 @@ try {
   Object.assign(report, { runId: context.manifest.runId, fullSchema: context.fullSchema,
     observations: context.observations, created: context.created, phase: 'running' });
   const org = context.fixture.organizations[0];
+  const capabilities = requireStatus(await context.request(org, 'admin', 'GET', '/v1/round-robins/capabilities'), 200, 'weekly schedule capability');
+  assert.equal(capabilities.data.managedSchedules, true, 'Install and verify the managed queue database contracts in the test environment first');
   for (const queueId of ['705934de-7e3f-4ada-878b-2b80cacd59d2', '00c38ee2-e8e4-472f-bfe4-a477e9c567e2']) {
     const stored = (await context.db.query('select settings from public.round_robins where organization_id=$1 and id=$2', [org.id, queueId])).rows[0].settings;
     const response = requireStatus(await context.request(org, 'admin', 'GET', `/v1/round-robins/${queueId}`), 200, 'real editor queue GET');
@@ -41,6 +43,20 @@ try {
   const persisted = (await context.db.query('select settings from public.round_robins where organization_id=$1 and id=$2', [org.id, closed.id])).rows[0].settings;
   assert.deepEqual(persisted.operating_schedule, original);
   report.tests.push({ name: 'closed calendar with explicit null clocks survives name-only PATCH and persisted readback', queueId: closed.id, passed: true });
+
+  const calendar = structuredClone(original);
+  calendar.timezone = 'America/Sao_Paulo';
+  calendar.days[1] = { ...calendar.days[1], is_active: true, start_time: '09:10', end_time: '18:50' };
+  calendar.days[5] = { ...calendar.days[5], is_active: true, start_time: '22:05', end_time: '06:15' };
+  const saved = assertQueueEditorResponse(requireStatus(await context.request(org, 'admin', 'PATCH', `/v1/round-robins/${closed.id}`, {
+    expectedRevision: updated.revision, settings: { ...updated.settings, operating_schedule: calendar },
+  }), 200, 'save custom weekly hours'));
+  const reopened = assertQueueEditorResponse(requireStatus(await context.request(org, 'admin', 'GET', `/v1/round-robins/${closed.id}`), 200, 'reopen edited queue'));
+  assert.ok(saved.revision > updated.revision);
+  assert.deepEqual(reopened.settings.operating_schedule, calendar);
+  const savedSettings = await context.db.query('select settings from public.round_robins where organization_id=$1 and id=$2', [org.id, closed.id]);
+  assert.deepEqual(savedSettings.rows[0].settings.operating_schedule, calendar);
+  report.tests.push({ name: 'custom minutes and overnight shifts survive revision-checked PATCH, reopening and database readback', queueId: closed.id, passed: true });
   report.phase = 'verifying_cleanup'; await save();
 } catch (error) {
   report.phase = 'failed'; report.error = { message: error.message, code: error.code }; process.exitCode = 1;

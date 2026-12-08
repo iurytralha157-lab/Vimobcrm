@@ -29,6 +29,93 @@ desses arquivos não confirma quais passos foram executados no ambiente atual.
 
 ## Inbox de webhooks
 
+### Observação por sessão e preparo para rotação · P14 · 01/12/2026
+
+A [consulta por sessão](../../scripts/maintenance/observe-whatsapp-webhook-session.sql)
+recebe `organization_id` e `session_id` e limita a leitura a 8 segundos. Registra
+época ativa, lane, idade do passivo, itens vencidos antes do roteamento, adiados,
+esgotados, execução Edge, barreiras de sessão e resultados duráveis recentes.
+O total de resultados nas últimas 24 horas é da sessão inteira e se repete por
+lane. Uma linha com lane vazia indica sessão encontrada sem trabalho pendente ou
+falha recente. Nenhuma linha indica que o par organização e sessão não foi achado.
+O resultado contém somente metadados de suporte e a transação é somente leitura.
+
+Use o [diagnóstico de dependências](../../scripts/maintenance/diagnose-whatsapp-webhook-dependencies.sql)
+para seguir os predecessores após encontrar fila parada. A contagem de vencidos
+antecede as decisões de rota e a barreira pendente não basta para determinar a
+raiz. Qualquer recuperação exige a [revisão por cadeia](whatsapp-webhook-recovery-manifest.md)
+com época, vínculo, snapshots, retenção, recibos, efeitos já produzidos e
+deduplicação reconciliados. A prévia continua sob revisão antes de reativar uma
+raiz e os descendentes mantêm a ordem normal. Preserve os originais e a chave de
+idempotência de cada item.
+
+#### Inventário de credenciais e compatibilidade
+
+| Caminho | Necessidade |
+| --- | --- |
+| Go e Evolution Go | `CreateSession`, `RecreateSession` e `superviseSessionLocked` geram, leem ou preservam `token` e `webhook_token` na sessão. A autenticação de ações do provider usa o token da sessão e algumas chamadas de administração usam a chave global. O fallback legado para a chave global precisa de inventário antes de ser retirado. |
+| Entrada Go e worker | `AuthorizeEvolutionWebhookRoute` e `AcceptEvolutionWebhook` autorizam callback e vínculo. `claimEvolutionWebhooksForWorker` lê a prova para o encaminhamento Edge. `loadAutomationReplyIngress` compara o `webhook_token` durante a admissão de respostas de automação. |
+| Edge e bridge | `evolution-go-webhook/request-security.ts` valida `webhook_token` e `evolution-webhook/request-security.ts` valida a mesma chave no fluxo legado. `evolution-proxy` lê o valor ao montar o bridge. `providerMediaToken` e `sync-whatsapp-contacts` leem o `token` de ações no provedor. `message-sender` e `session-health-check` também consultam a tabela e devem constar nos testes de regressão. |
+| Web e suporte | A API Go serializa uma cópia de `advanced_settings` e remove credenciais em objetos e listas, inclusive nomes alternativos de cabeçalho e URL. Os grants da [migration de fronteira Go](../../supabase/migrations/20260728170000_harden_whatsapp_backend_only_contract.sql) mantêm as tabelas brutas fora de PostgREST para `anon` e `authenticated`. |
+
+A proteção de saída local preserva o mapa interno para operações de sessão. A
+leitura e escrita direta de segredos no JSON persistido continuam presentes.
+A [migration aditiva do P14](../../supabase/migrations/20261201154908_prepare_whatsapp_webhook_vault_reference.sql)
+cria a referência privada para o `webhook_token` de entrada. A migration apenas
+cria o schema de preparação. O passo explícito copia a credencial atual para o
+[Supabase Vault](https://supabase.com/docs/guides/database/vault). O token de
+ações no provedor continua na configuração legada. Go, Edge e bridge mantêm as
+leituras existentes durante esta preparação.
+
+Após conferir identidade do banco, disponibilidade do Vault e fixture sintética,
+o operador do banco usa `private.preview_whatsapp_webhook_token_vault(organization_id, session_id)`.
+Somente `eligible` permite o passo explícito
+`private.stage_whatsapp_webhook_token_vault(organization_id, session_id)`.
+A prévia e a escrita devolvem apenas estado. Escopo errado, sessão inativa,
+credencial inválida, callback legado com segredo, Vault ausente e drift têm
+estados próprios. A escrita trava a sessão antes de copiar, e repetir com valor
+igual mantém a referência. Drift ou referência ausente exigem reconciliação e
+bloqueiam novas cópias até decisão explícita. O canário de preparação local
+termina com `ROLLBACK` e mantém os efeitos do provedor fora da transação de teste.
+
+A retirada do segredo em JSON precisa de mudança coordenada entre Go, Edge e
+provedor. Primeiro introduza leitura compatível da referência e atualização
+transacional para os escritores aprovados. Só habilite por sessão que tenha
+compatibilidade nas duas versões e um procedimento de remoção de referências
+órfãs do Vault quando a sessão for excluída.
+
+1. Implantar a observação e confirmar o inventário no ambiente aprovado.
+   Comparar organização, sessão, versão do provedor, modo nativo/Edge,
+   época, URL tokenless, estágio do supervisor e consumidores de ausência de
+   token usando apenas contagens e estado por sessão.
+2. Introduzir leitura no servidor pelo novo identificador e manter o caminho
+   anterior durante o canário de compatibilidade. Identificar o valor por
+   finalidade, tenant, sessão e versão. Em erro de recuperação da nova referência
+   sem alternativa comprovadamente válida, interromper a mudança para a sessão.
+3. Rotacionar apenas a sessão sintética autorizada. A janela entre versões
+   depende da aceitação do provedor e dos receipts em voo. Verificar autenticação
+   do callback e do envio, compatibilidade com a versão anterior, mensagens de
+   texto nos dois sentidos, deduplicação e continuidade da regra de predecessor.
+4. Retirar o segredo legado depois da janela e da reconciliação dos originais.
+   Se o canário falhar, interromper os lotes seguintes e restaurar a referência
+   anterior se o provedor ainda a aceitar. Mantenha o histórico, os recibos e a
+   execução exclusiva dos avisos no worker Go. Voz e anexos seguem seus canários.
+
+**Evidência local.** O pacote Go `whatsapp` passou, inclusive a serialização de
+configurações com objetos e listas de fixture. A consulta passou em PostgreSQL
+descartável com 15 asserções sobre duas organizações, época, lanes, idade,
+barreira, atraso, Edge, resultado durável e preservação das linhas originais.
+A migration e o pgTAP de preparação passaram com 19 asserções no PostgreSQL
+17.6 descartável com Supabase Vault 0.3.1 nativo. O ensaio comprovou o texto
+cifrado armazenado, a igualdade após decriptar, as permissões, o escopo, a
+repetição segura, o drift e a preservação dos campos legados. A leitura após
+rollback encontrou zero referências e zero segredos. Outros 11 testes sintéticos
+passaram para a autenticação do callback e encaminhamento Edge/bridge.
+Leitura da referência em runtime, rotação real, tráfego de provedor e recuperação
+histórica ficam pendentes da implementação e do piloto autorizado.
+
+### Regras de processamento
+
 - O claim separa `live` e `backlog`, considera itens `pending` ou `retry` da
   época ativa da sessão e exige o snapshot de roteamento versão 1.
 - Na mesma época, lane e rota (`routing_key`), itens mais antigos por

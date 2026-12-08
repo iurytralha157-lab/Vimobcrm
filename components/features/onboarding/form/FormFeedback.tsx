@@ -126,7 +126,7 @@ export function StepIndicator({
         {steps.map((item) => (
           <span
             key={item}
-            className={item <= currentStep ? "h-px bg-primary" : "h-px bg-[var(--app-border)]"}
+            className={item <= currentStep ? "h-1 rounded-full bg-primary" : "h-1 rounded-full bg-[var(--app-border)]"}
             aria-hidden="true"
           />
         ))}

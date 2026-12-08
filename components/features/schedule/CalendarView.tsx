@@ -126,6 +126,8 @@ interface ActivityCardProps {
   resizable?: boolean;
   narrow?: boolean;
   displayDurationMinutes?: number;
+  /** Aprovado 06/12: vários eventos no mesmo horário viram cápsulas compactas empilhadas. */
+  capsule?: boolean;
   lifecycleNow: number;
   timeZone: string;
 }
@@ -144,6 +146,7 @@ function ActivityCard({
   resizable = true,
   narrow = false,
   displayDurationMinutes,
+  capsule = false,
   lifecycleNow,
   timeZone,
 }: ActivityCardProps) {
@@ -187,9 +190,12 @@ function ActivityCard({
     tempHeight === null
       ? duration
       : Math.max(Math.round(tempHeight / (56 / 60)), 1);
-  const density = getCalendarEventDensity(displayedDuration);
+  const density = capsule ? "compact" : getCalendarEventDensity(displayedDuration);
   const isNarrow = narrow || isCalendarEventNarrow(styleWidth);
   const activityTitle = getScheduleDisplayTitle(event);
+  const CapsuleTypeIcon = capsule && !event.is_masked
+    ? eventTypeIcons[event.event_type as EventType] || CalendarIcon
+    : null;
   const activityTimeLabel = event.is_all_day
     ? "Dia inteiro"
     : `${formatScheduleZonedTime(start, timeZone)} às ${formatScheduleZonedTime(end, timeZone)}`;
@@ -350,6 +356,9 @@ function ActivityCard({
           height: currentHeight,
         }}
       >
+        {CapsuleTypeIcon && (
+          <CapsuleTypeIcon className="h-2.5 w-2.5 shrink-0 opacity-90" aria-hidden="true" />
+        )}
         <span
           data-calendar-event-title
           className="min-w-0 flex-1 truncate text-[10px] font-medium leading-none"
@@ -681,7 +690,7 @@ export function CalendarView({
 
   const timedLayouts = useMemo(() => {
     const dates = viewMode === "week" ? weekDays : viewMode === "day" ? [pivotDate] : [];
-    const maxColumns = viewMode === "week" ? 2 : 4;
+    const maxColumns = viewMode === "week" ? 4 : 6;
     return new Map(dates.map((date) => {
       const key = format(date, "yyyy-MM-dd");
       return [key, layoutScheduleCalendarSegments(eventsByDate[key] || [], timeZone, maxColumns)];
@@ -704,8 +713,10 @@ export function CalendarView({
           const realDurationMinutes = (end.getTime() - start.getTime()) / 60_000;
           const canResizeInGrid = !event.is_all_day &&
             Math.abs(geometry.durationMinutes - realDurationMinutes) < 0.001;
-          const width = 100 / totalColumns;
-          const columnGutter = overflowGutter / totalColumns;
+          // Aprovado 06/12: sozinho no horário preenche o bloco da duração;
+          // com vizinhos no mesmo horário, cada um vira uma cápsula compacta empilhada.
+          const isCapsule = totalColumns > 1;
+          const capsuleStackOffset = 22;
 
           return (
             <ActivityCard
@@ -718,17 +729,26 @@ export function CalendarView({
               onEditEvent={onEditEvent}
               onEventUpdate={onEventUpdate}
               editable={isEventTimingEditable(event)}
-              resizable={segment.isLast && canResizeInGrid}
-              narrow={viewMode === "week" && hasOverflow}
+              resizable={segment.isLast && canResizeInGrid && !isCapsule}
+              narrow={viewMode === "week" && hasOverflow && !isCapsule}
+              capsule={isCapsule}
               lifecycleNow={currentTime ?? 0}
               timeZone={timeZone}
-              style={{
-                top: `${geometry.startMinutes * (56 / 60)}px`,
-                height: `${height}px`,
-                minHeight: `${Math.min(28, height)}px`,
-                width: `calc(${width}% - ${columnGutter + 4}px)`,
-                left: `calc(${column * width}% - ${column * columnGutter}px + 2px)`,
-              }}
+              style={isCapsule
+                ? {
+                    top: `${geometry.startMinutes * (56 / 60) + column * capsuleStackOffset}px`,
+                    height: "20px",
+                    minHeight: "20px",
+                    width: `calc(100% - ${overflowGutter + 4}px)`,
+                    left: "2px",
+                  }
+                : {
+                    top: `${geometry.startMinutes * (56 / 60)}px`,
+                    height: `${height}px`,
+                    minHeight: `${Math.min(28, height)}px`,
+                    width: `calc(100% - ${overflowGutter + 4}px)`,
+                    left: "2px",
+                  }}
             />
           );
         })}
@@ -865,8 +885,13 @@ export function CalendarView({
                         <span className="truncate tracking-tight">
                           {eventTitle}
                         </span>
+                        {!event.is_all_day && (
+                          <span className="ml-auto shrink-0 text-[9px] font-light leading-none tabular-nums opacity-80">
+                            {formatScheduleZonedTime(segment.start, timeZone)}
+                          </span>
+                        )}
                         {lifecycle !== "open" && lifecycle !== "busy" && (
-                          <span className="ml-auto h-1.5 w-1.5 shrink-0 rounded-full bg-white/90" />
+                          <span className={cn("h-1.5 w-1.5 shrink-0 rounded-full bg-white/90", event.is_all_day && "ml-auto")} />
                         )}
                       </button>
                     );

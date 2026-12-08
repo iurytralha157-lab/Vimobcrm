@@ -1,6 +1,9 @@
 package users
 
-import "errors"
+import (
+	"encoding/json"
+	"errors"
+)
 
 const maxSummaryIDs = 100
 
@@ -14,6 +17,7 @@ const (
 
 var (
 	ErrInvalidInput              = errors.New("invalid user input")
+	ErrGlobalProfileFields       = errors.New("global profile fields are not editable through a membership")
 	ErrUserNotFound              = errors.New("user not found")
 	ErrUserConflict              = errors.New("user conflict")
 	ErrUserTeamMembershipChanged = errors.New("user team membership changed during removal")
@@ -26,6 +30,14 @@ type Summary struct {
 	ID        string  `json:"id"`
 	Name      *string `json:"name"`
 	AvatarURL *string `json:"avatar_url"`
+}
+
+type OrganizationUserOption struct {
+	ID        string  `json:"id"`
+	Name      string  `json:"name"`
+	AvatarURL *string `json:"avatar_url"`
+	Role      string  `json:"role"`
+	IsActive  bool    `json:"is_active"`
 }
 
 type Envelope[T any] struct {
@@ -44,6 +56,7 @@ type User struct {
 	Whatsapp           *string `json:"whatsapp"`
 	CreatedAt          string  `json:"created_at"`
 	UpdatedAt          string  `json:"updated_at"`
+	membershipActive   bool
 }
 
 type UserOrganization struct {
@@ -89,19 +102,18 @@ type UpdateUserRequest struct {
 }
 
 type UpdateUserPayload struct {
-	Name      *string `json:"name"`
-	Role      *string `json:"role"`
-	IsActive  *bool   `json:"is_active"`
-	AvatarURL *string `json:"avatar_url"`
-	Whatsapp  *string `json:"whatsapp"`
+	Role     *string `json:"role"`
+	IsActive *bool   `json:"is_active"`
+
+	// Detect legacy profile keys, even when older clients send explicit null.
+	Name      json.RawMessage `json:"name"`
+	AvatarURL json.RawMessage `json:"avatar_url"`
+	Whatsapp  json.RawMessage `json:"whatsapp"`
 }
 
 type UpdateUserInput struct {
-	Name      *string
-	Role      *string
-	IsActive  *bool
-	AvatarURL *string
-	Whatsapp  *string
+	Role     *string
+	IsActive *bool
 }
 
 type MutateUserResult struct {

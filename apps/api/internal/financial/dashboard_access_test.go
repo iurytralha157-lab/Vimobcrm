@@ -8,7 +8,7 @@ import (
 )
 
 func TestDashboardFinancialAccessPreservesFinancialDomainScope(t *testing.T) {
-	t.Setenv("FINANCIAL_ORGANIZATION_IDS", "")
+	t.Setenv("FINANCIAL_ORGANIZATION_IDS", "organization")
 	for _, scenario := range []struct {
 		name, role, organization string
 		grants                   []string
@@ -21,7 +21,7 @@ func TestDashboardFinancialAccessPreservesFinancialDomainScope(t *testing.T) {
 		{"financial manager", "user", "Vetter Co.", []string{permissions.FinancialManage}, true, true},
 		{"administrator", "admin", "Vetter Co.", nil, true, true},
 		{"owner", "owner", "Vetter Co.", nil, true, true},
-		{"disabled organization", "admin", "Synthetic Company", nil, false, false},
+		{"administrator after organization rename", "admin", "Synthetic Company", nil, true, true},
 	} {
 		t.Run(scenario.name, func(t *testing.T) {
 			actor := tenant.Context{UserID: "actor", OrganizationID: "organization", OrganizationName: scenario.organization,
@@ -43,12 +43,17 @@ func TestDashboardFinancialAccessKeepsOrganizationAllowlist(t *testing.T) {
 		t.Fatal("configured organization was denied")
 	}
 	actor.OrganizationID = "organization-b"
+	actor.OrganizationName = "Vetter Co."
 	if CanReadDashboardFinancial(actor) {
 		t.Fatal("other organization was authorized")
 	}
 	actor.OrganizationID = ""
-	actor.OrganizationName = "Vetter Co."
 	if CanReadDashboardFinancial(actor) {
 		t.Fatal("missing organization was authorized")
+	}
+	t.Setenv("FINANCIAL_ORGANIZATION_IDS", "")
+	actor.OrganizationID = "organization-a"
+	if CanReadDashboardFinancial(actor) {
+		t.Fatal("an empty list must not activate a display-name entitlement")
 	}
 }

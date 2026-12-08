@@ -19,33 +19,60 @@ func (handler Handler) ListContacts(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	requestedMode := strings.ToLower(strings.TrimSpace(r.URL.Query().Get("mode")))
-	if (requestedMode == "export" || requestedMode == "full") && !tenantContext.HasPermission(permissions.LeadExport) {
+	export := requestedMode == "export" || requestedMode == "full"
+	if export && !tenantContext.HasPermission(permissions.LeadExport) {
 		httpserver.WriteError(w, r, http.StatusForbidden, "permission_denied", "You do not have permission to export leads.")
 		return
+	}
+	startedAt := time.Now()
+	if export {
+		httpserver.LogOperation(r, "contact_export", "request_started", startedAt, nil)
 	}
 
 	filter, err := ParseContactListFilter(r.URL.Query())
 	if err != nil {
+		logContactExport(r, export, startedAt, "invalid_request", err)
 		writeLeadError(w, r, err)
 		return
 	}
 	if filter.ResponseMode == "page" {
 		page, err := handler.repo.ListContactsPage(r.Context(), tenantContext, filter)
 		if err != nil {
+			logContactExport(r, export, startedAt, "page_read_failed", err)
 			writeLeadError(w, r, err)
 			return
 		}
-		httpserver.WriteJSON(w, http.StatusOK, page)
+		err = httpserver.WriteJSON(w, http.StatusOK, page)
+		logContactExport(r, export, startedAt, "response", err)
 		return
 	}
 
 	contacts, err := handler.repo.ListContacts(r.Context(), tenantContext, filter)
 	if err != nil {
+		logContactExport(r, export, startedAt, "list_read_failed", err)
 		writeLeadError(w, r, err)
 		return
 	}
 
-	httpserver.WriteJSON(w, http.StatusOK, map[string][]Contact{"data": contacts})
+	err = httpserver.WriteJSON(w, http.StatusOK, map[string][]Contact{"data": contacts})
+	logContactExport(r, export, startedAt, "response", err)
+}
+
+func logContactExport(r *http.Request, export bool, startedAt time.Time, phase string, err error) {
+	if !export {
+		return
+	}
+	if ctxErr := r.Context().Err(); ctxErr != nil {
+		httpserver.LogOperation(r, "contact_export", "cancelled", startedAt, ctxErr)
+		return
+	}
+	if phase == "response" && err != nil {
+		phase = "response_write_failed"
+	}
+	if phase == "response" && err == nil {
+		phase = "response_written"
+	}
+	httpserver.LogOperation(r, "contact_export", phase, startedAt, err)
 }
 
 func (handler Handler) ListTags(w http.ResponseWriter, r *http.Request) {

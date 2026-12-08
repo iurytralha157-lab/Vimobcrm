@@ -298,6 +298,15 @@ func (repo Repository) getSearchFilter(ctx context.Context, tenantContext tenant
 }
 
 func (repo Repository) ensurePublicSiteActive(ctx context.Context, organizationID string) error {
+	// An active site may still receive submissions from pages opened before maintenance.
+	return repo.ensurePublicSiteAvailable(ctx, organizationID, true)
+}
+
+func (repo Repository) ensurePublicSiteBrowsable(ctx context.Context, organizationID string) error {
+	return repo.ensurePublicSiteAvailable(ctx, organizationID, false)
+}
+
+func (repo Repository) ensurePublicSiteAvailable(ctx context.Context, organizationID string, allowMaintenance bool) error {
 	var exists bool
 	if err := repo.db.Pool().QueryRow(ctx, `
 		select exists (
@@ -307,8 +316,9 @@ func (repo Repository) ensurePublicSiteActive(ctx context.Context, organizationI
 			where s.organization_id = $1::uuid
 			  and s.is_active = true
 			  and o.is_active = true
+			  and ($2::boolean or not s.maintenance_mode)
 		)
-	`, organizationID).Scan(&exists); err != nil {
+	`, organizationID, allowMaintenance).Scan(&exists); err != nil {
 		return err
 	}
 	if !exists {

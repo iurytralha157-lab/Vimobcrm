@@ -69,7 +69,7 @@ export function CommissionsSection() {
               id="property-sale-commission"
               type="number"
               min="0"
-              step={formData.tipo_comissao === "valor_fixo" ? "0.01" : "0.1"}
+              step={formData.tipo_comissao === "valor_fixo" ? "0.01" : "any"}
               value={formData.comissao_venda}
               onChange={(e) => set("comissao_venda", e.target.value)}
               placeholder="5"
@@ -81,7 +81,7 @@ export function CommissionsSection() {
               id="property-rental-commission"
               type="number"
               min="0"
-              step={formData.tipo_comissao === "valor_fixo" ? "0.01" : "0.1"}
+              step={formData.tipo_comissao === "valor_fixo" ? "0.01" : "any"}
               value={formData.comissao_locacao}
               onChange={(e) =>
                 set("comissao_locacao", e.target.value)

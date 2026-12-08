@@ -29,6 +29,7 @@ import { getDateRangeFromPreset } from "@/hooks/use-dashboard-filters";
 import { useSharedFilters } from "@/hooks/use-shared-filters";
 import { useRelativeDateClock } from "@/hooks/shared/use-relative-date-clock";
 import { getMarketingDashboardErrorState } from "@/lib/analytics/marketing-dashboard-error";
+import type { MarketingConnectionAsset } from "@/lib/api/marketing-connections";
 import { cn } from "@/lib/utils";
 
 import { MarketingDataState } from "./MarketingDataState";
@@ -148,11 +149,20 @@ export function MarketingScreen({ activeTab, tabHrefs }: MarketingScreenProps) {
   const connectionsQuery = useMarketingConnections({ enabled: model.canManageIntegration });
   const connectionSync = useSyncMarketingConnection();
   const usesLegacyMeta = !connectionsQuery.isError && connectionsQuery.data?.enabled === false;
-  const syncableConnection = !connectionsQuery.isError && connectionsQuery.data?.enabled
-    ? connectionsQuery.data.connections.find((connection) =>
-        connection.status !== "expired" && connection.assets.some((asset) => asset.is_selected && asset.type !== "page"),
+  const accountFilter = dashboardFilters.accountId;
+  const normalizedAccountFilter = accountFilter?.replace(/^act_/i, "");
+  const matchesPaidAccount = (asset: MarketingConnectionAsset) =>
+    asset.type === "ad_account" && asset.is_selected &&
+    (!accountFilter || (Boolean(normalizedAccountFilter) &&
+      asset.external_id.replace(/^act_/i, "") === normalizedAccountFilter));
+  const matchingConnections = !connectionsQuery.isError && connectionsQuery.data?.enabled
+    ? connectionsQuery.data.connections.filter((connection) =>
+        connection.status !== "expired" && connection.assets.some((asset) =>
+          accountFilter ? matchesPaidAccount(asset) : asset.is_selected && asset.type !== "page",
+        ),
       )
-    : undefined;
+    : [];
+  const syncableConnection = matchingConnections.length === 1 ? matchingConnections[0] : undefined;
   const integrationHref = usesLegacyMeta ? "/settings/integrations/meta" : MARKETING_CONNECTION_HREF;
   const integrationQuery = usesLegacyMeta ? model.integrationsQuery : connectionsQuery;
   const canSyncIntegration = model.canSyncIntegration &&
@@ -193,7 +203,12 @@ export function MarketingScreen({ activeTab, tabHrefs }: MarketingScreenProps) {
     data?.summary.totalRevenue ||
     data?.summary.conversations_count,
   );
-  const showPaidCoverage = usesPaidMediaScope && hasSynchronizedData &&
+  const hasPaidCoverageScope = Boolean(
+    coverageFrom || coverageTo ||
+    (usesLegacyMeta && model.integrationState.hasAdAccount) ||
+    matchingConnections.some((connection) => connection.assets.some(matchesPaidAccount)),
+  );
+  const showPaidCoverage = usesPaidMediaScope && hasSynchronizedData && hasPaidCoverageScope &&
     !model.insightsQuery.isPlaceholderData &&
     (!coverageFrom || !coverageTo || coverageFrom > model.dateRange.from || coverageTo < model.dateRange.to);
   const scopeOptions = useMemo(() => {

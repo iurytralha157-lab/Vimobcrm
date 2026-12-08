@@ -1,7 +1,7 @@
 begin;
 
 create extension if not exists pgtap with schema extensions;
-select plan(54);
+select plan(57);
 
 select is(
   (
@@ -208,8 +208,8 @@ select ok(
 );
 
 select ok(
-  to_regclass('public.stages_one_qualified_per_pipeline_idx') is not null,
-  'partial unique index protects qualification-stage selection'
+  to_regclass('public.stages_one_qualified_per_pipeline_idx') is null,
+  'the stages table no longer limits qualification to one stage per pipeline'
 );
 
 select ok(
@@ -331,12 +331,19 @@ values (
 );
 
 insert into public.pipelines (id, organization_id, name, position)
-values (
-  '81000000-0000-4000-8000-000000000010',
-  '81000000-0000-4000-8000-000000000001',
-  'Pipeline Meta',
-  1
-);
+values
+  (
+    '81000000-0000-4000-8000-000000000010',
+    '81000000-0000-4000-8000-000000000001',
+    'Pipeline Meta',
+    1
+  ),
+  (
+    '81000000-0000-4000-8000-000000000017',
+    '81000000-0000-4000-8000-000000000001',
+    'Segunda pipeline Meta',
+    2
+  );
 
 insert into public.stages (
   id,
@@ -345,7 +352,8 @@ insert into public.stages (
   name,
   stage_key,
   position,
-  is_qualified
+  is_qualified,
+  is_won
 )
 values
   (
@@ -355,6 +363,7 @@ values
     'Entrada',
     'entrada-meta-pgtap',
     1,
+    false,
     false
   ),
   (
@@ -364,7 +373,8 @@ values
     'Qualificado',
     'qualificado-meta-pgtap',
     2,
-    true
+    true,
+    false
   ),
   (
     '81000000-0000-4000-8000-000000000013',
@@ -373,7 +383,28 @@ values
     'Outra etapa',
     'outra-meta-pgtap',
     3,
+    false,
     false
+  ),
+  (
+    '81000000-0000-4000-8000-000000000014',
+    '81000000-0000-4000-8000-000000000001',
+    '81000000-0000-4000-8000-000000000017',
+    'Qualificado na segunda pipeline',
+    'qualificado-segunda-meta-pgtap',
+    1,
+    true,
+    false
+  ),
+  (
+    '81000000-0000-4000-8000-000000000015',
+    '81000000-0000-4000-8000-000000000001',
+    '81000000-0000-4000-8000-000000000017',
+    'Ganho',
+    'ganho-meta-pgtap',
+    2,
+    false,
+    true
   );
 
 insert into public.meta_integrations (
@@ -467,20 +498,30 @@ select lives_ok(
   'ordinary edits preserve the selected qualification stage'
 );
 
-select throws_ok(
+select lives_ok(
   $$
     update public.stages
     set is_qualified = true
     where id = '81000000-0000-4000-8000-000000000013'
   $$,
-  '23505',
-  null,
-  'a second qualified stage in the same pipeline is rejected'
+  'a second qualified stage can be marked in the same pipeline'
 );
 
-update public.stages
-set is_qualified = false
-where id = '81000000-0000-4000-8000-000000000012';
+select results_eq(
+  $$
+    select id
+    from public.stages
+    where organization_id = '81000000-0000-4000-8000-000000000001'
+      and is_qualified
+    order by id
+  $$,
+  $$ values
+    ('81000000-0000-4000-8000-000000000012'::uuid),
+    ('81000000-0000-4000-8000-000000000013'::uuid),
+    ('81000000-0000-4000-8000-000000000014'::uuid)
+  $$,
+  'qualification stays enabled on both stages in one pipeline and on a stage in another'
+);
 
 select throws_ok(
   $$
@@ -492,10 +533,6 @@ select throws_ok(
   null,
   'won/lost/inactive stages cannot be qualification stages'
 );
-
-update public.stages
-set is_qualified = true
-where id = '81000000-0000-4000-8000-000000000012';
 
 insert into public.leads (
   id,
@@ -790,9 +827,114 @@ select is(
   'repeating the won state cannot duplicate funnel events'
 );
 
+insert into public.leads (
+  id, organization_id, pipeline_id, stage_id, name, source, deal_status, stage_entered_at
+)
+select lead_id::uuid,
+       '81000000-0000-4000-8000-000000000001'::uuid,
+       '81000000-0000-4000-8000-000000000010'::uuid,
+       '81000000-0000-4000-8000-000000000011'::uuid,
+       lead_name, 'meta', 'open', now()
+from (values
+  ('81000000-0000-4000-8000-000000000033', 'Lead com múltiplas etapas qualificadas'),
+  ('81000000-0000-4000-8000-000000000034', 'Lead qualificado na segunda pipeline'),
+  ('81000000-0000-4000-8000-000000000035', 'Lead ganho direto')
+) as scenario(lead_id, lead_name);
+
+update public.lead_entry_events as entry
+set provider = 'meta',
+    provider_event_id = scenario.leadgen_id,
+    page_id = '123456789012345',
+    metadata = jsonb_build_object('integration_id', '81000000-0000-4000-8000-000000000020')
+from (values
+  ('81000000-0000-4000-8000-000000000033', '4334567890123456'),
+  ('81000000-0000-4000-8000-000000000034', '4434567890123456'),
+  ('81000000-0000-4000-8000-000000000035', '4534567890123456')
+) as scenario(lead_id, leadgen_id)
+where entry.organization_id = '81000000-0000-4000-8000-000000000001'
+  and entry.lead_id = scenario.lead_id::uuid
+  and entry.entry_type = 'initial';
+
+update public.leads
+set stage_id = '81000000-0000-4000-8000-000000000013',
+    stage_entered_at = clock_timestamp()
+where id = '81000000-0000-4000-8000-000000000033';
+
+update public.leads
+set stage_id = '81000000-0000-4000-8000-000000000012',
+    stage_entered_at = clock_timestamp()
+where id = '81000000-0000-4000-8000-000000000033';
+
+update public.leads
+set pipeline_id = '81000000-0000-4000-8000-000000000017',
+    stage_id = '81000000-0000-4000-8000-000000000014',
+    stage_entered_at = clock_timestamp()
+where id in (
+  '81000000-0000-4000-8000-000000000033',
+  '81000000-0000-4000-8000-000000000034'
+);
+
+update public.leads
+set pipeline_id = '81000000-0000-4000-8000-000000000017',
+    stage_id = '81000000-0000-4000-8000-000000000015',
+    stage_entered_at = clock_timestamp(),
+    deal_status = 'won',
+    won_at = clock_timestamp()
+where id in (
+  '81000000-0000-4000-8000-000000000033',
+  '81000000-0000-4000-8000-000000000035'
+);
+
+select results_eq(
+  $$
+    select lead_id, pipeline_id, stage_id, coalesce(metadata->>'implicit_from_conversion', 'false')
+    from public.lead_funnel_events
+    where event_kind = 'qualified'
+      and lead_id in (
+        '81000000-0000-4000-8000-000000000033',
+        '81000000-0000-4000-8000-000000000034',
+        '81000000-0000-4000-8000-000000000035'
+      )
+    order by lead_id
+  $$,
+  $$ values
+    ('81000000-0000-4000-8000-000000000033'::uuid, '81000000-0000-4000-8000-000000000010'::uuid,
+      '81000000-0000-4000-8000-000000000013'::uuid, 'false'),
+    ('81000000-0000-4000-8000-000000000034'::uuid, '81000000-0000-4000-8000-000000000017'::uuid,
+      '81000000-0000-4000-8000-000000000014'::uuid, 'false'),
+    ('81000000-0000-4000-8000-000000000035'::uuid, '81000000-0000-4000-8000-000000000017'::uuid,
+      null::uuid, 'true')
+  $$,
+  'the first qualified stage is preserved across stages and pipelines, and a direct win qualifies once'
+);
+
+select results_eq(
+  $$
+    select lead_id, array_agg(event_name order by event_sequence)
+    from public.meta_crm_event_outbox
+    where status = 'pending'
+      and lead_id in (
+        '81000000-0000-4000-8000-000000000033',
+        '81000000-0000-4000-8000-000000000034',
+        '81000000-0000-4000-8000-000000000035'
+      )
+    group by lead_id
+    order by lead_id
+  $$,
+  $$ values
+    ('81000000-0000-4000-8000-000000000033'::uuid, array['VimobInitialLead', 'VimobQualifiedLead', 'VimobConvertedLead']),
+    ('81000000-0000-4000-8000-000000000034'::uuid, array['VimobInitialLead', 'VimobQualifiedLead']),
+    ('81000000-0000-4000-8000-000000000035'::uuid, array['VimobInitialLead', 'VimobQualifiedLead', 'VimobConvertedLead'])
+  $$,
+  'each eligible Meta entry queues its funnel events in order without duplicate qualifications'
+);
+
 update public.stages
 set is_qualified = false
-where id = '81000000-0000-4000-8000-000000000012';
+where id in (
+  '81000000-0000-4000-8000-000000000012',
+  '81000000-0000-4000-8000-000000000013'
+);
 
 update public.stages
 set is_qualified = true

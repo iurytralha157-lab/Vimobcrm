@@ -18,6 +18,18 @@ export function creativeMedia(creative: RankedCreative) {
   };
 }
 
+function creativeAction(creative: RankedCreative) {
+  const permalink = safeExternalUrl(creative.creative_permalink_url);
+  if (permalink) {
+    return { href: permalink, label: creative.source_kind === "organic" ? "Ver publicação" : "Ver anúncio" };
+  }
+
+  const media = safeExternalUrl(creative.creative_video_url) ??
+    safeExternalUrl(creative.creative_url) ??
+    safeExternalUrl(creative.thumbnail_url);
+  return media ? { href: media, label: "Ver mídia" } : null;
+}
+
 function DarkStat({ label, value }: { label: string; value: string }) {
   return (
     <div className="min-w-0">
@@ -28,7 +40,7 @@ function DarkStat({ label, value }: { label: string; value: string }) {
 }
 
 export function CreativeDarkCard({ creative, rank }: { creative: RankedCreative; rank?: number }) {
-  const link = safeExternalUrl(creative.creative_permalink_url);
+  const action = creativeAction(creative);
   return (
     <div className="overflow-hidden rounded-[14px] bg-[#151515] p-2.5">
       <div className="relative overflow-hidden rounded-[8px] bg-white/10">
@@ -52,18 +64,18 @@ export function CreativeDarkCard({ creative, rank }: { creative: RankedCreative;
           <DarkStat label="Leads" value={formatCount(creative.leads_count)} />
           <DarkStat label="Qualificados" value={formatCount(creative.qualified)} />
           <DarkStat label="Vendas no período" value={formatCount(creative.sales_count)} />
-          <DarkStat label="Investido" value={formatMoney(creative.spend, creative.currency, 0)} />
+          <DarkStat label="Investido" value={formatMoney(creative.spend, creative.currency)} />
           <DarkStat label="CTR" value={formatPercent(creative.ctr)} />
           <DarkStat label="Hook rate" value={formatPercent(creative.hook_rate)} />
         </div>
-        {link ? (
+        {action ? (
           <a
-            href={link}
+            href={action.href}
             target="_blank"
             rel="noopener noreferrer"
             className="mt-4 flex h-10 items-center justify-center rounded-full bg-primary text-[12px] font-normal text-white hover:bg-primary/90"
           >
-            Ver anúncio
+            {action.label}
           </a>
         ) : null}
       </div>
@@ -109,33 +121,47 @@ export function MarketingCreativeSpotlight({ creatives }: { creatives: RankedCre
 export function MarketingBestCreatives({ creatives }: { creatives: RankedCreative[] }) {
   const list = creatives.slice(0, 3);
   const worst = Math.max(...list.map((creative) => creative.realCpl ?? 0), 0);
+  const nameClass = "block truncate text-[12px] font-medium text-[var(--app-text-primary)]";
   return (
     <Panel title="Melhores criativos" aside="Por CPL real">
       {list.length === 0 ? <EmptyNote>Sem criativos com CPL do CRM neste recorte.</EmptyNote> : null}
       <ol className="space-y-1">
-        {list.map((creative, index) => (
-          <li key={creative.id} className={cn("flex items-center gap-3 rounded-[8px] p-2", index === 0 && "bg-primary/10")}>
-            <span className="flex h-12 w-11 shrink-0 items-center justify-center overflow-hidden rounded-[6px]">
-              <CreativeImage media={creativeMedia(creative)} size="sm" className="h-full w-full" />
-            </span>
-            <span className="min-w-0 flex-1">
-              <span className="block text-[10px] font-medium text-[var(--app-text-secondary)]">{index + 1}º lugar</span>
-              <span className="block truncate text-[12px] font-medium text-[var(--app-text-primary)]">{creative.ad_name}</span>
-              <span className="mt-0.5 flex items-baseline justify-between gap-2 text-[11px] font-light text-[var(--app-text-secondary)]">
-                <span className="truncate">
-                  {formatCount(creative.leads_count)} leads · {formatCount(creative.qualified)} qualif.
+        {list.map((creative, index) => {
+          const action = creativeAction(creative);
+          return (
+            <li key={creative.id} className={cn("flex items-center gap-3 rounded-[8px] p-2", index === 0 && "bg-primary/10")}>
+              <span className="flex h-12 w-11 shrink-0 items-center justify-center overflow-hidden rounded-[6px]">
+                <CreativeImage media={creativeMedia(creative)} size="sm" className="h-full w-full" />
+              </span>
+              <span className="min-w-0 flex-1">
+                <span className="block text-[10px] font-medium text-[var(--app-text-secondary)]">{index + 1}º lugar</span>
+                {action ? (
+                  <a
+                    aria-label={`${action.label} de ${creative.ad_name}`}
+                    href={action.href}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className={cn(nameClass, "rounded-[2px] hover:underline focus-visible:outline-2 focus-visible:outline-primary")}
+                  >
+                    {creative.ad_name}
+                  </a>
+                ) : <span className={nameClass}>{creative.ad_name}</span>}
+                <span className="mt-0.5 flex items-baseline justify-between gap-2 text-[11px] font-light text-[var(--app-text-secondary)]">
+                  <span className="truncate">
+                    {formatCount(creative.leads_count)} leads · {formatCount(creative.qualified)} qualif.
+                  </span>
+                  <span className="whitespace-nowrap tabular-nums text-[var(--app-text-primary)]">{formatMoney(creative.realCpl, creative.currency)}</span>
                 </span>
-                <span className="whitespace-nowrap tabular-nums text-[var(--app-text-primary)]">{formatMoney(creative.realCpl, creative.currency)}</span>
+                <span className={cn("mt-1 block h-1 overflow-hidden rounded-full", NEUTRAL_SOFT)}>
+                  <span
+                    className="block h-full rounded-full bg-primary"
+                    style={{ width: `${worst ? Math.max(8, 100 - (((creative.realCpl ?? 0) / worst) * 100 - 100 / list.length)) : 100}%` }}
+                  />
+                </span>
               </span>
-              <span className={cn("mt-1 block h-1 overflow-hidden rounded-full", NEUTRAL_SOFT)}>
-                <span
-                  className="block h-full rounded-full bg-primary"
-                  style={{ width: `${worst ? Math.max(8, 100 - (((creative.realCpl ?? 0) / worst) * 100 - 100 / list.length)) : 100}%` }}
-                />
-              </span>
-            </span>
-          </li>
-        ))}
+            </li>
+          );
+        })}
       </ol>
     </Panel>
   );

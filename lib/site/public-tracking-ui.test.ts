@@ -46,8 +46,9 @@ test("public tracking follows client-side path and search navigations", () => {
   assert.match(trackerSource, /pagePath: pathname/);
   assert.match(
     trackerSource,
-    /\[organizationId, pageTitle, pathname, propertyId, serializedSearchParams\]/,
+    /\[consent, organizationId, pageTitle, pathname, propertyId, serializedSearchParams\]/,
   );
+  assert.match(trackerSource, /if \(!consent\) return/);
   assert.match(
     shellSource,
     /<Suspense fallback=\{null\}>[\s\S]*<PublicSiteTracker/,
@@ -64,6 +65,7 @@ test("public tracking forwards click attribution and confirms session start afte
   assert.match(trackingSource, /gclid: attribution\.gclid/);
   assert.match(trackingSource, /fbclid: attribution\.fbclid/);
   assert.match(trackingSource, /await coordinateSessionStart\(/);
+  assert.match(trackingSource, /if \(consent\.signal\.aborted\) return false/);
   assert.match(
     trackingSource,
     /start: \(\) =>[\s\S]*publicSiteAPI\.track\([\s\S]*event_type: "session_start"/,

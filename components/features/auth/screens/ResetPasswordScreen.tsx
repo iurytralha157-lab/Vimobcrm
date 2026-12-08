@@ -232,19 +232,17 @@ export default function ResetPasswordScreen() {
 
       {recoveryState === "invalid" || recoveryState === "incomplete" ? (
         <div className="space-y-6" aria-labelledby="password-recovery-heading">
-          <div className="rounded-[6px] bg-primary/10 p-4 text-[var(--app-text-primary)]">
-            <div className="flex items-start gap-3">
-              <AlertCircle className="mt-0.5 h-5 w-5 shrink-0 text-primary" />
-              <div>
-                <p className="text-[13px] font-medium">
-                  {recoveryState === "incomplete" ? "Não foi possível concluir" : "Link inválido ou expirado"}
-                </p>
-                <p className="mt-1 text-[12px] font-light leading-[18px] text-[var(--app-text-secondary)]">
-                  {validationMessage ||
-                    "Solicite um novo link de redefinição de senha para continuar com segurança."}
-                </p>
-              </div>
-            </div>
+          <div className="space-y-3 text-left">
+            <span
+              aria-hidden="true"
+              className="flex h-10 w-10 items-center justify-center rounded-[8px] bg-destructive/60 text-white"
+            >
+              <AlertCircle className="h-5 w-5" strokeWidth={1.6} />
+            </span>
+            <p className="text-[12px] font-light leading-[18px] text-[var(--app-text-secondary)]">
+              {validationMessage ||
+                "Solicite um novo link de redefinição de senha para continuar com segurança."}
+            </p>
           </div>
 
           <button

@@ -9,19 +9,27 @@ export const queueOperatingDaySchema = z.object({
   start_time: clockSchema.nullable(),
   end_time: clockSchema.nullable(),
 }).strict().superRefine((day, context) => {
-  if (!day.is_active) return;
   if (day.is_all_day) {
     if (day.start_time !== null || day.end_time !== null) context.addIssue({ code: z.ZodIssueCode.custom, message: 'Dia inteiro não utiliza horários de início e fim.' });
-  } else if (!day.start_time || !day.end_time || day.start_time === day.end_time) {
+    return;
+  }
+  if (!day.is_active && day.start_time === null && day.end_time === null) return;
+  if (!day.start_time || !day.end_time || day.start_time === day.end_time) {
     context.addIssue({ code: z.ZodIssueCode.custom, message: 'Defina início e fim diferentes ou selecione dia inteiro.' });
   }
 });
 
 export const queueOperatingScheduleSchema = z.object({
   version: z.literal(1),
-  timezone: z.string().trim().min(1, 'Informe o fuso horário.').max(100).refine((value) => {
-    try { new Intl.DateTimeFormat('pt-BR', { timeZone: value }).format(0); return true; } catch { return false; }
-  }, 'Informe um fuso horário válido, como America/Sao_Paulo.'),
+  timezone: z.string().trim().min(1, 'Informe o fuso horário.').max(100).transform((value, context) => {
+    try {
+      if (!/^[a-z]/i.test(value)) throw new RangeError();
+      return new Intl.DateTimeFormat('pt-BR', { timeZone: value }).resolvedOptions().timeZone;
+    } catch {
+      context.addIssue({ code: z.ZodIssueCode.custom, message: 'Informe um fuso horário válido, como America/Sao_Paulo.' });
+      return z.NEVER;
+    }
+  }),
   days: z.array(queueOperatingDaySchema).length(7),
 }).strict().superRefine((schedule, context) => {
   if (new Set(schedule.days.map((day) => day.day_of_week)).size !== 7) context.addIssue({ code: z.ZodIssueCode.custom, path: ['days'], message: 'Defina cada dia da semana uma única vez.' });

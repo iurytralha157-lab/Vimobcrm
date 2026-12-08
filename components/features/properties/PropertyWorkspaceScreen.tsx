@@ -312,10 +312,10 @@ export function PropertyWorkspaceScreen({
     !isUnavailable &&
     !isInactive &&
     property.autorizado_comercializacao !== false;
-  const propertySiteUrl = isPubliclyAvailable
-    ? sitePublication?.public_url ||
-      buildPropertySiteUrl(property.code, siteInfoQuery.data)
-    : null;
+  const configuredSiteUrl = sitePublication
+    ? sitePublication.public_url
+    : buildPropertySiteUrl(property.code, siteInfoQuery.data);
+  const propertySiteUrl = isPubliclyAvailable ? configuredSiteUrl ?? null : null;
   const today = localDateISO();
   const developmentLink = workspace.development_link;
 

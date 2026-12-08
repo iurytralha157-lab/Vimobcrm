@@ -1,9 +1,8 @@
-import type { ReactNode } from "react";
 import Link from "next/link";
 import { format } from "date-fns";
 import { ExternalLink, FileEdit, Info } from "lucide-react";
-import { Button } from "@/components/ui/button";
 import { HoverCard, HoverCardContent, HoverCardTrigger } from "@/components/ui/hover-card";
+import { InfoLine } from "@/components/features/leads";
 import type { ConversationLeadDetail } from "@/lib/api/conversation-lead-detail";
 import { formatPhoneForDisplay } from "@/lib/phone-utils";
 import {
@@ -23,16 +22,7 @@ const SOURCE_LABELS: Record<string, string> = {
   whatsapp: "Whatsapp",
 };
 
-function InfoLine({ label, value }: { label: string; value: ReactNode }) {
-  return (
-    <div className="flex min-w-0 items-start justify-between gap-3 text-xs">
-      <span className="shrink-0 text-[var(--app-text-tertiary)]">{label}</span>
-      <span className="flex min-w-0 flex-1 justify-end [overflow-wrap:anywhere] text-right font-light text-[var(--app-text-primary)]">
-        {value}
-      </span>
-    </div>
-  );
-}
+
 
 type ConversationLeadMeta = ConversationLeadDetail["meta"];
 
@@ -226,20 +216,16 @@ export function ConversationLeadContactInformation({ lead, leadDisplayName }: Co
         <h3 className={sectionTitleClassName} style={sectionTitleStyle}>
           Dados do contato
         </h3>
-        <Button
-          variant="ghost"
-          size="sm"
-          className="lead-detail-subtle-action h-7 rounded-[6px] px-2 text-[10px] font-light"
-          asChild
+        <Link
+          href={`/crm/pipelines?lead=${lead.id}`}
+          className="inline-flex h-7 items-center gap-1 rounded-[6px] bg-[var(--app-surface-solid)] px-2.5 text-xs font-extralight! text-[var(--app-text-secondary)] transition-colors hover:text-primary"
         >
-          <Link href={`/crm/pipelines?lead=${lead.id}`}>
-            <FileEdit className="h-3 w-3" />
-            Editar
-          </Link>
-        </Button>
+          <FileEdit strokeWidth={1.5} className="size-3.5" />
+          Editar
+        </Link>
       </div>
 
-      <div className="space-y-2">
+      <div className="space-y-1.5">
         {contactRows.map((row) => (
           <InfoLine key={row.label} label={row.label} value={row.value} />
         ))}

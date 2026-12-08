@@ -24,12 +24,20 @@ const leadDetailSource = readFileSync(
   "components/features/leads/LeadDetailDialog.tsx",
   "utf8",
 );
+const leadDetailWindowSource = readFileSync(
+  "components/features/leads/lead-detail/LeadDetailWindow.tsx",
+  "utf8",
+);
 const leadDetailOverlaysSource = readFileSync(
   "components/features/leads/lead-detail/LeadDetailOverlays.tsx",
   "utf8",
 );
 const leadDetailStepperSource = readFileSync(
   "components/features/leads/lead-detail/LeadDetailStageNav.tsx",
+  "utf8",
+);
+const leadHistoryTimelineSource = readFileSync(
+  "components/features/leads/lead-detail/LeadHistoryTimeline.tsx",
   "utf8",
 );
 const contactsSource = readFileSync(
@@ -487,14 +495,10 @@ test("detalhe do lead monta somente os layouts V2 ativos em mobile e desktop", (
   assert.match(contactsSource, /<ContactsOverlays\b/);
   assert.match(pipelinesSource, /<PipelineDialogs\b/);
 
-  assert.match(
-    leadDetailSource,
-    /if \(isMobile \|\| isTablet\) \{\s*return \([\s\S]*?<Drawer\b[\s\S]*?\{renderLeadLayout\(true\)\}/,
-  );
-  assert.match(
-    leadDetailSource,
-    /data-tour="lead-detail-dialog"[\s\S]*?: renderLeadLayout\(false\)\}/,
-  );
+  assert.match(leadDetailSource, /const useDrawer = useLeadDetailDrawer\(/);
+  assert.match(leadDetailSource, /<LeadDetailWindow useDrawer=\{useDrawer\}/);
+  assert.match(leadDetailWindowSource, /if \(useDrawer\) \{[\s\S]*?<Drawer\b[\s\S]*?\{children\}/);
+  assert.match(leadDetailWindowSource, /data-tour="lead-detail-dialog"[\s\S]*?\{children\}/);
   assert.match(leadDetailSource, /<LeadDetailStageNav\b[\s\S]*?disabled=\{!canProgressLead\}/);
   assert.match(leadDetailSource, /stageNav: \(\s*<LeadDetailStageNav\b[\s\S]*?mobile=\{mobile\}/);
   assert.match(leadDetailStepperSource, /disabled=\{disabled\}\s+aria-label=\{.Mover para /);
@@ -503,23 +507,13 @@ test("detalhe do lead monta somente os layouts V2 ativos em mobile e desktop", (
     1,
     "deal status still requires general edit access in the layout shared by mobile and desktop",
   );
-  assert.equal(
-    [...leadDetailSource.matchAll(/\{!detailReadState\.hideDetails && overlays\}/g)].length,
-    2,
-  );
   assert.match(leadDetailSource, /const overlays = \(<>[\s\S]*?<LeadDetailOverlays\b/);
   assert.match(leadDetailSource, /const overlays = \(<>[\s\S]*?\{canViewLeadSchedule && readOnlyScheduleEvent && <LeadScheduleReadDialog\b/);
+  assert.match(leadDetailSource, /if \(detailReadState\.hideDetails\) \{\s*return renderLeadWindow\('Acesso ao lead'[\s\S]*?<LeadDetailReadNotice/);
+  assert.match(leadDetailSource, /renderLeadWindow\(useDrawer && leadName[\s\S]*?renderLeadLayout\(useDrawer\), overlays\)/);
   assert.match(leadDetailOverlaysSource, /hasAgendaModule && \(\s*<EventSheet\b/);
-  assert.match(
-    leadDetailSource,
-    /if \(isMobile \|\| isTablet\) \{[\s\S]*?\{renderLeadLayout\(true\)\}[\s\S]*?<\/Drawer>\s*\{!detailReadState\.hideDetails && overlays\}/,
-  );
-  assert.match(
-    leadDetailSource,
-    /data-tour="lead-detail-dialog"[\s\S]*?: renderLeadLayout\(false\)\}[\s\S]*?<\/Dialog>\s*\{!detailReadState\.hideDetails && overlays\}/,
-  );
   assert.match(leadDetailStepperSource, /data-tour="lead-detail-stages"/);
-  assert.match(leadDetailSource, /data-tour="lead-detail-history"/);
+  assert.match(leadHistoryTimelineSource, /data-tour="lead-detail-history"/);
 
   assert.doesNotMatch(leadDetailSource, /const MobileContent =/);
   assert.doesNotMatch(leadDetailSource, /const DesktopContent =/);
@@ -538,23 +532,30 @@ test("EventSheet mantém a superfície responsiva ativa e seus três chamadores"
   assert.match(eventSheetSource, /data-tour="agenda-event-sheet"/);
   assert.match(
     eventSheetSource,
-    /className="!h-\[100dvh\][\s\S]*?!w-full[\s\S]*?sm:!w-\[min\(560px,calc\(100vw-40px\)\)\]/,
+    /className="agenda-event-form[\s\S]*?!h-\[100dvh\][\s\S]*?!w-full[\s\S]*?sm:!w-\[min\(560px,calc\(100vw-40px\)\)\]/,
   );
   assert.match(eventSheetSource, /if \(!hasAgendaModule\) return null/);
   assert.match(eventSheetSource, /hasPermission\("schedule_manage"\)/);
   assert.match(
     eventSheetSource,
-    /if \(!nextOpen && \(isLoading \|\| outcomeDialogOpen\)\) return/,
+    /const handleSheetOpenChange = \(nextOpen: boolean\) => \{\s*if \(!nextOpen && isLoading\) return;\s*onOpenChange\(nextOpen\);/,
   );
   for (const sectionName of [
-    "EventSheetHeader",
-    "EventSheetFeedback",
-    "EventTimingSection",
-    "EventAssigneesSection",
-    "EventVisibilitySection",
-    "EventRelationsSections",
-    "EventNotesAndComments",
-    "EventSheetActions",
+    "EventFormHeader",
+    "EventFormFooter",
+    "EventStatusBlock",
+    "EventTypeSection",
+    "EventTitleField",
+    "EventLeadSection",
+    "EventPropertySection",
+    "EventDaySection",
+    "EventTimeSection",
+    "EventPlaceSection",
+    "EventPeopleSection",
+    "EventNoticesSection",
+    "EventRepeatVisibilitySection",
+    "EventNotesField",
+    "EventCommentsSection",
   ]) {
     assert.match(eventSheetSource, new RegExp(`<${sectionName}\\b`));
   }
@@ -676,7 +677,7 @@ test("Página inicial publica novidades em um carrossel automático e visualment
   assert.match(homePublicationCarouselSource, /ChevronRight/);
   assert.match(
     homePublicationCarouselSource,
-    /h-7 w-7[^"\n]*shadow-none[^"\n]*hover:bg-primary[^"\n]*active:scale-95[^"\n]*active:bg-primary/,
+    /h-8 w-8[^"\n]*bg-black\/30 text-white[^"\n]*hover:bg-black\/45[^"\n]*focus-visible:ring-white\/70[^"\n]*active:scale-95/,
   );
   assert.doesNotMatch(homePublicationCarouselSource, /from "next\/link"/);
   assert.doesNotMatch(homePublicationCarouselSource, /publication\.ctaLabel/);

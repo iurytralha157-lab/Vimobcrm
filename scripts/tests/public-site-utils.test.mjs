@@ -9,6 +9,7 @@ import {
   getPublicPhoneHref,
   getSiteFooterLogoUrl,
   getThemeTokens,
+  getWhatsAppHref,
   normalizePublicExternalUrl,
   normalizePublicImageUrl,
 } from "../../components/features/public-site/public-site-utils.ts";
@@ -25,6 +26,16 @@ function site(overrides = {}) {
     ...overrides,
   };
 }
+
+test("usa um número internacional válido no link público de WhatsApp", () => {
+  const message = "Olá, gostaria de agendar uma visita.";
+  const query = `?text=${encodeURIComponent(message)}`;
+
+  assert.equal(getWhatsAppHref(site({ whatsapp: "(11) 99999-8888" }), message), `https://wa.me/5511999998888${query}`);
+  assert.equal(getWhatsAppHref(site({ whatsapp: "+351 912 345 678" }), message), `https://wa.me/351912345678${query}`);
+  assert.equal(getWhatsAppHref(site({ whatsapp: "1234" }), message), null);
+  assert.equal(getWhatsAppHref(site(), message), null);
+});
 
 test("normaliza somente imagens e links públicos com protocolos seguros", () => {
   assert.equal(normalizePublicImageUrl(" /images/casa.jpg "), "/images/casa.jpg");

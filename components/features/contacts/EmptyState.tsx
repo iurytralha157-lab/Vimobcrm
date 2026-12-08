@@ -15,7 +15,7 @@ export function EmptyState({
   onClearFilters,
 }: EmptyStateProps) {
   return (
-    <div className="flex min-h-[220px] flex-col items-center justify-center px-5 py-8 text-center">
+    <div className="flex h-full min-h-[220px] flex-col items-center justify-center px-5 py-8 text-center">
       <div className="flex h-10 w-10 items-center justify-center rounded-[6px] bg-primary/50 text-primary-foreground">
         <Users className="h-4 w-4" aria-hidden="true" />
       </div>

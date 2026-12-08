@@ -241,16 +241,30 @@ func InheritedSet(memberRole string, isTeamLeader bool, roleGrants []string) map
 	return inherited
 }
 
+// CanonicalOverrides folds legacy aliases without depending on map traversal.
+// An explicit denial prevails over any equivalent spelling of a grant.
+func CanonicalOverrides(overrides map[string]bool) map[string]bool {
+	canonical := make(map[string]bool, len(overrides))
+	for key, allowed := range overrides {
+		key = CanonicalKey(key)
+		if !IsKnown(key) {
+			continue
+		}
+		if previous, exists := canonical[key]; exists {
+			allowed = previous && allowed
+		}
+		canonical[key] = allowed
+	}
+	return canonical
+}
+
 func Resolve(memberRole string, isTeamLeader bool, roleGrants []string, overrides map[string]bool) []string {
 	resolved := InheritedSet(memberRole, isTeamLeader, roleGrants)
 	if resolved["*"] {
 		return []string{"*"}
 	}
-	for key, allowed := range overrides {
-		canonical := CanonicalKey(key)
-		if !IsKnown(canonical) {
-			continue
-		}
+	overrides = CanonicalOverrides(overrides)
+	for canonical, allowed := range overrides {
 		if allowed {
 			resolved[canonical] = true
 		} else {
@@ -262,7 +276,9 @@ func Resolve(memberRole string, isTeamLeader bool, roleGrants []string, override
 			continue
 		}
 		for _, key := range implied {
-			resolved[key] = true
+			if allowed, explicitlySet := overrides[key]; !explicitlySet || allowed {
+				resolved[key] = true
+			}
 		}
 	}
 	keys := make([]string, 0, len(resolved))

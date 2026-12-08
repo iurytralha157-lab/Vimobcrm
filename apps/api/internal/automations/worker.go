@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"log/slog"
+	"sync"
 	"time"
 )
 
@@ -65,12 +66,13 @@ func (debounce *runtimeWakeDebounce) Stop() {
 }
 
 type WorkerConfig struct {
-	Enabled            bool
-	RuntimeInterval    time.Duration
-	InactivityInterval time.Duration
-	RunTimeout         time.Duration
-	LockTimeout        time.Duration
-	RuntimeDrainLimit  int
+	Enabled             bool
+	DurableCoordination bool
+	RuntimeInterval     time.Duration
+	InactivityInterval  time.Duration
+	RunTimeout          time.Duration
+	LockTimeout         time.Duration
+	RuntimeDrainLimit   int
 }
 
 func (config WorkerConfig) normalized() WorkerConfig {
@@ -94,17 +96,35 @@ func (config WorkerConfig) normalized() WorkerConfig {
 
 // StartRuntimeWorker starts the backend-owned automation coordinator. The Edge
 // Functions perform bounded queue claims. Manual starts signal the shared,
-// coalesced runtimeWake channel; this loop serially drains those batches while a
-// database advisory lock prevents multiple API replicas from stampeding them.
+// coalesced runtimeWake channel; the coordinator lease prevents API replicas
+// from stampeding the same Edge batch lane.
 // The periodic tick is retained because scheduled work and another replica's
 // durable queued rows cannot rely on an in-memory wake-up.
-func (repo Repository) StartRuntimeWorker(ctx context.Context, logger *slog.Logger, config WorkerConfig) {
+func (repo Repository) StartRuntimeWorker(ctx context.Context, logger *slog.Logger, config WorkerConfig) <-chan struct{} {
 	config = config.normalized()
 	if !config.Enabled || !repo.functions.isConfigured() {
-		return
+		return nil
 	}
 	if logger == nil {
 		logger = slog.Default()
+	}
+	leaseDuration := max(config.RunTimeout, repo.functions.httpClient.Timeout) + time.Minute
+	runCoordinated := func(ctx context.Context, label string, callback func(context.Context) error) error {
+		const prefix = "vimob:automation-worker:"
+		started := time.Now()
+		mode := "advisory"
+		if config.DurableCoordination {
+			mode = "durable_lease"
+		}
+		observe := func(ctx context.Context) error {
+			logger.Debug("automation coordinator acquired", "worker", label, "phase", "before_edge",
+				"mode", mode, "claim_ms", time.Since(started).Milliseconds(), "pool_held", !config.DurableCoordination)
+			return callback(ctx)
+		}
+		if config.DurableCoordination {
+			return repo.withDurableWorkerLease(ctx, prefix+label, leaseDuration, config.LockTimeout, observe)
+		}
+		return repo.withWorkerLock(ctx, prefix+label, config.LockTimeout, observe)
 	}
 
 	runPeriodic := func(initialDelay time.Duration, interval time.Duration, label string, callback func(context.Context) error) {
@@ -116,17 +136,18 @@ func (repo Repository) StartRuntimeWorker(ctx context.Context, logger *slog.Logg
 				return
 			case <-timer.C:
 				runCtx, cancel := context.WithTimeout(ctx, config.RunTimeout)
-				err := repo.withWorkerLock(runCtx, "vimob:automation-worker:"+label, config.LockTimeout, callback)
+				err := runCoordinated(runCtx, label, callback)
 				cancel()
 				if err != nil && !errors.Is(err, context.Canceled) && !errors.Is(err, errAutomationWorkerLockBusy) {
-					logger.Error("automation worker failed", "worker", label, "error", err)
+					logger.Error("automation worker failed", "worker", label, "phase", "coordinator_or_edge")
 				}
 				timer.Reset(interval)
 			}
 		}
 	}
 
-	go func() {
+	var workers sync.WaitGroup
+	workers.Go(func() {
 		initialTimer := time.NewTimer(3 * time.Second)
 		defer initialTimer.Stop()
 		periodicTicker := time.NewTicker(config.RuntimeInterval)
@@ -184,7 +205,7 @@ func (repo Repository) StartRuntimeWorker(ctx context.Context, logger *slog.Logg
 
 			runCtx, cancel := context.WithTimeout(ctx, config.RunTimeout)
 			hasMore := false
-			err := repo.withWorkerLock(runCtx, "vimob:automation-worker:runtime", config.LockTimeout, func(lockCtx context.Context) error {
+			err := runCoordinated(runCtx, "runtime", func(lockCtx context.Context) error {
 				var drainErr error
 				hasMore, drainErr = repo.processRuntime(lockCtx, includeScheduled, config.RuntimeDrainLimit)
 				return drainErr
@@ -197,7 +218,7 @@ func (repo Repository) StartRuntimeWorker(ctx context.Context, logger *slog.Logg
 			case errors.Is(err, context.DeadlineExceeded):
 				scheduleRetry(automationRuntimeLockRetryDelay)
 			case err != nil && !errors.Is(err, context.Canceled):
-				logger.Error("automation worker failed", "worker", "runtime", "error", err)
+				logger.Error("automation worker failed", "worker", "runtime", "phase", "coordinator_or_edge")
 				scheduleRetry(failureRetryDelay)
 				failureRetryDelay = min(failureRetryDelay*2, automationRuntimeFailureRetryMaxDelay)
 			case hasMore:
@@ -209,8 +230,16 @@ func (repo Repository) StartRuntimeWorker(ctx context.Context, logger *slog.Logg
 				failureRetryDelay = automationRuntimeLockRetryDelay
 			}
 		}
+	})
+	workers.Go(func() {
+		runPeriodic(20*time.Second, config.InactivityInterval, "inactivity", repo.ProcessInactivityOnce)
+	})
+	done := make(chan struct{})
+	go func() {
+		workers.Wait()
+		close(done)
 	}()
-	go runPeriodic(20*time.Second, config.InactivityInterval, "inactivity", repo.ProcessInactivityOnce)
+	return done
 }
 
 // ProcessRuntimeOnce is exported to make local smoke tests and operational
@@ -311,7 +340,11 @@ func (repo Repository) withWorkerLock(ctx context.Context, lockName string, lock
 	if err != nil {
 		return err
 	}
-	defer tx.Rollback(context.Background())
+	defer func() {
+		rollbackCtx, stop := context.WithTimeout(context.WithoutCancel(ctx), lockTimeout)
+		defer stop()
+		_ = tx.Rollback(rollbackCtx)
+	}()
 
 	locked := false
 	lockCtx, cancel = context.WithTimeout(ctx, lockTimeout)

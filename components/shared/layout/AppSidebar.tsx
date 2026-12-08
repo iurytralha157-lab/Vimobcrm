@@ -127,7 +127,6 @@ export const AppSidebar = React.memo(function AppSidebar() {
   const isTeamLeader = Boolean(tenantContext?.isTeamLeader);
   const canAccessFinancialModule = canUseFinancialModule({
     id: activeOrganizationId,
-    name: organization?.name || activeOrganizationMembership?.organization_name,
   });
   const canAccessAdminItems = canManageOrganization({
     isSuperAdmin,

@@ -50,8 +50,8 @@ function summaryValue(label: string, value: number, tone: 'default' | 'warning' 
       : 'text-foreground';
 
   return (
-    <div className="rounded-lg border border-border/60 bg-[var(--app-surface)] p-4">
-      <p className="text-xs font-medium text-muted-foreground">{label}</p>
+    <div className="rounded-[8px] border-0 bg-[var(--app-surface-soft)] p-4 shadow-none">
+      <p className="text-[10px] font-light uppercase tracking-[.06em] text-muted-foreground">{label}</p>
       <p className={`mt-2 text-[20px] font-normal ${toneClass}`}>{value}</p>
     </div>
   );

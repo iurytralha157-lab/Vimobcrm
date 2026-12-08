@@ -54,8 +54,10 @@ func Attach(repo Resolver, next http.Handler) http.Handler {
 			return
 		}
 
+		startedAt := time.Now()
 		tenantContext, err := repo.Resolve(r.Context(), user.ID, strings.TrimSpace(r.Header.Get(OrganizationHeader)))
 		if err != nil {
+			httpserver.LogOperation(r, "tenant", "resolve_failed", startedAt, err)
 			writeTenantError(w, r, err)
 			return
 		}
@@ -120,7 +122,7 @@ func RequireFinancialAccess(next http.Handler) http.Handler {
 		}
 
 		if !CanUseFinancialModule(tenantContext) {
-			httpserver.WriteError(w, r, http.StatusForbidden, "financial_module_unavailable", "Financial module is available only for Vetter Co.")
+			httpserver.WriteError(w, r, http.StatusForbidden, "financial_module_unavailable", "Financial access is not enabled for this organization.")
 			return
 		}
 
@@ -129,21 +131,17 @@ func RequireFinancialAccess(next http.Handler) http.Handler {
 }
 
 func CanUseFinancialModule(tenantContext Context) bool {
+	organizationID := strings.TrimSpace(tenantContext.OrganizationID)
+	if organizationID == "" {
+		return false
+	}
 	allowedIDs := strings.Split(os.Getenv("FINANCIAL_ORGANIZATION_IDS"), ",")
 	for _, id := range allowedIDs {
-		if strings.EqualFold(strings.TrimSpace(id), strings.TrimSpace(tenantContext.OrganizationID)) {
+		if strings.EqualFold(strings.TrimSpace(id), organizationID) {
 			return true
 		}
 	}
-
-	return normalizeFinancialOrganizationName(tenantContext.OrganizationName) == "vetter co"
-}
-
-func normalizeFinancialOrganizationName(value string) string {
-	value = strings.ToLower(strings.TrimSpace(value))
-	value = strings.TrimSuffix(value, ".")
-	value = strings.Join(strings.Fields(value), " ")
-	return value
+	return false
 }
 
 func RequirePermission(permission string, next http.Handler) http.Handler {

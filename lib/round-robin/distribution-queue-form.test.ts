@@ -1,6 +1,5 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { createQueueOperatingSchedule } from './operating-schedule';
 
 import {
   DEFAULT_WHATSAPP_DISTRIBUTION_AUTO_REPLY,
@@ -28,7 +27,7 @@ const META_FORM = {
   integration_connected: true,
 };
 
-test("cria o mesmo rascunho padrao para novas filas", () => {
+test("cria novas filas com a escala semanal opcional desativada", () => {
   assert.deepEqual(createEmptyDistributionQueueFormData(), {
     name: "",
     strategy: "simple",
@@ -36,7 +35,6 @@ test("cria o mesmo rascunho padrao para novas filas", () => {
     target_stage_id: "",
     is_active: true,
     settings: {
-      operating_schedule: createQueueOperatingSchedule(),
       pool_notifications: { enabled: false },
       auto_tag_ids: [],
       enable_redistribution: false,

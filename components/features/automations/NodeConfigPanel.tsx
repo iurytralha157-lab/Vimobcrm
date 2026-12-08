@@ -65,7 +65,7 @@ interface NodeConfigPanelProps {
   sessions?: Array<{ id: string; instance_name: string; display_name?: string | null; status: string; can_send?: boolean }>;
   whatsappSessionId?: string;
   setWhatsAppSessionId?: (id: string) => void;
-  users?: Array<{ id: string; name: string | null; email: string }>;
+  users?: Array<{ id: string; name: string | null }>;
   filterUserId?: string;
   setFilterUserId?: (id: string) => void;
   properties?: Array<{ id: string; title: string | null; code?: string | null; bairro?: string | null; cidade?: string | null; preco?: number | null; imagem_principal?: string | null; tipo_de_imovel?: string | null; tipo_de_negocio?: string | null; commission_percentage?: number | null; status?: string | null }>;
@@ -438,7 +438,7 @@ export function NodeConfigPanel({
                     <SelectContent className="z-[200]">
                       <SelectItem value="__all__">Todos os usuários</SelectItem>
                       <SelectItem value="__me__">Apenas meus leads</SelectItem>
-                      {users.map((u) => <SelectItem key={u.id} value={u.id}>{u.name || u.email}</SelectItem>)}
+                      {users.map((u) => <SelectItem key={u.id} value={u.id}>{u.name || 'Usuário'}</SelectItem>)}
                     </SelectContent>
                   </Select>
                   <p className="text-[11px] text-muted-foreground">A opção “Todos os usuários” inclui leads sem responsável.</p>
@@ -789,11 +789,11 @@ export function NodeConfigPanel({
                   <Label className="text-xs">Novo responsável</Label>
                   <Select value={selectedNode.data.assign_user_id || ''} onValueChange={(v) => {
                     const selectedUser = users.find(u => u.id === v);
-                    onNodeDataChange(selectedNode.id, { assign_user_id: v, user_name: selectedUser?.name || selectedUser?.email || '' });
+                    onNodeDataChange(selectedNode.id, { assign_user_id: v, user_name: selectedUser?.name || '' });
                   }}>
                     <SelectTrigger className="h-9"><SelectValue placeholder="Selecione..." /></SelectTrigger>
                     <SelectContent className="z-[200]">
-                      {users.map((u) => <SelectItem key={u.id} value={u.id}>{u.name || u.email}</SelectItem>)}
+                      {users.map((u) => <SelectItem key={u.id} value={u.id}>{u.name || 'Usuário'}</SelectItem>)}
                     </SelectContent>
                   </Select>
                 </div>

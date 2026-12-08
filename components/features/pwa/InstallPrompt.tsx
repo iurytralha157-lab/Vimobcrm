@@ -78,7 +78,7 @@ export function InstallPrompt() {
                 1
               </div>
               <div className="flex-1">
-                <p className="text-sm font-medium">
+                <p className="text-[13px] font-normal">
                   Toque no botão Compartilhar
                 </p>
                 <p className="text-xs text-muted-foreground mt-0.5 flex items-center gap-1">
@@ -93,7 +93,7 @@ export function InstallPrompt() {
                 2
               </div>
               <div className="flex-1">
-                <p className="text-sm font-medium">
+                <p className="text-[13px] font-normal">
                   Role para baixo e toque em
                 </p>
                 <p className="text-xs text-muted-foreground mt-0.5 flex items-center gap-1">
@@ -108,7 +108,7 @@ export function InstallPrompt() {
                 3
               </div>
               <div className="flex-1">
-                <p className="text-sm font-medium">
+                <p className="text-[13px] font-normal">
                   Toque em &quot;Adicionar&quot;
                 </p>
                 <p className="text-xs text-muted-foreground mt-0.5">

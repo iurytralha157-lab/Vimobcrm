@@ -1,31 +1,31 @@
 {
   "schemaVersion": 2,
-  "sourceDigestSha256": "b487387111665dc731e55ec97aaf6d968cb6954ac65ce0613fedf61c2533da86",
-  "surfaceInventoryDigestSha256": "ed76f8e8db06eb8061a60a095db565850f6bf6d24f3ba5e6fbde15aaaea4c61c",
+  "sourceDigestSha256": "3ba26c1042bfade07c610eec17675cdbf78f6ff31a44d1c10e678939bd1dc7b2",
+  "surfaceInventoryDigestSha256": "aaa48e1cacd8dda4292e854d3d5ded88b96ad132362f1eb182fb044ef9f1ca29",
   "scope": {
     "excluded": "components/ui, testes, stories e arquivos fora do grafo conservador do inventário de superfícies",
-    "filesScanned": 681,
+    "filesScanned": 715,
     "note": "Achados são candidatos estáticos. Cores de dados e estados semânticos exigem revisão humana antes da troca."
   },
   "counts": {
-    "filesWithFindings": 73,
-    "findings": 147,
-    "protectedReachableFilesWithFindings": 69,
-    "protectedReachableFindings": 143,
+    "filesWithFindings": 101,
+    "findings": 443,
+    "protectedReachableFilesWithFindings": 90,
+    "protectedReachableFindings": 427,
     "bySurfaceScope": {
-      "protected-only": 101,
-      "protected-and-public": 42,
-      "public-only": 2,
+      "protected-only": 305,
+      "protected-and-public": 122,
+      "public-only": 14,
       "infrastructure": 2
     },
     "byPriority": {
-      "P1": 106,
-      "P2": 27,
-      "P3": 14
+      "P1": 310,
+      "P2": 98,
+      "P3": 35
     },
     "byRule": {
       "heavy-shadow": {
-        "count": 10,
+        "count": 12,
         "guidance": "Usar shadow-none ou a sombra sutil dos pop-ups globais.",
         "label": "Sombra forte",
         "priority": "P1"
@@ -37,25 +37,25 @@
         "priority": "P2"
       },
       "oversized-radius": {
-        "count": 54,
+        "count": 63,
         "guidance": "Blocos usam 8px; controles 6px; microelementos 4px.",
         "label": "Raio acima de 8px",
         "priority": "P1"
       },
       "heavy-font": {
-        "count": 6,
+        "count": 4,
         "guidance": "Texto normal usa 300; títulos usam 400.",
         "label": "Tipografia pesada",
         "priority": "P1"
       },
       "hardcoded-color": {
-        "count": 36,
+        "count": 231,
         "guidance": "Usar tokens --app-* ou cores semânticas do domínio.",
         "label": "Cor hardcoded",
         "priority": "P1"
       },
       "hardcoded-surface": {
-        "count": 18,
+        "count": 87,
         "guidance": "Usar --app-surface-solid, --app-surface-soft ou --app-surface-hover.",
         "label": "Superfície branca/preta fixa",
         "priority": "P2"
@@ -67,13 +67,13 @@
         "priority": "P2"
       },
       "uppercase-tracking": {
-        "count": 14,
+        "count": 35,
         "guidance": "Preferir texto natural em 10–12px e peso 300.",
         "label": "Caixa alta/tracking",
         "priority": "P3"
       },
       "panel-blur": {
-        "count": 1,
+        "count": 3,
         "guidance": "O overlay pode escurecer; o painel deve usar superfície sólida.",
         "label": "Blur no painel",
         "priority": "P2"
@@ -82,22 +82,80 @@
   },
   "topFiles": [
     {
+      "file": "components/features/site/editor/SiteEditorSections.tsx",
+      "count": 67,
+      "score": 250,
+      "rules": {
+        "hardcoded-color": 58,
+        "hardcoded-surface": 9
+      }
+    },
+    {
+      "file": "components/features/site/editor/site-editor-ui.tsx",
+      "count": 47,
+      "score": 157,
+      "rules": {
+        "hardcoded-color": 30,
+        "uppercase-tracking": 1,
+        "hardcoded-surface": 14,
+        "heavy-shadow": 2
+      }
+    },
+    {
+      "file": "components/features/schedule/event-sheet/event-form-ui.tsx",
+      "count": 42,
+      "score": 147,
+      "rules": {
+        "hardcoded-color": 32,
+        "uppercase-tracking": 1,
+        "hardcoded-surface": 9
+      }
+    },
+    {
+      "file": "components/features/schedule/event-sheet/EventFormSections.tsx",
+      "count": 43,
+      "score": 141,
+      "rules": {
+        "hardcoded-color": 26,
+        "hardcoded-surface": 14,
+        "uppercase-tracking": 1,
+        "heavy-shadow": 2
+      }
+    },
+    {
+      "file": "components/features/site/editor/SiteEditorLists.tsx",
+      "count": 19,
+      "score": 66,
+      "rules": {
+        "hardcoded-color": 14,
+        "hardcoded-surface": 5
+      }
+    },
+    {
+      "file": "components/features/site/editor/SiteEditorScreen.tsx",
+      "count": 20,
+      "score": 64,
+      "rules": {
+        "hardcoded-color": 12,
+        "hardcoded-surface": 8
+      }
+    },
+    {
+      "file": "components/features/site/editor/SiteEditorPreview.tsx",
+      "count": 15,
+      "score": 58,
+      "rules": {
+        "hardcoded-color": 14,
+        "hardcoded-surface": 1
+      }
+    },
+    {
       "file": "components/shared/SearchableTagPicker.tsx",
       "count": 11,
       "score": 40,
       "rules": {
         "hardcoded-color": 9,
         "hardcoded-surface": 2
-      }
-    },
-    {
-      "file": "components/features/auth/screens/NoOrganizationEmptyState.tsx",
-      "count": 11,
-      "score": 36,
-      "rules": {
-        "hardcoded-color": 7,
-        "hardcoded-surface": 3,
-        "panel-blur": 1
       }
     },
     {
@@ -110,11 +168,31 @@
       }
     },
     {
+      "file": "components/features/schedule/EventSheet.tsx",
+      "count": 10,
+      "score": 29,
+      "rules": {
+        "heavy-shadow": 1,
+        "oversized-radius": 1,
+        "hardcoded-color": 3,
+        "hardcoded-surface": 5
+      }
+    },
+    {
       "file": "components/features/properties/PropertySettingsScreen.tsx",
       "count": 7,
       "score": 21,
       "rules": {
         "oversized-radius": 7
+      }
+    },
+    {
+      "file": "components/features/home/HomePublicationCarousel.tsx",
+      "count": 8,
+      "score": 16,
+      "rules": {
+        "hardcoded-surface": 5,
+        "panel-blur": 3
       }
     },
     {
@@ -144,6 +222,32 @@
       "score": 12,
       "rules": {
         "oversized-radius": 4
+      }
+    },
+    {
+      "file": "components/features/public-site/editorial/EditorialFilters.tsx",
+      "count": 3,
+      "score": 12,
+      "rules": {
+        "hardcoded-color": 3
+      }
+    },
+    {
+      "file": "components/features/teams/TeamEditorScreen.tsx",
+      "count": 4,
+      "score": 11,
+      "rules": {
+        "oversized-radius": 3,
+        "hardcoded-surface": 1
+      }
+    },
+    {
+      "file": "components/features/integrations/MetaIntegrationSettings.tsx",
+      "count": 5,
+      "score": 9,
+      "rules": {
+        "oversized-radius": 2,
+        "uppercase-tracking": 3
       }
     },
     {
@@ -198,11 +302,36 @@
       }
     },
     {
-      "file": "components/features/chat/FloatingChatButton.tsx",
+      "file": "components/features/public-site/editorial/EditorialGallery.tsx",
       "count": 2,
       "score": 8,
       "rules": {
-        "heavy-shadow": 2
+        "hardcoded-color": 2
+      }
+    },
+    {
+      "file": "components/features/public-site/editorial/EditorialPages.tsx",
+      "count": 2,
+      "score": 8,
+      "rules": {
+        "hardcoded-color": 2
+      }
+    },
+    {
+      "file": "components/features/public-site/editorial/EditorialPropertyDetail.tsx",
+      "count": 2,
+      "score": 8,
+      "rules": {
+        "hardcoded-color": 2
+      }
+    },
+    {
+      "file": "components/features/leads/SdrDistributionButton.tsx",
+      "count": 4,
+      "score": 6,
+      "rules": {
+        "medium-shadow": 2,
+        "uppercase-tracking": 2
       }
     },
     {
@@ -265,20 +394,21 @@
       }
     },
     {
-      "file": "components/features/dashboard/LeadSourcesChart.tsx",
-      "count": 2,
+      "file": "components/features/integrations/MetaFormConfigDialog.tsx",
+      "count": 3,
       "score": 5,
       "rules": {
-        "medium-shadow": 1,
+        "uppercase-tracking": 2,
         "oversized-radius": 1
       }
     },
     {
-      "file": "components/features/integrations/MetaIntegrationSettings.tsx",
-      "count": 4,
+      "file": "components/features/contacts/contacts-screen/ContactsLeadActionDialog.tsx",
+      "count": 2,
       "score": 4,
       "rules": {
-        "uppercase-tracking": 4
+        "oversized-radius": 1,
+        "uppercase-tracking": 1
       }
     },
     {
@@ -295,6 +425,14 @@
       "score": 4,
       "rules": {
         "hardcoded-surface": 2
+      }
+    },
+    {
+      "file": "components/features/chat/FloatingChatButton.tsx",
+      "count": 1,
+      "score": 4,
+      "rules": {
+        "heavy-shadow": 1
       }
     },
     {
@@ -346,31 +484,7 @@
       }
     },
     {
-      "file": "components/features/schedule/dashboard/AgendaDailyChart.tsx",
-      "count": 1,
-      "score": 4,
-      "rules": {
-        "heavy-shadow": 1
-      }
-    },
-    {
-      "file": "components/features/settings/UserPermissionsScreen.tsx",
-      "count": 1,
-      "score": 4,
-      "rules": {
-        "heavy-shadow": 1
-      }
-    },
-    {
-      "file": "components/features/whatsapp/ConfirmConversationLeadLinkDialog.tsx",
-      "count": 1,
-      "score": 4,
-      "rules": {
-        "heavy-shadow": 1
-      }
-    },
-    {
-      "file": "components/features/whatsapp/conversations/ConversationFilters.tsx",
+      "file": "components/features/public-site/editorial/EditorialHome.tsx",
       "count": 1,
       "score": 4,
       "rules": {
@@ -378,7 +492,7 @@
       }
     },
     {
-      "file": "components/features/whatsapp/conversations/ConversationLeadBadges.tsx",
+      "file": "components/features/public-site/editorial/EditorialProperties.tsx",
       "count": 1,
       "score": 4,
       "rules": {
@@ -386,7 +500,7 @@
       }
     },
     {
-      "file": "components/features/whatsapp/conversations/ConversationLeadTagBar.tsx",
+      "file": "components/features/public-site/editorial/EditorialPropertyCard.tsx",
       "count": 1,
       "score": 4,
       "rules": {
@@ -394,111 +508,83 @@
       }
     },
     {
-      "file": "components/features/whatsapp/EnterAttendanceDialog.tsx",
-      "count": 1,
-      "score": 4,
-      "rules": {
-        "heavy-shadow": 1
-      }
-    },
-    {
-      "file": "components/shared/layout/AccessValidationNotice.tsx",
+      "file": "components/features/public-site/editorial/EditorialSpotlight.tsx",
       "count": 1,
       "score": 4,
       "rules": {
         "hardcoded-color": 1
-      }
-    },
-    {
-      "file": "components/features/auth/AuthSplitLayout.tsx",
-      "count": 1,
-      "score": 3,
-      "rules": {
-        "oversized-radius": 1
-      }
-    },
-    {
-      "file": "components/features/automations/ExecutionHistory.tsx",
-      "count": 1,
-      "score": 3,
-      "rules": {
-        "heavy-font": 1
-      }
-    },
-    {
-      "file": "components/features/chat/FloatingChatHeader.tsx",
-      "count": 1,
-      "score": 3,
-      "rules": {
-        "heavy-font": 1
-      }
-    },
-    {
-      "file": "components/features/dashboard/CampaignLeadsChart.tsx",
-      "count": 1,
-      "score": 3,
-      "rules": {
-        "oversized-radius": 1
-      }
-    },
-    {
-      "file": "components/features/dashboard/DealsEvolutionChart.tsx",
-      "count": 1,
-      "score": 3,
-      "rules": {
-        "oversized-radius": 1
-      }
-    },
-    {
-      "file": "components/features/dashboard/SalesFunnelWithPipeline.tsx",
-      "count": 1,
-      "score": 3,
-      "rules": {
-        "oversized-radius": 1
-      }
-    },
-    {
-      "file": "components/features/dashboard/TopCreativesCard.tsx",
-      "count": 1,
-      "score": 3,
-      "rules": {
-        "oversized-radius": 1
-      }
-    },
-    {
-      "file": "components/features/presence/OnlineUsersPanel.tsx",
-      "count": 1,
-      "score": 3,
-      "rules": {
-        "heavy-font": 1
-      }
-    },
-    {
-      "file": "components/features/properties/detail/PropertyWorkspaceOverview.tsx",
-      "count": 1,
-      "score": 3,
-      "rules": {
-        "oversized-radius": 1
-      }
-    },
-    {
-      "file": "components/features/properties/detail/PropertyWorkspaceSummary.tsx",
-      "count": 1,
-      "score": 3,
-      "rules": {
-        "oversized-radius": 1
-      }
-    },
-    {
-      "file": "components/features/properties/detail/tabs/KeysTab.tsx",
-      "count": 1,
-      "score": 3,
-      "rules": {
-        "oversized-radius": 1
       }
     }
   ],
   "topProtectedFiles": [
+    {
+      "file": "components/features/site/editor/SiteEditorSections.tsx",
+      "count": 67,
+      "score": 250,
+      "rules": {
+        "hardcoded-color": 58,
+        "hardcoded-surface": 9
+      }
+    },
+    {
+      "file": "components/features/site/editor/site-editor-ui.tsx",
+      "count": 47,
+      "score": 157,
+      "rules": {
+        "hardcoded-color": 30,
+        "uppercase-tracking": 1,
+        "hardcoded-surface": 14,
+        "heavy-shadow": 2
+      }
+    },
+    {
+      "file": "components/features/schedule/event-sheet/event-form-ui.tsx",
+      "count": 42,
+      "score": 147,
+      "rules": {
+        "hardcoded-color": 32,
+        "uppercase-tracking": 1,
+        "hardcoded-surface": 9
+      }
+    },
+    {
+      "file": "components/features/schedule/event-sheet/EventFormSections.tsx",
+      "count": 43,
+      "score": 141,
+      "rules": {
+        "hardcoded-color": 26,
+        "hardcoded-surface": 14,
+        "uppercase-tracking": 1,
+        "heavy-shadow": 2
+      }
+    },
+    {
+      "file": "components/features/site/editor/SiteEditorLists.tsx",
+      "count": 19,
+      "score": 66,
+      "rules": {
+        "hardcoded-color": 14,
+        "hardcoded-surface": 5
+      }
+    },
+    {
+      "file": "components/features/site/editor/SiteEditorScreen.tsx",
+      "count": 20,
+      "score": 64,
+      "rules": {
+        "hardcoded-color": 12,
+        "hardcoded-surface": 8
+      }
+    },
+    {
+      "file": "components/features/site/editor/SiteEditorPreview.tsx",
+      "count": 15,
+      "score": 58,
+      "rules": {
+        "hardcoded-color": 14,
+        "hardcoded-surface": 1
+      }
+    },
     {
       "file": "components/shared/SearchableTagPicker.tsx",
       "count": 11,
@@ -506,16 +592,6 @@
       "rules": {
         "hardcoded-color": 9,
         "hardcoded-surface": 2
-      }
-    },
-    {
-      "file": "components/features/auth/screens/NoOrganizationEmptyState.tsx",
-      "count": 11,
-      "score": 36,
-      "rules": {
-        "hardcoded-color": 7,
-        "hardcoded-surface": 3,
-        "panel-blur": 1
       }
     },
     {
@@ -528,11 +604,31 @@
       }
     },
     {
+      "file": "components/features/schedule/EventSheet.tsx",
+      "count": 10,
+      "score": 29,
+      "rules": {
+        "heavy-shadow": 1,
+        "oversized-radius": 1,
+        "hardcoded-color": 3,
+        "hardcoded-surface": 5
+      }
+    },
+    {
       "file": "components/features/properties/PropertySettingsScreen.tsx",
       "count": 7,
       "score": 21,
       "rules": {
         "oversized-radius": 7
+      }
+    },
+    {
+      "file": "components/features/home/HomePublicationCarousel.tsx",
+      "count": 8,
+      "score": 16,
+      "rules": {
+        "hardcoded-surface": 5,
+        "panel-blur": 3
       }
     },
     {
@@ -562,6 +658,24 @@
       "score": 12,
       "rules": {
         "oversized-radius": 4
+      }
+    },
+    {
+      "file": "components/features/teams/TeamEditorScreen.tsx",
+      "count": 4,
+      "score": 11,
+      "rules": {
+        "oversized-radius": 3,
+        "hardcoded-surface": 1
+      }
+    },
+    {
+      "file": "components/features/integrations/MetaIntegrationSettings.tsx",
+      "count": 5,
+      "score": 9,
+      "rules": {
+        "oversized-radius": 2,
+        "uppercase-tracking": 3
       }
     },
     {
@@ -616,11 +730,12 @@
       }
     },
     {
-      "file": "components/features/chat/FloatingChatButton.tsx",
-      "count": 2,
-      "score": 8,
+      "file": "components/features/leads/SdrDistributionButton.tsx",
+      "count": 4,
+      "score": 6,
       "rules": {
-        "heavy-shadow": 2
+        "medium-shadow": 2,
+        "uppercase-tracking": 2
       }
     },
     {
@@ -683,20 +798,21 @@
       }
     },
     {
-      "file": "components/features/dashboard/LeadSourcesChart.tsx",
-      "count": 2,
+      "file": "components/features/integrations/MetaFormConfigDialog.tsx",
+      "count": 3,
       "score": 5,
       "rules": {
-        "medium-shadow": 1,
+        "uppercase-tracking": 2,
         "oversized-radius": 1
       }
     },
     {
-      "file": "components/features/integrations/MetaIntegrationSettings.tsx",
-      "count": 4,
+      "file": "components/features/contacts/contacts-screen/ContactsLeadActionDialog.tsx",
+      "count": 2,
       "score": 4,
       "rules": {
-        "uppercase-tracking": 4
+        "oversized-radius": 1,
+        "uppercase-tracking": 1
       }
     },
     {
@@ -713,6 +829,14 @@
       "score": 4,
       "rules": {
         "hardcoded-surface": 2
+      }
+    },
+    {
+      "file": "components/features/chat/FloatingChatButton.tsx",
+      "count": 1,
+      "score": 4,
+      "rules": {
+        "heavy-shadow": 1
       }
     },
     {
@@ -772,14 +896,6 @@
       }
     },
     {
-      "file": "components/features/whatsapp/ConfirmConversationLeadLinkDialog.tsx",
-      "count": 1,
-      "score": 4,
-      "rules": {
-        "heavy-shadow": 1
-      }
-    },
-    {
       "file": "components/features/whatsapp/conversations/ConversationFilters.tsx",
       "count": 1,
       "score": 4,
@@ -804,14 +920,6 @@
       }
     },
     {
-      "file": "components/features/whatsapp/EnterAttendanceDialog.tsx",
-      "count": 1,
-      "score": 4,
-      "rules": {
-        "heavy-shadow": 1
-      }
-    },
-    {
       "file": "components/shared/layout/AccessValidationNotice.tsx",
       "count": 1,
       "score": 4,
@@ -820,99 +928,27 @@
       }
     },
     {
+      "file": "components/features/leads/lead-detail/LeadOriginPanel.tsx",
+      "count": 3,
+      "score": 3,
+      "rules": {
+        "uppercase-tracking": 3
+      }
+    },
+    {
+      "file": "components/features/auth/AuthSplitLayout.tsx",
+      "count": 1,
+      "score": 3,
+      "rules": {
+        "oversized-radius": 1
+      }
+    },
+    {
       "file": "components/features/automations/ExecutionHistory.tsx",
       "count": 1,
       "score": 3,
       "rules": {
         "heavy-font": 1
-      }
-    },
-    {
-      "file": "components/features/chat/FloatingChatHeader.tsx",
-      "count": 1,
-      "score": 3,
-      "rules": {
-        "heavy-font": 1
-      }
-    },
-    {
-      "file": "components/features/dashboard/CampaignLeadsChart.tsx",
-      "count": 1,
-      "score": 3,
-      "rules": {
-        "oversized-radius": 1
-      }
-    },
-    {
-      "file": "components/features/dashboard/DealsEvolutionChart.tsx",
-      "count": 1,
-      "score": 3,
-      "rules": {
-        "oversized-radius": 1
-      }
-    },
-    {
-      "file": "components/features/dashboard/SalesFunnelWithPipeline.tsx",
-      "count": 1,
-      "score": 3,
-      "rules": {
-        "oversized-radius": 1
-      }
-    },
-    {
-      "file": "components/features/dashboard/TopCreativesCard.tsx",
-      "count": 1,
-      "score": 3,
-      "rules": {
-        "oversized-radius": 1
-      }
-    },
-    {
-      "file": "components/features/presence/OnlineUsersPanel.tsx",
-      "count": 1,
-      "score": 3,
-      "rules": {
-        "heavy-font": 1
-      }
-    },
-    {
-      "file": "components/features/properties/detail/PropertyWorkspaceOverview.tsx",
-      "count": 1,
-      "score": 3,
-      "rules": {
-        "oversized-radius": 1
-      }
-    },
-    {
-      "file": "components/features/properties/detail/PropertyWorkspaceSummary.tsx",
-      "count": 1,
-      "score": 3,
-      "rules": {
-        "oversized-radius": 1
-      }
-    },
-    {
-      "file": "components/features/properties/detail/tabs/KeysTab.tsx",
-      "count": 1,
-      "score": 3,
-      "rules": {
-        "oversized-radius": 1
-      }
-    },
-    {
-      "file": "components/features/properties/detail/tabs/TechnicalTab.tsx",
-      "count": 1,
-      "score": 3,
-      "rules": {
-        "oversized-radius": 1
-      }
-    },
-    {
-      "file": "components/features/properties/developments/PropertyDevelopmentsScreen.tsx",
-      "count": 1,
-      "score": 3,
-      "rules": {
-        "oversized-radius": 1
       }
     }
   ],
@@ -929,6 +965,24 @@
     {
       "file": "components/features/admin/AdminNotificationSettingsContent.tsx",
       "line": 498,
+      "match": "uppercase",
+      "priority": "P3",
+      "rule": "uppercase-tracking",
+      "surfaceScope": "protected-only",
+      "weight": 1
+    },
+    {
+      "file": "components/features/admin/AdminOrganizationsContent.tsx",
+      "line": 228,
+      "match": "uppercase",
+      "priority": "P3",
+      "rule": "uppercase-tracking",
+      "surfaceScope": "protected-only",
+      "weight": 1
+    },
+    {
+      "file": "components/features/admin/AdminPrimitives.tsx",
+      "line": 32,
       "match": "uppercase",
       "priority": "P3",
       "rule": "uppercase-tracking",
@@ -959,107 +1013,17 @@
       "match": "rounded-[16px]",
       "priority": "P1",
       "rule": "oversized-radius",
-      "surfaceScope": "public-only",
+      "surfaceScope": "protected-and-public",
       "weight": 3
     },
     {
-      "file": "components/features/auth/screens/NoOrganizationEmptyState.tsx",
-      "line": 21,
-      "match": "#171717",
-      "priority": "P1",
-      "rule": "hardcoded-color",
-      "surfaceScope": "protected-and-public",
-      "weight": 4
-    },
-    {
-      "file": "components/features/auth/screens/NoOrganizationEmptyState.tsx",
-      "line": 26,
-      "match": "#171717",
-      "priority": "P1",
-      "rule": "hardcoded-color",
-      "surfaceScope": "protected-and-public",
-      "weight": 4
-    },
-    {
-      "file": "components/features/auth/screens/NoOrganizationEmptyState.tsx",
-      "line": 26,
-      "match": "bg-white",
-      "priority": "P2",
-      "rule": "hardcoded-surface",
-      "surfaceScope": "protected-and-public",
-      "weight": 2
-    },
-    {
-      "file": "components/features/auth/screens/NoOrganizationEmptyState.tsx",
-      "line": 26,
-      "match": "backdrop-blur-[18px]",
-      "priority": "P2",
-      "rule": "panel-blur",
-      "surfaceScope": "protected-and-public",
-      "weight": 2
-    },
-    {
-      "file": "components/features/auth/screens/NoOrganizationEmptyState.tsx",
-      "line": 34,
-      "match": "#171717",
-      "priority": "P1",
-      "rule": "hardcoded-color",
-      "surfaceScope": "protected-and-public",
-      "weight": 4
-    },
-    {
-      "file": "components/features/auth/screens/NoOrganizationEmptyState.tsx",
-      "line": 37,
-      "match": "#171717",
-      "priority": "P1",
-      "rule": "hardcoded-color",
-      "surfaceScope": "protected-and-public",
-      "weight": 4
-    },
-    {
-      "file": "components/features/auth/screens/NoOrganizationEmptyState.tsx",
-      "line": 47,
-      "match": "#171717",
-      "priority": "P1",
-      "rule": "hardcoded-color",
-      "surfaceScope": "protected-and-public",
-      "weight": 4
-    },
-    {
-      "file": "components/features/auth/screens/NoOrganizationEmptyState.tsx",
-      "line": 47,
-      "match": "bg-black",
-      "priority": "P2",
-      "rule": "hardcoded-surface",
-      "surfaceScope": "protected-and-public",
-      "weight": 2
-    },
-    {
-      "file": "components/features/auth/screens/NoOrganizationEmptyState.tsx",
-      "line": 47,
-      "match": "bg-black",
-      "priority": "P2",
-      "rule": "hardcoded-surface",
-      "surfaceScope": "protected-and-public",
-      "weight": 2
-    },
-    {
-      "file": "components/features/auth/screens/NoOrganizationEmptyState.tsx",
-      "line": 66,
-      "match": "#171717",
-      "priority": "P1",
-      "rule": "hardcoded-color",
-      "surfaceScope": "protected-and-public",
-      "weight": 4
-    },
-    {
-      "file": "components/features/auth/screens/NoOrganizationEmptyState.tsx",
-      "line": 66,
-      "match": "#171717",
-      "priority": "P1",
-      "rule": "hardcoded-color",
-      "surfaceScope": "protected-and-public",
-      "weight": 4
+      "file": "components/features/automations/AutomationRuntimeHealth.tsx",
+      "line": 54,
+      "match": "uppercase",
+      "priority": "P3",
+      "rule": "uppercase-tracking",
+      "surfaceScope": "protected-only",
+      "weight": 1
     },
     {
       "file": "components/features/automations/ExecutionHistory.tsx",
@@ -1073,29 +1037,11 @@
     {
       "file": "components/features/chat/FloatingChatButton.tsx",
       "line": 162,
-      "match": "shadow-[0_8px_24px_rgba",
+      "match": "shadow-[0_4px_14px_rgba",
       "priority": "P1",
       "rule": "heavy-shadow",
       "surfaceScope": "protected-and-public",
       "weight": 4
-    },
-    {
-      "file": "components/features/chat/FloatingChatButton.tsx",
-      "line": 162,
-      "match": "shadow-[0_10px_28px_rgba",
-      "priority": "P1",
-      "rule": "heavy-shadow",
-      "surfaceScope": "protected-and-public",
-      "weight": 4
-    },
-    {
-      "file": "components/features/chat/FloatingChatHeader.tsx",
-      "line": 105,
-      "match": "font-semibold",
-      "priority": "P1",
-      "rule": "heavy-font",
-      "surfaceScope": "protected-and-public",
-      "weight": 3
     },
     {
       "file": "components/features/chat/FloatingConversationFilters.tsx",
@@ -1108,16 +1054,34 @@
     },
     {
       "file": "components/features/contacts/ContactCard.tsx",
-      "line": 273,
+      "line": 290,
       "match": "#ffffff",
       "priority": "P1",
       "rule": "hardcoded-color",
       "surfaceScope": "protected-only",
       "weight": 4
+    },
+    {
+      "file": "components/features/contacts/contacts-screen/ContactsLeadActionDialog.tsx",
+      "line": 163,
+      "match": "rounded-[12px]",
+      "priority": "P1",
+      "rule": "oversized-radius",
+      "surfaceScope": "protected-only",
+      "weight": 3
+    },
+    {
+      "file": "components/features/contacts/contacts-screen/ContactsLeadActionDialog.tsx",
+      "line": 188,
+      "match": "uppercase",
+      "priority": "P3",
+      "rule": "uppercase-tracking",
+      "surfaceScope": "protected-only",
+      "weight": 1
     },
     {
       "file": "components/features/contacts/contacts-screen/ContactsList.tsx",
-      "line": 664,
+      "line": 667,
       "match": "#ffffff",
       "priority": "P1",
       "rule": "hardcoded-color",
@@ -1125,17 +1089,8 @@
       "weight": 4
     },
     {
-      "file": "components/features/contacts/contacts-screen/ContactsOverlays.tsx",
-      "line": 92,
-      "match": "shadow-sm",
-      "priority": "P2",
-      "rule": "medium-shadow",
-      "surfaceScope": "protected-only",
-      "weight": 2
-    },
-    {
       "file": "components/features/contacts/ExportContactsDialog.tsx",
-      "line": 475,
+      "line": 476,
       "match": "bg-white/20",
       "priority": "P2",
       "rule": "hardcoded-surface",
@@ -1144,7 +1099,7 @@
     },
     {
       "file": "components/features/contacts/ImportContactsDialog.tsx",
-      "line": 1120,
+      "line": 1140,
       "match": "uppercase",
       "priority": "P3",
       "rule": "uppercase-tracking",
@@ -1153,7 +1108,7 @@
     },
     {
       "file": "components/features/contacts/ImportContactsDialog.tsx",
-      "line": 1120,
+      "line": 1140,
       "match": "tracking-wide",
       "priority": "P3",
       "rule": "uppercase-tracking",
@@ -1207,7 +1162,7 @@
     },
     {
       "file": "components/features/dashboard/DealsEvolutionChart.tsx",
-      "line": 142,
+      "line": 146,
       "match": "rounded-[12px]",
       "priority": "P1",
       "rule": "oversized-radius",
@@ -1216,7 +1171,7 @@
     },
     {
       "file": "components/features/dashboard/LeadDistributionSection.tsx",
-      "line": 237,
+      "line": 241,
       "match": "uppercase",
       "priority": "P3",
       "rule": "uppercase-tracking",
@@ -1225,7 +1180,7 @@
     },
     {
       "file": "components/features/dashboard/LeadDistributionSection.tsx",
-      "line": 273,
+      "line": 277,
       "match": "uppercase",
       "priority": "P3",
       "rule": "uppercase-tracking",
@@ -1234,7 +1189,7 @@
     },
     {
       "file": "components/features/dashboard/LeadDistributionSection.tsx",
-      "line": 332,
+      "line": 335,
       "match": "rounded-[12px]",
       "priority": "P1",
       "rule": "oversized-radius",
@@ -1243,7 +1198,7 @@
     },
     {
       "file": "components/features/dashboard/LeadDistributionSection.tsx",
-      "line": 535,
+      "line": 538,
       "match": "rounded-[12px]",
       "priority": "P1",
       "rule": "oversized-radius",
@@ -1252,16 +1207,7 @@
     },
     {
       "file": "components/features/dashboard/LeadSourcesChart.tsx",
-      "line": 40,
-      "match": "shadow-md",
-      "priority": "P2",
-      "rule": "medium-shadow",
-      "surfaceScope": "protected-only",
-      "weight": 2
-    },
-    {
-      "file": "components/features/dashboard/LeadSourcesChart.tsx",
-      "line": 83,
+      "line": 84,
       "match": "rounded-[12px]",
       "priority": "P1",
       "rule": "oversized-radius",
@@ -1270,7 +1216,7 @@
     },
     {
       "file": "components/features/dashboard/SalesFunnelWithPipeline.tsx",
-      "line": 92,
+      "line": 94,
       "match": "rounded-[12px]",
       "priority": "P1",
       "rule": "oversized-radius",
@@ -1279,12 +1225,84 @@
     },
     {
       "file": "components/features/dashboard/TopCreativesCard.tsx",
-      "line": 331,
+      "line": 333,
       "match": "rounded-[12px]",
       "priority": "P1",
       "rule": "oversized-radius",
       "surfaceScope": "protected-only",
       "weight": 3
+    },
+    {
+      "file": "components/features/home/HomePublicationCarousel.tsx",
+      "line": 406,
+      "match": "bg-black/30",
+      "priority": "P2",
+      "rule": "hardcoded-surface",
+      "surfaceScope": "protected-only",
+      "weight": 2
+    },
+    {
+      "file": "components/features/home/HomePublicationCarousel.tsx",
+      "line": 406,
+      "match": "bg-black/45",
+      "priority": "P2",
+      "rule": "hardcoded-surface",
+      "surfaceScope": "protected-only",
+      "weight": 2
+    },
+    {
+      "file": "components/features/home/HomePublicationCarousel.tsx",
+      "line": 406,
+      "match": "backdrop-blur-[2px]",
+      "priority": "P2",
+      "rule": "panel-blur",
+      "surfaceScope": "protected-only",
+      "weight": 2
+    },
+    {
+      "file": "components/features/home/HomePublicationCarousel.tsx",
+      "line": 414,
+      "match": "bg-black/30",
+      "priority": "P2",
+      "rule": "hardcoded-surface",
+      "surfaceScope": "protected-only",
+      "weight": 2
+    },
+    {
+      "file": "components/features/home/HomePublicationCarousel.tsx",
+      "line": 414,
+      "match": "bg-black/45",
+      "priority": "P2",
+      "rule": "hardcoded-surface",
+      "surfaceScope": "protected-only",
+      "weight": 2
+    },
+    {
+      "file": "components/features/home/HomePublicationCarousel.tsx",
+      "line": 414,
+      "match": "backdrop-blur-[2px]",
+      "priority": "P2",
+      "rule": "panel-blur",
+      "surfaceScope": "protected-only",
+      "weight": 2
+    },
+    {
+      "file": "components/features/home/HomePublicationCarousel.tsx",
+      "line": 419,
+      "match": "bg-black/25",
+      "priority": "P2",
+      "rule": "hardcoded-surface",
+      "surfaceScope": "protected-only",
+      "weight": 2
+    },
+    {
+      "file": "components/features/home/HomePublicationCarousel.tsx",
+      "line": 419,
+      "match": "backdrop-blur-[2px]",
+      "priority": "P2",
+      "rule": "panel-blur",
+      "surfaceScope": "protected-only",
+      "weight": 2
     },
     {
       "file": "components/features/integrations/marketing-connections/MarketingConnectionsScreen.tsx",
@@ -1305,8 +1323,62 @@
       "weight": 3
     },
     {
+      "file": "components/features/integrations/meta-ui.tsx",
+      "line": 128,
+      "match": "uppercase",
+      "priority": "P3",
+      "rule": "uppercase-tracking",
+      "surfaceScope": "protected-only",
+      "weight": 1
+    },
+    {
+      "file": "components/features/integrations/MetaFormConfigDialog.tsx",
+      "line": 479,
+      "match": "uppercase",
+      "priority": "P3",
+      "rule": "uppercase-tracking",
+      "surfaceScope": "protected-only",
+      "weight": 1
+    },
+    {
+      "file": "components/features/integrations/MetaFormConfigDialog.tsx",
+      "line": 481,
+      "match": "uppercase",
+      "priority": "P3",
+      "rule": "uppercase-tracking",
+      "surfaceScope": "protected-only",
+      "weight": 1
+    },
+    {
+      "file": "components/features/integrations/MetaFormConfigDialog.tsx",
+      "line": 817,
+      "match": "rounded-[12px]",
+      "priority": "P1",
+      "rule": "oversized-radius",
+      "surfaceScope": "protected-only",
+      "weight": 3
+    },
+    {
       "file": "components/features/integrations/MetaIntegrationSettings.tsx",
-      "line": 1447,
+      "line": 1382,
+      "match": "rounded-[12px]",
+      "priority": "P1",
+      "rule": "oversized-radius",
+      "surfaceScope": "protected-only",
+      "weight": 3
+    },
+    {
+      "file": "components/features/integrations/MetaIntegrationSettings.tsx",
+      "line": 1753,
+      "match": "rounded-[12px]",
+      "priority": "P1",
+      "rule": "oversized-radius",
+      "surfaceScope": "protected-only",
+      "weight": 3
+    },
+    {
+      "file": "components/features/integrations/MetaIntegrationSettings.tsx",
+      "line": 1765,
       "match": "uppercase",
       "priority": "P3",
       "rule": "uppercase-tracking",
@@ -1315,16 +1387,7 @@
     },
     {
       "file": "components/features/integrations/MetaIntegrationSettings.tsx",
-      "line": 1447,
-      "match": "tracking-wide",
-      "priority": "P3",
-      "rule": "uppercase-tracking",
-      "surfaceScope": "protected-only",
-      "weight": 1
-    },
-    {
-      "file": "components/features/integrations/MetaIntegrationSettings.tsx",
-      "line": 1534,
+      "line": 1813,
       "match": "uppercase",
       "priority": "P3",
       "rule": "uppercase-tracking",
@@ -1333,8 +1396,71 @@
     },
     {
       "file": "components/features/integrations/MetaIntegrationSettings.tsx",
-      "line": 1534,
-      "match": "tracking-wide",
+      "line": 2058,
+      "match": "uppercase",
+      "priority": "P3",
+      "rule": "uppercase-tracking",
+      "surfaceScope": "protected-only",
+      "weight": 1
+    },
+    {
+      "file": "components/features/leads/lead-detail/LeadAgendaCard.tsx",
+      "line": 29,
+      "match": "uppercase",
+      "priority": "P3",
+      "rule": "uppercase-tracking",
+      "surfaceScope": "protected-only",
+      "weight": 1
+    },
+    {
+      "file": "components/features/leads/lead-detail/LeadHistoryTimeline.tsx",
+      "line": 131,
+      "match": "uppercase",
+      "priority": "P3",
+      "rule": "uppercase-tracking",
+      "surfaceScope": "protected-only",
+      "weight": 1
+    },
+    {
+      "file": "components/features/leads/lead-detail/LeadHistoryTimeline.tsx",
+      "line": 162,
+      "match": "uppercase",
+      "priority": "P3",
+      "rule": "uppercase-tracking",
+      "surfaceScope": "protected-only",
+      "weight": 1
+    },
+    {
+      "file": "components/features/leads/lead-detail/LeadNextActionCard.tsx",
+      "line": 44,
+      "match": "uppercase",
+      "priority": "P3",
+      "rule": "uppercase-tracking",
+      "surfaceScope": "protected-only",
+      "weight": 1
+    },
+    {
+      "file": "components/features/leads/lead-detail/LeadOriginPanel.tsx",
+      "line": 68,
+      "match": "uppercase",
+      "priority": "P3",
+      "rule": "uppercase-tracking",
+      "surfaceScope": "protected-only",
+      "weight": 1
+    },
+    {
+      "file": "components/features/leads/lead-detail/LeadOriginPanel.tsx",
+      "line": 80,
+      "match": "uppercase",
+      "priority": "P3",
+      "rule": "uppercase-tracking",
+      "surfaceScope": "protected-only",
+      "weight": 1
+    },
+    {
+      "file": "components/features/leads/lead-detail/LeadOriginPanel.tsx",
+      "line": 103,
+      "match": "uppercase",
       "priority": "P3",
       "rule": "uppercase-tracking",
       "surfaceScope": "protected-only",
@@ -1350,6 +1476,15 @@
       "weight": 4
     },
     {
+      "file": "components/features/leads/lead-detail/LeadVisitForm.tsx",
+      "line": 54,
+      "match": "bg-white",
+      "priority": "P2",
+      "rule": "hardcoded-surface",
+      "surfaceScope": "protected-only",
+      "weight": 2
+    },
+    {
       "file": "components/features/leads/LeadCard.tsx",
       "line": 477,
       "match": "#25D366",
@@ -1357,6 +1492,42 @@
       "rule": "hardcoded-color",
       "surfaceScope": "protected-only",
       "weight": 4
+    },
+    {
+      "file": "components/features/leads/SdrDistributionButton.tsx",
+      "line": 281,
+      "match": "shadow-sm",
+      "priority": "P2",
+      "rule": "medium-shadow",
+      "surfaceScope": "protected-only",
+      "weight": 2
+    },
+    {
+      "file": "components/features/leads/SdrDistributionButton.tsx",
+      "line": 292,
+      "match": "uppercase",
+      "priority": "P3",
+      "rule": "uppercase-tracking",
+      "surfaceScope": "protected-only",
+      "weight": 1
+    },
+    {
+      "file": "components/features/leads/SdrDistributionButton.tsx",
+      "line": 395,
+      "match": "shadow-sm",
+      "priority": "P2",
+      "rule": "medium-shadow",
+      "surfaceScope": "protected-only",
+      "weight": 2
+    },
+    {
+      "file": "components/features/leads/SdrDistributionButton.tsx",
+      "line": 450,
+      "match": "uppercase",
+      "priority": "P3",
+      "rule": "uppercase-tracking",
+      "surfaceScope": "protected-only",
+      "weight": 1
     },
     {
       "file": "components/features/marketing/marketing-ui.tsx",
@@ -1396,7 +1567,7 @@
     },
     {
       "file": "components/features/marketing/MarketingCreativeSpotlight.tsx",
-      "line": 33,
+      "line": 45,
       "match": "rounded-[14px]",
       "priority": "P1",
       "rule": "oversized-radius",
@@ -1405,7 +1576,7 @@
     },
     {
       "file": "components/features/marketing/MarketingCreativeSpotlight.tsx",
-      "line": 33,
+      "line": 45,
       "match": "#151515",
       "priority": "P1",
       "rule": "hardcoded-color",
@@ -1414,7 +1585,7 @@
     },
     {
       "file": "components/features/marketing/MarketingCreativeSpotlight.tsx",
-      "line": 34,
+      "line": 46,
       "match": "bg-white/10",
       "priority": "P2",
       "rule": "hardcoded-surface",
@@ -1531,7 +1702,7 @@
     },
     {
       "file": "components/features/marketing/MarketingSocialTab.tsx",
-      "line": 75,
+      "line": 99,
       "match": "rounded-[12px]",
       "priority": "P1",
       "rule": "oversized-radius",
@@ -1540,7 +1711,7 @@
     },
     {
       "file": "components/features/marketing/MarketingSocialTab.tsx",
-      "line": 76,
+      "line": 100,
       "match": "uppercase",
       "priority": "P3",
       "rule": "uppercase-tracking",
@@ -1549,7 +1720,7 @@
     },
     {
       "file": "components/features/marketing/MarketingSocialTab.tsx",
-      "line": 114,
+      "line": 141,
       "match": "shadow-lg",
       "priority": "P1",
       "rule": "heavy-shadow",
@@ -1558,7 +1729,7 @@
     },
     {
       "file": "components/features/marketing/MarketingSocialTab.tsx",
-      "line": 169,
+      "line": 202,
       "match": "#151515",
       "priority": "P1",
       "rule": "hardcoded-color",
@@ -1567,7 +1738,7 @@
     },
     {
       "file": "components/features/marketing/MarketingSocialTab.tsx",
-      "line": 170,
+      "line": 203,
       "match": "bg-white",
       "priority": "P2",
       "rule": "hardcoded-surface",
@@ -1576,7 +1747,7 @@
     },
     {
       "file": "components/features/marketing/MarketingSocialTab.tsx",
-      "line": 171,
+      "line": 204,
       "match": "bg-white",
       "priority": "P2",
       "rule": "hardcoded-surface",
@@ -1591,15 +1762,6 @@
       "rule": "heavy-shadow",
       "surfaceScope": "infrastructure",
       "weight": 4
-    },
-    {
-      "file": "components/features/presence/OnlineUsersPanel.tsx",
-      "line": 122,
-      "match": "font-semibold",
-      "priority": "P1",
-      "rule": "heavy-font",
-      "surfaceScope": "protected-and-public",
-      "weight": 3
     },
     {
       "file": "components/features/properties/detail/PropertyAssetManager.tsx",
@@ -1836,6 +1998,141 @@
       "weight": 3
     },
     {
+      "file": "components/features/public-site/editorial/EditorialFilters.tsx",
+      "line": 141,
+      "match": "#fff",
+      "priority": "P1",
+      "rule": "hardcoded-color",
+      "surfaceScope": "public-only",
+      "weight": 4
+    },
+    {
+      "file": "components/features/public-site/editorial/EditorialFilters.tsx",
+      "line": 230,
+      "match": "#fff",
+      "priority": "P1",
+      "rule": "hardcoded-color",
+      "surfaceScope": "public-only",
+      "weight": 4
+    },
+    {
+      "file": "components/features/public-site/editorial/EditorialFilters.tsx",
+      "line": 243,
+      "match": "#fff",
+      "priority": "P1",
+      "rule": "hardcoded-color",
+      "surfaceScope": "public-only",
+      "weight": 4
+    },
+    {
+      "file": "components/features/public-site/editorial/EditorialGallery.tsx",
+      "line": 87,
+      "match": "#fff",
+      "priority": "P1",
+      "rule": "hardcoded-color",
+      "surfaceScope": "public-only",
+      "weight": 4
+    },
+    {
+      "file": "components/features/public-site/editorial/EditorialGallery.tsx",
+      "line": 97,
+      "match": "#fff",
+      "priority": "P1",
+      "rule": "hardcoded-color",
+      "surfaceScope": "public-only",
+      "weight": 4
+    },
+    {
+      "file": "components/features/public-site/editorial/EditorialHome.tsx",
+      "line": 202,
+      "match": "#fff",
+      "priority": "P1",
+      "rule": "hardcoded-color",
+      "surfaceScope": "public-only",
+      "weight": 4
+    },
+    {
+      "file": "components/features/public-site/editorial/EditorialPages.tsx",
+      "line": 166,
+      "match": "#fff",
+      "priority": "P1",
+      "rule": "hardcoded-color",
+      "surfaceScope": "public-only",
+      "weight": 4
+    },
+    {
+      "file": "components/features/public-site/editorial/EditorialPages.tsx",
+      "line": 177,
+      "match": "#25D366",
+      "priority": "P1",
+      "rule": "hardcoded-color",
+      "surfaceScope": "public-only",
+      "weight": 4
+    },
+    {
+      "file": "components/features/public-site/editorial/EditorialProperties.tsx",
+      "line": 103,
+      "match": "#fff",
+      "priority": "P1",
+      "rule": "hardcoded-color",
+      "surfaceScope": "public-only",
+      "weight": 4
+    },
+    {
+      "file": "components/features/public-site/editorial/EditorialPropertyCard.tsx",
+      "line": 71,
+      "match": "#fff",
+      "priority": "P1",
+      "rule": "hardcoded-color",
+      "surfaceScope": "public-only",
+      "weight": 4
+    },
+    {
+      "file": "components/features/public-site/editorial/EditorialPropertyDetail.tsx",
+      "line": 171,
+      "match": "#fff",
+      "priority": "P1",
+      "rule": "hardcoded-color",
+      "surfaceScope": "public-only",
+      "weight": 4
+    },
+    {
+      "file": "components/features/public-site/editorial/EditorialPropertyDetail.tsx",
+      "line": 207,
+      "match": "#25D366",
+      "priority": "P1",
+      "rule": "hardcoded-color",
+      "surfaceScope": "public-only",
+      "weight": 4
+    },
+    {
+      "file": "components/features/public-site/editorial/EditorialSpotlight.tsx",
+      "line": 79,
+      "match": "#fff",
+      "priority": "P1",
+      "rule": "hardcoded-color",
+      "surfaceScope": "public-only",
+      "weight": 4
+    },
+    {
+      "file": "components/features/round-robin/distribution-queue-editor/DistributionQueueRulesSection.tsx",
+      "line": 114,
+      "match": "uppercase",
+      "priority": "P3",
+      "rule": "uppercase-tracking",
+      "surfaceScope": "protected-only",
+      "weight": 1
+    },
+    {
+      "file": "components/features/round-robin/distribution-queue-editor/DistributionQueueWhatsAppAutoReplySection.tsx",
+      "line": 145,
+      "match": "rounded-[10px]",
+      "priority": "P1",
+      "rule": "oversized-radius",
+      "surfaceScope": "protected-only",
+      "weight": 3
+    },
+    {
       "file": "components/features/schedule/CalendarEventOverflow.tsx",
       "line": 66,
       "match": "font-semibold",
@@ -1846,7 +2143,7 @@
     },
     {
       "file": "components/features/schedule/CalendarView.tsx",
-      "line": 370,
+      "line": 379,
       "match": "bg-white",
       "priority": "P2",
       "rule": "hardcoded-surface",
@@ -1855,7 +2152,7 @@
     },
     {
       "file": "components/features/schedule/CalendarView.tsx",
-      "line": 869,
+      "line": 894,
       "match": "bg-white/90",
       "priority": "P2",
       "rule": "hardcoded-surface",
@@ -1899,6 +2196,861 @@
       "weight": 3
     },
     {
+      "file": "components/features/schedule/event-sheet/event-form-ui.tsx",
+      "line": 12,
+      "match": "#6f6f6f",
+      "priority": "P1",
+      "rule": "hardcoded-color",
+      "surfaceScope": "protected-and-public",
+      "weight": 4
+    },
+    {
+      "file": "components/features/schedule/event-sheet/event-form-ui.tsx",
+      "line": 12,
+      "match": "uppercase",
+      "priority": "P3",
+      "rule": "uppercase-tracking",
+      "surfaceScope": "protected-and-public",
+      "weight": 1
+    },
+    {
+      "file": "components/features/schedule/event-sheet/event-form-ui.tsx",
+      "line": 14,
+      "match": "#6f6f6f",
+      "priority": "P1",
+      "rule": "hardcoded-color",
+      "surfaceScope": "protected-and-public",
+      "weight": 4
+    },
+    {
+      "file": "components/features/schedule/event-sheet/event-form-ui.tsx",
+      "line": 19,
+      "match": "bg-[rgba(15,23,42,.06)]",
+      "priority": "P1",
+      "rule": "hardcoded-color",
+      "surfaceScope": "protected-and-public",
+      "weight": 4
+    },
+    {
+      "file": "components/features/schedule/event-sheet/event-form-ui.tsx",
+      "line": 19,
+      "match": "#151515",
+      "priority": "P1",
+      "rule": "hardcoded-color",
+      "surfaceScope": "protected-and-public",
+      "weight": 4
+    },
+    {
+      "file": "components/features/schedule/event-sheet/event-form-ui.tsx",
+      "line": 19,
+      "match": "bg-[rgba(15,23,42,.1)]",
+      "priority": "P1",
+      "rule": "hardcoded-color",
+      "surfaceScope": "protected-and-public",
+      "weight": 4
+    },
+    {
+      "file": "components/features/schedule/event-sheet/event-form-ui.tsx",
+      "line": 19,
+      "match": "#ff4529",
+      "priority": "P1",
+      "rule": "hardcoded-color",
+      "surfaceScope": "protected-and-public",
+      "weight": 4
+    },
+    {
+      "file": "components/features/schedule/event-sheet/event-form-ui.tsx",
+      "line": 19,
+      "match": "bg-white",
+      "priority": "P2",
+      "rule": "hardcoded-surface",
+      "surfaceScope": "protected-and-public",
+      "weight": 2
+    },
+    {
+      "file": "components/features/schedule/event-sheet/event-form-ui.tsx",
+      "line": 19,
+      "match": "bg-white",
+      "priority": "P2",
+      "rule": "hardcoded-surface",
+      "surfaceScope": "protected-and-public",
+      "weight": 2
+    },
+    {
+      "file": "components/features/schedule/event-sheet/event-form-ui.tsx",
+      "line": 21,
+      "match": "#ff4529",
+      "priority": "P1",
+      "rule": "hardcoded-color",
+      "surfaceScope": "protected-and-public",
+      "weight": 4
+    },
+    {
+      "file": "components/features/schedule/event-sheet/event-form-ui.tsx",
+      "line": 21,
+      "match": "#ef3a1f",
+      "priority": "P1",
+      "rule": "hardcoded-color",
+      "surfaceScope": "protected-and-public",
+      "weight": 4
+    },
+    {
+      "file": "components/features/schedule/event-sheet/event-form-ui.tsx",
+      "line": 21,
+      "match": "#ff4529",
+      "priority": "P1",
+      "rule": "hardcoded-color",
+      "surfaceScope": "protected-and-public",
+      "weight": 4
+    },
+    {
+      "file": "components/features/schedule/event-sheet/event-form-ui.tsx",
+      "line": 21,
+      "match": "#ef3a1f",
+      "priority": "P1",
+      "rule": "hardcoded-color",
+      "surfaceScope": "protected-and-public",
+      "weight": 4
+    },
+    {
+      "file": "components/features/schedule/event-sheet/event-form-ui.tsx",
+      "line": 31,
+      "match": "bg-[rgba(15,23,42,.06)]",
+      "priority": "P1",
+      "rule": "hardcoded-color",
+      "surfaceScope": "protected-and-public",
+      "weight": 4
+    },
+    {
+      "file": "components/features/schedule/event-sheet/event-form-ui.tsx",
+      "line": 31,
+      "match": "#454545",
+      "priority": "P1",
+      "rule": "hardcoded-color",
+      "surfaceScope": "protected-and-public",
+      "weight": 4
+    },
+    {
+      "file": "components/features/schedule/event-sheet/event-form-ui.tsx",
+      "line": 31,
+      "match": "bg-[rgba(15,23,42,.1)]",
+      "priority": "P1",
+      "rule": "hardcoded-color",
+      "surfaceScope": "protected-and-public",
+      "weight": 4
+    },
+    {
+      "file": "components/features/schedule/event-sheet/event-form-ui.tsx",
+      "line": 31,
+      "match": "#ff4529",
+      "priority": "P1",
+      "rule": "hardcoded-color",
+      "surfaceScope": "protected-and-public",
+      "weight": 4
+    },
+    {
+      "file": "components/features/schedule/event-sheet/event-form-ui.tsx",
+      "line": 31,
+      "match": "bg-white",
+      "priority": "P2",
+      "rule": "hardcoded-surface",
+      "surfaceScope": "protected-and-public",
+      "weight": 2
+    },
+    {
+      "file": "components/features/schedule/event-sheet/event-form-ui.tsx",
+      "line": 31,
+      "match": "bg-white",
+      "priority": "P2",
+      "rule": "hardcoded-surface",
+      "surfaceScope": "protected-and-public",
+      "weight": 2
+    },
+    {
+      "file": "components/features/schedule/event-sheet/event-form-ui.tsx",
+      "line": 33,
+      "match": "#ff4529",
+      "priority": "P1",
+      "rule": "hardcoded-color",
+      "surfaceScope": "protected-and-public",
+      "weight": 4
+    },
+    {
+      "file": "components/features/schedule/event-sheet/event-form-ui.tsx",
+      "line": 33,
+      "match": "#ff4529",
+      "priority": "P1",
+      "rule": "hardcoded-color",
+      "surfaceScope": "protected-and-public",
+      "weight": 4
+    },
+    {
+      "file": "components/features/schedule/event-sheet/event-form-ui.tsx",
+      "line": 33,
+      "match": "#ff4529",
+      "priority": "P1",
+      "rule": "hardcoded-color",
+      "surfaceScope": "protected-and-public",
+      "weight": 4
+    },
+    {
+      "file": "components/features/schedule/event-sheet/event-form-ui.tsx",
+      "line": 33,
+      "match": "#ff4529",
+      "priority": "P1",
+      "rule": "hardcoded-color",
+      "surfaceScope": "protected-and-public",
+      "weight": 4
+    },
+    {
+      "file": "components/features/schedule/event-sheet/event-form-ui.tsx",
+      "line": 36,
+      "match": "bg-[rgba(15,23,42,.055)]",
+      "priority": "P1",
+      "rule": "hardcoded-color",
+      "surfaceScope": "protected-and-public",
+      "weight": 4
+    },
+    {
+      "file": "components/features/schedule/event-sheet/event-form-ui.tsx",
+      "line": 36,
+      "match": "#151515",
+      "priority": "P1",
+      "rule": "hardcoded-color",
+      "surfaceScope": "protected-and-public",
+      "weight": 4
+    },
+    {
+      "file": "components/features/schedule/event-sheet/event-form-ui.tsx",
+      "line": 36,
+      "match": "#8a8a8a",
+      "priority": "P1",
+      "rule": "hardcoded-color",
+      "surfaceScope": "protected-and-public",
+      "weight": 4
+    },
+    {
+      "file": "components/features/schedule/event-sheet/event-form-ui.tsx",
+      "line": 36,
+      "match": "#ff4529",
+      "priority": "P1",
+      "rule": "hardcoded-color",
+      "surfaceScope": "protected-and-public",
+      "weight": 4
+    },
+    {
+      "file": "components/features/schedule/event-sheet/event-form-ui.tsx",
+      "line": 36,
+      "match": "bg-white",
+      "priority": "P2",
+      "rule": "hardcoded-surface",
+      "surfaceScope": "protected-and-public",
+      "weight": 2
+    },
+    {
+      "file": "components/features/schedule/event-sheet/event-form-ui.tsx",
+      "line": 43,
+      "match": "#f4f5f6",
+      "priority": "P1",
+      "rule": "hardcoded-color",
+      "surfaceScope": "protected-and-public",
+      "weight": 4
+    },
+    {
+      "file": "components/features/schedule/event-sheet/event-form-ui.tsx",
+      "line": 43,
+      "match": "bg-white",
+      "priority": "P2",
+      "rule": "hardcoded-surface",
+      "surfaceScope": "protected-and-public",
+      "weight": 2
+    },
+    {
+      "file": "components/features/schedule/event-sheet/event-form-ui.tsx",
+      "line": 46,
+      "match": "#f4f5f6",
+      "priority": "P1",
+      "rule": "hardcoded-color",
+      "surfaceScope": "protected-and-public",
+      "weight": 4
+    },
+    {
+      "file": "components/features/schedule/event-sheet/event-form-ui.tsx",
+      "line": 46,
+      "match": "bg-white",
+      "priority": "P2",
+      "rule": "hardcoded-surface",
+      "surfaceScope": "protected-and-public",
+      "weight": 2
+    },
+    {
+      "file": "components/features/schedule/event-sheet/event-form-ui.tsx",
+      "line": 100,
+      "match": "#ff4529",
+      "priority": "P1",
+      "rule": "hardcoded-color",
+      "surfaceScope": "protected-and-public",
+      "weight": 4
+    },
+    {
+      "file": "components/features/schedule/event-sheet/event-form-ui.tsx",
+      "line": 100,
+      "match": "bg-[rgba(15,23,42,.18)]",
+      "priority": "P1",
+      "rule": "hardcoded-color",
+      "surfaceScope": "protected-and-public",
+      "weight": 4
+    },
+    {
+      "file": "components/features/schedule/event-sheet/event-form-ui.tsx",
+      "line": 100,
+      "match": "bg-white",
+      "priority": "P2",
+      "rule": "hardcoded-surface",
+      "surfaceScope": "protected-and-public",
+      "weight": 2
+    },
+    {
+      "file": "components/features/schedule/event-sheet/event-form-ui.tsx",
+      "line": 125,
+      "match": "#fff4e0",
+      "priority": "P1",
+      "rule": "hardcoded-color",
+      "surfaceScope": "protected-and-public",
+      "weight": 4
+    },
+    {
+      "file": "components/features/schedule/event-sheet/event-form-ui.tsx",
+      "line": 127,
+      "match": "#f5a524",
+      "priority": "P1",
+      "rule": "hardcoded-color",
+      "surfaceScope": "protected-and-public",
+      "weight": 4
+    },
+    {
+      "file": "components/features/schedule/event-sheet/event-form-ui.tsx",
+      "line": 131,
+      "match": "#5c3800",
+      "priority": "P1",
+      "rule": "hardcoded-color",
+      "surfaceScope": "protected-and-public",
+      "weight": 4
+    },
+    {
+      "file": "components/features/schedule/event-sheet/event-form-ui.tsx",
+      "line": 135,
+      "match": "#7a4a00",
+      "priority": "P1",
+      "rule": "hardcoded-color",
+      "surfaceScope": "protected-and-public",
+      "weight": 4
+    },
+    {
+      "file": "components/features/schedule/event-sheet/event-form-ui.tsx",
+      "line": 146,
+      "match": "bg-[rgba(15,23,42,.06)]",
+      "priority": "P1",
+      "rule": "hardcoded-color",
+      "surfaceScope": "protected-and-public",
+      "weight": 4
+    },
+    {
+      "file": "components/features/schedule/event-sheet/event-form-ui.tsx",
+      "line": 146,
+      "match": "#5f5f5f",
+      "priority": "P1",
+      "rule": "hardcoded-color",
+      "surfaceScope": "protected-and-public",
+      "weight": 4
+    },
+    {
+      "file": "components/features/schedule/event-sheet/event-form-ui.tsx",
+      "line": 146,
+      "match": "bg-white",
+      "priority": "P2",
+      "rule": "hardcoded-surface",
+      "surfaceScope": "protected-and-public",
+      "weight": 2
+    },
+    {
+      "file": "components/features/schedule/event-sheet/EventFormSections.tsx",
+      "line": 117,
+      "match": "bg-[rgba(255,69,41,.5)]",
+      "priority": "P1",
+      "rule": "hardcoded-color",
+      "surfaceScope": "protected-and-public",
+      "weight": 4
+    },
+    {
+      "file": "components/features/schedule/event-sheet/EventFormSections.tsx",
+      "line": 121,
+      "match": "#151515",
+      "priority": "P1",
+      "rule": "hardcoded-color",
+      "surfaceScope": "protected-and-public",
+      "weight": 4
+    },
+    {
+      "file": "components/features/schedule/event-sheet/EventFormSections.tsx",
+      "line": 131,
+      "match": "#b42318",
+      "priority": "P1",
+      "rule": "hardcoded-color",
+      "surfaceScope": "protected-and-public",
+      "weight": 4
+    },
+    {
+      "file": "components/features/schedule/event-sheet/EventFormSections.tsx",
+      "line": 229,
+      "match": "#22a05a",
+      "priority": "P1",
+      "rule": "hardcoded-color",
+      "surfaceScope": "protected-and-public",
+      "weight": 4
+    },
+    {
+      "file": "components/features/schedule/event-sheet/EventFormSections.tsx",
+      "line": 230,
+      "match": "#f5a524",
+      "priority": "P1",
+      "rule": "hardcoded-color",
+      "surfaceScope": "protected-and-public",
+      "weight": 4
+    },
+    {
+      "file": "components/features/schedule/event-sheet/EventFormSections.tsx",
+      "line": 231,
+      "match": "#b42318",
+      "priority": "P1",
+      "rule": "hardcoded-color",
+      "surfaceScope": "protected-and-public",
+      "weight": 4
+    },
+    {
+      "file": "components/features/schedule/event-sheet/EventFormSections.tsx",
+      "line": 232,
+      "match": "#22a05a",
+      "priority": "P1",
+      "rule": "hardcoded-color",
+      "surfaceScope": "protected-and-public",
+      "weight": 4
+    },
+    {
+      "file": "components/features/schedule/event-sheet/EventFormSections.tsx",
+      "line": 234,
+      "match": "#f4f5f6",
+      "priority": "P1",
+      "rule": "hardcoded-color",
+      "surfaceScope": "protected-and-public",
+      "weight": 4
+    },
+    {
+      "file": "components/features/schedule/event-sheet/EventFormSections.tsx",
+      "line": 234,
+      "match": "bg-white",
+      "priority": "P2",
+      "rule": "hardcoded-surface",
+      "surfaceScope": "protected-and-public",
+      "weight": 2
+    },
+    {
+      "file": "components/features/schedule/event-sheet/EventFormSections.tsx",
+      "line": 257,
+      "match": "bg-white",
+      "priority": "P2",
+      "rule": "hardcoded-surface",
+      "surfaceScope": "protected-and-public",
+      "weight": 2
+    },
+    {
+      "file": "components/features/schedule/event-sheet/EventFormSections.tsx",
+      "line": 257,
+      "match": "bg-white",
+      "priority": "P2",
+      "rule": "hardcoded-surface",
+      "surfaceScope": "protected-and-public",
+      "weight": 2
+    },
+    {
+      "file": "components/features/schedule/event-sheet/EventFormSections.tsx",
+      "line": 271,
+      "match": "bg-white",
+      "priority": "P2",
+      "rule": "hardcoded-surface",
+      "surfaceScope": "protected-and-public",
+      "weight": 2
+    },
+    {
+      "file": "components/features/schedule/event-sheet/EventFormSections.tsx",
+      "line": 271,
+      "match": "bg-white",
+      "priority": "P2",
+      "rule": "hardcoded-surface",
+      "surfaceScope": "protected-and-public",
+      "weight": 2
+    },
+    {
+      "file": "components/features/schedule/event-sheet/EventFormSections.tsx",
+      "line": 312,
+      "match": "bg-white",
+      "priority": "P2",
+      "rule": "hardcoded-surface",
+      "surfaceScope": "protected-and-public",
+      "weight": 2
+    },
+    {
+      "file": "components/features/schedule/event-sheet/EventFormSections.tsx",
+      "line": 312,
+      "match": "bg-white",
+      "priority": "P2",
+      "rule": "hardcoded-surface",
+      "surfaceScope": "protected-and-public",
+      "weight": 2
+    },
+    {
+      "file": "components/features/schedule/event-sheet/EventFormSections.tsx",
+      "line": 537,
+      "match": "#ff4529",
+      "priority": "P1",
+      "rule": "hardcoded-color",
+      "surfaceScope": "protected-and-public",
+      "weight": 4
+    },
+    {
+      "file": "components/features/schedule/event-sheet/EventFormSections.tsx",
+      "line": 563,
+      "match": "bg-[rgba(15,23,42,.055)]",
+      "priority": "P1",
+      "rule": "hardcoded-color",
+      "surfaceScope": "protected-and-public",
+      "weight": 4
+    },
+    {
+      "file": "components/features/schedule/event-sheet/EventFormSections.tsx",
+      "line": 563,
+      "match": "#5f5f5f",
+      "priority": "P1",
+      "rule": "hardcoded-color",
+      "surfaceScope": "protected-and-public",
+      "weight": 4
+    },
+    {
+      "file": "components/features/schedule/event-sheet/EventFormSections.tsx",
+      "line": 641,
+      "match": "#d8cfbf",
+      "priority": "P1",
+      "rule": "hardcoded-color",
+      "surfaceScope": "protected-and-public",
+      "weight": 4
+    },
+    {
+      "file": "components/features/schedule/event-sheet/EventFormSections.tsx",
+      "line": 641,
+      "match": "#b3a993",
+      "priority": "P1",
+      "rule": "hardcoded-color",
+      "surfaceScope": "protected-and-public",
+      "weight": 4
+    },
+    {
+      "file": "components/features/schedule/event-sheet/EventFormSections.tsx",
+      "line": 666,
+      "match": "bg-[rgba(15,23,42,.055)]",
+      "priority": "P1",
+      "rule": "hardcoded-color",
+      "surfaceScope": "protected-and-public",
+      "weight": 4
+    },
+    {
+      "file": "components/features/schedule/event-sheet/EventFormSections.tsx",
+      "line": 666,
+      "match": "#5f5f5f",
+      "priority": "P1",
+      "rule": "hardcoded-color",
+      "surfaceScope": "protected-and-public",
+      "weight": 4
+    },
+    {
+      "file": "components/features/schedule/event-sheet/EventFormSections.tsx",
+      "line": 714,
+      "match": "#f4f5f6",
+      "priority": "P1",
+      "rule": "hardcoded-color",
+      "surfaceScope": "protected-and-public",
+      "weight": 4
+    },
+    {
+      "file": "components/features/schedule/event-sheet/EventFormSections.tsx",
+      "line": 714,
+      "match": "bg-white",
+      "priority": "P2",
+      "rule": "hardcoded-surface",
+      "surfaceScope": "protected-and-public",
+      "weight": 2
+    },
+    {
+      "file": "components/features/schedule/event-sheet/EventFormSections.tsx",
+      "line": 715,
+      "match": "uppercase",
+      "priority": "P3",
+      "rule": "uppercase-tracking",
+      "surfaceScope": "protected-and-public",
+      "weight": 1
+    },
+    {
+      "file": "components/features/schedule/event-sheet/EventFormSections.tsx",
+      "line": 832,
+      "match": "#9aa0a6",
+      "priority": "P1",
+      "rule": "hardcoded-color",
+      "surfaceScope": "protected-and-public",
+      "weight": 4
+    },
+    {
+      "file": "components/features/schedule/event-sheet/EventFormSections.tsx",
+      "line": 838,
+      "match": "#f4f5f6",
+      "priority": "P1",
+      "rule": "hardcoded-color",
+      "surfaceScope": "protected-and-public",
+      "weight": 4
+    },
+    {
+      "file": "components/features/schedule/event-sheet/EventFormSections.tsx",
+      "line": 838,
+      "match": "bg-white",
+      "priority": "P2",
+      "rule": "hardcoded-surface",
+      "surfaceScope": "protected-and-public",
+      "weight": 2
+    },
+    {
+      "file": "components/features/schedule/event-sheet/EventFormSections.tsx",
+      "line": 1002,
+      "match": "bg-white",
+      "priority": "P2",
+      "rule": "hardcoded-surface",
+      "surfaceScope": "protected-and-public",
+      "weight": 2
+    },
+    {
+      "file": "components/features/schedule/event-sheet/EventFormSections.tsx",
+      "line": 1002,
+      "match": "bg-white",
+      "priority": "P2",
+      "rule": "hardcoded-surface",
+      "surfaceScope": "protected-and-public",
+      "weight": 2
+    },
+    {
+      "file": "components/features/schedule/event-sheet/EventFormSections.tsx",
+      "line": 1139,
+      "match": "#ff4529",
+      "priority": "P1",
+      "rule": "hardcoded-color",
+      "surfaceScope": "protected-and-public",
+      "weight": 4
+    },
+    {
+      "file": "components/features/schedule/event-sheet/EventFormSections.tsx",
+      "line": 1147,
+      "match": "#ff4529",
+      "priority": "P1",
+      "rule": "hardcoded-color",
+      "surfaceScope": "protected-and-public",
+      "weight": 4
+    },
+    {
+      "file": "components/features/schedule/event-sheet/EventFormSections.tsx",
+      "line": 1163,
+      "match": "#ff4529",
+      "priority": "P1",
+      "rule": "hardcoded-color",
+      "surfaceScope": "protected-and-public",
+      "weight": 4
+    },
+    {
+      "file": "components/features/schedule/event-sheet/EventFormSections.tsx",
+      "line": 1188,
+      "match": "#e9f7ef",
+      "priority": "P1",
+      "rule": "hardcoded-color",
+      "surfaceScope": "protected-and-public",
+      "weight": 4
+    },
+    {
+      "file": "components/features/schedule/event-sheet/EventFormSections.tsx",
+      "line": 1188,
+      "match": "#1d3b2c",
+      "priority": "P1",
+      "rule": "hardcoded-color",
+      "surfaceScope": "protected-and-public",
+      "weight": 4
+    },
+    {
+      "file": "components/features/schedule/event-sheet/EventFormSections.tsx",
+      "line": 1238,
+      "match": "bg-[rgba(15,23,42,.06)]",
+      "priority": "P1",
+      "rule": "hardcoded-color",
+      "surfaceScope": "protected-and-public",
+      "weight": 4
+    },
+    {
+      "file": "components/features/schedule/event-sheet/EventFormSections.tsx",
+      "line": 1238,
+      "match": "bg-white",
+      "priority": "P2",
+      "rule": "hardcoded-surface",
+      "surfaceScope": "protected-and-public",
+      "weight": 2
+    },
+    {
+      "file": "components/features/schedule/event-sheet/EventFormSections.tsx",
+      "line": 1249,
+      "match": "#5f5f5f",
+      "priority": "P1",
+      "rule": "hardcoded-color",
+      "surfaceScope": "protected-and-public",
+      "weight": 4
+    },
+    {
+      "file": "components/features/schedule/event-sheet/EventFormSections.tsx",
+      "line": 1251,
+      "match": "#151515",
+      "priority": "P1",
+      "rule": "hardcoded-color",
+      "surfaceScope": "protected-and-public",
+      "weight": 4
+    },
+    {
+      "file": "components/features/schedule/event-sheet/EventFormSections.tsx",
+      "line": 1251,
+      "match": "bg-white",
+      "priority": "P2",
+      "rule": "hardcoded-surface",
+      "surfaceScope": "protected-and-public",
+      "weight": 2
+    },
+    {
+      "file": "components/features/schedule/event-sheet/EventFormSections.tsx",
+      "line": 1251,
+      "match": "bg-white",
+      "priority": "P2",
+      "rule": "hardcoded-surface",
+      "surfaceScope": "protected-and-public",
+      "weight": 2
+    },
+    {
+      "file": "components/features/schedule/event-sheet/EventFormSections.tsx",
+      "line": 1396,
+      "match": "shadow-[0_-1px_0_rgba",
+      "priority": "P1",
+      "rule": "heavy-shadow",
+      "surfaceScope": "protected-and-public",
+      "weight": 4
+    },
+    {
+      "file": "components/features/schedule/event-sheet/EventFormSections.tsx",
+      "line": 1396,
+      "match": "shadow-[0_-1px_0_rgba",
+      "priority": "P1",
+      "rule": "heavy-shadow",
+      "surfaceScope": "protected-and-public",
+      "weight": 4
+    },
+    {
+      "file": "components/features/schedule/EventSheet.tsx",
+      "line": 1279,
+      "match": "shadow-[0_24px_64px_rgba",
+      "priority": "P1",
+      "rule": "heavy-shadow",
+      "surfaceScope": "protected-and-public",
+      "weight": 4
+    },
+    {
+      "file": "components/features/schedule/EventSheet.tsx",
+      "line": 1279,
+      "match": "rounded-[12px]",
+      "priority": "P1",
+      "rule": "oversized-radius",
+      "surfaceScope": "protected-and-public",
+      "weight": 3
+    },
+    {
+      "file": "components/features/schedule/EventSheet.tsx",
+      "line": 1279,
+      "match": "#151515",
+      "priority": "P1",
+      "rule": "hardcoded-color",
+      "surfaceScope": "protected-and-public",
+      "weight": 4
+    },
+    {
+      "file": "components/features/schedule/EventSheet.tsx",
+      "line": 1279,
+      "match": "bg-white",
+      "priority": "P2",
+      "rule": "hardcoded-surface",
+      "surfaceScope": "protected-and-public",
+      "weight": 2
+    },
+    {
+      "file": "components/features/schedule/EventSheet.tsx",
+      "line": 1312,
+      "match": "#f4f5f6",
+      "priority": "P1",
+      "rule": "hardcoded-color",
+      "surfaceScope": "protected-and-public",
+      "weight": 4
+    },
+    {
+      "file": "components/features/schedule/EventSheet.tsx",
+      "line": 1312,
+      "match": "bg-white",
+      "priority": "P2",
+      "rule": "hardcoded-surface",
+      "surfaceScope": "protected-and-public",
+      "weight": 2
+    },
+    {
+      "file": "components/features/schedule/EventSheet.tsx",
+      "line": 1318,
+      "match": "bg-white",
+      "priority": "P2",
+      "rule": "hardcoded-surface",
+      "surfaceScope": "protected-and-public",
+      "weight": 2
+    },
+    {
+      "file": "components/features/schedule/EventSheet.tsx",
+      "line": 1318,
+      "match": "bg-white",
+      "priority": "P2",
+      "rule": "hardcoded-surface",
+      "surfaceScope": "protected-and-public",
+      "weight": 2
+    },
+    {
+      "file": "components/features/schedule/EventSheet.tsx",
+      "line": 1457,
+      "match": "#f4f5f6",
+      "priority": "P1",
+      "rule": "hardcoded-color",
+      "surfaceScope": "protected-and-public",
+      "weight": 4
+    },
+    {
+      "file": "components/features/schedule/EventSheet.tsx",
+      "line": 1457,
+      "match": "bg-white",
+      "priority": "P2",
+      "rule": "hardcoded-surface",
+      "surfaceScope": "protected-and-public",
+      "weight": 2
+    },
+    {
       "file": "components/features/settings/IntegrationsTab.tsx",
       "line": 1362,
       "match": "font-semibold",
@@ -1933,6 +3085,1518 @@
       "rule": "oversized-radius",
       "surfaceScope": "protected-only",
       "weight": 3
+    },
+    {
+      "file": "components/features/site/editor/site-editor-ui.tsx",
+      "line": 16,
+      "match": "#151515",
+      "priority": "P1",
+      "rule": "hardcoded-color",
+      "surfaceScope": "protected-only",
+      "weight": 4
+    },
+    {
+      "file": "components/features/site/editor/site-editor-ui.tsx",
+      "line": 17,
+      "match": "#666",
+      "priority": "P1",
+      "rule": "hardcoded-color",
+      "surfaceScope": "protected-only",
+      "weight": 4
+    },
+    {
+      "file": "components/features/site/editor/site-editor-ui.tsx",
+      "line": 17,
+      "match": "uppercase",
+      "priority": "P3",
+      "rule": "uppercase-tracking",
+      "surfaceScope": "protected-only",
+      "weight": 1
+    },
+    {
+      "file": "components/features/site/editor/site-editor-ui.tsx",
+      "line": 18,
+      "match": "#666",
+      "priority": "P1",
+      "rule": "hardcoded-color",
+      "surfaceScope": "protected-only",
+      "weight": 4
+    },
+    {
+      "file": "components/features/site/editor/site-editor-ui.tsx",
+      "line": 20,
+      "match": "#f4f5f6",
+      "priority": "P1",
+      "rule": "hardcoded-color",
+      "surfaceScope": "protected-only",
+      "weight": 4
+    },
+    {
+      "file": "components/features/site/editor/site-editor-ui.tsx",
+      "line": 20,
+      "match": "bg-white",
+      "priority": "P2",
+      "rule": "hardcoded-surface",
+      "surfaceScope": "protected-only",
+      "weight": 2
+    },
+    {
+      "file": "components/features/site/editor/site-editor-ui.tsx",
+      "line": 22,
+      "match": "#5c5c5c",
+      "priority": "P1",
+      "rule": "hardcoded-color",
+      "surfaceScope": "protected-only",
+      "weight": 4
+    },
+    {
+      "file": "components/features/site/editor/site-editor-ui.tsx",
+      "line": 24,
+      "match": "#151515",
+      "priority": "P1",
+      "rule": "hardcoded-color",
+      "surfaceScope": "protected-only",
+      "weight": 4
+    },
+    {
+      "file": "components/features/site/editor/site-editor-ui.tsx",
+      "line": 24,
+      "match": "#8f959b",
+      "priority": "P1",
+      "rule": "hardcoded-color",
+      "surfaceScope": "protected-only",
+      "weight": 4
+    },
+    {
+      "file": "components/features/site/editor/site-editor-ui.tsx",
+      "line": 24,
+      "match": "#ff4529",
+      "priority": "P1",
+      "rule": "hardcoded-color",
+      "surfaceScope": "protected-only",
+      "weight": 4
+    },
+    {
+      "file": "components/features/site/editor/site-editor-ui.tsx",
+      "line": 24,
+      "match": "bg-white",
+      "priority": "P2",
+      "rule": "hardcoded-surface",
+      "surfaceScope": "protected-only",
+      "weight": 2
+    },
+    {
+      "file": "components/features/site/editor/site-editor-ui.tsx",
+      "line": 24,
+      "match": "bg-white",
+      "priority": "P2",
+      "rule": "hardcoded-surface",
+      "surfaceScope": "protected-only",
+      "weight": 2
+    },
+    {
+      "file": "components/features/site/editor/site-editor-ui.tsx",
+      "line": 32,
+      "match": "bg-[rgba(15,23,42,.06)]",
+      "priority": "P1",
+      "rule": "hardcoded-color",
+      "surfaceScope": "protected-only",
+      "weight": 4
+    },
+    {
+      "file": "components/features/site/editor/site-editor-ui.tsx",
+      "line": 32,
+      "match": "#151515",
+      "priority": "P1",
+      "rule": "hardcoded-color",
+      "surfaceScope": "protected-only",
+      "weight": 4
+    },
+    {
+      "file": "components/features/site/editor/site-editor-ui.tsx",
+      "line": 32,
+      "match": "bg-white",
+      "priority": "P2",
+      "rule": "hardcoded-surface",
+      "surfaceScope": "protected-only",
+      "weight": 2
+    },
+    {
+      "file": "components/features/site/editor/site-editor-ui.tsx",
+      "line": 33,
+      "match": "#ff4529",
+      "priority": "P1",
+      "rule": "hardcoded-color",
+      "surfaceScope": "protected-only",
+      "weight": 4
+    },
+    {
+      "file": "components/features/site/editor/site-editor-ui.tsx",
+      "line": 33,
+      "match": "#ff4529",
+      "priority": "P1",
+      "rule": "hardcoded-color",
+      "surfaceScope": "protected-only",
+      "weight": 4
+    },
+    {
+      "file": "components/features/site/editor/site-editor-ui.tsx",
+      "line": 36,
+      "match": "#666",
+      "priority": "P1",
+      "rule": "hardcoded-color",
+      "surfaceScope": "protected-only",
+      "weight": 4
+    },
+    {
+      "file": "components/features/site/editor/site-editor-ui.tsx",
+      "line": 65,
+      "match": "#9aa0a6",
+      "priority": "P1",
+      "rule": "hardcoded-color",
+      "surfaceScope": "protected-only",
+      "weight": 4
+    },
+    {
+      "file": "components/features/site/editor/site-editor-ui.tsx",
+      "line": 106,
+      "match": "#e8f6ee",
+      "priority": "P1",
+      "rule": "hardcoded-color",
+      "surfaceScope": "protected-only",
+      "weight": 4
+    },
+    {
+      "file": "components/features/site/editor/site-editor-ui.tsx",
+      "line": 106,
+      "match": "#166c3b",
+      "priority": "P1",
+      "rule": "hardcoded-color",
+      "surfaceScope": "protected-only",
+      "weight": 4
+    },
+    {
+      "file": "components/features/site/editor/site-editor-ui.tsx",
+      "line": 107,
+      "match": "#fff1ec",
+      "priority": "P1",
+      "rule": "hardcoded-color",
+      "surfaceScope": "protected-only",
+      "weight": 4
+    },
+    {
+      "file": "components/features/site/editor/site-editor-ui.tsx",
+      "line": 107,
+      "match": "#b3330f",
+      "priority": "P1",
+      "rule": "hardcoded-color",
+      "surfaceScope": "protected-only",
+      "weight": 4
+    },
+    {
+      "file": "components/features/site/editor/site-editor-ui.tsx",
+      "line": 107,
+      "match": "#ff4529",
+      "priority": "P1",
+      "rule": "hardcoded-color",
+      "surfaceScope": "protected-only",
+      "weight": 4
+    },
+    {
+      "file": "components/features/site/editor/site-editor-ui.tsx",
+      "line": 107,
+      "match": "#ff8a73",
+      "priority": "P1",
+      "rule": "hardcoded-color",
+      "surfaceScope": "protected-only",
+      "weight": 4
+    },
+    {
+      "file": "components/features/site/editor/site-editor-ui.tsx",
+      "line": 108,
+      "match": "bg-[rgba(15,23,42,.06)]",
+      "priority": "P1",
+      "rule": "hardcoded-color",
+      "surfaceScope": "protected-only",
+      "weight": 4
+    },
+    {
+      "file": "components/features/site/editor/site-editor-ui.tsx",
+      "line": 108,
+      "match": "#5c5c5c",
+      "priority": "P1",
+      "rule": "hardcoded-color",
+      "surfaceScope": "protected-only",
+      "weight": 4
+    },
+    {
+      "file": "components/features/site/editor/site-editor-ui.tsx",
+      "line": 108,
+      "match": "bg-white",
+      "priority": "P2",
+      "rule": "hardcoded-surface",
+      "surfaceScope": "protected-only",
+      "weight": 2
+    },
+    {
+      "file": "components/features/site/editor/site-editor-ui.tsx",
+      "line": 129,
+      "match": "#ff4529",
+      "priority": "P1",
+      "rule": "hardcoded-color",
+      "surfaceScope": "protected-only",
+      "weight": 4
+    },
+    {
+      "file": "components/features/site/editor/site-editor-ui.tsx",
+      "line": 129,
+      "match": "bg-[rgba(15,23,42,.18)]",
+      "priority": "P1",
+      "rule": "hardcoded-color",
+      "surfaceScope": "protected-only",
+      "weight": 4
+    },
+    {
+      "file": "components/features/site/editor/site-editor-ui.tsx",
+      "line": 129,
+      "match": "bg-white/20",
+      "priority": "P2",
+      "rule": "hardcoded-surface",
+      "surfaceScope": "protected-only",
+      "weight": 2
+    },
+    {
+      "file": "components/features/site/editor/site-editor-ui.tsx",
+      "line": 132,
+      "match": "bg-white",
+      "priority": "P2",
+      "rule": "hardcoded-surface",
+      "surfaceScope": "protected-only",
+      "weight": 2
+    },
+    {
+      "file": "components/features/site/editor/site-editor-ui.tsx",
+      "line": 146,
+      "match": "bg-[rgba(15,23,42,.06)]",
+      "priority": "P1",
+      "rule": "hardcoded-color",
+      "surfaceScope": "protected-only",
+      "weight": 4
+    },
+    {
+      "file": "components/features/site/editor/site-editor-ui.tsx",
+      "line": 146,
+      "match": "bg-white",
+      "priority": "P2",
+      "rule": "hardcoded-surface",
+      "surfaceScope": "protected-only",
+      "weight": 2
+    },
+    {
+      "file": "components/features/site/editor/site-editor-ui.tsx",
+      "line": 155,
+      "match": "#5c5c5c",
+      "priority": "P1",
+      "rule": "hardcoded-color",
+      "surfaceScope": "protected-only",
+      "weight": 4
+    },
+    {
+      "file": "components/features/site/editor/site-editor-ui.tsx",
+      "line": 156,
+      "match": "#151515",
+      "priority": "P1",
+      "rule": "hardcoded-color",
+      "surfaceScope": "protected-only",
+      "weight": 4
+    },
+    {
+      "file": "components/features/site/editor/site-editor-ui.tsx",
+      "line": 156,
+      "match": "bg-white",
+      "priority": "P2",
+      "rule": "hardcoded-surface",
+      "surfaceScope": "protected-only",
+      "weight": 2
+    },
+    {
+      "file": "components/features/site/editor/site-editor-ui.tsx",
+      "line": 156,
+      "match": "bg-white",
+      "priority": "P2",
+      "rule": "hardcoded-surface",
+      "surfaceScope": "protected-only",
+      "weight": 2
+    },
+    {
+      "file": "components/features/site/editor/site-editor-ui.tsx",
+      "line": 172,
+      "match": "#d6331a",
+      "priority": "P1",
+      "rule": "hardcoded-color",
+      "surfaceScope": "protected-only",
+      "weight": 4
+    },
+    {
+      "file": "components/features/site/editor/site-editor-ui.tsx",
+      "line": 323,
+      "match": "shadow-[inset_0_0_0_1px_rgba",
+      "priority": "P1",
+      "rule": "heavy-shadow",
+      "surfaceScope": "protected-only",
+      "weight": 4
+    },
+    {
+      "file": "components/features/site/editor/site-editor-ui.tsx",
+      "line": 323,
+      "match": "shadow-[inset_0_0_0_1px_rgba",
+      "priority": "P1",
+      "rule": "heavy-shadow",
+      "surfaceScope": "protected-only",
+      "weight": 4
+    },
+    {
+      "file": "components/features/site/editor/site-editor-ui.tsx",
+      "line": 323,
+      "match": "#666",
+      "priority": "P1",
+      "rule": "hardcoded-color",
+      "surfaceScope": "protected-only",
+      "weight": 4
+    },
+    {
+      "file": "components/features/site/editor/site-editor-ui.tsx",
+      "line": 323,
+      "match": "bg-white",
+      "priority": "P2",
+      "rule": "hardcoded-surface",
+      "surfaceScope": "protected-only",
+      "weight": 2
+    },
+    {
+      "file": "components/features/site/editor/site-editor-ui.tsx",
+      "line": 323,
+      "match": "bg-white",
+      "priority": "P2",
+      "rule": "hardcoded-surface",
+      "surfaceScope": "protected-only",
+      "weight": 2
+    },
+    {
+      "file": "components/features/site/editor/site-editor-ui.tsx",
+      "line": 329,
+      "match": "#151515",
+      "priority": "P1",
+      "rule": "hardcoded-color",
+      "surfaceScope": "protected-only",
+      "weight": 4
+    },
+    {
+      "file": "components/features/site/editor/site-editor-ui.tsx",
+      "line": 329,
+      "match": "bg-white/70",
+      "priority": "P2",
+      "rule": "hardcoded-surface",
+      "surfaceScope": "protected-only",
+      "weight": 2
+    },
+    {
+      "file": "components/features/site/editor/site-editor-ui.tsx",
+      "line": 329,
+      "match": "bg-black/60",
+      "priority": "P2",
+      "rule": "hardcoded-surface",
+      "surfaceScope": "protected-only",
+      "weight": 2
+    },
+    {
+      "file": "components/features/site/editor/SiteEditorLists.tsx",
+      "line": 101,
+      "match": "#454545",
+      "priority": "P1",
+      "rule": "hardcoded-color",
+      "surfaceScope": "protected-only",
+      "weight": 4
+    },
+    {
+      "file": "components/features/site/editor/SiteEditorLists.tsx",
+      "line": 101,
+      "match": "bg-white",
+      "priority": "P2",
+      "rule": "hardcoded-surface",
+      "surfaceScope": "protected-only",
+      "weight": 2
+    },
+    {
+      "file": "components/features/site/editor/SiteEditorLists.tsx",
+      "line": 101,
+      "match": "bg-white",
+      "priority": "P2",
+      "rule": "hardcoded-surface",
+      "surfaceScope": "protected-only",
+      "weight": 2
+    },
+    {
+      "file": "components/features/site/editor/SiteEditorLists.tsx",
+      "line": 113,
+      "match": "#ff4529",
+      "priority": "P1",
+      "rule": "hardcoded-color",
+      "surfaceScope": "protected-only",
+      "weight": 4
+    },
+    {
+      "file": "components/features/site/editor/SiteEditorLists.tsx",
+      "line": 119,
+      "match": "#666",
+      "priority": "P1",
+      "rule": "hardcoded-color",
+      "surfaceScope": "protected-only",
+      "weight": 4
+    },
+    {
+      "file": "components/features/site/editor/SiteEditorLists.tsx",
+      "line": 119,
+      "match": "#d6331a",
+      "priority": "P1",
+      "rule": "hardcoded-color",
+      "surfaceScope": "protected-only",
+      "weight": 4
+    },
+    {
+      "file": "components/features/site/editor/SiteEditorLists.tsx",
+      "line": 193,
+      "match": "#ff4529",
+      "priority": "P1",
+      "rule": "hardcoded-color",
+      "surfaceScope": "protected-only",
+      "weight": 4
+    },
+    {
+      "file": "components/features/site/editor/SiteEditorLists.tsx",
+      "line": 229,
+      "match": "#f4f5f6",
+      "priority": "P1",
+      "rule": "hardcoded-color",
+      "surfaceScope": "protected-only",
+      "weight": 4
+    },
+    {
+      "file": "components/features/site/editor/SiteEditorLists.tsx",
+      "line": 229,
+      "match": "#454545",
+      "priority": "P1",
+      "rule": "hardcoded-color",
+      "surfaceScope": "protected-only",
+      "weight": 4
+    },
+    {
+      "file": "components/features/site/editor/SiteEditorLists.tsx",
+      "line": 229,
+      "match": "#ff4529",
+      "priority": "P1",
+      "rule": "hardcoded-color",
+      "surfaceScope": "protected-only",
+      "weight": 4
+    },
+    {
+      "file": "components/features/site/editor/SiteEditorLists.tsx",
+      "line": 229,
+      "match": "#ff4529",
+      "priority": "P1",
+      "rule": "hardcoded-color",
+      "surfaceScope": "protected-only",
+      "weight": 4
+    },
+    {
+      "file": "components/features/site/editor/SiteEditorLists.tsx",
+      "line": 229,
+      "match": "bg-white",
+      "priority": "P2",
+      "rule": "hardcoded-surface",
+      "surfaceScope": "protected-only",
+      "weight": 2
+    },
+    {
+      "file": "components/features/site/editor/SiteEditorLists.tsx",
+      "line": 246,
+      "match": "#f4f5f6",
+      "priority": "P1",
+      "rule": "hardcoded-color",
+      "surfaceScope": "protected-only",
+      "weight": 4
+    },
+    {
+      "file": "components/features/site/editor/SiteEditorLists.tsx",
+      "line": 246,
+      "match": "#d6331a",
+      "priority": "P1",
+      "rule": "hardcoded-color",
+      "surfaceScope": "protected-only",
+      "weight": 4
+    },
+    {
+      "file": "components/features/site/editor/SiteEditorLists.tsx",
+      "line": 246,
+      "match": "bg-white",
+      "priority": "P2",
+      "rule": "hardcoded-surface",
+      "surfaceScope": "protected-only",
+      "weight": 2
+    },
+    {
+      "file": "components/features/site/editor/SiteEditorLists.tsx",
+      "line": 250,
+      "match": "#f4f5f6",
+      "priority": "P1",
+      "rule": "hardcoded-color",
+      "surfaceScope": "protected-only",
+      "weight": 4
+    },
+    {
+      "file": "components/features/site/editor/SiteEditorLists.tsx",
+      "line": 250,
+      "match": "bg-white",
+      "priority": "P2",
+      "rule": "hardcoded-surface",
+      "surfaceScope": "protected-only",
+      "weight": 2
+    },
+    {
+      "file": "components/features/site/editor/SiteEditorLists.tsx",
+      "line": 253,
+      "match": "#ff4529",
+      "priority": "P1",
+      "rule": "hardcoded-color",
+      "surfaceScope": "protected-only",
+      "weight": 4
+    },
+    {
+      "file": "components/features/site/editor/SiteEditorLists.tsx",
+      "line": 253,
+      "match": "#ff4529",
+      "priority": "P1",
+      "rule": "hardcoded-color",
+      "surfaceScope": "protected-only",
+      "weight": 4
+    },
+    {
+      "file": "components/features/site/editor/SiteEditorPreview.tsx",
+      "line": 23,
+      "match": "#FFFFFF",
+      "priority": "P1",
+      "rule": "hardcoded-color",
+      "surfaceScope": "protected-only",
+      "weight": 4
+    },
+    {
+      "file": "components/features/site/editor/SiteEditorPreview.tsx",
+      "line": 24,
+      "match": "#111",
+      "priority": "P1",
+      "rule": "hardcoded-color",
+      "surfaceScope": "protected-only",
+      "weight": 4
+    },
+    {
+      "file": "components/features/site/editor/SiteEditorPreview.tsx",
+      "line": 25,
+      "match": "#fff",
+      "priority": "P1",
+      "rule": "hardcoded-color",
+      "surfaceScope": "protected-only",
+      "weight": 4
+    },
+    {
+      "file": "components/features/site/editor/SiteEditorPreview.tsx",
+      "line": 25,
+      "match": "#1A1A1A",
+      "priority": "P1",
+      "rule": "hardcoded-color",
+      "surfaceScope": "protected-only",
+      "weight": 4
+    },
+    {
+      "file": "components/features/site/editor/SiteEditorPreview.tsx",
+      "line": 26,
+      "match": "#ffffff",
+      "priority": "P1",
+      "rule": "hardcoded-color",
+      "surfaceScope": "protected-only",
+      "weight": 4
+    },
+    {
+      "file": "components/features/site/editor/SiteEditorPreview.tsx",
+      "line": 26,
+      "match": "#1c1c1c",
+      "priority": "P1",
+      "rule": "hardcoded-color",
+      "surfaceScope": "protected-only",
+      "weight": 4
+    },
+    {
+      "file": "components/features/site/editor/SiteEditorPreview.tsx",
+      "line": 26,
+      "match": "#f3f4f6",
+      "priority": "P1",
+      "rule": "hardcoded-color",
+      "surfaceScope": "protected-only",
+      "weight": 4
+    },
+    {
+      "file": "components/features/site/editor/SiteEditorPreview.tsx",
+      "line": 27,
+      "match": "#444",
+      "priority": "P1",
+      "rule": "hardcoded-color",
+      "surfaceScope": "protected-only",
+      "weight": 4
+    },
+    {
+      "file": "components/features/site/editor/SiteEditorPreview.tsx",
+      "line": 27,
+      "match": "#d9d9d9",
+      "priority": "P1",
+      "rule": "hardcoded-color",
+      "surfaceScope": "protected-only",
+      "weight": 4
+    },
+    {
+      "file": "components/features/site/editor/SiteEditorPreview.tsx",
+      "line": 38,
+      "match": "#f4f5f6",
+      "priority": "P1",
+      "rule": "hardcoded-color",
+      "surfaceScope": "protected-only",
+      "weight": 4
+    },
+    {
+      "file": "components/features/site/editor/SiteEditorPreview.tsx",
+      "line": 38,
+      "match": "bg-white",
+      "priority": "P2",
+      "rule": "hardcoded-surface",
+      "surfaceScope": "protected-only",
+      "weight": 2
+    },
+    {
+      "file": "components/features/site/editor/SiteEditorPreview.tsx",
+      "line": 51,
+      "match": "#ffffff",
+      "priority": "P1",
+      "rule": "hardcoded-color",
+      "surfaceScope": "protected-only",
+      "weight": 4
+    },
+    {
+      "file": "components/features/site/editor/SiteEditorPreview.tsx",
+      "line": 52,
+      "match": "bg-[rgba(15,23,42,.08)]",
+      "priority": "P1",
+      "rule": "hardcoded-color",
+      "surfaceScope": "protected-only",
+      "weight": 4
+    },
+    {
+      "file": "components/features/site/editor/SiteEditorPreview.tsx",
+      "line": 53,
+      "match": "bg-[rgba(15,23,42,.08)]",
+      "priority": "P1",
+      "rule": "hardcoded-color",
+      "surfaceScope": "protected-only",
+      "weight": 4
+    },
+    {
+      "file": "components/features/site/editor/SiteEditorPreview.tsx",
+      "line": 63,
+      "match": "#c9bfae",
+      "priority": "P1",
+      "rule": "hardcoded-color",
+      "surfaceScope": "protected-only",
+      "weight": 4
+    },
+    {
+      "file": "components/features/site/editor/SiteEditorScreen.tsx",
+      "line": 214,
+      "match": "#f4f5f6",
+      "priority": "P1",
+      "rule": "hardcoded-color",
+      "surfaceScope": "protected-only",
+      "weight": 4
+    },
+    {
+      "file": "components/features/site/editor/SiteEditorScreen.tsx",
+      "line": 214,
+      "match": "bg-white",
+      "priority": "P2",
+      "rule": "hardcoded-surface",
+      "surfaceScope": "protected-only",
+      "weight": 2
+    },
+    {
+      "file": "components/features/site/editor/SiteEditorScreen.tsx",
+      "line": 215,
+      "match": "#f4f5f6",
+      "priority": "P1",
+      "rule": "hardcoded-color",
+      "surfaceScope": "protected-only",
+      "weight": 4
+    },
+    {
+      "file": "components/features/site/editor/SiteEditorScreen.tsx",
+      "line": 215,
+      "match": "bg-white",
+      "priority": "P2",
+      "rule": "hardcoded-surface",
+      "surfaceScope": "protected-only",
+      "weight": 2
+    },
+    {
+      "file": "components/features/site/editor/SiteEditorScreen.tsx",
+      "line": 216,
+      "match": "#f4f5f6",
+      "priority": "P1",
+      "rule": "hardcoded-color",
+      "surfaceScope": "protected-only",
+      "weight": 4
+    },
+    {
+      "file": "components/features/site/editor/SiteEditorScreen.tsx",
+      "line": 216,
+      "match": "bg-white",
+      "priority": "P2",
+      "rule": "hardcoded-surface",
+      "surfaceScope": "protected-only",
+      "weight": 2
+    },
+    {
+      "file": "components/features/site/editor/SiteEditorScreen.tsx",
+      "line": 275,
+      "match": "#b3330f",
+      "priority": "P1",
+      "rule": "hardcoded-color",
+      "surfaceScope": "protected-only",
+      "weight": 4
+    },
+    {
+      "file": "components/features/site/editor/SiteEditorScreen.tsx",
+      "line": 275,
+      "match": "#ff8a73",
+      "priority": "P1",
+      "rule": "hardcoded-color",
+      "surfaceScope": "protected-only",
+      "weight": 4
+    },
+    {
+      "file": "components/features/site/editor/SiteEditorScreen.tsx",
+      "line": 318,
+      "match": "#454545",
+      "priority": "P1",
+      "rule": "hardcoded-color",
+      "surfaceScope": "protected-only",
+      "weight": 4
+    },
+    {
+      "file": "components/features/site/editor/SiteEditorScreen.tsx",
+      "line": 319,
+      "match": "#f4f5f6",
+      "priority": "P1",
+      "rule": "hardcoded-color",
+      "surfaceScope": "protected-only",
+      "weight": 4
+    },
+    {
+      "file": "components/features/site/editor/SiteEditorScreen.tsx",
+      "line": 319,
+      "match": "#151515",
+      "priority": "P1",
+      "rule": "hardcoded-color",
+      "surfaceScope": "protected-only",
+      "weight": 4
+    },
+    {
+      "file": "components/features/site/editor/SiteEditorScreen.tsx",
+      "line": 319,
+      "match": "bg-white",
+      "priority": "P2",
+      "rule": "hardcoded-surface",
+      "surfaceScope": "protected-only",
+      "weight": 2
+    },
+    {
+      "file": "components/features/site/editor/SiteEditorScreen.tsx",
+      "line": 322,
+      "match": "bg-[rgba(15,23,42,.18)]",
+      "priority": "P1",
+      "rule": "hardcoded-color",
+      "surfaceScope": "protected-only",
+      "weight": 4
+    },
+    {
+      "file": "components/features/site/editor/SiteEditorScreen.tsx",
+      "line": 322,
+      "match": "bg-white/15",
+      "priority": "P2",
+      "rule": "hardcoded-surface",
+      "surfaceScope": "protected-only",
+      "weight": 2
+    },
+    {
+      "file": "components/features/site/editor/SiteEditorScreen.tsx",
+      "line": 382,
+      "match": "#f4f5f6",
+      "priority": "P1",
+      "rule": "hardcoded-color",
+      "surfaceScope": "protected-only",
+      "weight": 4
+    },
+    {
+      "file": "components/features/site/editor/SiteEditorScreen.tsx",
+      "line": 382,
+      "match": "bg-white",
+      "priority": "P2",
+      "rule": "hardcoded-surface",
+      "surfaceScope": "protected-only",
+      "weight": 2
+    },
+    {
+      "file": "components/features/site/editor/SiteEditorScreen.tsx",
+      "line": 419,
+      "match": "#151515",
+      "priority": "P1",
+      "rule": "hardcoded-color",
+      "surfaceScope": "protected-only",
+      "weight": 4
+    },
+    {
+      "file": "components/features/site/editor/SiteEditorScreen.tsx",
+      "line": 419,
+      "match": "bg-white",
+      "priority": "P2",
+      "rule": "hardcoded-surface",
+      "surfaceScope": "protected-only",
+      "weight": 2
+    },
+    {
+      "file": "components/features/site/editor/SiteEditorScreen.tsx",
+      "line": 428,
+      "match": "#f4f5f6",
+      "priority": "P1",
+      "rule": "hardcoded-color",
+      "surfaceScope": "protected-only",
+      "weight": 4
+    },
+    {
+      "file": "components/features/site/editor/SiteEditorScreen.tsx",
+      "line": 428,
+      "match": "bg-white",
+      "priority": "P2",
+      "rule": "hardcoded-surface",
+      "surfaceScope": "protected-only",
+      "weight": 2
+    },
+    {
+      "file": "components/features/site/editor/SiteEditorSections.tsx",
+      "line": 37,
+      "match": "#F3F0EA",
+      "priority": "P1",
+      "rule": "hardcoded-color",
+      "surfaceScope": "protected-only",
+      "weight": 4
+    },
+    {
+      "file": "components/features/site/editor/SiteEditorSections.tsx",
+      "line": 37,
+      "match": "#121417",
+      "priority": "P1",
+      "rule": "hardcoded-color",
+      "surfaceScope": "protected-only",
+      "weight": 4
+    },
+    {
+      "file": "components/features/site/editor/SiteEditorSections.tsx",
+      "line": 37,
+      "match": "#E8772E",
+      "priority": "P1",
+      "rule": "hardcoded-color",
+      "surfaceScope": "protected-only",
+      "weight": 4
+    },
+    {
+      "file": "components/features/site/editor/SiteEditorSections.tsx",
+      "line": 163,
+      "match": "#151515",
+      "priority": "P1",
+      "rule": "hardcoded-color",
+      "surfaceScope": "protected-only",
+      "weight": 4
+    },
+    {
+      "file": "components/features/site/editor/SiteEditorSections.tsx",
+      "line": 168,
+      "match": "#121417",
+      "priority": "P1",
+      "rule": "hardcoded-color",
+      "surfaceScope": "protected-only",
+      "weight": 4
+    },
+    {
+      "file": "components/features/site/editor/SiteEditorSections.tsx",
+      "line": 168,
+      "match": "#bbb",
+      "priority": "P1",
+      "rule": "hardcoded-color",
+      "surfaceScope": "protected-only",
+      "weight": 4
+    },
+    {
+      "file": "components/features/site/editor/SiteEditorSections.tsx",
+      "line": 179,
+      "match": "#aaa",
+      "priority": "P1",
+      "rule": "hardcoded-color",
+      "surfaceScope": "protected-only",
+      "weight": 4
+    },
+    {
+      "file": "components/features/site/editor/SiteEditorSections.tsx",
+      "line": 203,
+      "match": "#F3F0EA",
+      "priority": "P1",
+      "rule": "hardcoded-color",
+      "surfaceScope": "protected-only",
+      "weight": 4
+    },
+    {
+      "file": "components/features/site/editor/SiteEditorSections.tsx",
+      "line": 203,
+      "match": "#121417",
+      "priority": "P1",
+      "rule": "hardcoded-color",
+      "surfaceScope": "protected-only",
+      "weight": 4
+    },
+    {
+      "file": "components/features/site/editor/SiteEditorSections.tsx",
+      "line": 203,
+      "match": "#121417",
+      "priority": "P1",
+      "rule": "hardcoded-color",
+      "surfaceScope": "protected-only",
+      "weight": 4
+    },
+    {
+      "file": "components/features/site/editor/SiteEditorSections.tsx",
+      "line": 203,
+      "match": "#ddd4c4",
+      "priority": "P1",
+      "rule": "hardcoded-color",
+      "surfaceScope": "protected-only",
+      "weight": 4
+    },
+    {
+      "file": "components/features/site/editor/SiteEditorSections.tsx",
+      "line": 204,
+      "match": "#0D0D0D",
+      "priority": "P1",
+      "rule": "hardcoded-color",
+      "surfaceScope": "protected-only",
+      "weight": 4
+    },
+    {
+      "file": "components/features/site/editor/SiteEditorSections.tsx",
+      "line": 204,
+      "match": "#1E293B",
+      "priority": "P1",
+      "rule": "hardcoded-color",
+      "surfaceScope": "protected-only",
+      "weight": 4
+    },
+    {
+      "file": "components/features/site/editor/SiteEditorSections.tsx",
+      "line": 204,
+      "match": "#ffffff",
+      "priority": "P1",
+      "rule": "hardcoded-color",
+      "surfaceScope": "protected-only",
+      "weight": 4
+    },
+    {
+      "file": "components/features/site/editor/SiteEditorSections.tsx",
+      "line": 204,
+      "match": "#262626",
+      "priority": "P1",
+      "rule": "hardcoded-color",
+      "surfaceScope": "protected-only",
+      "weight": 4
+    },
+    {
+      "file": "components/features/site/editor/SiteEditorSections.tsx",
+      "line": 205,
+      "match": "#ffffff",
+      "priority": "P1",
+      "rule": "hardcoded-color",
+      "surfaceScope": "protected-only",
+      "weight": 4
+    },
+    {
+      "file": "components/features/site/editor/SiteEditorSections.tsx",
+      "line": 205,
+      "match": "#1E293B",
+      "priority": "P1",
+      "rule": "hardcoded-color",
+      "surfaceScope": "protected-only",
+      "weight": 4
+    },
+    {
+      "file": "components/features/site/editor/SiteEditorSections.tsx",
+      "line": 205,
+      "match": "#1A1A1A",
+      "priority": "P1",
+      "rule": "hardcoded-color",
+      "surfaceScope": "protected-only",
+      "weight": 4
+    },
+    {
+      "file": "components/features/site/editor/SiteEditorSections.tsx",
+      "line": 205,
+      "match": "#eef0f2",
+      "priority": "P1",
+      "rule": "hardcoded-color",
+      "surfaceScope": "protected-only",
+      "weight": 4
+    },
+    {
+      "file": "components/features/site/editor/SiteEditorSections.tsx",
+      "line": 216,
+      "match": "#1E293B",
+      "priority": "P1",
+      "rule": "hardcoded-color",
+      "surfaceScope": "protected-only",
+      "weight": 4
+    },
+    {
+      "file": "components/features/site/editor/SiteEditorSections.tsx",
+      "line": 217,
+      "match": "#1E293B",
+      "priority": "P1",
+      "rule": "hardcoded-color",
+      "surfaceScope": "protected-only",
+      "weight": 4
+    },
+    {
+      "file": "components/features/site/editor/SiteEditorSections.tsx",
+      "line": 220,
+      "match": "#E8772E",
+      "priority": "P1",
+      "rule": "hardcoded-color",
+      "surfaceScope": "protected-only",
+      "weight": 4
+    },
+    {
+      "file": "components/features/site/editor/SiteEditorSections.tsx",
+      "line": 220,
+      "match": "#C9A15B",
+      "priority": "P1",
+      "rule": "hardcoded-color",
+      "surfaceScope": "protected-only",
+      "weight": 4
+    },
+    {
+      "file": "components/features/site/editor/SiteEditorSections.tsx",
+      "line": 220,
+      "match": "#2F6FD6",
+      "priority": "P1",
+      "rule": "hardcoded-color",
+      "surfaceScope": "protected-only",
+      "weight": 4
+    },
+    {
+      "file": "components/features/site/editor/SiteEditorSections.tsx",
+      "line": 220,
+      "match": "#2E8B57",
+      "priority": "P1",
+      "rule": "hardcoded-color",
+      "surfaceScope": "protected-only",
+      "weight": 4
+    },
+    {
+      "file": "components/features/site/editor/SiteEditorSections.tsx",
+      "line": 221,
+      "match": "#121417",
+      "priority": "P1",
+      "rule": "hardcoded-color",
+      "surfaceScope": "protected-only",
+      "weight": 4
+    },
+    {
+      "file": "components/features/site/editor/SiteEditorSections.tsx",
+      "line": 221,
+      "match": "#14233A",
+      "priority": "P1",
+      "rule": "hardcoded-color",
+      "surfaceScope": "protected-only",
+      "weight": 4
+    },
+    {
+      "file": "components/features/site/editor/SiteEditorSections.tsx",
+      "line": 221,
+      "match": "#1E2B24",
+      "priority": "P1",
+      "rule": "hardcoded-color",
+      "surfaceScope": "protected-only",
+      "weight": 4
+    },
+    {
+      "file": "components/features/site/editor/SiteEditorSections.tsx",
+      "line": 221,
+      "match": "#7B8794",
+      "priority": "P1",
+      "rule": "hardcoded-color",
+      "surfaceScope": "protected-only",
+      "weight": 4
+    },
+    {
+      "file": "components/features/site/editor/SiteEditorSections.tsx",
+      "line": 222,
+      "match": "#0D0D0D",
+      "priority": "P1",
+      "rule": "hardcoded-color",
+      "surfaceScope": "protected-only",
+      "weight": 4
+    },
+    {
+      "file": "components/features/site/editor/SiteEditorSections.tsx",
+      "line": 222,
+      "match": "#111827",
+      "priority": "P1",
+      "rule": "hardcoded-color",
+      "surfaceScope": "protected-only",
+      "weight": 4
+    },
+    {
+      "file": "components/features/site/editor/SiteEditorSections.tsx",
+      "line": 222,
+      "match": "#1A1A1A",
+      "priority": "P1",
+      "rule": "hardcoded-color",
+      "surfaceScope": "protected-only",
+      "weight": 4
+    },
+    {
+      "file": "components/features/site/editor/SiteEditorSections.tsx",
+      "line": 222,
+      "match": "#0B1320",
+      "priority": "P1",
+      "rule": "hardcoded-color",
+      "surfaceScope": "protected-only",
+      "weight": 4
+    },
+    {
+      "file": "components/features/site/editor/SiteEditorSections.tsx",
+      "line": 222,
+      "match": "#F3F0EA",
+      "priority": "P1",
+      "rule": "hardcoded-color",
+      "surfaceScope": "protected-only",
+      "weight": 4
+    },
+    {
+      "file": "components/features/site/editor/SiteEditorSections.tsx",
+      "line": 222,
+      "match": "#FFFFFF",
+      "priority": "P1",
+      "rule": "hardcoded-color",
+      "surfaceScope": "protected-only",
+      "weight": 4
+    },
+    {
+      "file": "components/features/site/editor/SiteEditorSections.tsx",
+      "line": 222,
+      "match": "#F2F3F5",
+      "priority": "P1",
+      "rule": "hardcoded-color",
+      "surfaceScope": "protected-only",
+      "weight": 4
+    },
+    {
+      "file": "components/features/site/editor/SiteEditorSections.tsx",
+      "line": 222,
+      "match": "#F4EFE6",
+      "priority": "P1",
+      "rule": "hardcoded-color",
+      "surfaceScope": "protected-only",
+      "weight": 4
+    },
+    {
+      "file": "components/features/site/editor/SiteEditorSections.tsx",
+      "line": 250,
+      "match": "#ff4529",
+      "priority": "P1",
+      "rule": "hardcoded-color",
+      "surfaceScope": "protected-only",
+      "weight": 4
+    },
+    {
+      "file": "components/features/site/editor/SiteEditorSections.tsx",
+      "line": 296,
+      "match": "#fff",
+      "priority": "P1",
+      "rule": "hardcoded-color",
+      "surfaceScope": "protected-only",
+      "weight": 4
+    },
+    {
+      "file": "components/features/site/editor/SiteEditorSections.tsx",
+      "line": 296,
+      "match": "#ff4529",
+      "priority": "P1",
+      "rule": "hardcoded-color",
+      "surfaceScope": "protected-only",
+      "weight": 4
+    },
+    {
+      "file": "components/features/site/editor/SiteEditorSections.tsx",
+      "line": 301,
+      "match": "#f4f5f6",
+      "priority": "P1",
+      "rule": "hardcoded-color",
+      "surfaceScope": "protected-only",
+      "weight": 4
+    },
+    {
+      "file": "components/features/site/editor/SiteEditorSections.tsx",
+      "line": 301,
+      "match": "bg-white",
+      "priority": "P2",
+      "rule": "hardcoded-surface",
+      "surfaceScope": "protected-only",
+      "weight": 2
+    },
+    {
+      "file": "components/features/site/editor/SiteEditorSections.tsx",
+      "line": 317,
+      "match": "#fff4ef",
+      "priority": "P1",
+      "rule": "hardcoded-color",
+      "surfaceScope": "protected-only",
+      "weight": 4
+    },
+    {
+      "file": "components/features/site/editor/SiteEditorSections.tsx",
+      "line": 317,
+      "match": "#ff4529",
+      "priority": "P1",
+      "rule": "hardcoded-color",
+      "surfaceScope": "protected-only",
+      "weight": 4
+    },
+    {
+      "file": "components/features/site/editor/SiteEditorSections.tsx",
+      "line": 366,
+      "match": "#ddd",
+      "priority": "P1",
+      "rule": "hardcoded-color",
+      "surfaceScope": "protected-only",
+      "weight": 4
+    },
+    {
+      "file": "components/features/site/editor/SiteEditorSections.tsx",
+      "line": 366,
+      "match": "bg-white/10",
+      "priority": "P2",
+      "rule": "hardcoded-surface",
+      "surfaceScope": "protected-only",
+      "weight": 2
+    },
+    {
+      "file": "components/features/site/editor/SiteEditorSections.tsx",
+      "line": 368,
+      "match": "bg-white/70",
+      "priority": "P2",
+      "rule": "hardcoded-surface",
+      "surfaceScope": "protected-only",
+      "weight": 2
+    },
+    {
+      "file": "components/features/site/editor/SiteEditorSections.tsx",
+      "line": 383,
+      "match": "#666",
+      "priority": "P1",
+      "rule": "hardcoded-color",
+      "surfaceScope": "protected-only",
+      "weight": 4
+    },
+    {
+      "file": "components/features/site/editor/SiteEditorSections.tsx",
+      "line": 453,
+      "match": "#b3330f",
+      "priority": "P1",
+      "rule": "hardcoded-color",
+      "surfaceScope": "protected-only",
+      "weight": 4
+    },
+    {
+      "file": "components/features/site/editor/SiteEditorSections.tsx",
+      "line": 453,
+      "match": "#ff8a73",
+      "priority": "P1",
+      "rule": "hardcoded-color",
+      "surfaceScope": "protected-only",
+      "weight": 4
+    },
+    {
+      "file": "components/features/site/editor/SiteEditorSections.tsx",
+      "line": 550,
+      "match": "#f4f5f6",
+      "priority": "P1",
+      "rule": "hardcoded-color",
+      "surfaceScope": "protected-only",
+      "weight": 4
+    },
+    {
+      "file": "components/features/site/editor/SiteEditorSections.tsx",
+      "line": 550,
+      "match": "bg-white",
+      "priority": "P2",
+      "rule": "hardcoded-surface",
+      "surfaceScope": "protected-only",
+      "weight": 2
+    },
+    {
+      "file": "components/features/site/editor/SiteEditorSections.tsx",
+      "line": 551,
+      "match": "#f4f5f6",
+      "priority": "P1",
+      "rule": "hardcoded-color",
+      "surfaceScope": "protected-only",
+      "weight": 4
+    },
+    {
+      "file": "components/features/site/editor/SiteEditorSections.tsx",
+      "line": 551,
+      "match": "bg-white",
+      "priority": "P2",
+      "rule": "hardcoded-surface",
+      "surfaceScope": "protected-only",
+      "weight": 2
+    },
+    {
+      "file": "components/features/site/editor/SiteEditorSections.tsx",
+      "line": 577,
+      "match": "#f4f5f6",
+      "priority": "P1",
+      "rule": "hardcoded-color",
+      "surfaceScope": "protected-only",
+      "weight": 4
+    },
+    {
+      "file": "components/features/site/editor/SiteEditorSections.tsx",
+      "line": 577,
+      "match": "bg-white",
+      "priority": "P2",
+      "rule": "hardcoded-surface",
+      "surfaceScope": "protected-only",
+      "weight": 2
+    },
+    {
+      "file": "components/features/site/editor/SiteEditorSections.tsx",
+      "line": 578,
+      "match": "#f4f5f6",
+      "priority": "P1",
+      "rule": "hardcoded-color",
+      "surfaceScope": "protected-only",
+      "weight": 4
+    },
+    {
+      "file": "components/features/site/editor/SiteEditorSections.tsx",
+      "line": 578,
+      "match": "bg-white",
+      "priority": "P2",
+      "rule": "hardcoded-surface",
+      "surfaceScope": "protected-only",
+      "weight": 2
+    },
+    {
+      "file": "components/features/site/editor/SiteEditorSections.tsx",
+      "line": 582,
+      "match": "#ff4529",
+      "priority": "P1",
+      "rule": "hardcoded-color",
+      "surfaceScope": "protected-only",
+      "weight": 4
+    },
+    {
+      "file": "components/features/site/editor/SiteEditorSections.tsx",
+      "line": 582,
+      "match": "#ff4529",
+      "priority": "P1",
+      "rule": "hardcoded-color",
+      "surfaceScope": "protected-only",
+      "weight": 4
+    },
+    {
+      "file": "components/features/site/editor/SiteEditorSections.tsx",
+      "line": 670,
+      "match": "#1a0dab",
+      "priority": "P1",
+      "rule": "hardcoded-color",
+      "surfaceScope": "protected-only",
+      "weight": 4
+    },
+    {
+      "file": "components/features/site/editor/SiteEditorSections.tsx",
+      "line": 670,
+      "match": "#8ab4f8",
+      "priority": "P1",
+      "rule": "hardcoded-color",
+      "surfaceScope": "protected-only",
+      "weight": 4
+    },
+    {
+      "file": "components/features/site/editor/SiteEditorSections.tsx",
+      "line": 671,
+      "match": "#4d5156",
+      "priority": "P1",
+      "rule": "hardcoded-color",
+      "surfaceScope": "protected-only",
+      "weight": 4
+    },
+    {
+      "file": "components/features/site/editor/SiteEditorSections.tsx",
+      "line": 691,
+      "match": "#f4f5f6",
+      "priority": "P1",
+      "rule": "hardcoded-color",
+      "surfaceScope": "protected-only",
+      "weight": 4
+    },
+    {
+      "file": "components/features/site/editor/SiteEditorSections.tsx",
+      "line": 691,
+      "match": "bg-white",
+      "priority": "P2",
+      "rule": "hardcoded-surface",
+      "surfaceScope": "protected-only",
+      "weight": 2
+    },
+    {
+      "file": "components/features/site/editor/SiteEditorSections.tsx",
+      "line": 702,
+      "match": "#f4f5f6",
+      "priority": "P1",
+      "rule": "hardcoded-color",
+      "surfaceScope": "protected-only",
+      "weight": 4
+    },
+    {
+      "file": "components/features/site/editor/SiteEditorSections.tsx",
+      "line": 702,
+      "match": "bg-white",
+      "priority": "P2",
+      "rule": "hardcoded-surface",
+      "surfaceScope": "protected-only",
+      "weight": 2
     },
     {
       "file": "components/features/site/SiteAnalyticsTab.tsx",
@@ -2007,13 +4671,49 @@
       "weight": 2
     },
     {
-      "file": "components/features/whatsapp/ConfirmConversationLeadLinkDialog.tsx",
-      "line": 60,
-      "match": "shadow-lg",
+      "file": "components/features/teams/TeamEditorScreen.tsx",
+      "line": 1168,
+      "match": "rounded-[12px]",
       "priority": "P1",
-      "rule": "heavy-shadow",
-      "surfaceScope": "protected-and-public",
-      "weight": 4
+      "rule": "oversized-radius",
+      "surfaceScope": "protected-only",
+      "weight": 3
+    },
+    {
+      "file": "components/features/teams/TeamEditorScreen.tsx",
+      "line": 1173,
+      "match": "rounded-[12px]",
+      "priority": "P1",
+      "rule": "oversized-radius",
+      "surfaceScope": "protected-only",
+      "weight": 3
+    },
+    {
+      "file": "components/features/teams/TeamEditorScreen.tsx",
+      "line": 1175,
+      "match": "rounded-[12px]",
+      "priority": "P1",
+      "rule": "oversized-radius",
+      "surfaceScope": "protected-only",
+      "weight": 3
+    },
+    {
+      "file": "components/features/teams/TeamEditorScreen.tsx",
+      "line": 1404,
+      "match": "bg-white/25",
+      "priority": "P2",
+      "rule": "hardcoded-surface",
+      "surfaceScope": "protected-only",
+      "weight": 2
+    },
+    {
+      "file": "components/features/teams/TeamOperationalOverview.tsx",
+      "line": 98,
+      "match": "uppercase",
+      "priority": "P3",
+      "rule": "uppercase-tracking",
+      "surfaceScope": "protected-only",
+      "weight": 1
     },
     {
       "file": "components/features/whatsapp/conversations/ConversationFilters.tsx",
@@ -2035,7 +4735,7 @@
     },
     {
       "file": "components/features/whatsapp/conversations/ConversationLeadTagBar.tsx",
-      "line": 33,
+      "line": 34,
       "match": "#ffffff",
       "priority": "P1",
       "rule": "hardcoded-color",
@@ -2059,15 +4759,6 @@
       "rule": "uppercase-tracking",
       "surfaceScope": "protected-and-public",
       "weight": 1
-    },
-    {
-      "file": "components/features/whatsapp/EnterAttendanceDialog.tsx",
-      "line": 34,
-      "match": "shadow-lg",
-      "priority": "P1",
-      "rule": "heavy-shadow",
-      "surfaceScope": "protected-and-public",
-      "weight": 4
     },
     {
       "file": "components/features/whatsapp/MediaViewer.tsx",
@@ -2131,6 +4822,15 @@
       "rule": "hardcoded-surface",
       "surfaceScope": "protected-and-public",
       "weight": 2
+    },
+    {
+      "file": "components/shared/forms/EditorWorkspace.tsx",
+      "line": 224,
+      "match": "uppercase",
+      "priority": "P3",
+      "rule": "uppercase-tracking",
+      "surfaceScope": "protected-only",
+      "weight": 1
     },
     {
       "file": "components/shared/layout/AccessValidationNotice.tsx",

@@ -5,7 +5,7 @@
 O Vimob CRM devolve ao Meta os marcos reais do funil de vendas sem transformar o banco em um cliente da Graph API:
 
 - `VimobInitialLead`: o formulário Meta entrou no CRM;
-- `VimobQualifiedLead`: o lead entrou na coluna configurada como qualificada naquela pipeline;
+- `VimobQualifiedLead`: o lead entrou em uma coluna marcada como qualificada ou foi marcado como ganho;
 - `VimobConvertedLead`: o lead foi marcado como ganho no CRM.
 
 Os eventos são ligados ao formulário original pelo `leadgen_id`. Um ganho também garante o marco qualificado quando ele ainda não existir, mantendo o funil enviado ao Meta coerente.
@@ -53,12 +53,12 @@ Dataset, funil, diagnóstico e permissões pertencem ao anunciante. O Vimob recu
 ## Configuração no Vimob
 
 1. Acesse **Configurações > Integrações > Facebook / Meta**.
-2. Em **Enviar qualidade dos leads ao Meta**, escolha a Página conectada.
+2. Em **Qualidade dos leads para a Meta**, escolha a Página conectada.
 3. Informe o ID e o token do CRM Dataset e selecione **Ativar novos envios**. O painel mostra **Aguardando primeiro envio** até registrar a primeira entrega.
 4. Acesse a pipeline desejada e abra as configurações da coluna.
-5. Em **Resultados de Marketing**, ative **Esta é a etapa de lead qualificado**.
+5. Na aba **Geral**, em **Resultados de Marketing**, ative **Qualificar leads ao entrar nesta coluna**. Repita nas demais colunas desejadas.
 
-Cada pipeline aceita no máximo uma coluna qualificada. Ao marcar outra coluna, a configuração anterior é substituída de forma transacional. Colunas de ganho, perdido ou inativas não podem ser qualificadas. A conversão continua automática ao marcar o lead como ganho.
+Você pode marcar várias colunas ativas em uma ou mais pipelines. O controle fica disponível nas colunas ativas de negócios em aberto. Marcar o lead como ganho registra a conversão e garante a qualificação. O mesmo registro de entrada gera um único evento de qualificação, mesmo quando o lead passa por várias colunas qualificadas antes do ganho.
 
 A ativação na tela vale para eventos novos. O reenvio do histórico é uma operação separada pela API administrativa. Uma solicitação explícita com `replayRecentFacts: true` enfileira **todos os fatos reais elegíveis** ligados à organização, à Página, à integração e ao Dataset com entrada Meta nos últimos sete dias. Essa operação preserva os horários originais e exige uma sequência válida de marcos (`initial` → `qualified` → `converted`). Repetir a mesma solicitação é idempotente.
 
@@ -71,7 +71,7 @@ Filtros de equipe, corretor, tag ou status não conseguem repartir com precisão
 ## Teste local ou homologação
 
 1. Em homologação, use uma Página, um formulário e um Dataset reservados para teste. No Gerenciador de Eventos desse Dataset, copie o código mostrado em **Testar eventos**.
-2. Com a devolução pausada, gere um lead artificial pelo recurso oficial de teste de Lead Ads (`POST /{FORM_ID}/test_leads`). Para validar a sequência completa, mova esse lead para a coluna qualificada e depois marque-o como ganho antes da ativação.
+2. Com a devolução pausada, gere um lead artificial pelo recurso oficial de teste de Lead Ads (`POST /{FORM_ID}/test_leads`). Para validar a sequência completa, mova esse lead para uma das colunas qualificadas e depois marque-o como ganho antes da ativação.
 3. Use a rota administrativa `PUT /v1/integrations/meta/conversion-feedback` para solicitar o replay explícito com `replayRecentFacts: true` e informe o código em `testEventCode`.
 4. A operação enfileira todos os fatos elegíveis dos últimos sete dias daquela integração. Confira o total retornado em `recent_facts_queued`.
 5. Confirme em **Testar eventos** a sequência `VimobInitialLead` → `VimobQualifiedLead` → `VimobConvertedLead`, sempre com o mesmo Lead ID e os horários originais.

@@ -90,6 +90,35 @@ Valide a assinatura calculando HMAC-SHA256 com o segredo exibido no Vimob sobre 
 
 Entregas `2xx` são concluídas. Falhas de rede e respostas transitórias (`408`, `425`, `429` e `5xx`) são mantidas no outbox privado e repetidas com intervalos progressivos (1 min, 5 min, 30 min, 2 h, 6 h e 12 h), até oito tentativas. Os demais `3xx`/`4xx` vão para a fila de falha definitiva. Redirecionamentos não são seguidos; endereços locais, privados, reservados e URLs sem HTTPS são bloqueados.
 
+### Alterar destino, eventos, estado ou segredo
+
+Cada nova entrega fica vinculada à geração ativa do webhook. Alterar a URL, a lista de eventos ou o estado ativo, ou regenerar o segredo, cria outra geração. O segredo continua na configuração do webhook. A fila guarda o número da geração, a identificação estável e o corpo da entrega. Um retry usa a mesma identificação e o mesmo destino da geração autorizada.
+
+Ao editar, pausar, reativar ou regenerar o segredo de um webhook de saída, selecione o tratamento das entregas em aberto da geração atual.
+
+| Ação | `backlog_policy` | Efeito |
+| --- | --- | --- |
+| Reter para análise | `hold` | Guarda a entrega em `held` sem fazer novos envios. É o padrão. |
+| Cancelar sem reenvio | `cancel` | Marca a entrega como `cancelled` e guarda o registro para auditoria. |
+| Aguardar o fim das entregas | `drain` | Preserva a configuração atual enquanto houver entrega em `pending`, `retry` ou `delivering`. Repita a alteração depois de conferir a fila. |
+
+As rotas de gerenciamento exigem uma sessão ativa da organização, módulo `webhooks` habilitado e permissão para configurar integrações. Envie `backlog_policy` no JSON de `PATCH /v1/webhooks/{id}` junto com a alteração. Para regenerar o segredo, envie `POST /v1/webhooks/{id}/regenerate-token?backlog_policy=hold`. Se a drenagem estiver pendente, a API responde `409 webhook_backlog_not_drained` e preserva a configuração, inclusive o segredo. A listagem retorna `delivery_generation` e `held_deliveries` para webhooks de saída. O editor exibe a contagem retida.
+
+Uma tentativa cujo envio foi autorizado antes da alteração ainda pode terminar no destino original. O worker só registra o resultado enquanto tiver o lease daquela tentativa. Depois da alteração, uma falha entra em retenção ou cancelamento conforme a decisão registrada. Se o lease expirar antes da confirmação, o outbox registra `delivery_outcome_unknown`. O recibo conserva a geração, a identificação da entrega, o número da tentativa, o horário e a decisão para comparar com o recebimento no destino.
+
+Na migração, entregas legadas em aberto ficam retidas porque a fila antiga desconhece a geração autorizada. Uma entrega legada que já estava em processamento recebe `legacy_delivery_outcome_unproven`. Confira os identificadores e os recibos do destino original antes de decidir a recuperação. A retenção preserva as entregas anteriores em aberto ao editar a configuração. Excluir o webhook remove seus registros pela chave estrangeira existente.
+
+### Canário de troca de geração
+
+1. No contrato aprovado da release, inclua `20261201152810` em `database.requiredMigrations`. Em `database.additionalChecks` inclua as colunas `public.webhooks_integrations.delivery_generation` e `private.webhook_delivery_outbox.webhook_generation` do tipo `bigint` e `private.webhook_delivery_outbox.send_authorized_at` do tipo `timestamp with time zone`. Consulte o [runbook de compatibilidade](../runbooks/release-compatibility.md).
+2. Em homologação, registre a contagem por estado, pare a obtenção de novos leases pelos workers antigos e aguarde as chamadas em andamento. Aplique a migration e confira as entregas legadas retidas. O banco exige o worker versionado para obter novos leases.
+3. Com uma organização e dois destinos exclusivamente de teste, crie uma entrega no destino A e mantenha-a pendente. Troque para B com a política padrão. Confirme que o evento anterior continua retido, que B recebe apenas eventos novos e que o destino recebe a entrega com assinatura válida.
+4. Repita com uma entrega em aberto e `drain`. Confirme `409`, a preservação da configuração e a aplicação da troca após encerrar o backlog. Repita com `cancel` e confirme a ausência de novo envio do evento anterior.
+5. Autorize uma entrega no destino A, mantenha a resposta pendente e altere a configuração para B. Confirme que o lease original registra somente aquela tentativa, que uma falha segue a decisão de retenção ou cancelamento e que a tentativa não é retomada em B. Confira a idempotência no retry de uma geração ativa.
+6. Na reversão, pause a obtenção de novos leases e mantenha a proteção do banco. Guarde os identificadores, o corpo e os recibos dos itens afetados. Confirme a geração, o destino e o estado no receptor antes de qualquer reenvio autorizado. Restaurar a mesma URL cria outra geração e mantém os itens anteriores retidos.
+
+Em 1º de dezembro de 2026, os testes locais passaram no pacote Go de webhooks, no contrato TypeScript e em oito cenários de SQL executados no PostgreSQL 18.6 em memória. O teste HTTP usou um transporte simulado. A coleta com dois destinos em homologação segue como critério de liberação.
+
 ## Respostas e limites
 
 - `400`: JSON ou contrato inválido.

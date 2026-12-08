@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import ts from 'typescript';
-import { uploadLeadFiles } from '../../../lib/lead-edit-session.ts';
+import { postCreateQualification, uploadLeadFiles } from '../../../lib/lead-edit-session.ts';
 import { captureLeadRequestIntent } from '../../../lib/lead-request-intent.ts';
 import { isDefinitiveLeadReadDenial } from '../../../lib/lead-read-access.ts';
 import { evaluateProduction, productionDeclaration } from '../../../hooks/leads/lead-request-runtime-fixture.mjs';
@@ -15,12 +15,12 @@ function fixture(canOperate, permission = true, uploadFails = false) {
   const action = evaluateProduction('const ' + productionDeclaration('components/features/leads/CreateLeadDialog.tsx', node => ts.isVariableDeclaration(node) && node.name.getText() === 'handleSubmit'), {
     accessBlocked: false, accessPending: false, submissionAttemptRef: { current: null }, submissionMountedRef: { current: true },
     isSubmitting: false, attachmentRecovery: null, editReadDenied: false, activeTab: 'management', isEditMode: false,
-    setActiveTab() {}, validateBasicStep: () => true, validateProfileStep: () => true, validateManagementStep: () => true,
+    setActiveTab() {}, showSection() {}, validateBasicStep: () => true, validateProfileStep: () => true, validateManagementStep: () => true,
     sensitiveProfileError: false, editBaseLeadRef: { current: null }, editBaseFormRef: { current: null }, formData,
     submissionScope: { capture: () => () => true }, submissionScopeKey: 'current', setIsSubmitting() {},
     captureLeadRequestIntent, user: { id: 'actor-a' }, session: {}, getGlobalSignOutSessionId: () => 'sid-a', parseCurrencyInput: () => undefined,
     editableLead: null, createLead: { mutateAsync: async () => ({ id: 'lead-a', lead: savedLead, leadVisible: true }) }, updateLead: {},
-    canUploadAttachments: permission, pendingAttachments: [file], uploadLeadFiles,
+    canUploadAttachments: permission, pendingAttachments: [file], uploadLeadFiles, postCreateQualification,
     leadAttachmentsAPI: { upload: async (...args) => { requests.push(args); if (uploadFails) throw Error('Synthetic failed upload'); return {}; } },
     activeOrganization: { organizationId: 'org-a' }, toast: { warning: value => notices.push(value), success: value => notices.push(value), error: value => notices.push(value) },
     removeLeadDraft() {}, draftKey: null, setPendingAttachments: value => pending.push(value), setDraftRestored() {}, setErrors() {},
@@ -49,7 +49,7 @@ test('actual new won validation rejects missing Operate without changing user in
   const formData = { assigned_user_id: 'actor-a', pipeline_id: 'pipeline-a', stage_id: 'stage-a', deal_status: 'won', lost_reason: '' };
   const previous = { ...formData }, notices = [];
   const validate = evaluateProduction('const ' + productionDeclaration('components/features/leads/CreateLeadDialog.tsx', node => ts.isVariableDeclaration(node) && node.name.getText() === 'validateManagementStep'), {
-    formData, hasPermission: () => false, setErrors() {}, setActiveTab() {}, toast: { error: value => notices.push(value) },
+    formData, hasPermission: () => false, setErrors() {}, setActiveTab() {}, showSection() {}, toast: { error: value => notices.push(value) },
   }, 'validateManagementStep');
   assert.equal(validate(), false); assert.deepEqual(formData, previous); assert.ok(notices[0].includes('permissão'));
 });

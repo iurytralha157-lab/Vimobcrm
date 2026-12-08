@@ -22,6 +22,10 @@ export const contactListQuerySchema = z.object({
   adSetId: filterTextSchema(255).optional(),
   adId: filterTextSchema(255).optional(),
   dealStatus: z.enum(['open', 'won', 'lost']).optional(),
+  propertyId: uuidSchema.optional(),
+  propertyDealType: z.enum(['venda', 'locacao']).optional(),
+  propertyPortfolioType: z.enum(['ready', 'launch', 'third_party']).optional(),
+  propertyTypeName: filterTextSchema(120).optional(),
   createdFrom: z.string().trim().datetime({ offset: true }).optional(),
   createdTo: z.string().trim().datetime({ offset: true }).optional(),
   sortBy: z.enum(['created_at', 'name', 'last_interaction_at', 'stage']).optional(),
@@ -31,7 +35,11 @@ export const contactListQuerySchema = z.object({
   mode: z.enum(['compact', 'full', 'export']).default('compact'),
   responseMode: z.literal('page').optional(),
   expectedExportVersion: z.string().regex(/^[a-f0-9]{64}$/).optional(),
+  exportProjection: z.literal('identity').optional(),
 }).strict().superRefine((query, context) => {
+  if (query.exportProjection && (query.mode !== 'export' || query.responseMode !== 'page' || query.sortBy !== 'created_at')) {
+    context.addIssue({ code: z.ZodIssueCode.custom, path: ['exportProjection'], message: 'A projeção exige exportação paginada por data de criação' })
+  }
   if (query.expectedExportVersion && (query.responseMode !== 'page' || query.mode === 'compact')) {
     context.addIssue({ code: z.ZodIssueCode.custom, path: ['expectedExportVersion'], message: 'A versão de exportação exige a resposta paginada completa' })
   }

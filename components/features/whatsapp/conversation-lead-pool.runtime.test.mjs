@@ -46,6 +46,7 @@ function fixture(options = {}) {
     useOrganizationModules: () => ({ hasModule: () => false }),
     useLead: (id, opts) => { queryCalls.push([id, opts]); return query; },
     useConversationLeadDetail: () => ({ data: { ...lead, ...options.detail }, isLoading: false, isError: false, refetch() {} }),
+    useLeadMeta: () => ({ data: null, isPending: false, isError: false, refetch() {} }),
     useTags: () => empty, useProperty: () => ({ data: null }), useProperties: () => empty,
     useUsers: () => empty, useLeadAttachments: () => empty, useScheduleEvents: () => empty,
     useUploadLeadAttachment: () => ({ isPending: false }),
@@ -94,7 +95,6 @@ test('pool without claim permission remains read-only and cannot invoke peripher
 
 for (const [name, query] of [
   ['cached-before-GET', { isFetchedAfterMount: false }],
-  ['refetching', { isFetching: true }],
   ['read-error', { isSuccess: false, isError: true }],
   ['denied', { data: { ...lead, can_operate: false } }],
   ['foreign-tenant', { data: { ...lead, organization_id: 'org-b' } }],
@@ -104,6 +104,18 @@ for (const [name, query] of [
   assert.equal(feedback(f).props.disabled, true); assert.equal(save(f).props.disabled, true);
   await save(f).props.onClick(); assert.deepEqual(f.requests, []);
   assert.equal(nodes(f.tree, 'QueuePoolClaimButton').length, 0);
+});
+
+test('same-scope background refetch keeps the last successful lead capability available', () => {
+  const f = fixture({ query: { isFetching: true } });
+  assert.equal(feedback(f).props.disabled, false);
+  assert.equal(save(f).props.disabled, false);
+});
+
+test('initial refetch cannot operate from cached data before a post-mount read succeeds', () => {
+  const f = fixture({ query: { isFetching: true, isFetchedAfterMount: false } });
+  assert.equal(feedback(f).props.disabled, true);
+  assert.equal(save(f).props.disabled, true);
 });
 
 for (const query of [{ isFetchedAfterMount: false }, { isFetching: true }, { isSuccess: false }]) {

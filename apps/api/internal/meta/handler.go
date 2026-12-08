@@ -135,7 +135,7 @@ func (handler Handler) wakeWebhookWorker() {
 
 func (handler Handler) publishWebhookResults(response WebhookResponse) {
 	for _, result := range response.Results {
-		if result.Status != "processed" || result.OrganizationID == "" || result.LeadID == "" {
+		if result.Status != "processed" || result.OrganizationID == "" || result.LeadID == "" || result.durableSignal {
 			continue
 		}
 		handler.publisher.Publish(realtime.NewEvent("lead.meta_webhook_received", result.OrganizationID, "", map[string]any{

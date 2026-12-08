@@ -3,16 +3,21 @@ import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import test from 'node:test';
 import ts from 'typescript';
-import { deferred, evaluateProduction, turn } from '../../../hooks/leads/lead-request-runtime-fixture.mjs';
+import { deferred, evaluateProduction, productionDeclaration, turn } from '../../../hooks/leads/lead-request-runtime-fixture.mjs';
 import { createLeadImportScope } from '../../../lib/lead-import-scope.ts';
 import { captureLeadRequestIntent } from '../../../lib/lead-request-intent.ts';
 import { getGlobalSignOutSessionId } from '../../../lib/auth/global-sign-out.ts';
-import { buildLeadEditFields, changedLeadFields, uploadLeadFiles } from '../../../lib/lead-edit-session.ts';
+import { buildLeadEditFields, changedLeadFields, getLeadDraftKey, postCreateQualification, shouldInitializeLeadForm, uploadLeadFiles } from '../../../lib/lead-edit-session.ts';
+import { isValidE164Phone } from '../../../lib/phone-utils.ts';
+import { buildLeadFormData, isFormEmpty } from './lead-form/lead-form-data.ts';
 
 const sourcePath = process.env.EDITOR_SOURCE || 'components/features/leads/CreateLeadDialog.tsx';
 const ast = ts.createSourceFile(sourcePath, readFileSync(sourcePath, 'utf8'), ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
 const component = ast.statements.find(node => ts.isFunctionDeclaration(node) && node.name?.text === 'CreateLeadDialog');
 assert.ok(component);
+const sectionPath = join(dirname(sourcePath), 'lead-form', 'LeadFormSection.tsx');
+const sections = productionDeclaration(sectionPath, node => ts.isVariableDeclaration(node) && node.name.getText() === 'LEAD_FORM_SECTIONS');
+const LEAD_FORM_SECTIONS = evaluateProduction(`const ${sections}`, {}, 'LEAD_FORM_SECTIONS');
 const declarations = new Map(component.body.statements.filter(ts.isVariableStatement).flatMap(statement =>
   statement.declarationList.declarations.filter(node => ts.isIdentifier(node.name)).map(node => [node.name.text, node])));
 const elements = [];
@@ -25,7 +30,7 @@ function visit(node, owner) {
   ts.forEachChild(node, child => visit(child, owner));
 }
 visit(component);
-for (const owner of ['LeadContactFields', 'LeadProfileFields', 'LeadInterestFields', 'LeadManagementFields']) {
+for (const owner of ['LeadContactFields', 'LeadProfileFields', 'LeadQualificationFields', 'LeadInterestFields', 'LeadManagementFields', 'LeadNotesFields']) {
   if (!elements.some(node => node.tagName.getText() === owner)) continue;
   const path = join(dirname(sourcePath), 'lead-form', `${owner}.tsx`);
   visit(ts.createSourceFile(path, readFileSync(path, 'utf8'), ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX), owner);
@@ -49,7 +54,7 @@ function fixture(edit, { withFile = false, holdUpload = false } = {}) {
   const file = { name: 'original.pdf', size: 42, lastModified: 1 }, property = { id: 'property-a', title: 'Synthetic property', preco: 1000 };
   const baseLead = { id: 'lead-a', organization_id: 'org-a', can_operate: true, updated_at: '2026-10-19T10:00:00.000001Z' };
   const state = { formData: structuredClone(initial), files: withFile ? [file] : [], picked: { organizationId: 'org-a', items: [property] },
-    activeTab: edit ? 'interest' : 'management', errors: { name: 'Previous' }, isSubmitting: false, recovery: null, reload: false };
+    activeTab: edit ? 'interest' : 'management', openSections: [], sectionRequest: null, errors: { name: 'Previous' }, isSubmitting: false, recovery: null, reload: false };
   let response = deferred(); const upload = deferred(), requests = [], uploads = [], effects = [];
   const set = key => value => { state[key] = typeof value === 'function' ? value(state[key]) : value; };
   const dependencies = {
@@ -57,7 +62,7 @@ function fixture(edit, { withFile = false, holdUpload = false } = {}) {
     accessBlocked: false, accessPending: false, editReadDenied: false, isEditMode: edit, editableLead: edit ? baseLead : null,
     sensitiveProfileError: false, isLoadingEditLead: false, persistedLead: baseLead,
     editBaseLeadRef: { current: baseLead }, editBaseFormRef: { current: { ...initial, name: 'Previous name' } },
-    captureLeadRequestIntent, getGlobalSignOutSessionId, buildLeadEditFields, changedLeadFields, uploadLeadFiles,
+    captureLeadRequestIntent, getGlobalSignOutSessionId, buildLeadEditFields, changedLeadFields, postCreateQualification, uploadLeadFiles,
     parseCurrencyInput: value => Number(value) || undefined, formatCurrencyInput: value => String(value),
     user: { id: 'actor-a' }, session: { access_token: `header.${Buffer.from(JSON.stringify({ sub: 'actor-a', session_id: 'sid-a' })).toString('base64url')}.synthetic` },
     activeOrganization: { organizationId: 'org-a' }, draftKey: edit ? null : 'synthetic-draft', canUploadAttachments: true, canViewProperties: true,
@@ -67,6 +72,7 @@ function fixture(edit, { withFile = false, holdUpload = false } = {}) {
     getEmptyFormData: () => ({ ...initial, name: '' }), isFormEmpty: () => false,
     useCallback: callback => callback, setFormData: set('formData'), setPendingAttachments: set('files'), setPickedProperties: set('picked'),
     setErrors: set('errors'), setActiveTab: set('activeTab'), setIsSubmitting: set('isSubmitting'), setAttachmentRecovery: set('recovery'),
+    setOpenSections: set('openSections'), setSectionRequest: set('sectionRequest'),
     setReloadEditOpen: set('reload'),
     setDraftRestored() {}, removeLeadDraft: () => effects.push('draft-removed'),
     validateBasicStep: () => true, validateProfileStep: () => true, validateManagementStep: () => true,
@@ -81,7 +87,7 @@ function fixture(edit, { withFile = false, holdUpload = false } = {}) {
     // Callback values deliberately capture the current render. Retained callbacks
     // must still consult submissionAttemptRef before React renders busy state.
     const bindings = { ...dependencies, ...state, pendingAttachments: state.files, attachmentRecovery: state.recovery,
-      finalTab: edit ? 'interest' : 'management', ...extra };
+      ...extra };
     const resolving = new Set();
     const resolveDependencies = text => {
       const parsed = ts.createSourceFile('callback.tsx', text, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
@@ -129,12 +135,12 @@ const mutations = [
   ['tag selection', f => f.jsx('TagSelector', 'onSelectTag'), 'tag-b'],
   ['tag removal', f => f.jsx('TagSelector', 'onRemoveTag'), 'tag-a'],
   ['draft discard', f => f.handler('discardDraft')],
-  ['tab selector', f => f.jsx('Tabs', 'onValueChange'), 'basic'],
-  ['wizard selector', f => f.jsx('FormWizardLayout', 'onStepChange'), 'basic'],
+  ['section navigation', f => f.handler('handleStepChange'), 'basic'],
+  ['undo all edits', f => f.handler('handleUndoEdits')],
   ['reload confirmation', f => f.jsx('AlertDialogAction', 'onClick')],
   ['reload opening', f => f.jsx('Button', 'onClick', node => node.parent.getText(ast).includes('Recarregar dados atuais'))],
-  ['footer back', f => f.jsx('Button', 'onClick', node => attrText(node, 'className').includes('FORM_WIZARD_SECONDARY'))],
-  ['footer next', f => f.jsx('Button', 'onClick', node => attrText(node, 'key').includes('btn-avancar'), { activeTab: 'basic' })],
+  ['footer cancel', f => f.jsx('Button', 'onClick', node => attrText(node, 'onClick').includes('handleOpenChange(false)'))],
+  ['header close', f => f.jsx('button', 'onClick', node => attrText(node, 'aria-label').includes('Fechar'))],
 ];
 
 for (const edit of [true, false]) {
@@ -219,13 +225,157 @@ test('the native form content is inside a disabled fieldset while saving', () =>
   const fieldset = element('fieldset');
   const f = fixture(true); assert.equal(f.evaluate(expression(fieldset, 'disabled'), { isSubmitting: true }), true);
   assert.equal(f.evaluate(expression(fieldset, 'disabled'), { isSubmitting: false }), false);
+  const hasAncestor = (node, predicate) => {
+    for (let parent = node.parent; parent; parent = parent.parent) {
+      if (predicate(parent)) return true;
+    }
+    return false;
+  };
+  const inFieldset = node => hasAncestor(node, parent => ts.isJsxElement(parent) && parent.openingElement === fieldset);
+  const managementDeclaration = declarations.get('managementSection');
+  const managementUses = [];
+  function collectManagementUses(node) {
+    if (ts.isIdentifier(node) && node.text === 'managementSection' && node !== managementDeclaration?.name) {
+      managementUses.push(node);
+    }
+    ts.forEachChild(node, collectManagementUses);
+  }
+  collectManagementUses(component);
+  const managementInFieldset = managementUses.length > 0 && managementUses.every(use =>
+    hasAncestor(use, ts.isJsxExpression) && inFieldset(use));
   const nativeFields = elements.filter(node => ['Input', 'Textarea', 'InternationalPhoneInput'].includes(node.tagName.getText()));
   assert.ok(nativeFields.length > 0);
   for (const node of nativeFields) {
-    let parent = mountOf(node).parent, covered = false;
-    while (parent) { if (ts.isJsxElement(parent) && parent.openingElement === fieldset) covered = true; parent = parent.parent; }
+    const mount = mountOf(node);
+    const covered = inFieldset(mount) || (managementInFieldset && hasAncestor(mount, parent => parent === managementDeclaration));
     assert.ok(covered, node.getText().slice(0, 90));
   }
+});
+
+test('create: optional sections open before contact is filled and only an explicit valid submit creates the lead', async () => {
+  const f = fixture(false);
+  f.state.formData = buildLeadFormData({
+    currentUserProfileId: 'actor-a',
+    defaultPipelineId: 'pipeline-a',
+    defaultStageId: 'stage-a',
+  });
+  f.state.activeTab = 'basic';
+  let openSections = [];
+  let sectionRequest = null;
+  const optionalNavigation = {
+    LEAD_FORM_SECTIONS,
+    setOpenSections: update => { openSections = typeof update === 'function' ? update(openSections) : update; },
+    setSectionRequest: request => { sectionRequest = request; },
+  };
+  for (const id of ['profile', 'qualification', 'interest', 'notes']) {
+    const shortcut = f.jsx('button', 'onClick', node => attrText(node, 'onClick').includes('handleStepChange(section.id)'), {
+      ...optionalNavigation,
+      section: { id },
+    });
+    shortcut();
+    assert.equal(f.state.activeTab, id);
+    assert.equal(sectionRequest.id, id);
+    assert.ok(openSections.includes(id));
+  }
+
+  f.handler('updateField')('is_own_resource', false);
+  f.handler('updateField')('feedback', 'Optional information');
+  const qualificationSection = () => f.handler('sectionProps', {
+    ...optionalNavigation, openSections, mobile: true, fieldIdPrefix: 'synthetic',
+    leadFormSectionDomId: (prefix, id) => `${prefix}-section-${id}`, summaries: {},
+  })('qualification');
+  assert.equal(qualificationSection().collapsed, false);
+  qualificationSection().onToggle();
+  assert.equal(qualificationSection().collapsed, true);
+  qualificationSection().onToggle();
+  assert.equal(qualificationSection().collapsed, false);
+  assert.equal(f.state.formData.is_own_resource, false);
+
+  const submitButton = element('Button', node => attrText(node, 'data-tour').includes('lead-form-submit'));
+  const submitDisabled = expression(submitButton, 'disabled');
+  assert.equal(f.evaluate(submitDisabled, { isValidE164Phone }), false);
+  assert.deepEqual(f.requests, []);
+
+  const omitBasicErrors = productionDeclaration(sourcePath, node => ts.isFunctionDeclaration(node) && node.name?.text === 'omitBasicErrors');
+  const submit = () => f.handler('handleSubmit', {
+    validateBasicStep: f.handler('validateBasicStep', {
+      ...optionalNavigation,
+      omitBasicErrors: evaluateProduction(omitBasicErrors, {}, 'omitBasicErrors'),
+      isValidE164Phone, fieldIdPrefix: 'synthetic',
+    }),
+  })({ preventDefault() {} });
+  await submit();
+  assert.equal(f.state.activeTab, 'basic');
+  assert.equal(sectionRequest.fieldId, 'synthetic-lead-name');
+  assert.ok(f.state.errors.name);
+  assert.ok(f.state.errors.contact);
+  assert.deepEqual(f.requests, []);
+
+  f.handler('updateField')('name', 'Synthetic contact');
+  f.handler('updateField')('phone', '+5511999990000');
+  assert.equal(f.evaluate(submitDisabled, { isValidE164Phone }), false);
+  assert.deepEqual(f.requests, []);
+
+  const pending = submit();
+  assert.equal(f.requests.length, 1);
+  assert.equal(f.requests[0].body.is_own_resource, false);
+  assert.equal(f.requests[0].body.feedback, 'Optional information');
+  f.resolve();
+  await pending;
+  assert.ok(f.effects.includes('created'));
+});
+
+test('create: a draft with only optional data survives the initial empty render and effect replay', () => {
+  const closed = fixture(false);
+  const emptyForm = () => buildLeadFormData({ defaultPipelineId: 'pipeline-a', defaultStageId: 'stage-a' });
+  const draftKey = getLeadDraftKey('actor-a', 'org-a', 'pipeline-a', 'stage-a');
+  const storage = new Map();
+  const localStorage = {
+    getItem: key => storage.get(key) ?? null,
+    setItem: (key, value) => storage.set(key, value),
+  };
+  closed.state.formData = emptyForm();
+  closed.state.activeTab = 'qualification';
+  closed.handler('updateField')('procura_financiamento', false);
+  closed.handler('handleOpenChange', { draftKey, isFormEmpty, localStorage })(false);
+  const draft = JSON.parse(storage.get(draftKey));
+  assert.equal(draft.formData.procura_financiamento, false);
+  assert.equal(draft.formData.name, '');
+  assert.equal(draft.activeTab, 'qualification');
+
+  const reopened = fixture(false);
+  reopened.state.formData = emptyForm();
+  reopened.state.activeTab = 'basic';
+  let hydratedFormIdentity = null;
+  let draftRestored = false;
+  let removedDrafts = 0;
+  let openSections = [];
+  const effects = component.body.statements.flatMap(statement => {
+    const call = ts.isExpressionStatement(statement) && statement.expression;
+    return call && ts.isCallExpression(call) && call.expression.getText() === 'useEffect' ? [call.arguments[0].getText()] : [];
+  }).filter(code => /localStorage\.(?:getItem|setItem)/.test(code));
+  assert.equal(effects.length, 2);
+  const dependencies = {
+    open: true, draftKey, isFormEmpty, localStorage, LEAD_FORM_SECTIONS, shouldInitializeLeadForm,
+    setHydratedFormIdentity: identity => { hydratedFormIdentity = identity; },
+    setDraftRestored: value => { draftRestored = value; },
+    setOpenSections: sections => { openSections = sections; }, setSectionRequest() {},
+    removeLeadDraft: key => { removedDrafts++; storage.delete(key); },
+    initializedFormRef: { current: null }, saveTimerRef: { current: null },
+    getEmptyFormData: emptyForm, leadSummary: null, contactPhone: '', contactName: '', conversationId: '',
+  };
+  const initialEffects = effects.map(code => reopened.evaluate(code, { ...dependencies, hydratedFormIdentity }));
+  for (const effect of initialEffects) effect();
+  for (const effect of initialEffects) effect();
+
+  assert.ok(hydratedFormIdentity);
+  assert.equal(removedDrafts, 0);
+  assert.deepEqual(JSON.parse(storage.get(draftKey)), draft);
+  assert.equal(draftRestored, true);
+  assert.equal(reopened.state.formData.procura_financiamento, false);
+  assert.equal(reopened.state.activeTab, 'qualification');
+  assert.deepEqual(openSections, ['qualification']);
+  assert.deepEqual(reopened.requests, []);
 });
 
 for (const tag of ['PropertyPickerDialog', 'TagSelector', 'LeadSourceSelect', 'Select']) test(`${tag} exposes a busy disabled state for portal controls`, () => {

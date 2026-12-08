@@ -5,6 +5,8 @@ import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, Command
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { LeadAssigneeCatalogNotice } from '@/components/features/leads/lead-detail/LeadAssigneeCatalogNotice';
 import type { LeadAssigneeCatalogState, LeadDetailAssignee } from '@/components/features/leads/lead-detail/types';
+import { leadDetailActionClassName } from '@/components/features/leads/lead-detail/utils';
+import { formatPersonDisplayName, getDisplayInitial } from '@/lib/display-name';
 import { commandSearchFilter } from '@/lib/search-text';
 import { cn } from '@/lib/utils';
 
@@ -12,6 +14,7 @@ type LeadDetailAssigneePickerProps = {
   mobile: boolean;
   open: boolean;
   disabled: boolean;
+  revalidating?: boolean;
   updating: boolean;
   assigneeName: string | null | undefined;
   users: LeadDetailAssignee[];
@@ -24,23 +27,25 @@ type LeadDetailAssigneePickerProps = {
 };
 
 export function LeadDetailAssigneePicker({
-  mobile, open, disabled, updating, assigneeName, users, catalogState, catalogBlocked,
+  mobile, open, disabled, revalidating, updating, assigneeName, users, catalogState, catalogBlocked,
   portalClassName, searchClassName, onOpenChange, onSelect,
 }: LeadDetailAssigneePickerProps) {
-  const itemClassName = cn('cursor-pointer rounded-[6px] px-3 py-2', mobile && 'min-h-10');
+  const itemClassName = cn('cursor-pointer rounded-[6px] px-2 py-1 text-xs font-[200]!', mobile ? 'min-h-10' : 'min-h-8');
   return (
     <Popover open={open} onOpenChange={onOpenChange}>
       <PopoverTrigger asChild>
         <Button
           variant="ghost"
           aria-label="Alterar responsável pelo lead"
-          className={cn('min-w-0 justify-start rounded-[6px] bg-[var(--app-surface-soft)] text-xs font-light text-[var(--app-text-secondary)]', mobile ? 'h-10 px-2.5' : 'h-8 px-3')}
+          className={cn(leadDetailActionClassName, 'min-w-0 justify-start bg-[var(--app-surface-soft)] text-[var(--app-text-primary)]', mobile ? 'h-10' : 'h-8', revalidating && 'disabled:opacity-100')}
           disabled={disabled}
           onClick={(event) => event.stopPropagation()}
         >
-          <User className="mr-1.5 h-3.5 w-3.5 shrink-0" />
+          <User strokeWidth={1.5} />
           <span className="truncate">{assigneeName || 'Sem responsável'}</span>
-          {updating ? <Loader2 className="ml-auto h-3.5 w-3.5 animate-spin" /> : <ChevronDown className="ml-auto h-3.5 w-3.5" />}
+          {updating
+            ? <Loader2 strokeWidth={1.5} className="ml-auto animate-spin" />
+            : <ChevronDown strokeWidth={1.5} className="ml-auto" />}
         </Button>
       </PopoverTrigger>
       <PopoverContent
@@ -76,17 +81,20 @@ export function LeadDetailAssigneePicker({
                   <CommandItem onSelect={() => onSelect(null)} className={itemClassName}>
                     Sem responsável
                   </CommandItem>
-                  {users.map((user) => (
-                    <CommandItem key={user.id} onSelect={() => onSelect(user.id)} className={itemClassName}>
-                      <div className="flex min-w-0 items-center gap-2">
-                        <Avatar className="h-7 w-7">
-                          <AvatarImage src={user.avatar_url || undefined} alt={user.name || user.email || 'Responsável'} />
-                          <AvatarFallback className="text-[10px]">{(user.name || user.email || 'U')[0]}</AvatarFallback>
-                        </Avatar>
-                        <span className="truncate">{user.name || user.email}</span>
-                      </div>
-                    </CommandItem>
-                  ))}
+                  {users.map((user) => {
+                    const name = formatPersonDisplayName(user.name) || user.email || 'Responsável';
+                    return (
+                      <CommandItem key={user.id} onSelect={() => onSelect(user.id)} className={itemClassName}>
+                        <div className="flex min-w-0 items-center gap-1.5">
+                          <Avatar className="h-5 w-5">
+                            <AvatarImage src={user.avatar_url || undefined} alt={name} />
+                            <AvatarFallback className="text-[10px]">{getDisplayInitial(name)}</AvatarFallback>
+                          </Avatar>
+                          <span className="truncate">{name}</span>
+                        </div>
+                      </CommandItem>
+                    );
+                  })}
                 </CommandGroup>
               </>
             )}

@@ -286,12 +286,6 @@ func markInactivityFailure(ctx context.Context, tx pgx.Tx, job inactivityJob, no
 	if errors.Is(cause, ErrInactivityPolicyIncomplete) {
 		code = "invalid_policy"
 	}
-	if errors.Is(cause, errInactivityQueueUnavailable) {
-		code = "queue_unavailable"
-		if status == "pending" {
-			next = now.Add(6 * time.Hour * time.Duration(1<<job.Attempts))
-		}
-	}
 	if errors.Is(cause, errInactivitySameAssignee) {
 		code = "same_assignee"
 	}

@@ -35,6 +35,17 @@ test('weekly contract rejects missing/duplicate days, invalid timezone and ambig
   assert.equal(isQueueOperatingScheduleDraft({ version: 1, timezone: 'UTC', days: null }), false);
 });
 
+test('queue settings serialize the timezone and exact minutes and reject partial hidden clocks', () => {
+  const schedule = { ...createQueueOperatingSchedule(), timezone: 'america/sao_paulo' };
+  schedule.days[1] = { ...schedule.days[1], is_active: true, start_time: '09:10', end_time: '18:50' };
+  const result = updateRoundRobinInputSchema.parse({ expectedRevision: 7, settings: { operating_schedule: schedule } });
+  assert.equal(result.settings?.operating_schedule?.timezone, 'America/Sao_Paulo');
+  assert.deepEqual(result.settings?.operating_schedule?.days[1], schedule.days[1]);
+  assert.equal(queueOperatingScheduleSchema.safeParse({ ...schedule, timezone: '+01:00' }).success, false);
+  schedule.days[2] = { ...schedule.days[2], start_time: '09:10' };
+  assert.equal(queueOperatingScheduleSchema.safeParse(schedule).success, false);
+});
+
 test('overnight and explicit all-day retain their intended contract', () => {
   const schedule = { ...createQueueOperatingSchedule(), timezone: 'UTC' };
   schedule.days[6] = { ...schedule.days[6], is_active: true, start_time: '22:00', end_time: '06:00' };

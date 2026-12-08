@@ -82,6 +82,7 @@ test("mudança de cidade não mantém associações da localização anterior", 
   );
 
   assert.equal(result.cidade, "Niterói");
+  assert.equal(result.endereco, "");
   assert.equal(result.bairro, "Centro");
   assert.equal(result.city_id, "");
   assert.equal(result.neighborhood_id, "");

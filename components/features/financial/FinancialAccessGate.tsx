@@ -11,14 +11,10 @@ import { DEFAULT_AUTHENTICATED_ROUTE } from '@/config/constants';
 
 export function FinancialAccessGate({ children }: { children: ReactNode }) {
   const router = useRouter();
-  const { activeOrganization, loading, organization, userOrganizations } = useAuth();
+  const { activeOrganization, loading } = useAuth();
   const activeOrganizationId = activeOrganization.organizationId;
-  const activeOrganizationMembership = userOrganizations.find(
-    (item) => item.organization_id === activeOrganizationId
-  );
   const canAccessFinancialModule = canUseFinancialModule({
     id: activeOrganizationId,
-    name: organization?.name || activeOrganizationMembership?.organization_name,
   });
 
   if (loading) return null;
@@ -32,7 +28,7 @@ export function FinancialAccessGate({ children }: { children: ReactNode }) {
           </div>
           <h1 className="text-xl font-light">Financeiro indisponível</h1>
           <p className="mt-2 text-sm font-light text-[var(--app-text-secondary)]">
-            O módulo financeiro está habilitado apenas para a Vetter Co.
+            O módulo financeiro não está habilitado para esta organização.
           </p>
           <Button
             type="button"

@@ -125,7 +125,7 @@ export function StageSettingsDialog({
   };
 
   const qualificationRestriction = stage?.is_won
-    ? 'Colunas de Ganho já representam a conversão final do lead.'
+    ? 'Quando o lead é marcado como ganho, a qualificação e a conversão são registradas automaticamente.'
     : stage?.is_lost
       ? 'Colunas de Perdido não podem ser usadas como etapa de qualificação.'
       : stage?.is_active === false
@@ -325,7 +325,7 @@ export function StageSettingsDialog({
                   id="stage-is-qualified-description"
                   className="mt-1.5 text-[12px] font-light leading-4 text-[var(--app-text-tertiary)]"
                 >
-                  A entrada nesta coluna conta como qualificação nos relatórios. Leads elegíveis da Meta também podem enviar esse evento pela integração ativa. Cada pipeline tem uma etapa de qualificação.
+                  Você pode marcar várias colunas em uma ou mais pipelines. A entrada em uma coluna marcada conta como qualificação nos relatórios e pode gerar o evento na integração ativa da Meta para leads elegíveis. Leads ganhos são qualificados automaticamente.
                 </p>
 
                 {qualificationRestriction ? (

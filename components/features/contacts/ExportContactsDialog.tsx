@@ -328,6 +328,7 @@ export function ExportContactsDialog({
         </DialogHeader>
 
         <FormWizardLayout
+          stepsPlacement="top"
           className={styles.wizard}
           newsButtonClassName={styles.newsButton}
           steps={[

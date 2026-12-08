@@ -77,6 +77,7 @@ export function goViolation(file, importPath) {
   const targetDomain = importedPackage.split("/")[0];
   if (domain === "app" || domain === targetDomain || infrastructure.has(importedPackage)) return null;
   if (importedPackage === "distribution" && distributionClients.has(domain)) return null;
+  if (importedPackage === "metafields" && (domain === "meta" || domain === "integrations")) return null;
   return `${from} -> ${importedPackage}`;
 }
 

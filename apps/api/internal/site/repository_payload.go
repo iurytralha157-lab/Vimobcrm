@@ -139,6 +139,9 @@ func sanitizeSitePayload(payload map[string]any) (map[string]any, error) {
 		if !ok {
 			continue
 		}
+		if value == nil && (field == "is_active" || field == "maintenance_mode") {
+			return nil, ErrInvalidInput
+		}
 		cleaned, err := sanitizeFieldValue(siteFieldKinds[field], value)
 		if err != nil {
 			return nil, err

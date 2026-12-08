@@ -218,18 +218,32 @@ test('range ticks preserve years and DST offsets without overlapping at mobile a
       await page.locator('[data-tour="dashboard-evolution"]').waitFor();
       const evolution = page.locator('[data-tour="dashboard-evolution"]');
       for (const [name, labels] of Object.entries(scenarios)) {
-        await page.evaluate(labels => { window.h.evolution = labels.map((date, index) => ({ date, ganhos: index * 3, perdas: index, abertos: index * 10 })); window.h.render(); }, labels);
+        await page.evaluate(({ labels, multiple }) => {
+          window.h.evolution = labels.map((date, index) => ({ date, ganhos: index * 3, perdas: index, abertos: index * multiple }));
+          window.h.render();
+        }, { labels, multiple: name === 'years' ? 10_000 : 10 });
         await evolution.scrollIntoViewIfNeeded();
         await page.waitForTimeout(120);
         const geometry = await evolution.evaluate(element => {
-          const svg = element.querySelector('svg.recharts-surface').getBoundingClientRect();
+          const surface = element.querySelector('svg.recharts-surface');
+          const svg = surface.getBoundingClientRect();
           const ticks = [...element.querySelectorAll('[data-evolution-tick]')].map(tick => {
             const rect = tick.getBoundingClientRect();
             return { text: tick.textContent, label: tick.getAttribute('aria-label'), left: rect.left, right: rect.right, top: rect.top, bottom: rect.bottom };
           }).sort((left, right) => left.left - right.left);
-          return { svg: { left: svg.left, right: svg.right, bottom: svg.bottom }, ticks };
+          const valueTicks = [...surface.querySelectorAll('text:not([data-evolution-tick])')].map(tick => {
+            const rect = tick.getBoundingClientRect();
+            return { text: tick.textContent, left: rect.left, right: rect.right };
+          });
+          return { svg: { left: svg.left, right: svg.right, bottom: svg.bottom }, ticks, valueTicks };
         });
         assert.ok(geometry.ticks.length >= 1, `${name}/${width}: missing ticks`);
+        assert.ok(geometry.valueTicks.length > 0, `${name}/${width}: missing value ticks`);
+        if (name === 'years') assert.ok(geometry.valueTicks.some(tick => tick.text.includes('.')));
+        for (const tick of geometry.valueTicks) {
+          assert.match(tick.text, /^\d{1,3}(?:\.\d{3})*$/);
+          assert.ok(tick.left >= geometry.svg.left - 1 && tick.right <= geometry.svg.right + 1, `${name}/${width}: clipped value ${tick.text}`);
+        }
         for (let index = 0; index < geometry.ticks.length; index++) {
           const tick = geometry.ticks[index];
           assert.ok(tick.left >= geometry.svg.left - 1 && tick.right <= geometry.svg.right + 1 && tick.bottom <= geometry.svg.bottom + 1, `${name}/${width}: clipped ${tick.text}`);

@@ -285,8 +285,10 @@ paths:
     get:
       summary: List members of the current organization
       description: >-
-        include_inactive=true is for management; include_inactive=filters is
-        for historical filter choices. Requires an active session and an active organization.
+        Active selectors and include_inactive=filters return only user options.
+        include_inactive=true requires users_manage and returns management
+        detail in the selected organization. Requires an active session and
+        an active organization.
       parameters:
         - $ref: "#/components/parameters/OrganizationIdHeader"
         - name: include_inactive
@@ -302,7 +304,9 @@ paths:
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/OrganizationUserListEnvelope"
+                anyOf:
+                  - $ref: "#/components/schemas/OrganizationUserOptionsEnvelope"
+                  - $ref: "#/components/schemas/OrganizationUserListEnvelope"
         "400":
           $ref: "#/components/responses/APIError"
         "401":
@@ -340,12 +344,65 @@ paths:
                 $ref: "#/components/schemas/APIErrorEnvelope"
         default:
           $ref: "#/components/responses/APIError"
+  /v1/users/import-assignees/resolve:
+    post:
+      summary: Resolve supplied assignee emails for a contact import
+      description: >-
+        Requires lead_import and lead_operate. Looks up only the supplied
+        addresses among active members of the selected organization.
+        The response preserves input order and returns null for a missing,
+        inactive or ambiguous match.
+      parameters:
+        - $ref: "#/components/parameters/OrganizationIdHeader"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [emails]
+              properties:
+                emails:
+                  type: array
+                  minItems: 1
+                  maxItems: 100
+                  items:
+                    type: string
+                    format: email
+                    maxLength: 254
+      responses:
+        "200":
+          description: Positional resolved user IDs.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [data]
+                properties:
+                  data:
+                    type: array
+                    items:
+                      type: [string, "null"]
+                      format: uuid
+        "400":
+          $ref: "#/components/responses/APIError"
+        "401":
+          $ref: "#/components/responses/APIError"
+        "403":
+          $ref: "#/components/responses/APIError"
+        default:
+          $ref: "#/components/responses/APIError"
   /v1/users/{id}:
     patch:
-      summary: Update a member profile, organization role or membership activity
+      summary: Update a member's role or activity in the selected organization
       description: >-
-        Requires users_manage permission. is_active changes only the current
-        organization membership; global account suspension is separate.
+        Requires users_manage permission. Omitted membership fields are preserved.
+        is_active changes only the current organization membership. A request
+        containing name, avatar_url or whatsapp is rejected in full with
+        global_profile_fields_forbidden. The account holder edits profile fields
+        through settings. Global account suspension uses the global admin API.
       parameters:
         - $ref: "#/components/parameters/OrganizationIdHeader"
         - $ref: "#/components/parameters/PathId"
@@ -10668,6 +10725,31 @@ components:
           type: array
           items:
             $ref: "#/components/schemas/OrganizationUser"
+    OrganizationUserOption:
+      type: object
+      additionalProperties: false
+      required: [id, name, avatar_url, role, is_active]
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        avatar_url:
+          type: [string, "null"]
+        role:
+          type: string
+        is_active:
+          type: boolean
+    OrganizationUserOptionsEnvelope:
+      type: object
+      additionalProperties: false
+      required: [data]
+      properties:
+        data:
+          type: array
+          items:
+            $ref: "#/components/schemas/OrganizationUserOption"
     UserOrganization:
       type: object
       additionalProperties: false
@@ -10727,18 +10809,21 @@ components:
         updates:
           type: object
           additionalProperties: false
+          anyOf:
+            - required: [role]
+              properties:
+                role:
+                  type: string
+            - required: [is_active]
+              properties:
+                is_active:
+                  type: boolean
           properties:
-            name:
-              type: [string, "null"]
             role:
               type: [string, "null"]
               enum: [user, manager, admin, null]
             is_active:
               type: [boolean, "null"]
-            avatar_url:
-              type: [string, "null"]
-            whatsapp:
-              type: [string, "null"]
     MutateOrganizationUserResponse:
       type: object
       additionalProperties: false

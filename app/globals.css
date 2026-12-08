@@ -1,4 +1,13 @@
-@import "tailwindcss";
+@import "tailwindcss" source(none);
+@source "../app";
+@source "../components";
+@source "../config";
+@source "../contexts";
+@source "../hooks";
+@source "../i18n";
+@source "../integrations";
+@source "../lib";
+@source "../packages";
 
 @custom-variant dark (&:where(.dark, .dark *));
 
@@ -15,11 +24,27 @@
   .app-main-content[data-main-scroll="locked"] {
     padding-bottom: calc(4rem + 1px + env(safe-area-inset-bottom));
   }
+
+  .app-shell:has([data-filter-panel-launcher][aria-hidden="false"]) .app-main-content:has(> .properties-screen) {
+    padding-bottom: calc(9rem + env(safe-area-inset-bottom));
+    scroll-padding-bottom: calc(9rem + env(safe-area-inset-bottom));
+  }
 }
 
 body:has(#floating-whatsapp-chat:not([hidden]):not([data-floating-chat-parking] *)) [data-pwa-prompt],
 body:has([data-team-presence-panel][aria-hidden="false"]) [data-pwa-prompt] {
   visibility: hidden;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  #floating-whatsapp-chat:not([aria-modal="true"]) {
+    animation: whatsapp-panel-appear 150ms ease-out;
+  }
+}
+
+@keyframes whatsapp-panel-appear {
+  from { opacity: 0; }
+  to { opacity: 1; }
 }
 
 :root {
@@ -717,7 +742,7 @@ body {
     button[role="combobox"]
   ):focus-visible {
   outline: none !important;
-  box-shadow: 0 0 0 1px rgb(255 69 41 / 0.45) !important;
+  box-shadow: 0 0 0 1px var(--dashboard-focus-color, rgb(255 69 41 / 0.45)) !important;
 }
 
 .vimob-dialog-content :where(button:not([role="combobox"])):not(:where(.lead-thread-panel *)) {
@@ -964,8 +989,17 @@ body {
 .scrollbar-thin,
 .contacts-table-scroll > div {
   scrollbar-width: thin;
-  scrollbar-color: color-mix(in srgb, var(--primary) 42%, transparent)
-    transparent;
+  scrollbar-color: var(--app-scrollbar-thumb, color-mix(in srgb, var(--primary) 42%, transparent)) transparent;
+}
+
+.app-scrollbar-on-hover {
+  --app-scrollbar-thumb: transparent;
+}
+
+@media (any-hover: hover) {
+  .app-scrollbar-on-hover:hover {
+    --app-scrollbar-thumb: initial;
+  }
 }
 
 .scrollbar-hidden {
@@ -998,14 +1032,14 @@ body {
   min-height: 2.5rem;
   border: 2px solid transparent;
   border-radius: 999px;
-  background: color-mix(in srgb, var(--primary) 34%, transparent);
+  background: var(--app-scrollbar-thumb, color-mix(in srgb, var(--primary) 34%, transparent));
   background-clip: content-box;
 }
 
 .app-scrollbar::-webkit-scrollbar-thumb:hover,
 .scrollbar-thin::-webkit-scrollbar-thumb:hover,
 .contacts-table-scroll > div::-webkit-scrollbar-thumb:hover {
-  background: color-mix(in srgb, var(--primary) 54%, transparent);
+  background: var(--app-scrollbar-thumb, color-mix(in srgb, var(--primary) 54%, transparent));
   background-clip: content-box;
 }
 
@@ -1013,6 +1047,32 @@ body {
 .scrollbar-thin::-webkit-scrollbar-corner,
 .contacts-table-scroll > div::-webkit-scrollbar-corner {
   background: transparent;
+}
+
+/* Scrollbar that stays hidden until the pointer is over the area (editor side panels). */
+.app-scrollbar.app-scrollbar-hover {
+  scrollbar-color: transparent transparent;
+}
+
+.app-scrollbar.app-scrollbar-hover:hover,
+.app-scrollbar.app-scrollbar-hover:focus-within {
+  scrollbar-color: color-mix(in srgb, var(--primary) 42%, transparent)
+    transparent;
+}
+
+.app-scrollbar.app-scrollbar-hover::-webkit-scrollbar-thumb {
+  background: transparent;
+}
+
+.app-scrollbar.app-scrollbar-hover:hover::-webkit-scrollbar-thumb,
+.app-scrollbar.app-scrollbar-hover:focus-within::-webkit-scrollbar-thumb {
+  background: color-mix(in srgb, var(--primary) 34%, transparent);
+  background-clip: content-box;
+}
+
+.dashboard-kpi-tooltip,
+[data-radix-popper-content-wrapper]:has(> .dashboard-kpi-tooltip) {
+  pointer-events: none;
 }
 
 .vimob-dialog-content.dashboard-dialog-shell {
@@ -1250,6 +1310,27 @@ body {
   background: transparent !important;
 }
 
+.dashboard-borderless {
+  --app-font-size-card-title: 0.75rem;
+}
+
+body:has(.dashboard-borderless) {
+  --dashboard-focus-color: color-mix(in srgb, var(--app-text-primary) 55%, transparent);
+  --ring: var(--dashboard-focus-color);
+}
+
+body:has(.dashboard-borderless) [class*="ring-primary"] {
+  --tw-ring-color: var(--dashboard-focus-color);
+}
+
+body:has(.dashboard-borderless) [class~="border-primary"] {
+  border-color: var(--dashboard-focus-color);
+}
+
+body:has(.dashboard-borderless) [class*="outline-primary"]:focus-visible {
+  outline-color: var(--dashboard-focus-color);
+}
+
 .dashboard-borderless .app-card,
 .dashboard-borderless .app-card-soft,
 .dashboard-borderless .card-hover,
@@ -1264,7 +1345,7 @@ body {
 
 .app-shell .dashboard-borderless .dashboard-card-title {
   color: var(--app-text-primary) !important;
-  font-size: 14px !important;
+  font-size: var(--app-font-size-card-title) !important;
   font-weight: var(--app-font-weight-body) !important;
   line-height: 1.2 !important;
 }
@@ -1473,8 +1554,22 @@ body {
     color-mix(in srgb, var(--app-border) 42%, transparent);
 }
 
+@property --contacts-row-bg {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: transparent;
+}
+
 .contacts-table tbody tr {
-  --contacts-row-bg: var(--app-surface-solid);
+  --contacts-row-bg: transparent;
+  background-color: var(--contacts-row-bg);
+  transition: --contacts-row-bg 150ms cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .contacts-table tbody tr {
+    transition: none;
+  }
 }
 
 .contacts-table tbody tr:hover {
@@ -1506,6 +1601,7 @@ body {
 }
 
 .contacts-table tbody .contacts-actions-cell {
+  /* Paint the row's animated tint over an opaque surface while the table scrolls. */
   background:
     linear-gradient(
       var(--contacts-row-bg, var(--app-surface-solid)),
@@ -1541,6 +1637,12 @@ body {
   color: var(--app-text-primary);
   font-size: 0.75rem;
   font-weight: 300;
+}
+
+@media (min-width: 64rem) {
+  [data-management-editor="distribution"][role="dialog"] [data-form-wizard] [data-step-id] > span:last-child > span {
+    white-space: normal;
+  }
 }
 
 /* Management has compact typography and its own action contrast. Keep these
@@ -2630,4 +2732,52 @@ body {
     white-space: nowrap;
     border: 0;
   }
+}
+
+/* Agenda form (approved prototype "Agenda: nova atividade e editar"):
+   solid card and the prototype's own fields instead of the glass dialog skin. */
+.vimob-dialog-content.agenda-event-form {
+  background: #ffffff !important;
+  box-shadow: none !important;
+  border-radius: 0 !important;
+  backdrop-filter: none;
+}
+
+.dark .vimob-dialog-content.agenda-event-form {
+  background: var(--app-surface-solid) !important;
+}
+
+@media (min-width: 640px) {
+  .vimob-dialog-content.agenda-event-form {
+    border-radius: 12px !important;
+    box-shadow: 0 24px 64px rgb(0 0 0 / 0.22) !important;
+  }
+}
+
+.vimob-dialog-content.agenda-event-form :where(input:not([type="checkbox"]):not([type="radio"]):not([type="file"]), textarea, select) {
+  background-color: var(--agenda-field-bg, rgb(15 23 42 / 0.055)) !important;
+  color: inherit !important;
+  box-shadow: none !important;
+}
+
+.vimob-dialog-content.agenda-event-form [data-field-on-card] {
+  --agenda-field-bg: #ffffff;
+}
+
+.dark .vimob-dialog-content.agenda-event-form :where(input:not([type="checkbox"]):not([type="radio"]):not([type="file"]), textarea, select) {
+  background-color: var(--agenda-field-bg-dark, rgb(255 255 255 / 0.06)) !important;
+}
+
+.vimob-dialog-content.agenda-event-form :where(input:not([type="checkbox"]):not([type="radio"]):not([type="file"]), textarea, select):focus,
+.vimob-dialog-content.agenda-event-form :where(input:not([type="checkbox"]):not([type="radio"]):not([type="file"]), textarea, select):focus-visible {
+  outline: none !important;
+  box-shadow: inset 0 0 0 1px #ff4529 !important;
+}
+
+.vimob-dialog-content.agenda-event-form .font-light {
+  font-weight: 300 !important;
+}
+
+.vimob-dialog-content.agenda-event-form .font-normal {
+  font-weight: 400 !important;
 }

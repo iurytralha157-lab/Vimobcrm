@@ -243,23 +243,23 @@ export function MetaConversionFeedbackPanel({
   return (
     <>
       <section
-        className="app-card flex shrink-0 flex-col gap-3 p-3 sm:flex-row sm:items-center sm:justify-between"
+        className="flex h-full shrink-0 flex-col gap-3 rounded-[8px] bg-[var(--app-surface-soft)] p-3.5 sm:flex-row sm:items-center sm:justify-between"
         aria-labelledby="meta-feedback-title"
       >
         <div className="flex min-w-0 items-center gap-3">
-          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[6px] bg-primary/10 text-primary">
-            <Target className="h-4 w-4" aria-hidden="true" />
+          <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-[6px] bg-primary/50 text-white">
+            <Target className="h-3.5 w-3.5" aria-hidden="true" />
           </div>
           <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-2">
-              <h3 id="meta-feedback-title" className="app-card-title">
-                Enviar qualidade dos leads ao Meta
+              <h3 id="meta-feedback-title" className="text-[13px] font-normal text-[var(--app-text-primary)]">
+                Qualidade dos leads para a Meta
               </h3>
               <Badge variant={summaryStatus.variant} aria-live="polite">
                 {summaryStatus.label}
               </Badge>
             </div>
-            <p className="mt-0.5 truncate text-xs text-[var(--app-text-tertiary)] sm:max-w-2xl">
+            <p className="mt-0.5 line-clamp-2 text-[12px] font-light text-[var(--app-text-tertiary)] sm:max-w-2xl">
               {summaryText}
             </p>
           </div>
@@ -267,9 +267,9 @@ export function MetaConversionFeedbackPanel({
 
         <Button
           type="button"
-          variant={onlyConnection?.crm_dataset_id || connected.length > 1 ? "outline" : "default"}
+          variant="ghost"
           size="sm"
-          className="shrink-0"
+          className="h-8 shrink-0 rounded-[6px] bg-[var(--app-surface-solid)] px-3 text-[12px] font-light shadow-none hover:bg-[var(--app-surface-hover)]"
           disabled={actionDisabled}
           onClick={handlePrimaryAction}
         >

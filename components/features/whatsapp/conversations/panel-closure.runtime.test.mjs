@@ -146,7 +146,7 @@ for (const width of [320, 1440]) for (const theme of ['light', 'dark']) test(`co
   const documentationTitle = page.getByRole('heading', { name: 'Documentação', exact: true });
   const documentation = documentationTitle.locator('xpath=ancestor::section[1]');
   await expect(documentation).toHaveCSS('height', '32px');
-  await expect(documentationTitle).toHaveCSS('font-size', '11px');
+  await expect(documentationTitle).toHaveCSS('font-size', '10px');
   const documentationMetrics = await documentationTitle.evaluate(node => {
     const section = node.closest('section'), button = section.querySelector('button');
     const box = section.getBoundingClientRect(), action = button.getBoundingClientRect();

@@ -176,28 +176,23 @@ function TagsManagement() {
 
   const toolbar = (
     <ManagementToolbarPortal>
-      <div className="flex w-auto min-w-0 items-center gap-2">
-        <div className="relative h-8 w-8 flex-none transition-[width] duration-200 focus-within:w-24 sm:w-[180px] sm:focus-within:w-[180px] lg:w-[220px] xl:w-[280px]">
-          <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[var(--app-text-tertiary)]" />
-          <Input
-            aria-label="Buscar tags"
-            placeholder="Buscar tags..."
-            value={searchTerm}
-            onChange={(event) => setSearchTerm(event.target.value)}
-            className="h-8 rounded-[6px] border-0 bg-[var(--app-surface-solid)] pl-8 pr-2.5 text-[12px] font-light shadow-none placeholder:text-[var(--app-text-tertiary)] focus-visible:ring-1 focus-visible:ring-primary/30"
-          />
-        </div>
+      <div className="flex min-w-0 items-center gap-2">
+        <Input
+          aria-label="Buscar tags"
+          placeholder="Buscar tags..."
+          value={searchTerm}
+          onChange={(event) => setSearchTerm(event.target.value)}
+          className="h-8 w-36 min-w-0 py-0 text-[12px] sm:w-40"
+        />
 
         <Dialog open={dialogOpen} onOpenChange={handleDialogChange}>
           <DialogTrigger asChild>
             <Button
               onClick={resetForm}
-              aria-label="Nova tag"
-              title="Nova tag"
-              className="h-8 w-8 shrink-0 gap-1.5 rounded-[6px] bg-primary/50 p-0 text-[12px] font-light text-primary-foreground shadow-none hover:bg-primary sm:w-auto sm:px-2.5"
+              className="h-8 shrink-0 gap-1.5 rounded-[6px] bg-primary/50 px-2.5 text-[11px] font-light text-primary-foreground shadow-none transition-colors hover:bg-primary hover:text-primary-foreground focus-visible:ring-1 focus-visible:ring-primary/30"
             >
               <Plus className="h-3.5 w-3.5" aria-hidden="true" />
-              <span className="hidden sm:inline">Nova tag</span>
+              Nova tag
             </Button>
           </DialogTrigger>
           <DialogContent data-management-editor className="max-h-[90dvh] w-[calc(100vw-24px)] overflow-y-auto rounded-[8px] border-0 bg-[var(--app-surface-solid)] shadow-none sm:max-w-md">
@@ -344,8 +339,8 @@ function TagsManagement() {
 
       {tags.length === 0 ? (
         <div className="flex min-h-[260px] flex-col items-center justify-center rounded-[8px] bg-[var(--app-surface-solid)] px-4 py-10 text-center shadow-none">
-          <div className="mb-3 flex h-10 w-10 items-center justify-center rounded-[6px] bg-primary/50 text-primary-foreground">
-            <TagsIcon className="h-5 w-5" />
+          <div className="mb-3 flex h-10 w-10 items-center justify-center rounded-[6px] bg-primary/50 text-white">
+            <TagsIcon className="h-5 w-5" aria-hidden="true" />
           </div>
           <h3 className="mb-1 text-[14px] font-normal text-[var(--app-text-primary)]">
             Nenhuma tag criada
@@ -423,8 +418,8 @@ function TagsManagement() {
         </div>
       ) : (
         <div className="flex min-h-[220px] flex-col items-center justify-center rounded-[8px] bg-[var(--app-surface-solid)] px-4 py-8 text-center shadow-none">
-          <div className="mb-3 flex h-10 w-10 items-center justify-center rounded-[6px] bg-[var(--app-surface-soft)] text-[var(--app-text-tertiary)]">
-            <Search className="h-5 w-5" />
+          <div className="mb-3 flex h-10 w-10 items-center justify-center rounded-[6px] bg-primary/50 text-white">
+            <Search className="h-5 w-5" aria-hidden="true" />
           </div>
           <p className="text-[12px] font-light text-[var(--app-text-secondary)]">
             Nenhuma tag encontrada para &quot;{searchTerm}&quot;.

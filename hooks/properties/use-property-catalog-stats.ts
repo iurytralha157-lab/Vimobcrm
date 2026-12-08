@@ -26,5 +26,7 @@ export function usePropertyCatalogStats(
     }),
     enabled: Boolean(organizationId) && options.enabled !== false,
     staleTime: 30_000,
+    refetchOnMount: 'always',
+    refetchOnWindowFocus: true,
   })
 }

@@ -1,6 +1,15 @@
 package leads
 
-import "strings"
+import (
+	"strings"
+
+	"github.com/vimob-crm/vimob-crm/apps/api/internal/jsonvalue"
+)
+
+func redactLeadHistoryPrivateValues(value any) {
+	jsonvalue.RemoveMetaLeadAdsReceipts(value)
+	redactLeadHistoryAttachmentURLs(value)
+}
 
 // History describes the attachment; its authorized URL is resolved only by the
 // attachment endpoint. Legacy URLs must not survive a later origin denial.

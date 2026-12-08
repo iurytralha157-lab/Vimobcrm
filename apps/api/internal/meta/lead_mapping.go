@@ -1,8 +1,12 @@
 package meta
 
 import (
+	"maps"
+	"net/mail"
 	"slices"
 	"strings"
+
+	"github.com/vimob-crm/vimob-crm/apps/api/internal/metafields"
 )
 
 func mapLeadData(details map[string]any, change leadgenChange, integration metaIntegration, formConfig metaFormConfig) leadData {
@@ -35,19 +39,13 @@ func mapLeadData(details map[string]any, change leadgenChange, integration metaI
 		},
 	}
 
-	mapping := map[string]string{}
-	for key, value := range integration.FieldMapping {
-		mapping[strings.ToLower(strings.TrimSpace(key))] = strings.ToLower(strings.TrimSpace(value))
-	}
-	for key, value := range formConfig.FieldMapping {
-		mapping[strings.ToLower(strings.TrimSpace(key))] = strings.ToLower(strings.TrimSpace(value))
+	mapping, conflicts := metafields.Resolve(integration.FieldMapping, formConfig.FieldMapping)
+	review := map[string]bool{}
+	for _, conflict := range conflicts {
+		review[conflict.Target] = true
 	}
 
-	customFields := map[string]struct{}{}
-	for _, field := range formConfig.CustomFieldsConfig {
-		customFields[strings.ToLower(strings.TrimSpace(field))] = struct{}{}
-	}
-
+	candidates := map[string]leadFieldCandidate{}
 	for _, field := range fields {
 		if len(field.Values) == 0 {
 			continue
@@ -57,32 +55,70 @@ func mapLeadData(details map[string]any, change leadgenChange, integration metaI
 			continue
 		}
 		key := strings.TrimSpace(field.Name)
-		lowerKey := strings.ToLower(key)
-		lead.RawFields[key] = field.Values
+		lowerKey := metafields.Key(key)
+		previous, _ := lead.RawFields[key].([]string)
+		lead.RawFields[key] = append(previous, field.Values...)
 
 		target, explicitlyMapped := mapping[lowerKey]
 		if !explicitlyMapped {
 			target = guessLeadTarget(lowerKey)
 		}
-		if _, isCustom := customFields[lowerKey]; isCustom && !explicitlyMapped && target == "" {
-			target = "custom"
+		if target == "" || target == "custom" {
+			lead.Custom[key] = value
+			continue
 		}
-		if explicitlyMapped && target == "" {
-			target = "_ignore"
+		if !metafields.Singular(target) {
+			continue
+		}
+		switch target {
+		case "email":
+			address, err := mail.ParseAddress(value)
+			if err != nil || address.Address != value {
+				continue
+			}
+		case "phone":
+			canonical, err := canonicalizeMetaPhoneContact(value)
+			if err != nil || canonical == "" {
+				continue
+			}
+			value = canonical
 		}
 
-		switch target {
-		case "_ignore":
+		rank := 1
+		if metafields.CanonicalTarget(lowerKey) == target {
+			rank = 2
+		}
+		if target == "name" && (lowerKey == "full_name" || lowerKey == "nome_completo") {
+			rank = 3
+		}
+		if explicitlyMapped {
+			rank += 3
+		}
+		current := candidates[target]
+		if current.rank > 0 && current.value != value {
+			review[target] = true
+		}
+		if rank > current.rank {
+			candidates[target] = leadFieldCandidate{value: value, rank: rank}
+		} else if rank == current.rank && current.value != value {
+			current.ambiguous = true
+			candidates[target] = current
+		}
+	}
+
+	for target, candidate := range candidates {
+		if candidate.ambiguous {
 			continue
+		}
+		value := candidate.value
+		switch target {
 		case "name":
 			lead.Name = value
 			lead.NameFromProvider = true
 		case "email":
 			lead.Email = &value
 		case "phone":
-			if canonical, err := canonicalizeMetaPhoneContact(value); err == nil && canonical != "" {
-				lead.Phone = &canonical
-			}
+			lead.Phone = &value
 		case "message":
 			lead.Message = &value
 		case "cargo":
@@ -93,19 +129,20 @@ func mapLeadData(details map[string]any, change leadgenChange, integration metaI
 			lead.Cidade = &value
 		case "bairro":
 			lead.Bairro = &value
-		case "custom":
-			lead.Custom[key] = value
-		default:
-			if target == "" {
-				lead.Custom[key] = value
-			}
 		}
 	}
+	lead.MappingReview = slices.Sorted(maps.Keys(review))
 
 	if name := cleanAnyString(formConfig.DefaultValues["name"]); name != nil && lead.Name == "Lead Meta" {
 		lead.Name = *name
 	}
 	return lead
+}
+
+type leadFieldCandidate struct {
+	value     string
+	rank      int
+	ambiguous bool
 }
 
 type metaLeadIntakeDisposition uint8
@@ -215,37 +252,46 @@ func extractFieldData(payload map[string]any) []fieldData {
 	return out
 }
 
-func buildLeadMetadata(webhookPayload map[string]any, details map[string]any, change leadgenChange, integration metaIntegration, formConfig metaFormConfig, lead leadData) map[string]any {
+func buildLeadMetadata(details map[string]any, change leadgenChange, integration metaIntegration, formConfig metaFormConfig, lead leadData) map[string]any {
 	return map[string]any{
-		"source":                   "meta",
-		"source_type":              "meta_lead_ads",
-		"integration_id":           integration.ID,
-		"form_config_id":           formConfig.ID,
-		"page_id":                  change.PageID,
-		"page_name":                nullablePointer(integration.PageName),
-		"form_id":                  change.FormID,
-		"form_name":                nullablePointer(formConfig.FormName),
-		"leadgen_id":               change.LeadgenID,
-		"created_time":             change.CreatedTime,
-		"campaign_id":              metaText(details, change.Raw, "campaign_id"),
-		"campaign_name":            metaText(details, change.Raw, "campaign_name"),
-		"adset_id":                 metaText(details, change.Raw, "adset_id"),
-		"adset_name":               metaText(details, change.Raw, "adset_name"),
-		"ad_id":                    metaText(details, change.Raw, "ad_id"),
-		"ad_name":                  metaText(details, change.Raw, "ad_name"),
-		"creative_id":              metaText(details, change.Raw, "creative_id"),
-		"creative_name":            metaText(details, change.Raw, "creative_name"),
-		"creative_type":            metaText(details, change.Raw, "creative_type"),
-		"creative_url":             metaText(details, change.Raw, "creative_url"),
-		"creative_video_url":       metaText(details, change.Raw, "creative_video_url"),
-		"creative_thumbnail_url":   metaText(details, change.Raw, "creative_thumbnail_url"),
-		"creative_instagram_url":   metaText(details, change.Raw, "creative_instagram_url"),
-		"creative_permalink_url":   metaText(details, change.Raw, "creative_permalink_url"),
-		"creative_destination_url": metaText(details, change.Raw, "creative_destination_url"),
-		"field_data":               lead.RawFields,
-		"custom_fields":            lead.Custom,
-		"webhook_payload":          webhookPayload,
+		"source":                     "meta",
+		"source_type":                "meta_lead_ads",
+		"integration_id":             integration.ID,
+		"form_config_id":             formConfig.ID,
+		"page_id":                    change.PageID,
+		"page_name":                  nullablePointer(integration.PageName),
+		"form_id":                    change.FormID,
+		"form_name":                  nullablePointer(formConfig.FormName),
+		"leadgen_id":                 change.LeadgenID,
+		"created_time":               change.CreatedTime,
+		"campaign_id":                metaText(details, change.Raw, "campaign_id"),
+		"campaign_name":              metaText(details, change.Raw, "campaign_name"),
+		"adset_id":                   metaText(details, change.Raw, "adset_id"),
+		"adset_name":                 metaText(details, change.Raw, "adset_name"),
+		"ad_id":                      metaText(details, change.Raw, "ad_id"),
+		"ad_name":                    metaText(details, change.Raw, "ad_name"),
+		"creative_id":                metaText(details, change.Raw, "creative_id"),
+		"creative_name":              metaText(details, change.Raw, "creative_name"),
+		"creative_type":              metaText(details, change.Raw, "creative_type"),
+		"creative_url":               metaText(details, change.Raw, "creative_url"),
+		"creative_video_url":         metaText(details, change.Raw, "creative_video_url"),
+		"creative_thumbnail_url":     metaText(details, change.Raw, "creative_thumbnail_url"),
+		"creative_instagram_url":     metaText(details, change.Raw, "creative_instagram_url"),
+		"creative_permalink_url":     metaText(details, change.Raw, "creative_permalink_url"),
+		"creative_destination_url":   metaText(details, change.Raw, "creative_destination_url"),
+		"field_data":                 lead.RawFields,
+		"custom_fields":              lead.Custom,
+		"meta_mapping_review_fields": lead.MappingReview,
 	}
+}
+
+func leadMetaPayload(details map[string]any, lead leadData) string {
+	// Details belong to the routed submission. The signed receipt belongs to
+	// the inbox because its other entries may belong to different organizations.
+	return jsonb(map[string]any{
+		"lead_details": details,
+		"fields":       lead.RawFields,
+	})
 }
 
 func sourceDetail(integration metaIntegration, formConfig metaFormConfig) string {
@@ -318,7 +364,12 @@ func hasFieldData(payload map[string]any) bool {
 }
 
 func guessLeadTarget(key string) string {
+	if target := metafields.CanonicalTarget(key); target != "" {
+		return target
+	}
 	switch {
+	case key == "last_name" || key == "sobrenome":
+		return ""
 	case strings.Contains(key, "nome") || strings.Contains(key, "name"):
 		return "name"
 	case strings.Contains(key, "email") || strings.Contains(key, "e-mail"):

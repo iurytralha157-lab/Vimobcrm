@@ -311,6 +311,11 @@ Cada contrato abaixo contém o método HTTP, a rota exata, a operação/handler 
 
 ### Financeiro — 8
 
+O P15 acrescenta a lista explícita de IDs de organizações antes das permissões
+`financial_view` e `financial_manage`. O procedimento de configuração e as
+alterações posteriores a este snapshot no catálogo de usuários constam no
+[runbook de Financeiro e seletores](runbooks/financial-entitlement-and-user-pickers.md).
+
 | # | Método | Rota | Operação | Handler | Proteção registrada | Linha |
 | ---: | --- | --- | --- | --- | --- | ---: |
 | 60 | GET | `/v1/financial/categories` | `ListCategories` | `financialHandler.ListCategories` | Organização + acesso financeiro | 243 |

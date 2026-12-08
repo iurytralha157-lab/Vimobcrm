@@ -55,6 +55,10 @@ export function canOperateLeadFromFreshRead(
   return hasLeadOperatePermission &&
     freshRead.isSuccess &&
     (freshRead.isFetchedAfterMount || verifiedBeforeMount) &&
-    !freshRead.isFetching &&
+    // TanStack Query keeps the last successful snapshot while a background
+    // refetch is running. It is safe to keep that capability only after this
+    // mounted query has already completed once; an initial cached read remains
+    // blocked until its fresh request finishes.
+    (!freshRead.isFetching || freshRead.isFetchedAfterMount) &&
     (action === 'progress' ? leadProgressCapability(freshRead.data) : freshRead.data?.can_operate) === true;
 }

@@ -1,3 +1,4 @@
+import { DASHBOARD_TOOLTIP_SURFACE } from "@/config/dashboard-layout";
 import { cn } from "@/lib/utils";
 
 type ChartTooltipValue = string | number | null | undefined;
@@ -21,6 +22,15 @@ interface ChartTooltipProps {
   showTotal?: boolean;
 }
 
+export function DashboardTooltipDetails({ title, detail }: { title: string; detail: string }) {
+  return (
+    <>
+      <p className="break-words">{title}</p>
+      <p className="mt-1 tabular-nums">{detail}</p>
+    </>
+  );
+}
+
 export function DashboardChartTooltip({
   active,
   payload,
@@ -36,31 +46,24 @@ export function DashboardChartTooltip({
   const displayTitle = title || label;
 
   return (
-    <div className={cn(
-      "min-w-[140px] rounded-[8px] border-0 bg-[var(--app-surface-solid)] p-3 text-[var(--app-text-primary)] shadow-[0_8px_24px_rgba(0,0,0,0.08)] animate-in fade-in zoom-in duration-200",
-      className
-    )}>
-      {displayTitle && (
-        <p className="mb-2 text-[11px] font-light text-[var(--app-text-secondary)]">
-          {displayTitle}
-        </p>
-      )}
-      <div className="space-y-1.5">
+    <div className={cn(DASHBOARD_TOOLTIP_SURFACE, className)}>
+      {displayTitle && <p className="break-words">{displayTitle}</p>}
+      <div className={cn("space-y-0.5", displayTitle && "mt-1")}>
         {payload.map((entry, index) => {
           const entryName = String(entry.name ?? '');
 
           return (
-            <div key={index} className="flex items-center justify-between gap-4">
-              <div className="flex items-center gap-2">
+            <div key={index} className="flex items-center justify-between gap-3">
+              <div className="flex min-w-0 items-center gap-2">
                 <div
-                  className="w-2 h-2 rounded-full"
+                  className="h-2 w-2 shrink-0 rounded-full"
                   style={{ backgroundColor: entry.color || entry.fill }}
                 />
-                <span className="py-0 pb-0 pt-[2px] text-[11px] font-light text-[var(--app-text-tertiary)]">
+                <span className="min-w-0 break-words">
                   {nameFormatter ? nameFormatter(entryName, entry) : entryName}
                 </span>
               </div>
-              <span className="pt-[2px] text-[11px] font-medium tabular-nums text-[var(--app-text-primary)]">
+              <span className="shrink-0 tabular-nums">
                 {valueFormatter ? valueFormatter(entry.value, entry) : entry.value}
               </span>
             </div>
@@ -68,9 +71,9 @@ export function DashboardChartTooltip({
         })}
 
         {showTotal && payload.length > 1 && (
-          <div className="mt-1.5 flex items-center justify-between gap-4 pt-1.5">
-            <span className="text-[11px] font-light text-[var(--app-text-tertiary)]">Total</span>
-            <span className="text-[11px] font-medium tabular-nums text-[var(--app-text-primary)]">
+          <div className="flex items-center justify-between gap-3 pt-0.5">
+            <span>Total</span>
+            <span className="tabular-nums">
               {payload.reduce((acc, entry) => acc + (Number(entry.value) || 0), 0)}
             </span>
           </div>

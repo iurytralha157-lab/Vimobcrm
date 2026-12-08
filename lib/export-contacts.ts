@@ -30,6 +30,10 @@ export interface ContactExportFilters {
   adSetId?: string;
   adId?: string;
   dealStatus?: string;
+  propertyId?: string;
+  propertyDealType?: string;
+  propertyPortfolioType?: string;
+  propertyTypeName?: string;
   createdFrom?: string;
   createdTo?: string;
 }
@@ -246,6 +250,10 @@ const contactExportColumns = [
 ] as const satisfies readonly ExportColumn[];
 
 export type ContactExportColumnKey = (typeof contactExportColumns)[number]['key'];
+
+const identityExportColumns = new Set<ContactExportColumnKey>([
+  'id', 'nome', 'telefone', 'email', 'criado_em', 'atualizado_em',
+]);
 
 export type ContactExportColumnGroupKey =
   | 'essential'
@@ -642,6 +650,9 @@ export async function exportContactsFiltered({
     onProgress,
     requestIntent,
     shouldContinue,
+    includeDynamicFields === false && columnKeys?.length && columnKeys.every((key) => identityExportColumns.has(key))
+      ? 'identity'
+      : undefined,
   );
 
   if (contacts.length === 0) {
@@ -710,6 +721,7 @@ async function fetchAllFilteredContacts(
   onProgress?: (progress: ContactExportProgress) => void,
   requestIntent?: VimobAPIRequestIntent,
   shouldContinue?: () => boolean,
+  exportProjection?: 'identity',
 ) {
   const assertCurrentScope = () => {
     signal?.throwIfAborted();
@@ -727,6 +739,7 @@ async function fetchAllFilteredContacts(
         sortBy: 'created_at',
         sortDir: 'desc',
         mode: 'export',
+        exportProjection,
         ...query,
       }, organizationId, { ...requestIntent, signal: pageSignal });
       assertCurrentScope();

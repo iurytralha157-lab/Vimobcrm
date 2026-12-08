@@ -32,13 +32,14 @@ select ok(
       values
         ('public.pipelines'),
         ('public.stages'),
-        ('public.leads'),
         ('public.stage_automations'),
         ('public.stage_operational_configs'),
         ('public.pipeline_sla_settings')
     ) as relation(relation_name)
-  ),
-  'authenticated clients retain tenant-filtered reads and Realtime SELECT access'
+  )
+  and has_column_privilege('authenticated', 'public.leads', 'id', 'select')
+  and not has_column_privilege('authenticated', 'public.leads', 'metadata', 'select'),
+  'authenticated clients retain tenant-filtered pipeline reads and typed lead access'
 );
 
 select ok(

@@ -130,6 +130,15 @@ jobs:
       - name: Verify Supabase migration integrity
         run: node scripts/supabase/verify-migrations.mjs
 
+      - name: Test release compatibility contracts
+        run: >-
+          node --test
+          scripts/qa/release-compatibility.test.mjs
+          scripts/qa/release-image-preflight.test.mjs
+          scripts/qa/release-readonly-smoke.test.mjs
+          scripts/qa/automation-step-journal.test.mjs
+          scripts/tests/release-config-contract.test.mjs
+
       - name: Verify OpenAPI router parity
         run: node scripts/architecture/check-openapi-parity.mjs
 
@@ -448,6 +457,7 @@ jobs:
           build-args: |
             VIMOB_RELEASE_SHA=${{ github.sha }}
             NEXT_PUBLIC_SUPABASE_URL=${{ env.STAGING_SUPABASE_URL }}
+            NEXT_PUBLIC_FINANCIAL_ORGANIZATION_IDS=${{ vars.STAGING_FINANCIAL_ORGANIZATION_IDS }}
             NEXT_PUBLIC_SUPABASE_ANON_KEY=${{ env.STAGING_SUPABASE_ANON_KEY }}
             NEXT_PUBLIC_VIMOB_API_URL=${{ env.STAGING_PUBLIC_API_URL }}
             NEXT_PUBLIC_SITE_URL=${{ env.STAGING_PUBLIC_WEB_URL }}

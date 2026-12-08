@@ -111,7 +111,11 @@ func TestContactRedistributionLocalPostgres(t *testing.T) {
 	expectedOwners := make([]string, len(leadIDs))
 	for i := range leadIDs {
 		leadID := pipelinePostgresID(110 + i)
-		leadIDs[i], expectedOwners[i] = leadID, recipients[i%len(recipients)]
+		position := i
+		if i >= 4 {
+			position++ // The fifth lead already belongs to the first recipient.
+		}
+		leadIDs[i], expectedOwners[i] = leadID, recipients[position%len(recipients)]
 		request.Targets = append(request.Targets, contactRedistributionTarget{leadID, at})
 	}
 	f.exec(t, `insert into public.leads(id,organization_id,name,source,deal_status,pipeline_id,stage_id,assigned_user_id,updated_at)
@@ -142,12 +146,8 @@ func TestContactRedistributionLocalPostgres(t *testing.T) {
 	result := run(request)
 	t.Logf("%d ordered targets completed in %s (fixture setup excluded)", len(result.Items), time.Since(startedAt))
 	for i, item := range result.Items {
-		reason := "redistributed"
-		if i == 4 {
-			reason = "same_assignee"
-		}
-		if item.LeadID != leadIDs[i] || !item.Success || item.AssignedUserID != expectedOwners[i] || item.Reason != reason {
-			t.Fatalf("slot %d outcome = %+v, want %s and %s", i, item, reason, expectedOwners[i])
+		if item.LeadID != leadIDs[i] || !item.Success || item.AssignedUserID != expectedOwners[i] || item.Reason != "redistributed" {
+			t.Fatalf("slot %d outcome = %+v, want transfer to %s", i, item, expectedOwners[i])
 		}
 	}
 	var verifiedLeads int
@@ -172,7 +172,7 @@ func TestContactRedistributionLocalPostgres(t *testing.T) {
 	if item := run(foreign).Items[0]; item.Success || item.Reason != "lead_unavailable" {
 		t.Fatalf("foreign lead outcome = %+v", item)
 	}
-	transferCount := len(leadIDs) - 1
+	transferCount := len(leadIDs)
 	if f.count(t, "private.lead_distribution_events") != len(leadIDs) || f.count(t, "public.assignments_log") != transferCount ||
 		f.count(t, "private.realtime_events") != transferCount || f.count(t, "public.lead_entry_events") != 0 ||
 		f.count(t, "public.notifications") != 0 {
@@ -184,5 +184,25 @@ func TestContactRedistributionLocalPostgres(t *testing.T) {
 			and runtime.lead_id=assignment.lead_id and runtime.metadata->>'assignment_log_id'=assignment.id::text
 		where assignment.created_by=$1 and assignment.reason=$2`, actor.UserID, manualQueueRedistribution).Scan(&namedLinkedTransfers); err != nil || namedLinkedTransfers != transferCount {
 		t.Fatalf("linked actor history = %d, error = %v", namedLinkedTransfers, err)
+	}
+	readTarget := func(id string) contactRedistributionTarget {
+		t.Helper()
+		var revision time.Time
+		if err := f.conn.QueryRow(f.ctx, `select updated_at from public.leads where id=$1`, id).Scan(&revision); err != nil {
+			t.Fatal(err)
+		}
+		return contactRedistributionTarget{id, revision}
+	}
+	f.exec(t, `update public.round_robin_members set is_active=(user_id=$2) where round_robin_id=$1`, queueID, recipients[0])
+	unchanged := contactRedistributionRequest{RoundRobinID: queueID, OperationID: pipelinePostgresID(96), Targets: []contactRedistributionTarget{readTarget(leadIDs[0])}}
+	if item := run(unchanged).Items[0]; !item.Success || item.Reason != "same_assignee" || item.AssignedUserID != recipients[0] {
+		t.Fatalf("only eligible owner = %+v", item)
+	}
+	f.exec(t, `update public.round_robin_members set is_active=true where round_robin_id=$1`, queueID)
+	lastPosition := (len(leadIDs)) % len(recipients)
+	nextRecipient := recipients[(lastPosition+1)%len(recipients)]
+	next := contactRedistributionRequest{RoundRobinID: queueID, OperationID: pipelinePostgresID(97), Targets: []contactRedistributionTarget{readTarget(leadIDs[len(leadIDs)-1])}}
+	if item := run(next).Items[0]; !item.Success || item.Reason != "redistributed" || item.AssignedUserID != nextRecipient {
+		t.Fatalf("same-assignee receipt advanced cursor: %+v, want %s", item, nextRecipient)
 	}
 }

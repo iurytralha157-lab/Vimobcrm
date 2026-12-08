@@ -56,8 +56,8 @@ function DashboardRow({ title, detail, badge }: { title: string; detail: string;
   return (
     <div className="flex items-center justify-between gap-3 p-3 transition-colors hover:bg-[var(--app-surface-hover)]">
       <div className="min-w-0">
-        <p className="truncate text-sm font-medium">{title}</p>
-        <p className="mt-0.5 truncate text-xs text-muted-foreground">{detail}</p>
+        <p className="truncate text-[13px] font-normal">{title}</p>
+        <p className="mt-0.5 truncate text-[11px] font-light text-muted-foreground">{detail}</p>
       </div>
       <Badge className="shrink-0 border-0 bg-[var(--app-surface-soft)] text-muted-foreground">
         {badge}
@@ -79,18 +79,18 @@ function DashboardRowsCard<T>({
 }) {
   return (
     <div className="app-card overflow-hidden">
-      <div className="border-b border-[var(--app-border)] px-4 py-3">
-        <h2 className="text-base font-medium">{title}</h2>
-        <p className="text-sm text-muted-foreground">{formatRecordsCount(rows.length)}</p>
+      <div className="px-4 pb-1 pt-3">
+        <h2 className="text-[13px] font-normal">{title}</h2>
+        <p className="text-[11px] font-light text-muted-foreground">{formatRecordsCount(rows.length)}</p>
       </div>
       {rows.length > 0 ? (
-        <div className="divide-y divide-[var(--app-border)]">
+        <div className="divide-y divide-border/30">
           {rows.map((row, index) => (
             <div key={index}>{renderRow(row, index)}</div>
           ))}
         </div>
       ) : (
-        <div className="p-4 text-sm text-muted-foreground">{empty}</div>
+        <div className="p-4 text-[12px] font-light text-muted-foreground">{empty}</div>
       )}
     </div>
   );
@@ -112,10 +112,10 @@ function StatusTile({
 
   return (
     <div className="app-card-soft p-2.5 sm:p-4">
-      <p className="truncate text-[11px] text-muted-foreground sm:text-sm">{label}</p>
+      <p className="truncate text-[11px] font-light text-muted-foreground">{label}</p>
       <div className="mt-2 flex items-end justify-between gap-2">
-        <p className="truncate text-xl font-medium sm:text-2xl">{formatNumber(value)}</p>
-        <p className="pb-0.5 text-xs font-medium sm:text-sm">{percentage}%</p>
+        <p className="truncate text-[15px] font-normal">{formatNumber(value)}</p>
+        <p className="pb-0.5 text-[11px] font-light">{percentage}%</p>
       </div>
       <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-[var(--app-surface-hover)] sm:mt-4 sm:h-2">
         <div className={cn("h-full rounded-full", color)} style={{ width: `${percentage}%` }} />
@@ -146,8 +146,8 @@ export function AdminDashboardContent() {
 
       <div className="app-card flex flex-col gap-3 p-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <h2 className="text-base font-medium">Controle executivo</h2>
-          <p className="text-sm text-muted-foreground">
+          <h2 className="text-[13px] font-normal">Controle executivo</h2>
+          <p className="text-[11px] font-light text-muted-foreground">
             Receita, carteira, uso, retenção e saúde operacional em {periodLabel}.
           </p>
         </div>
@@ -195,8 +195,8 @@ export function AdminDashboardContent() {
 
           <div className="app-card p-4">
             <div className="mb-4">
-              <h2 className="text-base font-medium">Saúde da carteira</h2>
-              <p className="text-sm text-muted-foreground">Distribuição atual de clientes por status comercial.</p>
+              <h2 className="text-[13px] font-normal">Saúde da carteira</h2>
+              <p className="text-[11px] font-light text-muted-foreground">Distribuição atual de clientes por status comercial.</p>
             </div>
             <div className="grid grid-cols-3 gap-2 md:gap-3">
               <StatusTile label="Ativas" value={Number(health?.active ?? platform?.active_orgs ?? 0)} total={Number(platform?.total_orgs || 0)} tone="success" />

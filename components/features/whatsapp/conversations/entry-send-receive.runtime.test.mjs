@@ -50,6 +50,9 @@ bootstrap = bootstrap
     function EntryPoint(){
       const {openNewChat,openNewChatWithMessage}=useFloatingChat();
       const lead=h.entryLead,localLead=lead,leadName=lead.name;
+      const actionHeight=h.mobile?'h-11':'h-8';
+      // O card novo guarda classe e rótulo do botão em variáveis; o recorte de produção precisa delas aqui.
+      const whatsappClass=cn('min-w-0 px-2',actionHeight),whatsappLabel=<><MessageCircle strokeWidth={1.5}/>WhatsApp</>;
       const canUseWhatsApp=h.permissions.includes('whatsapp_view'),whatsappActionLabel='Abrir WhatsApp';
       const canViewLeadWhatsApp=canUseWhatsApp,canOperateLeadWhatsApp=h.permissions.includes('whatsapp_operate');
       const poolReadOnly=false,canOpenLeadWhatsApp=canViewLeadWhatsApp;
@@ -90,7 +93,7 @@ async function open(t, entry, width) {
   }, { entry, width, target, lead: fixtureLead });
   if (entry === 'screen') await page.getByRole('button', { name: 'Abrir chat-a', exact: true }).click();
   if (['pipeline', 'detail', 'prepared'].includes(entry)) {
-    await page.getByRole('button', { name: entry === 'pipeline' ? 'Abrir WhatsApp: Marina Sintética' : entry === 'detail' ? 'Chat' : 'Papo inicial', exact: true }).click();
+    await page.getByRole('button', { name: entry === 'pipeline' ? 'Abrir WhatsApp: Marina Sintética' : entry === 'detail' ? 'WhatsApp' : 'Papo inicial', exact: true }).click();
     // Resolve only read operations. Any unexpected start/link/send is a failure.
     await expect.poll(() => page.evaluate(() => window.harness.requests.length)).toBeGreaterThan(0);
     const first = await page.evaluate(() => window.harness.requests[0].kind);

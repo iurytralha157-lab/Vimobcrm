@@ -38,7 +38,7 @@ export function ConversationLeadAttachments({
   onToggleExpanded,
 }: ConversationLeadAttachmentsProps) {
   return (
-    <section className="min-w-0 rounded-[6px] bg-[var(--app-surface-soft)] px-3">
+    <section className="min-w-0 rounded-[8px] bg-[var(--app-surface-soft)] px-3">
       <div className="flex h-8 items-center justify-between gap-2">
         <div className="flex min-w-0 items-center gap-2 text-[var(--app-text-secondary)]">
           <FileText className="h-3 w-3 shrink-0" aria-hidden="true" />

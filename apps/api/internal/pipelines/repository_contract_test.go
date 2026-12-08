@@ -39,7 +39,7 @@ func TestPipelineDefaultRoundRobinUsesCanonicalColumn(t *testing.T) {
 	}
 }
 
-func TestUpdateStageSerializesQualifiedMarkerPerPipeline(t *testing.T) {
+func TestUpdateStageQualifiesOnlyTheSelectedStage(t *testing.T) {
 	source, err := os.ReadFile("repository.go")
 	if err != nil {
 		t.Fatalf("read repository.go: %v", err)
@@ -60,7 +60,6 @@ func TestUpdateStageSerializesQualifiedMarkerPerPipeline(t *testing.T) {
 		"repo.db.Pool().Begin(ctx)",
 		"repo.lockStagePipelineForUpdate(",
 		"repo.ensureStageCanBeQualified(",
-		"set is_qualified = false",
 		"update public.stages as s",
 		"tx.Commit(ctx)",
 	}
@@ -77,14 +76,15 @@ func TestUpdateStageSerializesQualifiedMarkerPerPipeline(t *testing.T) {
 	}
 
 	for _, scope := range []string{
-		"where organization_id = $1::uuid",
-		"and pipeline_id = $2::uuid",
-		"and id <> $3::uuid",
-		"and is_qualified is true",
+		"where s.organization_id = $1::uuid",
+		"and s.id = $2::uuid",
 	} {
 		if !strings.Contains(functionSource, scope) {
-			t.Fatalf("qualified-stage reset must contain %q", scope)
+			t.Fatalf("stage update must target the selected tenant and stage: %q", scope)
 		}
+	}
+	if strings.Count(functionSource, "update public.stages") != 1 {
+		t.Fatal("stage update must only write the selected stage")
 	}
 	for _, normalization := range []string{
 		"qualifiedPatchForStageUpdate(input)",

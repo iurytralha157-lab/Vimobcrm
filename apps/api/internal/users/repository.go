@@ -58,17 +58,17 @@ func (repo Repository) ListOrganizationUsers(ctx context.Context, tenantContext 
 			u.id::text,
 			om.organization_id,
 			u.name,
-			u.email,
+			case when $7::boolean then u.email else '' end,
 			case
 			  when u.role = 'super_admin' then 'super_admin'
 			  else coalesce(nullif(lower(btrim(om.role)), ''), 'user')
 			end,
 			u.avatar_url,
 			(coalesce(u.is_active, false) and coalesce(om.is_active, false)),
-			u.whatsapp,
-			u.created_at::text,
-			u.updated_at::text,
-			u.organization_id
+			case when $7::boolean then u.whatsapp end,
+			case when $7::boolean then u.created_at::text else '' end,
+			case when $7::boolean then u.updated_at::text else '' end,
+			case when $7::boolean then u.organization_id end
 		from public.users u
 		join public.organization_members om
 		  on om.user_id = u.id
@@ -110,6 +110,7 @@ func (repo Repository) ListOrganizationUsers(ctx context.Context, tenantContext 
 		tenantContext.UserID,
 		tenantContext.LedTeamIDs,
 		tenantContext.LedUserIDs,
+		listScope == OrganizationUserListManagement,
 	)
 	if err != nil {
 		return nil, err
@@ -126,6 +127,49 @@ func (repo Repository) ListOrganizationUsers(ctx context.Context, tenantContext 
 	}
 
 	return users, rows.Err()
+}
+
+func (repo Repository) ResolveImportAssignees(ctx context.Context, tenantContext tenant.Context, emails []string) ([]*string, error) {
+	if !tenantContext.HasPermission(permissions.LeadImport) || !tenantContext.HasPermission(permissions.LeadOperate) {
+		return nil, tenant.ErrOrganizationAccessDenied
+	}
+	if len(emails) == 0 || len(emails) > maxSummaryIDs {
+		return nil, ErrInvalidInput
+	}
+	normalized := make([]string, len(emails))
+	for index, email := range emails {
+		var err error
+		if normalized[index], err = normalizeEmail(email); err != nil || len(normalized[index]) > 254 {
+			return nil, ErrInvalidInput
+		}
+	}
+	rows, err := repo.db.Pool().Query(ctx, `
+		select matched.user_id
+		from unnest($2::text[]) with ordinality as requested(email, position)
+		cross join lateral (
+		  select case when count(*) = 1 then min(u.id::text) end as user_id
+		  from public.users u
+		  join public.organization_members om on om.user_id = u.id
+		    and om.organization_id = $1::uuid
+		  where lower(btrim(u.email)) = requested.email
+		    and u.is_active and om.is_active and om.deleted_at is null
+		) matched
+		order by requested.position
+	`, tenantContext.OrganizationID, normalized)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+
+	ids := make([]*string, 0, len(emails))
+	for rows.Next() {
+		var id pgtype.Text
+		if err := rows.Scan(&id); err != nil {
+			return nil, err
+		}
+		ids = append(ids, textPointer(id))
+	}
+	return ids, rows.Err()
 }
 
 func (repo Repository) ListUserOrganizations(ctx context.Context, userID string) ([]UserOrganization, error) {
@@ -192,76 +236,12 @@ func (repo Repository) UpdateOrganizationUser(ctx context.Context, tenantContext
 	if !canManageUsers(tenantContext) {
 		return User{}, tenant.ErrOrganizationAccessDenied
 	}
-
 	userID, ok := normalizeUUID(userID)
-	if !ok {
+	if !ok || (input.Role == nil && input.IsActive == nil) {
 		return User{}, ErrInvalidInput
 	}
-
-	existing, err := repo.getOrganizationUser(ctx, tenantContext.OrganizationID, userID)
-	if err != nil {
-		return User{}, err
-	}
-	if existing.Role == "super_admin" {
-		return User{}, tenant.ErrOrganizationAccessDenied
-	}
-	if userID == tenantContext.UserID {
-		if input.IsActive != nil && !*input.IsActive {
-			return User{}, ErrInvalidInput
-		}
-	}
-	if isMembershipStatusOnlyUpdate(input) {
-		tx, err := repo.db.Pool().Begin(ctx)
-		if err != nil {
-			return User{}, err
-		}
-		defer tx.Rollback(ctx)
-		if err := lockCanonicalUserAccess(ctx, tx, userID); err != nil {
-			return User{}, err
-		}
-		currentMemberRole, err := organizationMemberRoleForUpdate(
-			ctx,
-			tx,
-			tenantContext.OrganizationID,
-			userID,
-		)
-		if err != nil {
-			return User{}, err
-		}
-		if !canManageOrganizationMemberRole(tenantContext, currentMemberRole, currentMemberRole) {
-			return User{}, tenant.ErrOrganizationAccessDenied
-		}
-
-		tag, err := tx.Exec(ctx, `
-			update public.organization_members
-			set is_active = $3,
-			    updated_at = now()
-			where organization_id = $1::uuid
-			  and user_id = $2::uuid
-			  and deleted_at is null
-		`, tenantContext.OrganizationID, userID, *input.IsActive)
-		if err != nil {
-			return User{}, err
-		}
-		if tag.RowsAffected() == 0 {
-			return User{}, ErrUserNotFound
-		}
-		if err := syncCanonicalUserAccess(ctx, tx, userID, tenantContext.OrganizationID); err != nil {
-			return User{}, err
-		}
-		if err := tx.Commit(ctx); err != nil {
-			return User{}, err
-		}
-
-		return repo.getOrganizationUser(ctx, tenantContext.OrganizationID, userID)
-	}
-
-	name := existing.Name
-	if input.Name != nil {
-		name = strings.TrimSpace(*input.Name)
-		if name == "" {
-			return User{}, ErrInvalidInput
-		}
+	if userID == tenantContext.UserID && input.IsActive != nil && !*input.IsActive {
+		return User{}, ErrInvalidInput
 	}
 
 	var desiredMemberRole *string
@@ -274,11 +254,6 @@ func (repo Repository) UpdateOrganizationUser(ctx context.Context, tenantContext
 		desiredMemberRole = &desired
 	}
 
-	isActive := existing.IsActive
-	if input.IsActive != nil {
-		isActive = *input.IsActive
-	}
-
 	tx, err := repo.db.Pool().Begin(ctx)
 	if err != nil {
 		return User{}, err
@@ -287,19 +262,17 @@ func (repo Repository) UpdateOrganizationUser(ctx context.Context, tenantContext
 	if err := lockCanonicalUserAccess(ctx, tx, userID); err != nil {
 		return User{}, err
 	}
-	currentMemberRole, err := organizationMemberRoleForUpdate(
-		ctx,
-		tx,
-		tenantContext.OrganizationID,
-		userID,
-	)
+	currentMemberRole, err := organizationMemberRoleForUpdate(ctx, tx, tenantContext.OrganizationID, userID)
 	if err != nil {
 		return User{}, err
 	}
-	if !canManageOrganizationMemberRole(tenantContext, currentMemberRole, currentMemberRole) {
+	existing, err := getOrganizationUser(ctx, tx, tenantContext.OrganizationID, userID)
+	if err != nil {
+		return User{}, err
+	}
+	if existing.Role == "super_admin" || !canManageOrganizationMemberRole(tenantContext, currentMemberRole, currentMemberRole) {
 		return User{}, tenant.ErrOrganizationAccessDenied
 	}
-	memberRole := currentMemberRole
 	if desiredMemberRole != nil && *desiredMemberRole != currentMemberRole {
 		if userID == tenantContext.UserID {
 			return User{}, ErrInvalidInput
@@ -307,62 +280,38 @@ func (repo Repository) UpdateOrganizationUser(ctx context.Context, tenantContext
 		if !canManageOrganizationMemberRole(tenantContext, currentMemberRole, *desiredMemberRole) {
 			return User{}, tenant.ErrOrganizationAccessDenied
 		}
-		memberRole = *desiredMemberRole
 	}
 
-	tag, err := tx.Exec(ctx, `
-		update public.users
-		set
-			name = $3,
-			avatar_url = coalesce($4, avatar_url),
-			whatsapp = coalesce($5, whatsapp),
-			role = case
-			  when role = 'super_admin' then role
-			  when organization_id = $2::uuid and $6 in ('owner', 'admin') then 'admin'
-			  when organization_id = $2::uuid then 'user'
-			  else role
-			end,
-			updated_at = now()
-		where id = $1::uuid
-		  and exists (
-		    select 1
-		    from public.organization_members om
-		    where om.user_id = public.users.id
-		      and om.organization_id = $2::uuid
-		      and om.deleted_at is null
-		  )
-	`, userID, tenantContext.OrganizationID, name, input.AvatarURL, input.Whatsapp, memberRole)
-	if err != nil {
-		return User{}, err
-	}
-	if tag.RowsAffected() == 0 {
-		return User{}, ErrUserNotFound
-	}
-
-	memberTag, err := tx.Exec(ctx, `
+	var memberIsActive bool
+	err = tx.QueryRow(ctx, `
 		update public.organization_members
-		set role = $3,
-		    is_active = $4,
+		set role = coalesce($3, role),
+		    is_active = coalesce($4, is_active),
 		    updated_at = now()
 		where organization_id = $1::uuid
 		  and user_id = $2::uuid
 		  and deleted_at is null
-	`, tenantContext.OrganizationID, userID, memberRole, isActive)
+		returning coalesce(is_active, false)
+	`, tenantContext.OrganizationID, userID, desiredMemberRole, input.IsActive).Scan(&memberIsActive)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return User{}, ErrUserNotFound
+	}
 	if err != nil {
 		return User{}, err
-	}
-	if memberTag.RowsAffected() == 0 {
-		return User{}, ErrUserNotFound
 	}
 	if err := syncCanonicalUserAccess(ctx, tx, userID, tenantContext.OrganizationID); err != nil {
 		return User{}, err
 	}
 
+	updated, err := getOrganizationUser(ctx, tx, tenantContext.OrganizationID, userID)
+	if err != nil {
+		return User{}, err
+	}
 	if err := tx.Commit(ctx); err != nil {
 		return User{}, err
 	}
-
-	return repo.getOrganizationUser(ctx, tenantContext.OrganizationID, userID)
+	updated.membershipActive = memberIsActive
+	return updated, nil
 }
 
 func (repo Repository) GetDeleteUserImpact(ctx context.Context, tenantContext tenant.Context, userID string) (DeleteUserImpact, error) {
@@ -901,7 +850,11 @@ func (repo Repository) findUserByEmail(ctx context.Context, email string) (User,
 }
 
 func (repo Repository) getOrganizationUser(ctx context.Context, organizationID string, userID string) (User, error) {
-	user, err := scanUser(repo.db.Pool().QueryRow(ctx, `
+	return getOrganizationUser(ctx, repo.db.Pool(), organizationID, userID)
+}
+
+func getOrganizationUser(ctx context.Context, runner queryRower, organizationID string, userID string) (User, error) {
+	user, err := scanUser(runner.QueryRow(ctx, `
 		select
 			u.id::text,
 			om.organization_id,
@@ -1173,18 +1126,19 @@ func normalizeCreateUserInput(request CreateUserRequest) (CreateUserInput, error
 }
 
 func normalizeUpdateUserInput(request UpdateUserRequest) (UpdateUserInput, error) {
-	input := UpdateUserInput{
-		Name:      cleanStringPointer(request.Updates.Name),
-		IsActive:  request.Updates.IsActive,
-		AvatarURL: cleanStringPointer(request.Updates.AvatarURL),
-		Whatsapp:  cleanStringPointer(request.Updates.Whatsapp),
+	if request.Updates.Name != nil || request.Updates.AvatarURL != nil || request.Updates.Whatsapp != nil {
+		return UpdateUserInput{}, ErrGlobalProfileFields
 	}
+	input := UpdateUserInput{IsActive: request.Updates.IsActive}
 	if request.Updates.Role != nil {
 		role := normalizeRole(*request.Updates.Role)
 		if role == "" {
 			return UpdateUserInput{}, ErrInvalidInput
 		}
 		input.Role = &role
+	}
+	if input.Role == nil && input.IsActive == nil {
+		return UpdateUserInput{}, ErrInvalidInput
 	}
 
 	return input, nil
@@ -1363,10 +1317,6 @@ func syncCanonicalUserAccess(
 		where target_user.id = $1::uuid
 	`, userID, preferredOrganizationID)
 	return err
-}
-
-func isMembershipStatusOnlyUpdate(input UpdateUserInput) bool {
-	return input.IsActive != nil && input.Name == nil && input.Role == nil && input.AvatarURL == nil && input.Whatsapp == nil
 }
 
 func normalizeUserIDs(values []string) []string {

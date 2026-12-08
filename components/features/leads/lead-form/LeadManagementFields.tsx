@@ -1,4 +1,6 @@
-import { Building2, CircleDot, Trophy, User, XCircle } from 'lucide-react';
+import { useState } from 'react';
+import { CircleDot, Trophy, XCircle } from 'lucide-react';
+import { LeadFormSegmented } from '@/components/features/leads/lead-form/LeadFormSection';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
@@ -16,7 +18,7 @@ export const dealStatusOptions = [
 ];
 
 type LeadManagementFieldsProps = {
-  formData: Pick<LeadFormData, 'team_id' | 'assigned_user_id' | 'deal_status' | 'lost_reason' | 'pipeline_id' | 'stage_id' | 'tag_ids'>;
+  formData: Pick<LeadFormData, 'team_id' | 'assigned_user_id' | 'deal_status' | 'lost_reason' | 'pipeline_id' | 'stage_id' | 'tag_ids' | 'auto_distribute'>;
   errors: Pick<LeadFormErrors, 'lost_reason'>;
   isSubmitting: boolean;
   canSelectTeam: boolean;
@@ -28,7 +30,12 @@ type LeadManagementFieldsProps = {
   stages: Pick<Stage, 'id' | 'name' | 'color'>[];
   onScopeChange: (value: string) => void;
   updateField: UpdateLeadFormField;
+  currentUserId?: string;
+  /** Leaving the owner empty lets the pipeline's roleta pick one when the lead is created. */
+  canAutoDistribute: boolean;
 };
+
+type AssignmentMode = 'me' | 'pick' | 'auto';
 
 export function LeadManagementFields({
   formData,
@@ -43,15 +50,76 @@ export function LeadManagementFields({
   stages,
   onScopeChange,
   updateField,
+  currentUserId,
+  canAutoDistribute,
 }: LeadManagementFieldsProps) {
+  const [picking, setPicking] = useState(false);
+  const canPickMe = Boolean(currentUserId && users.some((user) => user.id === currentUserId));
+  const mode: AssignmentMode = formData.auto_distribute ? 'auto'
+    : picking || !canPickMe || formData.assigned_user_id !== currentUserId ? 'pick' : 'me';
+  const changeMode = (next: AssignmentMode) => {
+    setPicking(next === 'pick');
+    if (next === 'auto') {
+      updateField('auto_distribute', true);
+      updateField('assigned_user_id', '');
+      return;
+    }
+    updateField('auto_distribute', false);
+    if (next === 'me' && currentUserId) updateField('assigned_user_id', currentUserId);
+  };
   return (
-    <div className="grid gap-4 sm:grid-cols-2">
+    <div className="grid gap-3 sm:grid-cols-2">
+      <div className="space-y-1.5">
+        <Label>Funil</Label>
+        <Select
+          disabled={isSubmitting}
+          value={formData.pipeline_id}
+          onValueChange={(v) => {
+            updateField('pipeline_id', v);
+            updateField('stage_id', '');
+          }}
+        >
+          <SelectTrigger>
+            <SelectValue placeholder="Selecione o funil" />
+          </SelectTrigger>
+          <SelectContent>
+            {pipelines.map(p => (
+              <SelectItem key={p.id} value={p.id}>
+                {p.name}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+      </div>
+      <div className="space-y-1.5">
+        <Label>Etapa</Label>
+        <Select
+          value={formData.stage_id}
+          onValueChange={(v) => updateField('stage_id', v)}
+          disabled={isSubmitting || !formData.pipeline_id}
+        >
+          <SelectTrigger>
+            <SelectValue placeholder="Selecione a etapa" />
+          </SelectTrigger>
+          <SelectContent>
+            {stages.map(s => (
+              <SelectItem key={s.id} value={s.id}>
+                <div className="flex items-center gap-2">
+                  <div
+                    className="h-2.5 w-2.5 rounded-full"
+                     style={getPipelineStageColorStyle(s.color)}
+                  />
+                  {s.name}
+                </div>
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+      </div>
+
       {canSelectTeam && (
-        <div className="space-y-2">
-          <Label className="flex items-center gap-2">
-            <Building2 className="h-3.5 w-3.5" />
-            Escopo do lead
-          </Label>
+        <div className="space-y-1.5">
+          <Label>Equipe</Label>
           <Select
             disabled={isSubmitting}
             value={formData.team_id || 'personal'}
@@ -69,11 +137,21 @@ export function LeadManagementFields({
           </Select>
         </div>
       )}
-      <div className="space-y-2">
-        <Label className="flex items-center gap-2">
-          <User className="h-3.5 w-3.5" />
-          Responsável
-        </Label>
+      <div className="space-y-1.5 sm:col-span-2">
+        <Label>Quem atende</Label>
+        <LeadFormSegmented label="Quem atende" value={mode} disabled={isSubmitting} onChange={changeMode}
+          options={[
+            { value: 'me', label: 'Eu', disabled: !canPickMe },
+            { value: 'pick', label: 'Escolher corretor' },
+            ...(canAutoDistribute ? [{ value: 'auto' as const, label: 'Roleta do funil' }] : []),
+          ]} />
+        {mode === 'auto' && (
+          <p className="text-xs font-light text-[var(--app-text-tertiary)]">A roleta configurada no funil escolhe o corretor quando o lead for criado. Sem roleta no funil, ele fica sem responsável.</p>
+        )}
+      </div>
+      {mode === 'pick' && (
+      <div className="space-y-1.5 sm:col-span-2">
+        <Label>Responsável</Label>
         <Select
           disabled={isSubmitting}
           value={formData.assigned_user_id}
@@ -91,8 +169,9 @@ export function LeadManagementFields({
           </SelectContent>
         </Select>
       </div>
-      <div className="space-y-2">
-        <Label>Status do Negócio</Label>
+      )}
+      <div className="space-y-1.5">
+        <Label>Situação</Label>
         <Select
           disabled={isSubmitting}
           value={formData.deal_status}
@@ -130,55 +209,7 @@ export function LeadManagementFields({
         )}
       </div>
 
-      <div className="space-y-2">
-        <Label>Pipeline</Label>
-        <Select
-          disabled={isSubmitting}
-          value={formData.pipeline_id}
-          onValueChange={(v) => {
-            updateField('pipeline_id', v);
-            updateField('stage_id', '');
-          }}
-        >
-          <SelectTrigger>
-            <SelectValue placeholder="Selecione a pipeline" />
-          </SelectTrigger>
-          <SelectContent>
-            {pipelines.map(p => (
-              <SelectItem key={p.id} value={p.id}>
-                {p.name}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
-      </div>
-      <div className="space-y-2">
-        <Label>Estágio</Label>
-        <Select
-          value={formData.stage_id}
-          onValueChange={(v) => updateField('stage_id', v)}
-          disabled={isSubmitting || !formData.pipeline_id}
-        >
-          <SelectTrigger>
-            <SelectValue placeholder="Selecione o estágio" />
-          </SelectTrigger>
-          <SelectContent>
-            {stages.map(s => (
-              <SelectItem key={s.id} value={s.id}>
-                <div className="flex items-center gap-2">
-                  <div
-                    className="h-2.5 w-2.5 rounded-full"
-                     style={getPipelineStageColorStyle(s.color)}
-                  />
-                  {s.name}
-                </div>
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
-      </div>
-
-      <div className="space-y-2">
+      <div className="space-y-1.5 sm:col-span-2">
         <Label>Tags</Label>
         <TagSelector
           disabled={isSubmitting}
@@ -192,7 +223,7 @@ export function LeadManagementFields({
             updateField('tag_ids', formData.tag_ids.filter(id => id !== tagId));
           }}
           placeholder="Adicionar tags..."
-          triggerClassName="h-10 w-full justify-start rounded-md border-0 bg-[var(--app-surface-soft)] px-3 text-sm font-normal"
+          triggerClassName="h-9 w-full justify-start rounded-[6px] border-0 bg-[var(--app-surface-solid)] px-3 text-[13px] font-light"
         />
       </div>
     </div>

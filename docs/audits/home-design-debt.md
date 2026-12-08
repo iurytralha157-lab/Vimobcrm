@@ -6,29 +6,29 @@ Ele prioriza candidatos a revisão; não substitui inspeção renderizada. Cores
 
 ## Resumo
 
-- Arquivos analisados: 681
-- Arquivos com achados: 73
-- Achados: 147
-- Arquivos protegidos/mistos com achados: 69
-- Achados alcançáveis pelo CRM protegido: 143
-- Distribuição por superfície: protected-only 101, protected-and-public 42, public-only 2, infraestrutura 2
-- P1: 106
-- P2: 27
-- P3: 14
+- Arquivos analisados: 715
+- Arquivos com achados: 101
+- Achados: 443
+- Arquivos protegidos/mistos com achados: 90
+- Achados alcançáveis pelo CRM protegido: 427
+- Distribuição por superfície: protected-only 305, protected-and-public 122, public-only 14, infraestrutura 2
+- P1: 310
+- P2: 98
+- P3: 35
 
 ## Regras
 
 | Prioridade | Regra | Quantidade | Direção |
 | --- | --- | ---: | --- |
-| P1 | Sombra forte | 10 | Usar shadow-none ou a sombra sutil dos pop-ups globais. |
+| P1 | Sombra forte | 12 | Usar shadow-none ou a sombra sutil dos pop-ups globais. |
 | P2 | Sombra fora do padrão | 8 | Blocos Home não usam sombra; validar se a elevação é realmente necessária. |
-| P1 | Raio acima de 8px | 54 | Blocos usam 8px; controles 6px; microelementos 4px. |
-| P1 | Tipografia pesada | 6 | Texto normal usa 300; títulos usam 400. |
-| P1 | Cor hardcoded | 36 | Usar tokens --app-* ou cores semânticas do domínio. |
-| P2 | Superfície branca/preta fixa | 18 | Usar --app-surface-solid, --app-surface-soft ou --app-surface-hover. |
+| P1 | Raio acima de 8px | 63 | Blocos usam 8px; controles 6px; microelementos 4px. |
+| P1 | Tipografia pesada | 4 | Texto normal usa 300; títulos usam 400. |
+| P1 | Cor hardcoded | 231 | Usar tokens --app-* ou cores semânticas do domínio. |
+| P2 | Superfície branca/preta fixa | 87 | Usar --app-surface-solid, --app-surface-soft ou --app-surface-hover. |
 | P2 | Movimento agressivo | 0 | Remover scale/translate decorativo de cards e ações operacionais. |
-| P3 | Caixa alta/tracking | 14 | Preferir texto natural em 10–12px e peso 300. |
-| P2 | Blur no painel | 1 | O overlay pode escurecer; o painel deve usar superfície sólida. |
+| P3 | Caixa alta/tracking | 35 | Preferir texto natural em 10–12px e peso 300. |
+| P2 | Blur no painel | 3 | O overlay pode escurecer; o painel deve usar superfície sólida. |
 
 ## Arquivos prioritários
 
@@ -36,20 +36,30 @@ Ele prioriza candidatos a revisão; não substitui inspeção renderizada. Cores
 
 | Arquivo | Score | Achados | Distribuição |
 | --- | ---: | ---: | --- |
+| `components/features/site/editor/SiteEditorSections.tsx` | 250 | 67 | hardcoded-color: 58, hardcoded-surface: 9 |
+| `components/features/site/editor/site-editor-ui.tsx` | 157 | 47 | hardcoded-color: 30, uppercase-tracking: 1, hardcoded-surface: 14, heavy-shadow: 2 |
+| `components/features/schedule/event-sheet/event-form-ui.tsx` | 147 | 42 | hardcoded-color: 32, uppercase-tracking: 1, hardcoded-surface: 9 |
+| `components/features/schedule/event-sheet/EventFormSections.tsx` | 141 | 43 | hardcoded-color: 26, hardcoded-surface: 14, uppercase-tracking: 1, heavy-shadow: 2 |
+| `components/features/site/editor/SiteEditorLists.tsx` | 66 | 19 | hardcoded-color: 14, hardcoded-surface: 5 |
+| `components/features/site/editor/SiteEditorScreen.tsx` | 64 | 20 | hardcoded-color: 12, hardcoded-surface: 8 |
+| `components/features/site/editor/SiteEditorPreview.tsx` | 58 | 15 | hardcoded-color: 14, hardcoded-surface: 1 |
 | `components/shared/SearchableTagPicker.tsx` | 40 | 11 | hardcoded-color: 9, hardcoded-surface: 2 |
-| `components/features/auth/screens/NoOrganizationEmptyState.tsx` | 36 | 11 | hardcoded-color: 7, hardcoded-surface: 3, panel-blur: 1 |
 | `components/features/marketing/MarketingScopeFilters.tsx` | 30 | 8 | oversized-radius: 2, hardcoded-color: 6 |
+| `components/features/schedule/EventSheet.tsx` | 29 | 10 | heavy-shadow: 1, oversized-radius: 1, hardcoded-color: 3, hardcoded-surface: 5 |
 | `components/features/properties/PropertySettingsScreen.tsx` | 21 | 7 | oversized-radius: 7 |
+| `components/features/home/HomePublicationCarousel.tsx` | 16 | 8 | hardcoded-surface: 5, panel-blur: 3 |
 | `components/features/marketing/MarketingSocialTab.tsx` | 16 | 6 | oversized-radius: 1, uppercase-tracking: 1, heavy-shadow: 1, hardcoded-color: 1, hardcoded-surface: 2 |
 | `components/features/marketing/marketing-ui.tsx` | 14 | 4 | oversized-radius: 2, hardcoded-color: 2 |
 | `components/features/site/SiteAnalyticsTab.tsx` | 12 | 4 | oversized-radius: 4 |
+| `components/features/teams/TeamEditorScreen.tsx` | 11 | 4 | oversized-radius: 3, hardcoded-surface: 1 |
+| `components/features/integrations/MetaIntegrationSettings.tsx` | 9 | 5 | oversized-radius: 2, uppercase-tracking: 3 |
 | `components/features/marketing/MarketingCreativeSpotlight.tsx` | 9 | 3 | oversized-radius: 1, hardcoded-color: 1, hardcoded-surface: 1 |
 | `components/features/properties/developments/DevelopmentCatalogCard.tsx` | 9 | 3 | oversized-radius: 3 |
 | `components/features/properties/property-locations/LocationPanels.tsx` | 9 | 3 | oversized-radius: 3 |
 | `components/features/schedule/dashboard/AgendaDashboard.tsx` | 9 | 3 | oversized-radius: 3 |
 | `components/features/dashboard/LeadDistributionSection.tsx` | 8 | 4 | uppercase-tracking: 2, oversized-radius: 2 |
 | `components/features/site/VisitorMap.tsx` | 8 | 4 | medium-shadow: 4 |
-| `components/features/chat/FloatingChatButton.tsx` | 8 | 2 | heavy-shadow: 2 |
+| `components/features/leads/SdrDistributionButton.tsx` | 6 | 4 | medium-shadow: 2, uppercase-tracking: 2 |
 | `components/features/admin/home-publications/PublicationImageField.tsx` | 6 | 2 | hardcoded-color: 1, hardcoded-surface: 1 |
 | `components/features/dashboard/DashboardKpis.tsx` | 6 | 2 | oversized-radius: 2 |
 | `components/features/dashboard/DashboardScreen.tsx` | 6 | 2 | oversized-radius: 2 |
@@ -57,10 +67,11 @@ Ele prioriza candidatos a revisão; não substitui inspeção renderizada. Cores
 | `components/features/marketing/MarketingMediaTab.tsx` | 6 | 2 | hardcoded-color: 1, hardcoded-surface: 1 |
 | `components/features/properties/detail/PropertyAssetManager.tsx` | 6 | 2 | oversized-radius: 2 |
 | `components/features/whatsapp/ScrollToLatestButton.tsx` | 6 | 2 | heavy-shadow: 1, hardcoded-surface: 1 |
-| `components/features/dashboard/LeadSourcesChart.tsx` | 5 | 2 | medium-shadow: 1, oversized-radius: 1 |
-| `components/features/integrations/MetaIntegrationSettings.tsx` | 4 | 4 | uppercase-tracking: 4 |
+| `components/features/integrations/MetaFormConfigDialog.tsx` | 5 | 3 | uppercase-tracking: 2, oversized-radius: 1 |
+| `components/features/contacts/contacts-screen/ContactsLeadActionDialog.tsx` | 4 | 2 | oversized-radius: 1, uppercase-tracking: 1 |
 | `components/features/schedule/CalendarView.tsx` | 4 | 2 | hardcoded-surface: 2 |
 | `components/features/whatsapp/MediaViewer.tsx` | 4 | 2 | hardcoded-surface: 2 |
+| `components/features/chat/FloatingChatButton.tsx` | 4 | 1 | heavy-shadow: 1 |
 | `components/features/chat/FloatingConversationFilters.tsx` | 4 | 1 | heavy-shadow: 1 |
 | `components/features/contacts/ContactCard.tsx` | 4 | 1 | hardcoded-color: 1 |
 | `components/features/contacts/contacts-screen/ContactsList.tsx` | 4 | 1 | hardcoded-color: 1 |
@@ -68,43 +79,46 @@ Ele prioriza candidatos a revisão; não substitui inspeção renderizada. Cores
 | `components/features/leads/LeadCard.tsx` | 4 | 1 | hardcoded-color: 1 |
 | `components/features/schedule/dashboard/AgendaDailyChart.tsx` | 4 | 1 | heavy-shadow: 1 |
 | `components/features/settings/UserPermissionsScreen.tsx` | 4 | 1 | heavy-shadow: 1 |
-| `components/features/whatsapp/ConfirmConversationLeadLinkDialog.tsx` | 4 | 1 | heavy-shadow: 1 |
 | `components/features/whatsapp/conversations/ConversationFilters.tsx` | 4 | 1 | hardcoded-color: 1 |
 | `components/features/whatsapp/conversations/ConversationLeadBadges.tsx` | 4 | 1 | hardcoded-color: 1 |
 | `components/features/whatsapp/conversations/ConversationLeadTagBar.tsx` | 4 | 1 | hardcoded-color: 1 |
-| `components/features/whatsapp/EnterAttendanceDialog.tsx` | 4 | 1 | heavy-shadow: 1 |
 | `components/shared/layout/AccessValidationNotice.tsx` | 4 | 1 | hardcoded-color: 1 |
+| `components/features/leads/lead-detail/LeadOriginPanel.tsx` | 3 | 3 | uppercase-tracking: 3 |
+| `components/features/auth/AuthSplitLayout.tsx` | 3 | 1 | oversized-radius: 1 |
 | `components/features/automations/ExecutionHistory.tsx` | 3 | 1 | heavy-font: 1 |
-| `components/features/chat/FloatingChatHeader.tsx` | 3 | 1 | heavy-font: 1 |
-| `components/features/dashboard/CampaignLeadsChart.tsx` | 3 | 1 | oversized-radius: 1 |
-| `components/features/dashboard/DealsEvolutionChart.tsx` | 3 | 1 | oversized-radius: 1 |
-| `components/features/dashboard/SalesFunnelWithPipeline.tsx` | 3 | 1 | oversized-radius: 1 |
-| `components/features/dashboard/TopCreativesCard.tsx` | 3 | 1 | oversized-radius: 1 |
-| `components/features/presence/OnlineUsersPanel.tsx` | 3 | 1 | heavy-font: 1 |
-| `components/features/properties/detail/PropertyWorkspaceOverview.tsx` | 3 | 1 | oversized-radius: 1 |
-| `components/features/properties/detail/PropertyWorkspaceSummary.tsx` | 3 | 1 | oversized-radius: 1 |
-| `components/features/properties/detail/tabs/KeysTab.tsx` | 3 | 1 | oversized-radius: 1 |
-| `components/features/properties/detail/tabs/TechnicalTab.tsx` | 3 | 1 | oversized-radius: 1 |
-| `components/features/properties/developments/PropertyDevelopmentsScreen.tsx` | 3 | 1 | oversized-radius: 1 |
 
 ### Todas as superfícies
 
 | Arquivo | Score | Achados | Distribuição |
 | --- | ---: | ---: | --- |
+| `components/features/site/editor/SiteEditorSections.tsx` | 250 | 67 | hardcoded-color: 58, hardcoded-surface: 9 |
+| `components/features/site/editor/site-editor-ui.tsx` | 157 | 47 | hardcoded-color: 30, uppercase-tracking: 1, hardcoded-surface: 14, heavy-shadow: 2 |
+| `components/features/schedule/event-sheet/event-form-ui.tsx` | 147 | 42 | hardcoded-color: 32, uppercase-tracking: 1, hardcoded-surface: 9 |
+| `components/features/schedule/event-sheet/EventFormSections.tsx` | 141 | 43 | hardcoded-color: 26, hardcoded-surface: 14, uppercase-tracking: 1, heavy-shadow: 2 |
+| `components/features/site/editor/SiteEditorLists.tsx` | 66 | 19 | hardcoded-color: 14, hardcoded-surface: 5 |
+| `components/features/site/editor/SiteEditorScreen.tsx` | 64 | 20 | hardcoded-color: 12, hardcoded-surface: 8 |
+| `components/features/site/editor/SiteEditorPreview.tsx` | 58 | 15 | hardcoded-color: 14, hardcoded-surface: 1 |
 | `components/shared/SearchableTagPicker.tsx` | 40 | 11 | hardcoded-color: 9, hardcoded-surface: 2 |
-| `components/features/auth/screens/NoOrganizationEmptyState.tsx` | 36 | 11 | hardcoded-color: 7, hardcoded-surface: 3, panel-blur: 1 |
 | `components/features/marketing/MarketingScopeFilters.tsx` | 30 | 8 | oversized-radius: 2, hardcoded-color: 6 |
+| `components/features/schedule/EventSheet.tsx` | 29 | 10 | heavy-shadow: 1, oversized-radius: 1, hardcoded-color: 3, hardcoded-surface: 5 |
 | `components/features/properties/PropertySettingsScreen.tsx` | 21 | 7 | oversized-radius: 7 |
+| `components/features/home/HomePublicationCarousel.tsx` | 16 | 8 | hardcoded-surface: 5, panel-blur: 3 |
 | `components/features/marketing/MarketingSocialTab.tsx` | 16 | 6 | oversized-radius: 1, uppercase-tracking: 1, heavy-shadow: 1, hardcoded-color: 1, hardcoded-surface: 2 |
 | `components/features/marketing/marketing-ui.tsx` | 14 | 4 | oversized-radius: 2, hardcoded-color: 2 |
 | `components/features/site/SiteAnalyticsTab.tsx` | 12 | 4 | oversized-radius: 4 |
+| `components/features/public-site/editorial/EditorialFilters.tsx` | 12 | 3 | hardcoded-color: 3 |
+| `components/features/teams/TeamEditorScreen.tsx` | 11 | 4 | oversized-radius: 3, hardcoded-surface: 1 |
+| `components/features/integrations/MetaIntegrationSettings.tsx` | 9 | 5 | oversized-radius: 2, uppercase-tracking: 3 |
 | `components/features/marketing/MarketingCreativeSpotlight.tsx` | 9 | 3 | oversized-radius: 1, hardcoded-color: 1, hardcoded-surface: 1 |
 | `components/features/properties/developments/DevelopmentCatalogCard.tsx` | 9 | 3 | oversized-radius: 3 |
 | `components/features/properties/property-locations/LocationPanels.tsx` | 9 | 3 | oversized-radius: 3 |
 | `components/features/schedule/dashboard/AgendaDashboard.tsx` | 9 | 3 | oversized-radius: 3 |
 | `components/features/dashboard/LeadDistributionSection.tsx` | 8 | 4 | uppercase-tracking: 2, oversized-radius: 2 |
 | `components/features/site/VisitorMap.tsx` | 8 | 4 | medium-shadow: 4 |
-| `components/features/chat/FloatingChatButton.tsx` | 8 | 2 | heavy-shadow: 2 |
+| `components/features/public-site/editorial/EditorialGallery.tsx` | 8 | 2 | hardcoded-color: 2 |
+| `components/features/public-site/editorial/EditorialPages.tsx` | 8 | 2 | hardcoded-color: 2 |
+| `components/features/public-site/editorial/EditorialPropertyDetail.tsx` | 8 | 2 | hardcoded-color: 2 |
+| `components/features/leads/SdrDistributionButton.tsx` | 6 | 4 | medium-shadow: 2, uppercase-tracking: 2 |
 | `components/features/admin/home-publications/PublicationImageField.tsx` | 6 | 2 | hardcoded-color: 1, hardcoded-surface: 1 |
 | `components/features/dashboard/DashboardKpis.tsx` | 6 | 2 | oversized-radius: 2 |
 | `components/features/dashboard/DashboardScreen.tsx` | 6 | 2 | oversized-radius: 2 |
@@ -112,32 +126,18 @@ Ele prioriza candidatos a revisão; não substitui inspeção renderizada. Cores
 | `components/features/marketing/MarketingMediaTab.tsx` | 6 | 2 | hardcoded-color: 1, hardcoded-surface: 1 |
 | `components/features/properties/detail/PropertyAssetManager.tsx` | 6 | 2 | oversized-radius: 2 |
 | `components/features/whatsapp/ScrollToLatestButton.tsx` | 6 | 2 | heavy-shadow: 1, hardcoded-surface: 1 |
-| `components/features/dashboard/LeadSourcesChart.tsx` | 5 | 2 | medium-shadow: 1, oversized-radius: 1 |
-| `components/features/integrations/MetaIntegrationSettings.tsx` | 4 | 4 | uppercase-tracking: 4 |
+| `components/features/integrations/MetaFormConfigDialog.tsx` | 5 | 3 | uppercase-tracking: 2, oversized-radius: 1 |
+| `components/features/contacts/contacts-screen/ContactsLeadActionDialog.tsx` | 4 | 2 | oversized-radius: 1, uppercase-tracking: 1 |
 | `components/features/schedule/CalendarView.tsx` | 4 | 2 | hardcoded-surface: 2 |
 | `components/features/whatsapp/MediaViewer.tsx` | 4 | 2 | hardcoded-surface: 2 |
+| `components/features/chat/FloatingChatButton.tsx` | 4 | 1 | heavy-shadow: 1 |
 | `components/features/chat/FloatingConversationFilters.tsx` | 4 | 1 | heavy-shadow: 1 |
 | `components/features/contacts/ContactCard.tsx` | 4 | 1 | hardcoded-color: 1 |
 | `components/features/contacts/contacts-screen/ContactsList.tsx` | 4 | 1 | hardcoded-color: 1 |
 | `components/features/leads/lead-detail/LeadTagPickerContent.tsx` | 4 | 1 | hardcoded-color: 1 |
 | `components/features/leads/LeadCard.tsx` | 4 | 1 | hardcoded-color: 1 |
 | `components/features/marketing/MarketingTrendChart.tsx` | 4 | 1 | heavy-shadow: 1 |
-| `components/features/schedule/dashboard/AgendaDailyChart.tsx` | 4 | 1 | heavy-shadow: 1 |
-| `components/features/settings/UserPermissionsScreen.tsx` | 4 | 1 | heavy-shadow: 1 |
-| `components/features/whatsapp/ConfirmConversationLeadLinkDialog.tsx` | 4 | 1 | heavy-shadow: 1 |
-| `components/features/whatsapp/conversations/ConversationFilters.tsx` | 4 | 1 | hardcoded-color: 1 |
-| `components/features/whatsapp/conversations/ConversationLeadBadges.tsx` | 4 | 1 | hardcoded-color: 1 |
-| `components/features/whatsapp/conversations/ConversationLeadTagBar.tsx` | 4 | 1 | hardcoded-color: 1 |
-| `components/features/whatsapp/EnterAttendanceDialog.tsx` | 4 | 1 | heavy-shadow: 1 |
-| `components/shared/layout/AccessValidationNotice.tsx` | 4 | 1 | hardcoded-color: 1 |
-| `components/features/auth/AuthSplitLayout.tsx` | 3 | 1 | oversized-radius: 1 |
-| `components/features/automations/ExecutionHistory.tsx` | 3 | 1 | heavy-font: 1 |
-| `components/features/chat/FloatingChatHeader.tsx` | 3 | 1 | heavy-font: 1 |
-| `components/features/dashboard/CampaignLeadsChart.tsx` | 3 | 1 | oversized-radius: 1 |
-| `components/features/dashboard/DealsEvolutionChart.tsx` | 3 | 1 | oversized-radius: 1 |
-| `components/features/dashboard/SalesFunnelWithPipeline.tsx` | 3 | 1 | oversized-radius: 1 |
-| `components/features/dashboard/TopCreativesCard.tsx` | 3 | 1 | oversized-radius: 1 |
-| `components/features/presence/OnlineUsersPanel.tsx` | 3 | 1 | heavy-font: 1 |
-| `components/features/properties/detail/PropertyWorkspaceOverview.tsx` | 3 | 1 | oversized-radius: 1 |
-| `components/features/properties/detail/PropertyWorkspaceSummary.tsx` | 3 | 1 | oversized-radius: 1 |
-| `components/features/properties/detail/tabs/KeysTab.tsx` | 3 | 1 | oversized-radius: 1 |
+| `components/features/public-site/editorial/EditorialHome.tsx` | 4 | 1 | hardcoded-color: 1 |
+| `components/features/public-site/editorial/EditorialProperties.tsx` | 4 | 1 | hardcoded-color: 1 |
+| `components/features/public-site/editorial/EditorialPropertyCard.tsx` | 4 | 1 | hardcoded-color: 1 |
+| `components/features/public-site/editorial/EditorialSpotlight.tsx` | 4 | 1 | hardcoded-color: 1 |

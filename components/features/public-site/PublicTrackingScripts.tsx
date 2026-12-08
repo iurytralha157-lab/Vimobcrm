@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useSyncExternalStore } from "react";
 
 import {
+  canReloadAfterPublicCookieRejection,
   hasPublicCookieConsent,
   subscribePublicCookieConsent,
 } from "@/lib/site/public-consent";
@@ -15,7 +16,10 @@ type PublicTrackingScriptsProps = Readonly<{
   headScripts?: string | null;
   metaPixelId?: string | null;
   organizationId: string;
+  trackingOrigin: string;
 }>;
+
+let installedForOrganization: string | null = null;
 
 export function PublicTrackingScripts({
   bodyScripts,
@@ -25,6 +29,7 @@ export function PublicTrackingScripts({
   headScripts,
   metaPixelId,
   organizationId,
+  trackingOrigin,
 }: PublicTrackingScriptsProps) {
   const getConsentSnapshot = useCallback(
     () => hasPublicCookieConsent(organizationId),
@@ -35,8 +40,17 @@ export function PublicTrackingScripts({
     getConsentSnapshot,
     getServerConsentSnapshot,
   );
-
   useEffect(() => {
+    // The same site can also render under /sites on the authenticated app.
+    // Only the browser's actual origin can authorize running third-party code.
+    if (window.location.origin !== trackingOrigin) return;
+
+    if (installedForOrganization && (!consentAccepted || installedForOrganization !== organizationId)) {
+      if (installedForOrganization !== organizationId || canReloadAfterPublicCookieRejection(organizationId)) {
+        window.location.reload();
+      }
+      return;
+    }
     if (!consentAccepted) return;
 
     const injectedNodes: Node[] = [];
@@ -84,6 +98,7 @@ export function PublicTrackingScripts({
       ...injectMarkup(document.head, headScripts),
       ...injectMarkup(document.body, bodyScripts),
     );
+    if (injectedNodes.length > 0) installedForOrganization = organizationId;
 
     return () => injectedNodes.forEach((node) => node.parentNode?.removeChild(node));
   }, [
@@ -94,6 +109,8 @@ export function PublicTrackingScripts({
     gtmId,
     headScripts,
     metaPixelId,
+    organizationId,
+    trackingOrigin,
   ]);
 
   return null;

@@ -17,16 +17,20 @@ const labels: Record<string, string> = {
   operating_schedule: 'Escala da fila', timezone: 'Fuso horário', days: 'Dias e horários', day_of_week: 'Dia da semana',
   is_all_day: 'Dia inteiro', start_time: 'Início', end_time: 'Fim', ignore_availability: 'Ignorar disponibilidade',
   pool_notifications: 'Notificações do bolsão', enabled: 'Habilitado', whatsapp: 'WhatsApp', in_app: 'No aplicativo',
-  user_id: 'Corretor', team_id: 'Equipe', weight: 'Peso', position: 'Ordem', priority: 'Prioridade',
+  user_id: 'Corretor', team_id: 'Equipe', weight: 'Peso de distribuição', position: 'Ordem na fila', priority: 'Prioridade',
   match_type: 'Tipo de critério', match_value: 'Valor do critério', match: 'Critério', type: 'Tipo', values: 'Valores',
+  meta_form_id: 'ID do formulário Meta', preserve_position: 'Manter posição',
   source: 'Origem', campaign: 'Campanha', tags: 'Tags', version: 'Versão', rules: 'Critérios', conditions: 'Condições',
   ai_agent_id: 'Agente de IA', auto_tag_ids: 'Tags automáticas', require_checkin: 'Exigir check-in',
   whatsapp_distribution_auto_reply_enabled: 'Resposta automática pelo WhatsApp',
   whatsapp_distribution_auto_reply_message: 'Mensagem automática pelo WhatsApp',
   whatsapp_distribution_auto_reply_delay_seconds: 'Espera para resposta automática (segundos)',
 };
-const values: Record<string, string> = { simple: 'Sequencial', weighted: 'Com pesos', redistribute: 'Redistribuir',
-  keep_assignee: 'Preservar responsável', source: 'Origem', tag: 'Tag', campaign: 'Campanha' };
+const choices: Record<string, Record<string, string>> = {
+  strategy: { simple: 'Sequencial', weighted: 'Com pesos' },
+  reentry_behavior: { redistribute: 'Redistribuir', keep_assignee: 'Preservar responsável' },
+  match_type: { source: 'Origem', tag: 'Tag', campaign: 'Campanha', meta_form: 'Formulário Meta', form: 'Formulário Meta' },
+};
 const weekdays = ['Domingo', 'Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta', 'Sábado'];
 const isRecord = (value: unknown): value is Record<string, unknown> => !!value && typeof value === 'object' && !Array.isArray(value);
 const stable = (value: unknown): string => isRecord(value)
@@ -44,7 +48,9 @@ function display(value: unknown, path: string, event: RoundRobinHistoryEvent): s
   if (isRecord(value)) return Object.entries(value).filter(([key, item]) => item != null && !operational.has(fieldName(key)))
     .map(([key, item]) => `${labels[fieldName(key)] || key}: ${display(item, `${path}.${key}`, event)}`).join('; ');
   const text = String(value);
-  return values[text] || text;
+  const field = fieldName(path.split('.').at(-1) || '');
+  const fieldChoices = choices[field];
+  return fieldChoices && Object.hasOwn(fieldChoices, text) ? fieldChoices[text] : text;
 }
 
 // Every actual configuration delta is shown, including simultaneous changes
@@ -59,10 +65,13 @@ export function distributionQueueHistoryChanges(event: RoundRobinHistoryEvent): 
       const normalizedField = fieldName(part);
       return Object.prototype.hasOwnProperty.call(labels, normalizedField) ? normalizedField : part;
     });
+    if (event.entity_type === 'distribution_queue_rule' && normalized[0] === 'conditions' &&
+      ['match_type', 'match_value', 'match'].includes(normalized[1])) return normalized.slice(1);
     if (event.entity_type !== 'distribution_queue') return normalized;
     if (normalized[0] === 'rules' && ['settings', 'strategy', 'reentry_behavior', 'pipeline_id',
       'target_pipeline_id', 'target_stage_id'].includes(normalized[1])) normalized = normalized.slice(1);
     if (normalized[0] === 'pipeline_id') normalized[0] = 'target_pipeline_id';
+    if (normalized[0] === 'settings' && normalized[1] === 'reentry_behavior') return normalized.slice(1);
     return normalized;
   }
   function walk(before: unknown, after: unknown, path: string[], depth = 0) {

@@ -8,13 +8,14 @@ const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..')
 const require = createRequire(path.join(root, 'package.json'));
 const ts = require('typescript');
 const cache = new Map();
+const schemaHelpers = new Set(['input-text.ts', 'queue-name.ts'].map(name => path.join(root, 'lib/round-robin', name)));
 
 // Compile the actual browser schemas with their actual dependencies. No
 // network response, field, validation or permission function is substituted.
 function loadSchema(filename) {
   filename = path.resolve(filename);
   const relative = path.relative(path.join(root, 'lib/validation'), filename);
-  assert.ok(!relative.startsWith('..') && !path.isAbsolute(relative));
+  assert.ok((!relative.startsWith('..') && !path.isAbsolute(relative)) || schemaHelpers.has(filename), `Unsupported queue schema dependency: ${filename}`);
   if (cache.has(filename)) return cache.get(filename).exports;
   const schemaModule = { exports: {} };
   cache.set(filename, schemaModule);
@@ -23,7 +24,7 @@ function loadSchema(filename) {
   }).outputText;
   const dependency = specifier => {
     if (specifier === 'zod') return require('zod');
-    assert.ok(specifier.startsWith('.') || specifier.startsWith('@/lib/validation/'));
+    assert.ok(specifier.startsWith('.') || specifier.startsWith('@/'));
     const resolved = specifier.startsWith('@/') ? path.join(root, specifier.slice(2)) : path.resolve(path.dirname(filename), specifier);
     return loadSchema(resolved.endsWith('.ts') ? resolved : `${resolved}.ts`);
   };

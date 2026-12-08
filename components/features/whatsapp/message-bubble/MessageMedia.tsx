@@ -276,7 +276,7 @@ export function MessageMedia({
         ) : (
           <FileText className="h-6 w-6 opacity-70" aria-hidden="true" />
         )}
-        <span className="text-[12px] font-medium" role={queued ? "status" : undefined}>
+        <span className="text-[12px] font-normal" role={queued ? "status" : undefined}>
           {isRequestingManualDownload ? "Solicitando download" : mediaPolicyPresentation.title}
         </span>
         <span className="text-[11px] font-light leading-relaxed opacity-70">

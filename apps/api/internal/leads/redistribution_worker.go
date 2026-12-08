@@ -22,7 +22,7 @@ const (
 	leadRedistributionWorkerInterval  = 30 * time.Second
 	leadRedistributionBatchLimit      = 50
 	leadRedistributionLockKey         = int64(860421704)
-	leadRedistributionNoMemberDelay   = 24 * time.Hour
+	leadRedistributionRosterRetry     = 5 * time.Minute
 	leadInitialDistributionRetryDelay = 5 * time.Minute
 )
 
@@ -712,7 +712,7 @@ func (repo Repository) processDueRedistribution(ctx context.Context, tx pgx.Tx, 
 
 func (repo Repository) selectOrDeferRedistribution(
 	ctx context.Context,
-	tx pgx.Tx,
+	tx leadRedistributionQueryExecutor,
 	job redistributionJob,
 	current leadSnapshot,
 ) (roundRobinSelection, bool, error) {
@@ -739,26 +739,17 @@ func (repo Repository) selectOrDeferRedistribution(
 		job.RoundRobinID,
 		current.AssignedUserID,
 		current.TeamID,
-		leadRedistributionNoMemberDelay,
+		leadRedistributionRosterRetry,
 	)
 	if err != nil {
 		return roundRobinSelection{}, false, err
 	}
-	if hasAlternative {
-		if err := repo.deferRedistributionJobUntilAvailability(
-			ctx,
-			tx,
-			job.ID,
-			nextAvailableAt,
-			job.TimeoutMinutes,
-			job.WarningMinutes,
-		); err != nil {
-			return roundRobinSelection{}, false, err
-		}
-		return roundRobinSelection{}, false, nil
+	if !hasAlternative {
+		// The roster can regain a recipient while the same assignment is still
+		// pending. The normal guards recheck the owner, policy and human activity.
+		nextAvailableAt = time.Now().UTC().Add(leadRedistributionRosterRetry)
 	}
-
-	if err := repo.finishRedistributionJob(ctx, tx, job.ID, "no_next_member", "no_next_member"); err != nil {
+	if err := repo.deferRedistributionJobUntilAvailability(ctx, tx, job.ID, nextAvailableAt); err != nil {
 		return roundRobinSelection{}, false, err
 	}
 	return roundRobinSelection{}, false, nil
@@ -1469,20 +1460,11 @@ func (repo Repository) deferRedistributionJobUntilAvailability(
 	executor leadRedistributionExecutor,
 	jobID string,
 	nextAvailableAt time.Time,
-	timeoutMinutes int,
-	warningMinutes int,
 ) error {
 	_, err := executor.Exec(ctx, `
 		update public.lead_redistribution_jobs
-		set status = 'pending',
-		    warning_retry_at = null, redistribution_retry_at = null,
-		    due_at = $2::timestamptz + ($3::integer * interval '1 minute'),
-		    warning_due_at = case
-		      when $3::integer > 5 and $4::integer > 0 and $4::integer < $3::integer
-		        then $2::timestamptz + (($3::integer - $4::integer) * interval '1 minute')
-		      else null
-		    end,
-		    warning_sent_at = null,
+		set warning_retry_at = greatest(warning_retry_at, $2::timestamptz),
+		    redistribution_retry_at = greatest(redistribution_retry_at, $2::timestamptz),
 		    metadata = metadata || jsonb_build_object(
 		      'waiting_for_available_member', true,
 		      'next_candidate_check_at', $2::timestamptz
@@ -1490,7 +1472,7 @@ func (repo Repository) deferRedistributionJobUntilAvailability(
 		    updated_at = now()
 		where id = $1::uuid
 		  and status in ('pending', 'warning_sent')
-	`, jobID, nextAvailableAt, timeoutMinutes, warningMinutes)
+	`, jobID, nextAvailableAt)
 	return err
 }
 

@@ -88,7 +88,7 @@ export function LocationsNavigation({
           placeholder="Buscar..."
           value={search}
           onChange={(event) => onSearchChange(event.target.value)}
-          className="h-8 rounded-[6px] border-0 bg-[var(--app-surface-soft)] pl-9 text-[12px] font-light shadow-none"
+          className="h-8 rounded-[6px] border-0 bg-[var(--app-surface-soft)] py-0 pl-9 text-[12px] font-light shadow-none md:text-[12px]"
         />
       </div>
     </div>

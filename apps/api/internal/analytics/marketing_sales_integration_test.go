@@ -13,7 +13,8 @@ import (
 	dbpkg "github.com/vimob-crm/vimob-crm/packages/db"
 )
 
-func TestCampaignInsightsReconcilesClosingDateAndCampaignEvidence(t *testing.T) {
+func openMarketingSalesFixture(t *testing.T) (context.Context, *dbpkg.Postgres) {
+	t.Helper()
 	databaseURL := os.Getenv("MARKETING_SALES_TEST_DATABASE_URL")
 	if databaseURL == "" {
 		t.Skip("set MARKETING_SALES_TEST_DATABASE_URL to an isolated local marketing_sales_analytics_fixture database")
@@ -23,12 +24,12 @@ func TestCampaignInsightsReconcilesClosingDateAndCampaignEvidence(t *testing.T) 
 		t.Fatal("fixture requires a loopback connection to marketing_sales_analytics_fixture")
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
-	defer cancel()
+	t.Cleanup(cancel)
 	database, err := dbpkg.NewPostgres(ctx, dbpkg.Config{URL: databaseURL, MaxConns: 2})
 	if err != nil {
 		t.Fatal(err)
 	}
-	defer database.Close()
+	t.Cleanup(database.Close)
 
 	foundation, err := os.ReadFile("../../../../supabase/migrations/20260731120000_marketing_intelligence_foundation.sql")
 	if err != nil {
@@ -46,6 +47,11 @@ func TestCampaignInsightsReconcilesClosingDateAndCampaignEvidence(t *testing.T) 
 			t.Fatalf("prepare Marketing schema: %v", err)
 		}
 	}
+	return ctx, database
+}
+
+func TestCampaignInsightsReconcilesClosingDateAndCampaignEvidence(t *testing.T) {
+	ctx, database := openMarketingSalesFixture(t)
 	if _, err := database.Pool().Exec(ctx, marketingSalesFixtureSQL); err != nil {
 		t.Fatalf("prepare synthetic fixture: %v", err)
 	}
@@ -140,13 +146,21 @@ create table if not exists public.meta_integrations (
 create table if not exists public.meta_campaign_insights (organization_id uuid);
 create table if not exists public.organization_attention_settings (organization_id uuid, timezone text);
 alter table public.leads add column if not exists name text, add column if not exists source text,
-  add column if not exists lost_at timestamptz;
+  add column if not exists lost_at timestamptz, add column if not exists meta_lead_id text,
+  add column if not exists metadata jsonb;
+create table if not exists public.meta_webhook_events (
+  id uuid primary key, organization_id uuid, signature_valid boolean,
+  created_at timestamptz default now(), received_at timestamptz, processed_at timestamptz,
+  raw_payload jsonb, payload jsonb
+);
 create table if not exists public.lead_entry_events (
   id uuid primary key, organization_id uuid, lead_id uuid, entry_type text,
   occurred_at timestamptz, created_at timestamptz, is_countable boolean,
   provider text, source text, campaign_id text, campaign_name text, adset_id text,
   adset_name text, ad_id text, ad_name text, page_id text
 );
+alter table public.lead_entry_events add column if not exists form_id text,
+  add column if not exists provider_event_id text;
 create table if not exists public.lead_funnel_events (
   id uuid primary key, organization_id uuid, lead_id uuid, lead_entry_event_id uuid,
   event_kind text, occurred_at timestamptz, metadata jsonb

@@ -95,6 +95,9 @@ func (repo Repository) List(ctx context.Context, tenantContext tenant.Context) (
 			'last_lead_at', w.last_lead_at,
 			'last_triggered_at', w.last_triggered_at,
 			'trigger_events', w.trigger_events,
+			'delivery_generation', w.delivery_generation,
+			'held_deliveries', (select count(*) from private.webhook_delivery_outbox as delivery
+			  where delivery.organization_id = w.organization_id and delivery.webhook_id = w.id and delivery.status = 'held'),
 			'created_at', w.created_at,
 			'updated_at', w.updated_at,
 			'created_by', w.created_by::text,
@@ -212,6 +215,7 @@ func (repo Repository) Update(ctx context.Context, tenantContext tenant.Context,
 	if err != nil {
 		return nil, err
 	}
+	urlProvided, eventsProvided := request.WebhookURL != nil, request.TriggerEvents != nil
 	request, err = normalizeWebhookUpdateRequest(request, webhookType, currentURL, currentEvents)
 	if err != nil {
 		return nil, err
@@ -219,13 +223,24 @@ func (repo Repository) Update(ctx context.Context, tenantContext tenant.Context,
 	if err := repo.validateWebhookReferences(ctx, tenantContext, request); err != nil {
 		return nil, err
 	}
+	if !urlProvided {
+		request.WebhookURL = nil
+	}
+	if !eventsProvided {
+		request.TriggerEvents = nil
+	}
+	policy := "hold"
+	if request.BacklogPolicy != nil {
+		policy = *request.BacklogPolicy
+	}
 	var fieldMappingValue *string
 	if request.FieldMapping != nil {
 		fieldMapping, _ := json.Marshal(request.FieldMapping)
 		value := string(fieldMapping)
 		fieldMappingValue = &value
 	}
-	_, err = repo.db.Pool().Exec(ctx, `
+	tag, err := repo.db.Pool().Exec(ctx, `
+		with policy as materialized (select set_config('vimob.webhook_backlog_policy', $13, true))
 		update public.webhooks_integrations
 		set
 			name = coalesce($3, name),
@@ -239,11 +254,15 @@ func (repo Repository) Update(ctx context.Context, tenantContext tenant.Context,
 			webhook_url = coalesce($11, webhook_url),
 			trigger_events = coalesce($12, trigger_events),
 			updated_at = now()
+		from policy
 		where organization_id = $1::uuid
 		  and id = $2::uuid
-	`, tenantContext.OrganizationID, id, cleanString(request.Name), request.IsActive, cleanString(request.TargetPipelineID), cleanString(request.TargetTeamID), cleanString(request.TargetStageID), request.TargetTagIDs, cleanString(request.TargetPropertyID), fieldMappingValue, cleanString(request.WebhookURL), request.TriggerEvents)
+	`, tenantContext.OrganizationID, id, cleanString(request.Name), request.IsActive, cleanString(request.TargetPipelineID), cleanString(request.TargetTeamID), cleanString(request.TargetStageID), request.TargetTagIDs, cleanString(request.TargetPropertyID), fieldMappingValue, cleanString(request.WebhookURL), request.TriggerEvents, policy)
 	if err != nil {
-		return nil, err
+		return nil, webhookGenerationUpdateError(err)
+	}
+	if tag.RowsAffected() == 0 {
+		return nil, ErrWebhookNotFound
 	}
 	return repo.Get(ctx, tenantContext, id)
 }
@@ -263,29 +282,43 @@ func (repo Repository) Delete(ctx context.Context, tenantContext tenant.Context,
 	return nil
 }
 
-func (repo Repository) RegenerateToken(ctx context.Context, tenantContext tenant.Context, id string) (map[string]any, error) {
+func (repo Repository) RegenerateToken(ctx context.Context, tenantContext tenant.Context, id, backlogPolicy string) (map[string]any, error) {
 	id, ok := normalizeUUID(id)
 	if !ok {
 		return nil, ErrInvalidInput
+	}
+	policy, err := normalizeWebhookBacklogPolicy(backlogPolicy)
+	if err != nil {
+		return nil, err
 	}
 	token, err := generateToken()
 	if err != nil {
 		return nil, err
 	}
 	tag, err := repo.db.Pool().Exec(ctx, `
+		with policy as materialized (select set_config('vimob.webhook_backlog_policy', $4, true))
 		update public.webhooks_integrations
 		set api_token = $3,
 		    updated_at = now()
+		from policy
 		where organization_id = $1::uuid
 		  and id = $2::uuid
-	`, tenantContext.OrganizationID, id, token)
+	`, tenantContext.OrganizationID, id, token, policy)
 	if err != nil {
-		return nil, err
+		return nil, webhookGenerationUpdateError(err)
 	}
 	if tag.RowsAffected() == 0 {
 		return nil, ErrWebhookNotFound
 	}
 	return repo.Get(ctx, tenantContext, id)
+}
+
+func webhookGenerationUpdateError(err error) error {
+	var databaseError *pgconn.PgError
+	if errors.As(err, &databaseError) && databaseError.Code == "55000" && databaseError.Message == "webhook_backlog_not_drained" {
+		return ErrWebhookBacklogNotDrained
+	}
+	return err
 }
 
 func (repo Repository) ReceiveLead(

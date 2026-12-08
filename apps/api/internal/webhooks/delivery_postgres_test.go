@@ -28,10 +28,11 @@ func TestExpiredFinalWebhookAttemptsNeedReconciliation(t *testing.T) {
 	pool := db.Pool()
 	if _, err := pool.Exec(ctx, `
 		create schema private;
-		create table public.webhooks_integrations (id uuid primary key, last_triggered_at timestamptz, updated_at timestamptz);
+		create table public.webhooks_integrations (id uuid primary key, organization_id uuid, delivery_generation bigint, last_triggered_at timestamptz, updated_at timestamptz);
 		create table private.webhook_delivery_outbox (
-			id uuid primary key default gen_random_uuid(), webhook_id uuid, status text not null,
+			id uuid primary key default gen_random_uuid(), webhook_id uuid, organization_id uuid, status text not null,
 			attempts int not null, max_attempts int not null, lease_owner text, lease_until timestamptz,
+			webhook_generation bigint, send_authorized_at timestamptz, generation_disposition text,
 			last_error text, response_status int, next_attempt_at timestamptz, delivered_at timestamptz, updated_at timestamptz
 		);
 		insert into private.webhook_delivery_outbox (status, attempts, max_attempts, lease_owner, lease_until, response_status)
@@ -61,7 +62,7 @@ func TestExpiredFinalWebhookAttemptsNeedReconciliation(t *testing.T) {
 		and lease_owner is null and lease_until is null`).Scan(&id); err != nil {
 		t.Fatal(err)
 	}
-	late := webhookDelivery{ID: id, Attempts: 3, MaxAttempts: 3}
+	late := webhookDelivery{ID: id, WebhookID: id, OrganizationID: id, Attempts: 3, MaxAttempts: 3}
 	if err := repo.finishWebhookDelivery(ctx, "previous-worker", late, 204, nil); err != nil {
 		t.Fatal(err)
 	}

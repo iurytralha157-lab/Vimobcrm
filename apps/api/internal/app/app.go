@@ -53,15 +53,13 @@ import (
 )
 
 type App struct {
-	handler               http.Handler
-	db                    *dbpkg.Postgres
-	auth                  *authpkg.Verifier
-	realtime              *realtime.Hub
-	whatsappQueueCancel   context.CancelFunc
-	whatsappOutboxDone    <-chan struct{}
-	whatsappWebhookDone   <-chan struct{}
-	stageInactivityCancel context.CancelFunc
-	stageInactivityDone   <-chan struct{}
+	handler              http.Handler
+	db                   *dbpkg.Postgres
+	auth                 *authpkg.Verifier
+	realtime             *realtime.Hub
+	cancelDurableWorkers context.CancelFunc
+	durableWorkers       []workerExit
+	logger               *slog.Logger
 }
 
 func New(ctx context.Context, cfg config.Config, logger *slog.Logger) (*App, error) {
@@ -152,8 +150,10 @@ func New(ctx context.Context, cfg config.Config, logger *slog.Logger) (*App, err
 			return nil, err
 		}
 	}
+	durableWorkerCtx, cancelDurableWorkers := context.WithCancel(ctx)
 	billingReconciler := billing.NewReconciler(postgres, billing.Config{
 		Enabled:         cfg.Asaas.ReconciliationEnabled,
+		SplitWorkers:    cfg.Asaas.BillingSplitWorkers,
 		BaseURL:         cfg.Asaas.APIURL,
 		APIKey:          cfg.Asaas.APIKey,
 		FunctionsURL:    cfg.Storage.ProjectURL,
@@ -163,18 +163,25 @@ func New(ctx context.Context, cfg config.Config, logger *slog.Logger) (*App, err
 		BatchSize:       cfg.Asaas.ReconciliationBatch,
 		RequestTimeout:  cfg.Asaas.RequestTimeout,
 	})
-	backgroundWorkers.Run(func() {
-		billingReconciler.Start(ctx, logger)
-	})
+	var billingDone <-chan struct{}
+	backgroundWorkers.Run(func() { billingDone = billingReconciler.Start(durableWorkerCtx, logger) })
 
 	var notificationDispatchStats func() leads.NotificationDispatchStats
 	var whatsappRuntimeStats func() map[string]any
 	var publicationWorkerStats func() map[string]any
-	var publicationWorkerReady func(time.Time) error
+	workerLogger := logger
+	if workerLogger == nil {
+		workerLogger = slog.Default()
+	}
+	workerLogger = workerLogger.With("release", health.ReleaseSHA())
+	var publicationDone, metaWebhookDone, metaFeedbackDone <-chan struct{}
+	activeSessions := postgresActiveSessionChecker{database: postgres}
+	streamSessions := newRealtimeSessionBatch(durableWorkerCtx, activeSessions.activeSessionBatch)
 	healthHandler := health.NewHandler(postgres, cfg.Database.HealthTimeout).WithDatabaseReadOnly(cfg.Database.ForceReadOnly).WithRuntimeStats(
 		func() map[string]any {
 			runtime := map[string]any{
 				"realtime":              realtimeHub.Stats(),
+				"realtimeSessionBatch":  streamSessions.stats(),
 				"billingReconciliation": billingReconciler.Stats(),
 				"notificationDispatch": map[string]any{
 					"backgroundWorkersEnabled": cfg.BackgroundWorkersEnabled,
@@ -203,14 +210,9 @@ func New(ctx context.Context, cfg config.Config, logger *slog.Logger) (*App, err
 			}
 			return runtime
 		},
-	).WithReadinessCheck(func() error {
-		if publicationWorkerReady != nil {
-			return publicationWorkerReady(time.Now())
-		}
-		return nil
-	})
+	).WithDrainSignal(durableWorkerCtx.Done())
 	helpHandler := help.NewHandler(help.NewRepository(postgres))
-	realtimeHandler := realtime.NewHandler(realtimeHub)
+	realtimeHandler := realtime.NewHandler(realtimeHub).WithStreamSessionChecker(streamSessions)
 	analyticsHandler := analytics.NewHandler(analytics.NewRepository(postgres))
 	attentionRepository := attention.NewRepository(postgres)
 	backgroundWorkers.Run(func() {
@@ -322,9 +324,8 @@ func New(ctx context.Context, cfg config.Config, logger *slog.Logger) (*App, err
 		},
 	})
 	publicationWorkerStats = publicationsRepository.WorkerStats
-	publicationWorkerReady = publicationsRepository.WorkerReady
 	backgroundWorkers.Run(func() {
-		publicationsRepository.StartWorker(ctx, logger)
+		publicationDone = publicationsRepository.StartWorker(durableWorkerCtx, workerLogger)
 	})
 	publicationsHandler := publications.NewHandler(publicationsRepository)
 	developmentsRepository := developments.NewRepository(postgres)
@@ -349,7 +350,7 @@ func New(ctx context.Context, cfg config.Config, logger *slog.Logger) (*App, err
 			})
 			return string(outcome), err
 		}).
-		WithStageInactivityRedistributor(func(ctx context.Context, tx pgx.Tx, request stageconfig.StageInactivityRedistributionRequest) (string, error) {
+		WithStageInactivityRedistributor(func(ctx context.Context, tx pgx.Tx, request stageconfig.StageInactivityRedistributionRequest) (string, time.Time, error) {
 			return leadsRepository.RedistributeLeadForStageInactivity(ctx, tx, tenantRepository, leads.StageInactivityRedistribution(request))
 		})
 	stageConfigHandler := stageconfig.NewHandler(stageInactivityRepository)
@@ -374,7 +375,7 @@ func New(ctx context.Context, cfg config.Config, logger *slog.Logger) (*App, err
 		ProjectURL: cfg.Storage.ProjectURL,
 		APIKey:     cfg.Storage.APIKey,
 	}), realtimeHub)
-	telemetryHandler := telemetry.NewHandler(telemetry.NewRepository(postgres))
+	telemetryHandler := telemetry.NewHandler(telemetry.NewRepository(postgres), mux)
 	presenceHandler := presence.NewHandler(presence.NewRepository(postgres))
 	usersHandler := users.NewHandler(users.NewRepository(postgres, users.AuthAdminConfig{
 		ProjectURL: cfg.Storage.ProjectURL,
@@ -387,13 +388,15 @@ func New(ctx context.Context, cfg config.Config, logger *slog.Logger) (*App, err
 		ProjectURL: cfg.Storage.ProjectURL,
 		APIKey:     cfg.Storage.APIKey,
 	})
+	var automationDone <-chan struct{}
 	backgroundWorkers.Run(func() {
-		automationsRepository.StartRuntimeWorker(ctx, logger, automations.WorkerConfig{
-			Enabled:            cfg.Automations.RuntimeWorkerEnabled,
-			RuntimeInterval:    cfg.Automations.RuntimeWorkerInterval,
-			InactivityInterval: cfg.Automations.InactivityWorkerInterval,
-			RunTimeout:         cfg.Automations.WorkerRunTimeout,
-			LockTimeout:        cfg.Automations.WorkerLockTimeout,
+		automationDone = automationsRepository.StartRuntimeWorker(durableWorkerCtx, workerLogger, automations.WorkerConfig{
+			Enabled:             cfg.Automations.RuntimeWorkerEnabled,
+			DurableCoordination: cfg.Automations.RuntimeDurableCoordination,
+			RuntimeInterval:     cfg.Automations.RuntimeWorkerInterval,
+			InactivityInterval:  cfg.Automations.InactivityWorkerInterval,
+			RunTimeout:          cfg.Automations.WorkerRunTimeout,
+			LockTimeout:         cfg.Automations.WorkerLockTimeout,
 		})
 	})
 	automationsHandler := automations.NewHandler(automationsRepository)
@@ -448,13 +451,12 @@ func New(ctx context.Context, cfg config.Config, logger *slog.Logger) (*App, err
 	backgroundWorkers.Run(func() {
 		whatsappHandler.StartAIWorker(ctx, logger)
 	})
-	whatsappQueueCtx, whatsappQueueCancel := context.WithCancel(ctx)
 	var whatsappOutboxDone, whatsappWebhookDone <-chan struct{}
 	backgroundWorkers.Run(func() {
-		whatsappOutboxDone = whatsappHandler.StartOutboxWorker(whatsappQueueCtx, logger)
+		whatsappOutboxDone = whatsappHandler.StartOutboxWorker(durableWorkerCtx, workerLogger)
 	})
 	backgroundWorkers.Run(func() {
-		whatsappWebhookDone = whatsappHandler.StartWebhookWorker(whatsappQueueCtx, logger)
+		whatsappWebhookDone = whatsappHandler.StartWebhookWorker(durableWorkerCtx, workerLogger)
 	})
 	backgroundWorkers.Run(func() {
 		whatsappHandler.StartMediaWorker(ctx, logger)
@@ -496,11 +498,11 @@ func New(ctx context.Context, cfg config.Config, logger *slog.Logger) (*App, err
 	}), realtimeHub)
 	backgroundWorkers.Run(func() {
 		if cfg.Meta.WebhookWorkerEnabled {
-			metaHandler.StartWebhookWorker(ctx, logger)
+			metaWebhookDone = metaHandler.StartWebhookWorker(durableWorkerCtx, workerLogger)
 		}
 	})
 	backgroundWorkers.Run(func() {
-		metaHandler.StartConversionFeedbackWorker(ctx, logger)
+		metaFeedbackDone = metaHandler.StartConversionFeedbackWorker(durableWorkerCtx, workerLogger)
 	})
 	metaMarketingSyncHandler := meta.NewMarketingSyncHTTPHandler(meta.NewMarketingSyncService(postgres, meta.Config{
 		AppSecret:    cfg.Meta.AppSecret,
@@ -534,27 +536,34 @@ func New(ctx context.Context, cfg config.Config, logger *slog.Logger) (*App, err
 	portalsHandler := portals.NewHandler(portalsRepository).WithPublicClientIPResolver(publicClientIPResolver)
 
 	registerRoutes(mux, routeDependencies{
-		authVerifier:             authVerifier,
-		activeSessionChecker:     postgresActiveSessionChecker{database: postgres},
-		tenantRepository:         tenantRepository,
-		adminHandler:             adminHandler,
-		aiHandler:                aiHandler,
-		analyticsHandler:         analyticsHandler,
-		attentionHandler:         attentionHandler,
-		auditHandler:             auditHandler,
-		automationsHandler:       automationsHandler,
-		cadencesHandler:          cadencesHandler,
-		developmentsHandler:      developmentsHandler,
-		financialHandler:         financialHandler,
-		gamificationHandler:      gamificationHandler,
-		healthHandler:            healthHandler,
-		helpHandler:              helpHandler,
-		homeNoticesHandler:       homeNoticesHandler,
-		integrationsHandler:      integrationsHandler,
-		leadsHandler:             leadsHandler,
-		automationStageHandler:   leads.NewAutomationStageCommandHandler(leadsRepository, tenantRepository, cfg.Automations.CommandToken),
-		automationQueueHandler:   leads.NewAutomationDistributionCommandHandler(leadsRepository, tenantRepository, cfg.Automations.CommandToken),
-		operationsChecks:         newOperationsChecksHandler(leadsRepository, cfg.OperationsChecksToken, cfg.BackgroundWorkersEnabled, cfg.HTTP.WriteTimeout),
+		authVerifier:           authVerifier,
+		activeSessionChecker:   activeSessions,
+		tenantRepository:       tenantRepository,
+		adminHandler:           adminHandler,
+		aiHandler:              aiHandler,
+		analyticsHandler:       analyticsHandler,
+		attentionHandler:       attentionHandler,
+		auditHandler:           auditHandler,
+		automationsHandler:     automationsHandler,
+		cadencesHandler:        cadencesHandler,
+		developmentsHandler:    developmentsHandler,
+		financialHandler:       financialHandler,
+		gamificationHandler:    gamificationHandler,
+		healthHandler:          healthHandler,
+		helpHandler:            helpHandler,
+		homeNoticesHandler:     homeNoticesHandler,
+		integrationsHandler:    integrationsHandler,
+		leadsHandler:           leadsHandler,
+		automationStageHandler: leads.NewAutomationStageCommandHandler(leadsRepository, tenantRepository, cfg.Automations.CommandToken),
+		automationQueueHandler: leads.NewAutomationDistributionCommandHandler(leadsRepository, tenantRepository, cfg.Automations.CommandToken),
+		operationsChecks:       newOperationsChecksHandler(leadsRepository, cfg.OperationsChecksToken, cfg.BackgroundWorkersEnabled, cfg.HTTP.WriteTimeout),
+		workerHealth: newWorkerHealthHandler(cfg.OperationsChecksToken, postgres.Pool(), workerHealthProbes(
+			cfg.BackgroundWorkersEnabled && cfg.Meta.WebhookWorkerEnabled,
+			cfg.BackgroundWorkersEnabled && cfg.WhatsApp.WebhookWorkerEnabled,
+			cfg.BackgroundWorkersEnabled && cfg.WhatsApp.OutboxWorkerEnabled,
+			cfg.BackgroundWorkersEnabled && cfg.Automations.RuntimeWorkerEnabled,
+			cfg.BackgroundWorkersEnabled && cfg.Publications.WorkerEnabled,
+		)),
 		marketingHandler:         marketingHandler,
 		meHandler:                meHandler,
 		metaHandler:              metaHandler,
@@ -587,23 +596,30 @@ func New(ctx context.Context, cfg config.Config, logger *slog.Logger) (*App, err
 		httpserver.CORS(cfg.HTTP.CORSOrigins),
 	)
 
-	stageInactivityCtx, stageInactivityCancel := context.WithCancel(ctx)
 	var stageInactivityDone <-chan struct{}
 	backgroundWorkers.Run(func() {
-		stageInactivityDone = stageInactivityRepository.StartStageInactivityWorker(stageInactivityCtx, logger, stageconfig.StageInactivityWorkerConfig{
+		stageInactivityDone = stageInactivityRepository.StartStageInactivityWorker(durableWorkerCtx, workerLogger, stageconfig.StageInactivityWorkerConfig{
 			Enabled: cfg.StageInactivityEnabled && cfg.BackgroundWorkersEnabled,
 		})
 	})
 	return &App{
-		handler:               handler,
-		db:                    postgres,
-		auth:                  authVerifier,
-		realtime:              realtimeHub,
-		whatsappQueueCancel:   whatsappQueueCancel,
-		whatsappOutboxDone:    whatsappOutboxDone,
-		whatsappWebhookDone:   whatsappWebhookDone,
-		stageInactivityCancel: stageInactivityCancel,
-		stageInactivityDone:   stageInactivityDone,
+		handler:              handler,
+		db:                   postgres,
+		auth:                 authVerifier,
+		realtime:             realtimeHub,
+		cancelDurableWorkers: cancelDurableWorkers,
+		logger:               workerLogger,
+		durableWorkers: []workerExit{
+			{"realtime_session_batch", streamSessions.done},
+			{"billing", billingDone},
+			{"meta_webhook", metaWebhookDone},
+			{"meta_conversion_feedback", metaFeedbackDone},
+			{"whatsapp_outbox", whatsappOutboxDone},
+			{"whatsapp_webhook", whatsappWebhookDone},
+			{"property_publications", publicationDone},
+			{"automations", automationDone},
+			{"stage_inactivity", stageInactivityDone},
+		},
 	}, nil
 }
 
@@ -622,29 +638,36 @@ func (app *App) Handler() http.Handler {
 }
 
 func (app *App) Close() {
-	// Stop claiming WhatsApp work and keep the shared connection pool available
-	// until each bounded provider or inbox operation can reconcile its lease.
-	if app.whatsappQueueCancel != nil {
-		app.whatsappQueueCancel()
+	// Leave the pool open while admitted work ends or returns its durable claim.
+	startedAt := time.Now()
+	drainCtx, cancel := context.WithTimeout(context.Background(), workerDrainBudget)
+	defer cancel()
+	if app.cancelDurableWorkers != nil {
+		app.cancelDurableWorkers()
 	}
-	if app.stageInactivityCancel != nil {
-		app.stageInactivityCancel()
-	}
-	if app.whatsappOutboxDone != nil {
-		<-app.whatsappOutboxDone
-	}
-	if app.whatsappWebhookDone != nil {
-		<-app.whatsappWebhookDone
-	}
-	if app.stageInactivityDone != nil {
-		<-app.stageInactivityDone
+	pending := awaitWorkerDrain(drainCtx, app.durableWorkers)
+	if app.logger != nil {
+		if len(pending) > 0 {
+			app.logger.Warn("worker drain reached deadline", "phase", "worker_drain", "pending", pending, "duration_ms", time.Since(startedAt).Milliseconds())
+		} else {
+			app.logger.Info("tracked workers drained", "phase", "worker_drain", "duration_ms", time.Since(startedAt).Milliseconds())
+		}
 	}
 	if app.realtime != nil {
 		app.realtime.Close()
 	}
 
 	if app.db != nil {
-		app.db.Close()
+		// pgxpool.Close can wait for borrowed connections. Keep its deadline
+		// shared with worker drain so a wedged lease cannot hold process exit.
+		closed := make(chan struct{})
+		go func() {
+			defer close(closed)
+			app.db.Close()
+		}()
+		if len(awaitWorkerDrain(drainCtx, []workerExit{{"database_pool", closed}})) > 0 && app.logger != nil {
+			app.logger.Warn("database pool close reached deadline", "phase", "pool_close")
+		}
 	}
 
 	if app.auth != nil {

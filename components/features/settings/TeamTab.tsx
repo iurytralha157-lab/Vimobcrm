@@ -174,7 +174,7 @@ export function TeamTab({ search = '' }: { search?: string }) {
     if (!normalizedSearch) return true;
     return normalizeSearchText([
       user.name,
-      user.email ?? '',
+      canManageUsers && 'email' in user && typeof user.email === 'string' ? user.email : '',
       roleLabel(user.role),
       user.is_active ? 'ativo' : 'inativo desativado',
     ].join(' ')).includes(normalizedSearch);
@@ -666,10 +666,10 @@ export function TeamTab({ search = '' }: { search?: string }) {
                                     <SelectValue />
                                   </SelectTrigger>
                                   <SelectContent className="rounded-[8px]">
-                                    <SelectItem className="mb-1 rounded-[6px]" value="admin">
+                                    <SelectItem className="[&:not(:last-child)]:mb-1 rounded-[6px]" value="admin">
                                       {t.settings.users.admin}
                                     </SelectItem>
-                                    <SelectItem className="mb-1 rounded-[6px]" value="manager">
+                                    <SelectItem className="[&:not(:last-child)]:mb-1 rounded-[6px]" value="manager">
                                       {t.settings.users.manager}
                                     </SelectItem>
                                     <SelectItem className="rounded-[6px]" value="user">
@@ -774,7 +774,7 @@ export function TeamTab({ search = '' }: { search?: string }) {
                                   {user.name}
                                 </p>
                                 <p className="mt-1 truncate text-xs text-muted-foreground">
-                                  {user.email}
+                                  {canManageUsers && 'email' in user && typeof user.email === 'string' ? user.email : null}
                                 </p>
                               </div>
                               <Badge

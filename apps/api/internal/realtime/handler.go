@@ -24,6 +24,7 @@ const (
 type Handler struct {
 	hub                    *Hub
 	activeSessionChecker   httpserver.ActiveSessionChecker
+	streamSessionChecker   httpserver.ActiveSessionChecker
 	sessionRecheckInterval time.Duration
 }
 
@@ -36,17 +37,37 @@ func (handler Handler) WithActiveSessionChecker(checker httpserver.ActiveSession
 	return handler
 }
 
+// WithStreamSessionChecker uses a separate checker for replay, fanout, and idle
+// probes. Admission always uses the individual active session checker.
+func (handler Handler) WithStreamSessionChecker(checker httpserver.ActiveSessionChecker) Handler {
+	handler.streamSessionChecker = checker
+	return handler
+}
+
 func (handler Handler) Events(w http.ResponseWriter, r *http.Request) {
 	user, hasUser := httpserver.UserFromContext(r.Context())
 	if !hasUser || strings.TrimSpace(user.ID) == "" || strings.TrimSpace(user.SessionID) == "" {
 		httpserver.WriteError(w, r, http.StatusUnauthorized, "session_missing", "An active session is required.")
 		return
 	}
+	if user.JWTExpired(time.Now()) {
+		httpserver.WriteError(w, r, http.StatusUnauthorized, "session_expired", "The session has expired.")
+		return
+	}
+	if !user.ExpiresAt.IsZero() {
+		deadlineCtx, cancel := context.WithDeadline(r.Context(), user.ExpiresAt)
+		defer cancel()
+		r = r.WithContext(deadlineCtx)
+	}
 	if handler.activeSessionChecker == nil {
 		httpserver.WriteError(w, r, http.StatusServiceUnavailable, "session_check_unavailable", "Session validation is unavailable.")
 		return
 	}
-	active, err := handler.sessionActive(r.Context(), user.ID, user.SessionID)
+	active, err := handler.sessionActive(r.Context(), user.ID, user.SessionID, &handler.hub.sessionEntry)
+	if user.JWTExpired(time.Now()) {
+		httpserver.WriteError(w, r, http.StatusUnauthorized, "session_expired", "The session has expired.")
+		return
+	}
 	if err != nil {
 		httpserver.WriteError(w, r, http.StatusServiceUnavailable, "session_check_unavailable", "Session validation is unavailable.")
 		return
@@ -69,7 +90,7 @@ func (handler Handler) Events(w http.ResponseWriter, r *http.Request) {
 	}
 
 	if controller := http.NewResponseController(w); controller != nil {
-		_ = controller.SetWriteDeadline(time.Time{})
+		_ = controller.SetWriteDeadline(user.ExpiresAt)
 	}
 
 	w.Header().Set("Content-Type", "text/event-stream")
@@ -96,7 +117,7 @@ func (handler Handler) Events(w http.ResponseWriter, r *http.Request) {
 		if err != nil {
 			replay = Replay{Cursor: checkpoint, Reset: newResetEvent(tenantContext.OrganizationID, checkpoint, "replay_unavailable", 0)}
 		}
-		if active, err := handler.sessionActive(r.Context(), user.ID, user.SessionID); err != nil || !active {
+		if active, err := handler.sessionActive(r.Context(), user.ID, user.SessionID, &handler.hub.sessionReplay); err != nil || !active {
 			return
 		}
 		lastSentID = replay.Cursor
@@ -124,7 +145,7 @@ func (handler Handler) Events(w http.ResponseWriter, r *http.Request) {
 				if membershipEventRevokesAccess(event, tenantContext.UserID) {
 					return
 				}
-				if active, err := handler.sessionActive(r.Context(), user.ID, user.SessionID); err != nil || !active {
+				if active, err := handler.sessionActive(r.Context(), user.ID, user.SessionID, &handler.hub.sessionReplay); err != nil || !active {
 					return
 				}
 			}
@@ -172,7 +193,7 @@ func (handler Handler) Events(w http.ResponseWriter, r *http.Request) {
 				}
 				lastSentID = eventID
 			}
-			if active, err := handler.sessionActive(r.Context(), user.ID, user.SessionID); err != nil || !active {
+			if active, err := handler.sessionActive(r.Context(), user.ID, user.SessionID, &handler.hub.sessionFanout); err != nil || !active {
 				return
 			}
 			if err := writeSSE(w, flusher, event); err != nil {
@@ -190,7 +211,7 @@ func (handler Handler) Events(w http.ResponseWriter, r *http.Request) {
 				return
 			}
 		case <-sessionTicker.C:
-			if active, err := handler.sessionActive(r.Context(), user.ID, user.SessionID); err != nil || !active {
+			if active, err := handler.sessionActive(r.Context(), user.ID, user.SessionID, &handler.hub.sessionIdle); err != nil || !active {
 				return
 			}
 		case <-streamTimer.C:
@@ -203,10 +224,28 @@ func (handler Handler) Events(w http.ResponseWriter, r *http.Request) {
 	}
 }
 
-func (handler Handler) sessionActive(ctx context.Context, userID, sessionID string) (bool, error) {
+func (handler Handler) sessionActive(ctx context.Context, userID, sessionID string, metrics *sessionCheckMetrics) (bool, error) {
+	started := time.Now()
 	checkCtx, cancel := context.WithTimeout(ctx, 3*time.Second)
 	defer cancel()
-	return handler.activeSessionChecker.IsActive(checkCtx, userID, sessionID)
+	checker := handler.activeSessionChecker
+	if handler.streamSessionChecker != nil && metrics != &handler.hub.sessionEntry {
+		checker = handler.streamSessionChecker
+	}
+	active, err := checker.IsActive(checkCtx, userID, sessionID)
+	metrics.elapsedMicroseconds.Add(uint64(time.Since(started).Microseconds()))
+	metrics.checks.Add(1)
+	if ctx.Err() != nil {
+		return false, ctx.Err()
+	}
+	if handler.hub != nil {
+		if err != nil {
+			handler.hub.sessionCheckErrors.Add(1)
+		} else if !active {
+			handler.hub.inactiveSessionChecks.Add(1)
+		}
+	}
+	return active, err
 }
 
 func latestTargetedMembershipEventIndex(events []Event, userID string) int {

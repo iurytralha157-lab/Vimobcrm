@@ -34,7 +34,7 @@ func TestAppCloseCancelsAndWaitsForStageInactivity(t *testing.T) {
 	ctx, cancel := context.WithCancel(context.Background())
 	done := make(chan struct{})
 	closed := make(chan struct{})
-	application := &App{stageInactivityCancel: cancel, stageInactivityDone: done}
+	application := &App{cancelDurableWorkers: cancel, durableWorkers: []workerExit{{"stage_inactivity", done}}}
 	go func() { application.Close(); close(closed) }()
 	select {
 	case <-ctx.Done():

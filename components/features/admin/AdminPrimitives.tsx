@@ -26,18 +26,12 @@ export function KpiCard({
   icon: ElementType;
   helper?: string;
 }) {
+  void Icon;
   return (
-    <div className="app-card card-hover min-h-[108px] p-3 sm:min-h-0 sm:p-4">
-      <div className="flex items-start justify-between gap-3">
-        <div className="min-w-0">
-          <p className="text-[10px] font-light leading-snug text-muted-foreground sm:text-xs">{title}</p>
-          <p className="mt-2 truncate text-xl font-medium sm:text-2xl">{value}</p>
-          {helper ? <p className="mt-1 text-[11px] leading-snug text-muted-foreground sm:text-xs">{helper}</p> : null}
-        </div>
-        <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-[6px] bg-primary/12 text-primary sm:h-10 sm:w-10">
-          <Icon className="h-4 w-4 sm:h-5 sm:w-5" />
-        </span>
-      </div>
+    <div className="rounded-[8px] border-0 bg-[var(--app-surface-soft)] p-3.5 shadow-none">
+      <p className="text-[10px] font-light uppercase tracking-[.06em] text-[var(--app-text-secondary)]">{title}</p>
+      <p className="mt-1 truncate text-[15px] font-normal text-[var(--app-text-primary)]">{value}</p>
+      {helper ? <p className="mt-0.5 text-[11px] font-light leading-snug text-[var(--app-text-tertiary)]">{helper}</p> : null}
     </div>
   );
 }
@@ -45,9 +39,11 @@ export function KpiCard({
 export function EmptyState({ title, description }: { title: string; description: string }) {
   return (
     <div className="app-card flex min-h-[260px] flex-col items-center justify-center p-8 text-center">
-      <ShieldCheck className="mb-4 h-10 w-10 text-muted-foreground/50" />
-      <h3 className="text-base font-medium">{title}</h3>
-      <p className="mt-2 max-w-md text-sm text-muted-foreground">{description}</p>
+      <span className="mb-4 flex h-10 w-10 items-center justify-center rounded-[8px] bg-primary/50 text-primary-foreground">
+        <ShieldCheck className="h-5 w-5" strokeWidth={1.6} />
+      </span>
+      <h3 className="text-[14px] font-normal">{title}</h3>
+      <p className="mt-2 max-w-md text-[12px] font-light leading-5 text-[var(--app-text-secondary)]">{description}</p>
     </div>
   );
 }

@@ -77,7 +77,7 @@ test("portfolio settings mark what has no effect yet", () => {
   assert.match(read("settings/use-portfolio-settings-form.ts"), /isPropertySettingsConflict\(error\)/);
 });
 
-test("new routes are guarded like the full catalog and sections are registered", () => {
+test("catalog preset routes keep access checks and are grouped under all properties", () => {
   for (const [route, preset] of [["ready", "ready"], ["third-party", "third_party"]]) {
     const path = new URL(`../../../app/(protected)/properties/${route}/page.tsx`, import.meta.url);
     assert.ok(existsSync(path), route);
@@ -86,6 +86,6 @@ test("new routes are guarded like the full catalog and sections are registered",
     assert.ok(source.includes(`preset="${preset}"`));
   }
   const tabs = read("PropertySectionTabs.tsx");
-  assert.ok(tabs.includes('href: "/properties/ready"'));
-  assert.ok(tabs.includes('href: "/properties/third-party"'));
+  assert.match(tabs, /const selectedSection = PROPERTY_SECTIONS\.some\([^)]+\) => section\.value === activeSection\)\s+\? activeSection\s+: "all"/);
+  assert.doesNotMatch(tabs, /href: "\/properties\/(ready|launches|rentals|third-party)"/);
 });

@@ -24,14 +24,22 @@ const (
 )
 
 type Stats struct {
-	Published       uint64 `json:"published"`
-	Persisted       uint64 `json:"persisted"`
-	PublishFailures uint64 `json:"publishFailures"`
-	Delivered       uint64 `json:"delivered"`
-	Dropped         uint64 `json:"dropped"`
-	Replayed        uint64 `json:"replayed"`
-	TailerErrors    uint64 `json:"tailerErrors"`
-	Subscribers     int64  `json:"subscribers"`
+	Published             uint64             `json:"published"`
+	Persisted             uint64             `json:"persisted"`
+	PublishFailures       uint64             `json:"publishFailures"`
+	Delivered             uint64             `json:"delivered"`
+	Dropped               uint64             `json:"dropped"`
+	Replayed              uint64             `json:"replayed"`
+	TailerErrors          uint64             `json:"tailerErrors"`
+	Subscribers           int64              `json:"subscribers"`
+	InactiveSessionChecks uint64             `json:"inactiveSessionChecks"`
+	SessionCheckErrors    uint64             `json:"sessionCheckErrors"`
+	SessionEntry          SessionCheckStats  `json:"sessionEntry"`
+	SessionReplay         SessionCheckStats  `json:"sessionReplay"`
+	SessionFanout         SessionCheckStats  `json:"sessionFanout"`
+	SessionIdle           SessionCheckStats  `json:"sessionIdle"`
+	CursorLeadMutation    CursorAttemptStats `json:"cursorLeadMutation"`
+	CursorMetaIntake      CursorAttemptStats `json:"cursorMetaIntake"`
 }
 
 type Replay struct {
@@ -53,14 +61,20 @@ type Hub struct {
 	started bool
 	cancel  context.CancelFunc
 
-	published       atomic.Uint64
-	persisted       atomic.Uint64
-	publishFailures atomic.Uint64
-	delivered       atomic.Uint64
-	dropped         atomic.Uint64
-	replayed        atomic.Uint64
-	tailerErrors    atomic.Uint64
-	subscriberCount atomic.Int64
+	published             atomic.Uint64
+	persisted             atomic.Uint64
+	publishFailures       atomic.Uint64
+	delivered             atomic.Uint64
+	dropped               atomic.Uint64
+	replayed              atomic.Uint64
+	tailerErrors          atomic.Uint64
+	subscriberCount       atomic.Int64
+	inactiveSessionChecks atomic.Uint64
+	sessionCheckErrors    atomic.Uint64
+	sessionEntry          sessionCheckMetrics
+	sessionReplay         sessionCheckMetrics
+	sessionFanout         sessionCheckMetrics
+	sessionIdle           sessionCheckMetrics
 }
 
 type subscription struct {
@@ -294,14 +308,22 @@ func (hub *Hub) Stats() Stats {
 		return Stats{}
 	}
 	return Stats{
-		Published:       hub.published.Load(),
-		Persisted:       hub.persisted.Load(),
-		PublishFailures: hub.publishFailures.Load(),
-		Delivered:       hub.delivered.Load(),
-		Dropped:         hub.dropped.Load(),
-		Replayed:        hub.replayed.Load(),
-		TailerErrors:    hub.tailerErrors.Load(),
-		Subscribers:     hub.subscriberCount.Load(),
+		Published:             hub.published.Load(),
+		Persisted:             hub.persisted.Load(),
+		PublishFailures:       hub.publishFailures.Load(),
+		Delivered:             hub.delivered.Load(),
+		Dropped:               hub.dropped.Load(),
+		Replayed:              hub.replayed.Load(),
+		TailerErrors:          hub.tailerErrors.Load(),
+		Subscribers:           hub.subscriberCount.Load(),
+		InactiveSessionChecks: hub.inactiveSessionChecks.Load(),
+		SessionCheckErrors:    hub.sessionCheckErrors.Load(),
+		SessionEntry:          hub.sessionEntry.snapshot(),
+		SessionReplay:         hub.sessionReplay.snapshot(),
+		SessionFanout:         hub.sessionFanout.snapshot(),
+		SessionIdle:           hub.sessionIdle.snapshot(),
+		CursorLeadMutation:    leadMutationCursor.snapshot(),
+		CursorMetaIntake:      metaIntakeCursor.snapshot(),
 	}
 }
 

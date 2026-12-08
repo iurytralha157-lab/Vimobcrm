@@ -56,7 +56,7 @@ export function PublicSiteStructuredData({
 }
 
 function getStructuredDataSiteURL(site: PublicSiteConfig, basePath: string) {
-  const customDomain = site.domain_verified !== false ? site.custom_domain?.trim() : "";
+  const customDomain = site.domain_verified === true ? site.custom_domain?.trim() : "";
   if (customDomain) {
     try {
       return new URL(/^https?:\/\//i.test(customDomain) ? customDomain : `https://${customDomain}`).origin;

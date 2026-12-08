@@ -4,6 +4,8 @@ import (
 	"encoding/json"
 	"errors"
 	"net/http"
+	"net/url"
+	"strings"
 
 	"github.com/vimob-crm/vimob-crm/apps/api/internal/httpserver"
 	"github.com/vimob-crm/vimob-crm/apps/api/internal/tenant"
@@ -11,10 +13,11 @@ import (
 
 type Handler struct {
 	repo Repository
+	mux  *http.ServeMux
 }
 
-func NewHandler(repo Repository) Handler {
-	return Handler{repo: repo}
+func NewHandler(repo Repository, mux *http.ServeMux) Handler {
+	return Handler{repo: repo, mux: mux}
 }
 
 func (handler Handler) CreateErrorEvent(w http.ResponseWriter, r *http.Request) {
@@ -33,7 +36,7 @@ func (handler Handler) CreateErrorEvent(w http.ResponseWriter, r *http.Request) 
 		return
 	}
 
-	input, err := request.Validate()
+	input, err := request.Validate(handler.resolveRoute)
 	if err != nil {
 		writeTelemetryError(w, r, err)
 		return
@@ -46,6 +49,26 @@ func (handler Handler) CreateErrorEvent(w http.ResponseWriter, r *http.Request) 
 	}
 
 	httpserver.WriteJSON(w, http.StatusCreated, map[string]ErrorEvent{"data": event})
+}
+
+func (handler Handler) resolveRoute(method string, candidates ...string) string {
+	if handler.mux == nil {
+		return ""
+	}
+	for _, candidate := range candidates {
+		if candidate == "" || len(candidate) > 4096 {
+			continue
+		}
+		parsed, err := url.ParseRequestURI(candidate)
+		if err != nil || !strings.HasPrefix(parsed.Path, "/v1/") {
+			continue
+		}
+		_, pattern := handler.mux.Handler(&http.Request{Method: method, URL: &url.URL{Path: parsed.Path}})
+		if route := httpserver.RouteTemplate(pattern); route != "" && strings.Contains(pattern, " ") {
+			return route
+		}
+	}
+	return ""
 }
 
 func (handler Handler) ListErrorEvents(w http.ResponseWriter, r *http.Request) {

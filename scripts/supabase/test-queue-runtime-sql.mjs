@@ -43,6 +43,55 @@ try {
   await database.exec(await read('supabase/tests/queue_notification_delivery.test.sql'));
   console.log('PASS queue runtime behavioral SQL assertions (single-session, in-memory PostgreSQL).');
 
+  const rotation = await read('supabase/migrations/20261016031913_reconcile_legacy_rotation_with_queue_runtime.sql');
+  await database.exec(extractDefinition(rotation, 'create or replace function private.round_robin_rotation_candidates(', '$rotation_candidates$'));
+  await database.exec(extractDefinition(legacy, 'create function private.round_robin_ticket_sequence_name(', '$body$'));
+  const cursor = await read('supabase/migrations/20261204035341_durable_queue_distribution_cursor.sql');
+  // This fixture excludes the exact deployed predecessor body required by the guarded patch.
+  const cursorSchema = cursor.slice(0, cursor.indexOf('do $patch_initial_distribution$'));
+  await database.exec(cursorSchema + 'commit;');
+  await database.exec(await read('supabase/tests/queue_durable_cursor.test.sql'));
+  console.log('PASS durable queue distribution with a changing roster, weights and transaction rollback.');
+
+  await database.exec(`
+    alter table public.leads add column operational_effects_suppressed boolean not null default false;
+    alter table public.lead_redistribution_jobs add column original_assigned_user_id uuid,
+      add column last_redistributed_at timestamptz, add column max_attempts integer not null default 1;
+    create unique index idx_lead_redistribution_jobs_one_active
+      on public.lead_redistribution_jobs(lead_id) where status in ('pending', 'warning_sent');
+    create table public.lead_entry_events(id uuid primary key, organization_id uuid, lead_id uuid,
+      provider text, source text, entry_type text, is_countable boolean, provider_event_id text,
+      form_id text, page_id text, metadata jsonb, occurred_at timestamptz, created_at timestamptz);
+  `);
+  const adoption = await read('supabase/migrations/20261016035549_resume_proven_initial_jobs_and_fair_queue_batches.sql');
+  for (const name of ['queue_runtime_meta_initial_pending_proven', 'queue_runtime_legacy_adoption_kind']) {
+    await database.exec(extractDefinition(adoption, `create function private.${name}(`, '$function$'));
+  }
+  await database.exec(await read('supabase/migrations/20261204035518_persist_canonical_initial_queue_wait.sql'));
+  await database.exec(await read('supabase/tests/queue_initial_wait.test.sql'));
+  console.log('PASS durable initial waits, provider job priority, calendar adoption, and late queue closure.');
+
+  // Use the real allocator and configuration routines on the reduced fixture.
+  // Catalog fingerprints in the historical preflights target the complete schema.
+  await database.exec('begin;\n' + rotation.slice(rotation.indexOf('-- Production hotfix')));
+  await database.exec("alter table public.round_robins add column reentry_behavior text default 'redistribute'");
+  const configuration = await read('supabase/migrations/20261016171117_wake_managed_queue_configuration_and_guard_delete.sql');
+  await database.exec(configuration.slice(configuration.indexOf('alter table private.queue_lead_runtime'),
+    configuration.indexOf('-- Compatibility fence')));
+  const baseline = await read('supabase/migrations/20260722000000_production_public_private_baseline.sql');
+  await database.exec(extractDefinition(baseline, 'CREATE OR REPLACE FUNCTION "private"."attention_metadata_is_automated"(', '$$'));
+  const outreach = await read('supabase/migrations/20261016171624_protect_managed_queue_human_activities.sql');
+  for (const name of ['queue_activity_outreach_is_human', 'queue_runtime_fence_unverified_outreach']) {
+    await database.exec(extractDefinition(outreach, `create function private.${name}(`, '$function$'));
+  }
+  await database.exec('alter function private.queue_runtime_step(uuid,uuid,timestamptz,boolean,uuid) rename to queue_runtime_step_before_outreach_review');
+  for (const file of [
+    '20261204035401_balance_queued_lead_redistributions.sql',
+    '20261204035746_reconcile_managed_queue_redistribution_policy.sql',
+  ]) await database.exec(await read(`supabase/migrations/${file}`));
+  await database.exec(await read('supabase/tests/queue_redistribution_cursor.test.sql'));
+  console.log('PASS legacy and managed redistributions, closure/reopening, committed cursor turns, and live policy changes.');
+
   // Load the real outbox schema and provider-start implementation without
   // re-materializing historical notifications or running provider workers.
   await database.exec(`

@@ -57,7 +57,7 @@ export function ConfirmConversationLeadLinkDialog({
 
   return (
     <AlertDialog open={open} onOpenChange={onOpenChange}>
-      <AlertDialogContent className="w-[calc(100vw-2rem)] max-w-md rounded-[8px] border-0 bg-[var(--app-surface-solid)] p-5 shadow-lg">
+      <AlertDialogContent className="w-[calc(100vw-2rem)] max-w-md rounded-[8px] border-0 bg-[var(--app-surface-solid)] p-5 shadow-none">
         <AlertDialogHeader>
           <AlertDialogTitle>
             {futureOnly ? (mode === "new" ? "Cadastrar e vincular para as próximas mensagens?" : "Vincular para as próximas mensagens?")
@@ -88,16 +88,16 @@ export function ConfirmConversationLeadLinkDialog({
           </div>
         ) : (
           <div className="space-y-2 rounded-[8px] bg-[var(--app-surface-soft)] p-3 text-left text-xs text-[var(--app-text-secondary)]">
-            <p><span className="font-medium text-[var(--app-text-primary)]">WhatsApp:</span> {preview.sessionDisplayName}</p>
-            <p><span className="font-medium text-[var(--app-text-primary)]">Contato:</span> {preview.contactDisplayName}</p>
-            <p><span className="font-medium text-[var(--app-text-primary)]">Mensagens preservadas:</span> {preview.eligibleMessageCount}</p>
+            <p><span className="font-normal text-[var(--app-text-primary)]">WhatsApp:</span> {preview.sessionDisplayName}</p>
+            <p><span className="font-normal text-[var(--app-text-primary)]">Contato:</span> {preview.contactDisplayName}</p>
+            <p><span className="font-normal text-[var(--app-text-primary)]">Mensagens preservadas:</span> {preview.eligibleMessageCount}</p>
             {firstAt && lastAt ? (
-              <p><span className="font-medium text-[var(--app-text-primary)]">Período:</span> {firstAt} até {lastAt}</p>
+              <p><span className="font-normal text-[var(--app-text-primary)]">Período:</span> {firstAt} até {lastAt}</p>
             ) : (
               <p>Não há mensagens preservadas para anexar neste momento.</p>
             )}
             {expiresAt && (
-              <p><span className="font-medium text-[var(--app-text-primary)]">Prazo do histórico sem lead:</span> {expiresAt}</p>
+              <p><span className="font-normal text-[var(--app-text-primary)]">Prazo do histórico sem lead:</span> {expiresAt}</p>
             )}
             <p className="border-t border-[var(--app-border)] pt-2 leading-relaxed">
               {futureOnly

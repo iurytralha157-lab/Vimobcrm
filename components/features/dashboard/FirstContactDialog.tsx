@@ -197,7 +197,7 @@ export function FirstContactDialog({
       >
         <DialogHeader className="shrink-0 px-4 pb-3 pr-14 pt-[calc(0.75rem+env(safe-area-inset-top))] text-left sm:px-5 sm:pt-4">
           <DialogTitle className="flex items-center gap-2.5 text-[16px] font-medium leading-snug text-[var(--app-text-primary)]">
-            <span className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-[6px] ${DASHBOARD_CONTRAST.accent}`}>
+            <span className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-[6px] ${DASHBOARD_CONTRAST.dialogAccent}`}>
               <Clock3 className="h-3.5 w-3.5" aria-hidden="true" />
             </span>
             Primeiro contato
@@ -274,7 +274,7 @@ export function FirstContactDialog({
                                   type="button"
                                   variant="ghost"
                                   size="sm"
-                                  className={`h-9 w-full shrink-0 gap-2 rounded-[6px] border px-3 text-[12px] font-medium shadow-none sm:w-auto ${expanded ? "border-transparent bg-primary text-primary-foreground hover:bg-primary/90 hover:text-primary-foreground" : "border-[var(--app-border)] bg-[var(--app-surface-soft)] text-[var(--app-text-primary)] hover:bg-[var(--app-surface-hover)] hover:text-[var(--app-text-primary)]"}`}
+                                  className={`h-9 w-full shrink-0 gap-2 rounded-[6px] border px-3 text-[12px] font-medium shadow-none sm:w-auto ${expanded ? `border-transparent ${DASHBOARD_CONTRAST.dialogAccent} ${DASHBOARD_CONTRAST.dialogAccentHover} hover:text-primary-foreground` : "border-[var(--app-border)] bg-[var(--app-surface-soft)] text-[var(--app-text-primary)] hover:bg-[var(--app-surface-hover)] hover:text-[var(--app-text-primary)]"}`}
                                   onClick={() => setSelectedBrokerId(expanded ? "" : broker.id)}
                                   aria-expanded={expanded}
                                   aria-controls={expanded ? `first-contact-leads-${broker.id}` : undefined}

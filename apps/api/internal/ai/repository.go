@@ -9,6 +9,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgtype"
+	"github.com/vimob-crm/vimob-crm/apps/api/internal/jsonvalue"
 	"github.com/vimob-crm/vimob-crm/apps/api/internal/leadscope"
 	"github.com/vimob-crm/vimob-crm/apps/api/internal/permissions"
 	"github.com/vimob-crm/vimob-crm/apps/api/internal/pgvalue"
@@ -1221,6 +1222,7 @@ func (repo Repository) loadLeadActivitiesWithQueryer(ctx context.Context, querye
 		}
 		item := map[string]any{}
 		_ = json.Unmarshal(payload, &item)
+		jsonvalue.RemoveMetaLeadAdsReceipts(item)
 		items = append(items, item)
 	}
 	return items, rows.Err()

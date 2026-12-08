@@ -11,6 +11,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgtype"
+	"github.com/vimob-crm/vimob-crm/apps/api/internal/jsonvalue"
 	"github.com/vimob-crm/vimob-crm/apps/api/internal/permissions"
 	"github.com/vimob-crm/vimob-crm/apps/api/internal/propertyscope"
 	"github.com/vimob-crm/vimob-crm/apps/api/internal/tenant"
@@ -517,7 +518,7 @@ func scanActivity(row scanner) (Activity, error) {
 			return Activity{}, err
 		}
 	}
-	redactLeadHistoryAttachmentURLs(activity.Metadata)
+	redactLeadHistoryPrivateValues(activity.Metadata)
 	if userRefID.Valid {
 		activity.User = &ActivityUser{
 			ID:   userRefID.String,
@@ -601,6 +602,7 @@ func scanLeadMeta(row scanner) (LeadMeta, error) {
 			return LeadMeta{}, err
 		}
 	}
+	jsonvalue.RemoveMetaLeadAdsReceipts(meta.RawPayload)
 
 	return meta, nil
 }

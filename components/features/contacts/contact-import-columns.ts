@@ -1,4 +1,5 @@
 import { resolveContactImportSource } from '@/components/features/contacts/contact-import-source';
+import { importAssigneeEmailSchema } from '@/lib/validation/users';
 
 export interface ParsedContact {
   rowNumber: number;
@@ -80,6 +81,12 @@ export function normalizeContactImportRows(rows: readonly { rowNumber: number; v
 }
 
 type ImportReference = { id: string; name: string; email?: string | null };
+
+export function contactImportAssigneeEmail(value: string | undefined): string | undefined {
+  if (!value?.includes('@')) return undefined;
+  const result = importAssigneeEmailSchema.safeParse(value);
+  return result.success ? result.data : undefined;
+}
 
 export function resolveContactImportReference(
   value: string | undefined,

@@ -79,7 +79,7 @@ export function HelpArticlesToolbar({
               {categoriesCount} categorias
             </Badge>
           </div>
-          <p className="mt-1 text-sm text-muted-foreground">
+          <p className="mt-1 text-[12px] font-light text-muted-foreground">
             Escreva guias pesquisáveis, organize passos e marque pontos importantes nos prints.
           </p>
         </div>

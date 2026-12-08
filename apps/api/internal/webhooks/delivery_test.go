@@ -1,6 +1,12 @@
 package webhooks
 
-import "testing"
+import (
+	"context"
+	"io"
+	"net/http"
+	"strings"
+	"testing"
+)
 
 func TestValidateOutgoingWebhookURLRejectsSSRFPrimitives(t *testing.T) {
 	for _, rawURL := range []string{
@@ -46,6 +52,54 @@ func TestWebhookSignatureCoversTimestampAndBody(t *testing.T) {
 	}
 	if first == webhookSignature("01234567890123456789012345678901", "1700000000", []byte(`{"ok":false}`)) {
 		t.Fatal("payload must be authenticated")
+	}
+}
+
+type webhookTestTransport func(*http.Request) (*http.Response, error)
+
+func (transport webhookTestTransport) RoundTrip(request *http.Request) (*http.Response, error) {
+	return transport(request)
+}
+
+func TestWebhookRetrySignsOriginalDestinationAndPayload(t *testing.T) {
+	delivery := webhookDelivery{
+		ID: "synthetic-delivery", EventKey: "synthetic-event", EventType: "lead.created",
+		TargetURL:     "https://signed-webhook.example.invalid/original",
+		SigningSecret: "synthetic-signing-key-for-unit-tests",
+		Payload:       []byte(`{"lead":"synthetic"}`),
+	}
+	var requests int
+	client := &http.Client{Transport: webhookTestTransport(func(request *http.Request) (*http.Response, error) {
+		requests++
+		body, err := io.ReadAll(request.Body)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if request.Method != http.MethodPost || request.URL.String() != delivery.TargetURL ||
+			string(body) != string(delivery.Payload) || request.Header.Get("X-Vimob-Delivery") != delivery.ID ||
+			request.Header.Get("X-Vimob-Event") != delivery.EventType || request.Header.Get("Idempotency-Key") != delivery.EventKey {
+			t.Fatal("retry diverged from the authorized delivery")
+		}
+		timestamp := request.Header.Get("X-Vimob-Timestamp")
+		if timestamp == "" || request.Header.Get("X-Vimob-Signature") != webhookSignature(delivery.SigningSecret, timestamp, body) {
+			t.Fatal("request must authenticate the original payload")
+		}
+		statusCode := http.StatusNoContent
+		if requests == 1 {
+			statusCode = http.StatusServiceUnavailable
+		}
+		return &http.Response{StatusCode: statusCode, Body: io.NopCloser(strings.NewReader(""))}, nil
+	})}
+
+	if statusCode, err := deliverWebhook(context.Background(), client, delivery); statusCode != http.StatusServiceUnavailable || err == nil {
+		t.Fatalf("first delivery = %d, %v", statusCode, err)
+	}
+	delivery.Attempts++
+	if statusCode, err := deliverWebhook(context.Background(), client, delivery); statusCode != http.StatusNoContent || err != nil {
+		t.Fatalf("retry delivery = %d, %v", statusCode, err)
+	}
+	if requests != 2 {
+		t.Fatalf("requests = %d, want 2", requests)
 	}
 }
 

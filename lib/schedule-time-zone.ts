@@ -205,10 +205,25 @@ export function getScheduleCivilDateKey(
   return parts ? formatCivilDate(parts) : null;
 }
 
-export function getNextScheduleCivilDate(value: string) {
+/** Explicitly confirm the tenant zone; never treat a fallback as confirmed. */
+export function getConfirmedScheduleTimeZone(query: {
+  isSuccess: boolean;
+  data?: { timeZone?: string | null };
+}) {
+  const timeZone = query.isSuccess ? query.data?.timeZone?.trim() : undefined;
+  if (!timeZone) return null;
+  try {
+    getFormatter(timeZone).format(0);
+    return timeZone;
+  } catch {
+    return null;
+  }
+}
+
+export function getNextScheduleCivilDate(value: string, days = 1) {
   const parsed = parseCivilDate(value);
   if (!parsed) return null;
-  return new Date(Date.UTC(parsed.year, parsed.month - 1, parsed.day + 1))
+  return new Date(Date.UTC(parsed.year, parsed.month - 1, parsed.day + days))
     .toISOString()
     .slice(0, 10);
 }

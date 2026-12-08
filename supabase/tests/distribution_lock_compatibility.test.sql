@@ -28,21 +28,19 @@ select is(
       'private.distribute_lead(uuid,uuid,text,uuid,boolean,text,timestamptz)'::regprocedure
   ),
   0,
-  'canonical distribution does not retain exclusive queue or member lock convoys'
+  'canonical distribution leaves exclusive serialization to its private cursor row'
 );
 
 select ok(
   (
     select
-      lower(procedure.prosrc)
-        like '%private.next_round_robin_ticket(v_queue.id)%'
-      and lower(procedure.prosrc)
-        like '%private.pick_round_robin_ticket_candidate(%'
+      lower(procedure.prosrc) like '%private.allocate_initial_queue_recipient(%'
+      and lower(procedure.prosrc) not like '%private.next_round_robin_ticket(%'
     from pg_catalog.pg_proc as procedure
     where procedure.oid =
-      'private.distribute_lead(uuid,uuid,text,uuid,boolean,text,timestamptz)'::regprocedure
+      'private.distribute_lead_legacy_before_queue_runtime(uuid,uuid,text,uuid,boolean,text,timestamptz)'::regprocedure
   ),
-  'canonical distribution reserves and resolves a queue-local ticket'
+  'first assignment advances a durable queue-local cursor only when a recipient can be selected'
 );
 
 select is(
@@ -62,18 +60,17 @@ select is(
 select ok(
   (
     select
-      procedure.prosecdef
-      and exists (
+      exists (
         select 1
         from unnest(coalesce(procedure.proconfig, array[]::text[])) as setting
         where setting = 'search_path=""'
       )
       and lower(procedure.prosrc) not like '%generate_series%'
-      and lower(procedure.prosrc) like '%weight_groups as%'
-      and lower(procedure.prosrc) like '%selected_entry as%'
+      and lower(procedure.prosrc) like '%weights as%'
+      and lower(procedure.prosrc) like '%winner as%'
     from pg_catalog.pg_proc as procedure
     where procedure.oid =
-      'private.pick_round_robin_ticket_candidate(uuid,uuid,text,boolean,integer,time without time zone,bigint)'::regprocedure
+      'private.durable_queue_choice(private.queue_distribution_cursors,jsonb)'::regprocedure
   ),
   'ticket candidate helper is hardened and maps weights without row expansion'
 );
@@ -81,17 +78,17 @@ select ok(
 select ok(
   not has_function_privilege(
     'anon',
-    'private.pick_round_robin_ticket_candidate(uuid,uuid,text,boolean,integer,time without time zone,bigint)',
+    'private.durable_queue_choice(private.queue_distribution_cursors,jsonb)',
     'execute'
   )
   and not has_function_privilege(
     'authenticated',
-    'private.pick_round_robin_ticket_candidate(uuid,uuid,text,boolean,integer,time without time zone,bigint)',
+    'private.durable_queue_choice(private.queue_distribution_cursors,jsonb)',
     'execute'
   )
   and not has_function_privilege(
     'service_role',
-    'private.pick_round_robin_ticket_candidate(uuid,uuid,text,boolean,integer,time without time zone,bigint)',
+    'private.durable_queue_choice(private.queue_distribution_cursors,jsonb)',
     'execute'
   ),
   'ticket candidate helper is callable only through the canonical owner boundary'

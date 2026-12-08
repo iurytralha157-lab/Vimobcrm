@@ -100,6 +100,15 @@ jobs:
       - name: Verify Supabase migration integrity
         run: node scripts/supabase/verify-migrations.mjs
 
+      - name: Test release compatibility contracts
+        run: >-
+          node --test
+          scripts/qa/release-compatibility.test.mjs
+          scripts/qa/release-image-preflight.test.mjs
+          scripts/qa/release-readonly-smoke.test.mjs
+          scripts/qa/automation-step-journal.test.mjs
+          scripts/tests/release-config-contract.test.mjs
+
       - name: Verify OpenAPI router parity
         run: node scripts/architecture/check-openapi-parity.mjs
 
@@ -415,6 +424,7 @@ jobs:
       packages: write
     env:
       WEB_NEXT_PUBLIC_SUPABASE_URL: ${{ vars.VIMOB_NEXT_PUBLIC_SUPABASE_URL || secrets.VIMOB_NEXT_PUBLIC_SUPABASE_URL }}
+      WEB_NEXT_PUBLIC_FINANCIAL_ORGANIZATION_IDS: ${{ vars.VIMOB_FINANCIAL_ORGANIZATION_IDS }}
       WEB_NEXT_PUBLIC_SUPABASE_ANON_KEY: ${{ vars.VIMOB_NEXT_PUBLIC_SUPABASE_ANON_KEY || secrets.VIMOB_NEXT_PUBLIC_SUPABASE_ANON_KEY }}
       WEB_NEXT_PUBLIC_VIMOB_API_URL: ${{ vars.VIMOB_NEXT_PUBLIC_API_URL || secrets.VIMOB_NEXT_PUBLIC_API_URL || 'https://api.vimobcrm.com.br' }}
       WEB_NEXT_PUBLIC_SITE_URL: ${{ vars.VIMOB_NEXT_PUBLIC_SITE_URL || secrets.VIMOB_NEXT_PUBLIC_SITE_URL || 'https://app.vimobcrm.com.br' }}
@@ -490,6 +500,7 @@ jobs:
           build-args: |
             VIMOB_RELEASE_SHA=${{ github.sha }}
             NEXT_PUBLIC_SUPABASE_URL=${{ env.WEB_NEXT_PUBLIC_SUPABASE_URL }}
+            NEXT_PUBLIC_FINANCIAL_ORGANIZATION_IDS=${{ env.WEB_NEXT_PUBLIC_FINANCIAL_ORGANIZATION_IDS }}
             NEXT_PUBLIC_SUPABASE_ANON_KEY=${{ env.WEB_NEXT_PUBLIC_SUPABASE_ANON_KEY }}
             NEXT_PUBLIC_VIMOB_API_URL=${{ env.WEB_NEXT_PUBLIC_VIMOB_API_URL }}
             NEXT_PUBLIC_SITE_URL=${{ env.WEB_NEXT_PUBLIC_SITE_URL }}

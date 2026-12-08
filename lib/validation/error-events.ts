@@ -22,16 +22,10 @@ export const reportErrorEventInputSchema = z
     errorCode: z.string().max(180).optional(),
     httpStatus: z.number().int().min(100).max(599).optional(),
     method: z.string().max(20).optional(),
-    path: z.string().max(4_000).optional(),
-    route: z.string().max(4_000).optional(),
+    route: z.string().max(500).optional(),
     component: z.string().max(500).optional(),
-    stack: z.string().max(100_000).optional(),
-    stackHash: z.string().max(255).optional(),
-    fingerprint: z.string().max(500).optional(),
-    url: z.string().max(4_000).optional(),
-    userAgent: z.string().max(2_000).optional(),
-    browserContext: dynamicRecordSchema.optional(),
-    metadata: dynamicRecordSchema.optional(),
+    phase: z.enum(["response", "body_read", "request", "download_ready", "cancelled"]).optional(),
+    durationMs: z.number().int().min(0).max(3_600_000).optional(),
   })
   .strict();
 export const errorEventFiltersSchema = z

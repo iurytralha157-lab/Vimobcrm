@@ -3,6 +3,7 @@ package leads
 import (
 	"strings"
 	"testing"
+	"time"
 )
 
 func TestStageInactivityRedistributionLocalPostgres(t *testing.T) {
@@ -13,7 +14,9 @@ func TestStageInactivityRedistributionLocalPostgres(t *testing.T) {
  insert into public.users(id,organization_id,name,email,role) values ($5,$3,'Synthetic recipient','recipient@example.test','user');
  insert into public.stages(id,organization_id,pipeline_id,name,stage_key,is_won,is_lost)
  values ($6,$3,$7,'Follow-up','follow',false,false)`, queue, foreignQueue, f.org, pipelinePostgresID(99), recipient, follow, f.pipeline)
-	f.exec(t, `create table private.inactivity_allocator_fixture(
+	f.exec(t, `create function private.queue_window(uuid,uuid,timestamptz) returns jsonb language sql as
+ $$select jsonb_build_object('managed',true,'open',false,'nextOpensAt',$3+interval '1 hour')$$;
+ create table private.inactivity_allocator_fixture(
    lead_id uuid primary key, result jsonb not null, invocations integer not null default 0);
  create function private.distribute_lead(uuid,uuid,text,uuid,boolean,text,timestamptz) returns jsonb
  language plpgsql as $$
@@ -53,12 +56,15 @@ func TestStageInactivityRedistributionLocalPostgres(t *testing.T) {
 				t.Fatal(err)
 			}
 			defer tx.Rollback(f.ctx)
-			outcome, err := f.repo.RedistributeLeadForStageInactivity(f.ctx, tx, f.resolver, StageInactivityRedistribution{
+			outcome, retryAt, err := f.repo.RedistributeLeadForStageInactivity(f.ctx, tx, f.resolver, StageInactivityRedistribution{
 				OrganizationID: f.org, ActorID: f.user, LeadID: id, StageID: f.open,
 				RoundRobinID: queue, AutomationID: pipelinePostgresID(90), EpisodeKey: strings.Repeat("a", 64),
 			})
 			if err != nil || outcome != test.wantOutcome {
 				t.Fatalf("outcome = %q, %v", outcome, err)
+			}
+			if test.wantOutcome == "queue_unavailable" && !retryAt.After(time.Now().Add(59*time.Minute)) {
+				t.Fatalf("retry was not scheduled for the next queue opening: %v", retryAt)
 			}
 			if err := tx.Commit(f.ctx); err != nil {
 				t.Fatal(err)

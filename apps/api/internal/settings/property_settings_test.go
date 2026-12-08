@@ -11,8 +11,8 @@ import (
 
 const propertySettingsExpectedVersion = "2026-09-08T12:00:00.123456Z"
 
-func propertySettingsString(value string) propertySettingsPatchString {
-	return propertySettingsPatchString{Set: true, Value: &value}
+func propertySettingsString(value string) optionalPatchString {
+	return optionalPatchString{Set: true, Value: &value}
 }
 
 func TestNormalizePropertySettingsRequestAcceptsCanonicalPartialUpdates(t *testing.T) {

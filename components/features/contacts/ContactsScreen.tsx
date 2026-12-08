@@ -31,10 +31,12 @@ import {
   useBulkDeleteLeads,
   useDeleteLead,
   useLead,
-  type Lead,
 } from "@/hooks/use-leads";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { useSharedFilters } from "@/hooks/use-shared-filters";
+import { useOrganizationModules } from "@/hooks/use-organization-modules";
+import { usePropertyFilterLabel } from "@/components/shared/SearchablePropertyFilter";
+import { usePropertyTypes } from "@/hooks/use-property-types";
 import { usePipelines, useStages } from "@/hooks/use-stages";
 import { useTags } from "@/hooks/use-tags";
 import { useToast } from "@/hooks/use-toast";
@@ -87,6 +89,14 @@ export default function Contacts() {
     setTagIds: setSelectedTags,
     dealStatus: selectedDealStatus,
     setDealStatus: setSelectedDealStatus,
+    propertyId: selectedPropertyId,
+    setPropertyId: setSelectedPropertyId,
+    propertyDealType: selectedPropertyDealType,
+    setPropertyDealType: setSelectedPropertyDealType,
+    propertyPortfolioType: selectedPropertyPortfolioType,
+    setPropertyPortfolioType: setSelectedPropertyPortfolioType,
+    propertyTypeName: selectedPropertyTypeName,
+    setPropertyTypeName: setSelectedPropertyTypeName,
     source: selectedSource,
     setSource: setSelectedSource,
     pageId,
@@ -133,6 +143,16 @@ export default function Contacts() {
     dateRangeMaxDays: MAX_SHARED_REPORT_RANGE_DAYS,
   });
   const contactsDateRange = sharedFilters.dateRange;
+  const { hasModule } = useOrganizationModules();
+  const canFilterByProperty =
+    hasModule("properties") &&
+    (isSuperAdmin || hasPermission("property_view") || hasPermission("property_manage"));
+  const { data: propertyTypeOptions = [] } = usePropertyTypes({
+    enabled: canFilterByProperty && shouldLoadFilterOptions,
+  });
+  const selectedPropertyFilterLabel = usePropertyFilterLabel(
+    canFilterByProperty ? selectedPropertyId : null,
+  );
   const filterOptionsRetryRef = useRef(false);
   const retryFilterOptions = async () => {
     if (filterOptionsRetryRef.current || isRetryingDynamicOptions || periodError || !shouldLoadFilterOptions) return;
@@ -149,10 +169,8 @@ export default function Contacts() {
   };
 
   const [importDialogOpen, setImportDialogOpen] = useState(false);
-  const [selectedContactId, setSelectedContactId] = useState<string | null>(
-    null,
-  );
-  const [editingLead, setEditingLead] = useState<Lead | null>(null);
+  const [selectedContact, setSelectedContact] = useState<{ id: string; initialTab?: 'dados' } | null>(null);
+  const selectedContactId = selectedContact?.id ?? null;
   const [deleteContactId, setDeleteContactId] = useState<string | null>(null);
   const [deleteContactScope, setDeleteContactScope] = useState<string | null>(null);
   const [exportDialogOpen, setExportDialogOpen] = useState(false);
@@ -233,6 +251,10 @@ export default function Contacts() {
     adSetId,
     adId,
     dealStatus: effectiveDealStatus,
+    propertyId: canFilterByProperty ? selectedPropertyId : null,
+    propertyDealType: canFilterByProperty ? selectedPropertyDealType : null,
+    propertyPortfolioType: canFilterByProperty ? selectedPropertyPortfolioType : null,
+    propertyTypeName: canFilterByProperty ? selectedPropertyTypeName : null,
     dateRange: contactsDateRange,
     sortBy,
     sortDir,
@@ -281,10 +303,11 @@ export default function Contacts() {
     selectedPipeline !== "all" ? selectedPipeline : undefined;
   const { data: filterStages = [] } = useStages(filterPipelineId);
   const detailPipelineId = selectedLead?.pipeline_id || undefined;
+  const detailPipelineName = pipelines.find((pipeline) => pipeline.id === detailPipelineId)?.name ?? null;
   const { data: stages = [] } = useStages(
     detailPipelineId || undefined,
   );
-  const shouldLoadDetailReferences = Boolean(selectedContactId || editingLead);
+  const shouldLoadDetailReferences = Boolean(selectedContactId);
   const { data: users = [] } = useOrganizationUsers({
     enabled: shouldLoadDetailReferences,
   });
@@ -319,9 +342,10 @@ export default function Contacts() {
     },
   });
 
-  const openLeadDetails = (contactId: string) => {
-    if (isContactsTransitioning || periodError || !contacts.some((contact) => contact.id === contactId)) return;
-    setSelectedContactId(contactId);
+  const openLeadDetails = (contactId: string, initialTab?: 'dados') => {
+    if (isContactsTransitioning || periodError || (initialTab === 'dados' && !canOperateLeads) ||
+      !contacts.some((contact) => contact.id === contactId)) return;
+    setSelectedContact({ id: contactId, initialTab });
   };
   const showContactsRefreshError =
     contactsError && contacts.length > 0 && !isContactsTransitioning;
@@ -532,6 +556,16 @@ export default function Contacts() {
       setLostLeadsView(false);
       handleFilterChange(setSelectedDealStatus)(value);
     },
+    showPropertyFilters: canFilterByProperty,
+    propertyId: selectedPropertyId,
+    onPropertyChange: handleFilterChange(setSelectedPropertyId),
+    propertyDealType: selectedPropertyDealType,
+    onPropertyDealTypeChange: handleFilterChange(setSelectedPropertyDealType),
+    propertyPortfolioType: selectedPropertyPortfolioType,
+    onPropertyPortfolioTypeChange: handleFilterChange(setSelectedPropertyPortfolioType),
+    propertyTypeName: selectedPropertyTypeName,
+    onPropertyTypeNameChange: handleFilterChange(setSelectedPropertyTypeName),
+    propertyTypes: propertyTypeOptions,
     searchQuery: search,
     onSearchChange: (value) => {
       setSearch(value);
@@ -591,6 +625,16 @@ export default function Contacts() {
           }}
         />
 
+        <ContactsBulkSelectionBar
+          canDeleteLeads={canDeleteLeads}
+          canRedistributeLeads={canRedistributeLeads}
+          selectedCount={selectedIds.size}
+          onRequestDelete={() => setBulkDeleteDialogOpen(true)}
+          onRequestLeadAction={canOperateLeads ? (kind) => void requestLeadAction(kind, [...selectedIds]) : undefined}
+          actionsDisabled={isContactsTransitioning || Boolean(periodError)}
+          onClear={clearSelection}
+        />
+
         {periodError ? (
           <FilterPeriodNotice message={periodError} onClear={clearDateFilter} />
         ) : <ContactsList
@@ -617,6 +661,7 @@ export default function Contacts() {
           onImport={() => setImportDialogOpen(true)}
           onToggleLostLeadsView={handleToggleLostLeadsView}
           onViewDetails={openLeadDetails}
+          onEditDetails={canOperateLeads ? (contactId) => openLeadDetails(contactId, 'dados') : undefined}
           onWhatsApp={(contact) => {
             if (canUseWhatsApp && contact.phone) {
               openNewChat(contact.phone, contact.name, contact.id);
@@ -641,16 +686,6 @@ export default function Contacts() {
           }
         />}
 
-        <ContactsBulkSelectionBar
-          canDeleteLeads={canDeleteLeads}
-          canRedistributeLeads={canRedistributeLeads}
-          selectedCount={selectedIds.size}
-          onRequestDelete={() => setBulkDeleteDialogOpen(true)}
-          onRequestLeadAction={canOperateLeads ? (kind) => void requestLeadAction(kind, [...selectedIds]) : undefined}
-          actionsDisabled={isContactsTransitioning || Boolean(periodError)}
-          onClear={clearSelection}
-        />
-
         {leadActionRequest && (
           <ContactsLeadActionDialog request={leadActionRequest} onClose={closeLeadAction} onConfirm={handleLeadAction} />
         )}
@@ -661,34 +696,17 @@ export default function Contacts() {
           selectedLeadError={selectedLeadError}
           isFetchingSelectedLead={isFetchingSelectedLead}
           selectedContactId={selectedContactId}
+          selectedLeadInitialTab={selectedContact?.initialTab}
           selectedLead={selectedLead ?? null}
+          selectedLeadPipelineContext={{ pipelineName: detailPipelineName }}
           stages={stages}
           tags={tags}
           users={users}
           onRetrySelectedLead={() => void refetchSelectedLead()}
-          onCloseSelectedLead={() => setSelectedContactId(null)}
-          onEditLead={(leadToEdit) => {
-            if (!selectedLead) return;
-            const contactTags = contacts.find(
-              (contact) => contact.id === selectedLead.id,
-            )?.tags;
-            setEditingLead({
-              ...selectedLead,
-              ...leadToEdit,
-              assignee: selectedLead.assignee,
-              stage: selectedLead.stage,
-              tags: contactTags || selectedLead.tags,
-            });
-            setSelectedContactId(null);
-          }}
+          onCloseSelectedLead={() => setSelectedContact(null)}
           canCreateLeads={canCreateLeads}
           isCreateDialogOpen={isCreateDialogOpen}
           onCreateDialogOpenChange={setIsCreateDialogOpen}
-          editingLead={editingLead}
-          onEditingDialogOpenChange={(nextOpen) => {
-            if (!nextOpen) setEditingLead(null);
-          }}
-          onEditedLeadSaved={() => void refetchContacts()}
           canDeleteLeads={canDeleteLeads}
           deleteContactId={deleteContactId}
           isDeletePending={deleteLead.isPending}
@@ -719,6 +737,7 @@ export default function Contacts() {
             campaignIds: campaignIds.map((id) => campaigns.find((item) => item.id === id)?.name || id).join(', '),
             adSetId: adSets.find((item) => item.id === filters.adSetId)?.name,
             adId: ads.find((item) => item.id === filters.adId)?.name,
+            propertyId: selectedPropertyFilterLabel ?? undefined,
           }}
           organizationId={organizationId}
           totalCount={totalCount}

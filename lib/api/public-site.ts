@@ -108,7 +108,7 @@ export const publicSiteAPI = {
     });
   },
 
-  track(body: PublicTrackingInput) {
+  track(body: PublicTrackingInput, signal?: AbortSignal) {
     const input = parseDomainInput(
       publicTrackingInputSchema,
       body,
@@ -117,6 +117,7 @@ export const publicSiteAPI = {
     return vimobPublicAPIRequest<unknown>("/v1/public/tracking/events", {
       method: "POST",
       body: input,
+      signal,
       keepalive: true,
       timeoutMs: 2_000,
     }).then((response) => {

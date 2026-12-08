@@ -20,8 +20,10 @@ export function useRecordLeadFeedback() {
       enforceClientActionRateLimit(`lead:feedback:${operation.userId}:${input.leadId}`, [
         { limit: 2, windowMs: 1000 }, { limit: 30, windowMs: 60_000 },
       ]);
-      return leadFeedbackAPI.record(input.leadId, { commandId: input.commandId, content: input.content },
-        operation.organizationId, operation.intent);
+      const { commandId, content, kind } = input;
+      const command: LeadFeedbackCommand = { commandId, content };
+      if (kind && kind !== 'note') command.kind = kind;
+      return leadFeedbackAPI.record(input.leadId, command, operation.organizationId, operation.intent);
     },
     onSuccess: (_receipt, input, operation) => {
       if (!operation) return;

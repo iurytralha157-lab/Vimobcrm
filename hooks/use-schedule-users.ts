@@ -1,7 +1,7 @@
 import { useMemo } from 'react'
 import { useAuth } from '@/contexts/AuthContext'
 import { useUsers } from '@/hooks/use-users'
-import type { User } from '@/lib/api/users'
+import type { OrganizationUserOption as User } from '@/lib/api/users'
 
 function normalizeRole(value: string | null | undefined) {
   return (value || '').trim().toLowerCase()

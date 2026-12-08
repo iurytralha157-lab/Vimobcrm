@@ -1,0 +1,27 @@
+:global(.vimob-dialog-content).surface[data-property-picker] {
+  background: var(--app-surface-solid) !important;
+  backdrop-filter: none;
+  isolation: isolate;
+  --dashboard-focus-color: var(--app-text-secondary);
+}
+
+/* The shared dialog theme also sets input and combobox backgrounds. */
+.surface[data-property-picker] .search {
+  background: var(--app-surface-soft) !important;
+}
+
+.surface[data-property-picker] .search::placeholder {
+  color: var(--app-text-secondary) !important;
+}
+
+.surface[data-property-picker] .filterControl {
+  background: var(--app-surface-solid) !important;
+}
+
+:global(.vimob-dialog-overlay):has(+ .surface) {
+  backdrop-filter: none;
+}
+
+.surface > button:last-child {
+  display: none;
+}

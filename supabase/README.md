@@ -63,6 +63,11 @@ Uma alteração no lock torna a mudança visível na revisão, mas não prova qu
 ledger local ou remoto esteja reconciliado. `migration list`, reset descartável,
 pgTAP e o roteiro de produção continuam obrigatórios.
 
+O [preflight de compatibilidade](../docs/runbooks/release-compatibility.md)
+coleta catálogo e ledger em transação de leitura e registra seus resultados
+separadamente. Uma divergência mantém a promoção bloqueada e deve ser
+investigada pelo fluxo de reconciliação.
+
 Para uma instalação local nova, a cadeia literal contém precondições de dados
 e cutovers históricos que não existem em banco vazio. A baseline formal local
 em [`reconciliation/local-bootstrap/README.md`](reconciliation/local-bootstrap/README.md)

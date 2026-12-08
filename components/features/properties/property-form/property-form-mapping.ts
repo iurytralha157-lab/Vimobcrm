@@ -3,7 +3,7 @@ import { cleanPropertyDescription } from "@/lib/property-description";
 import { getPropertyMetadataString as metadataString } from "@/lib/property-display-utils";
 import { propertyPortfolioToFormFields } from "./property-form-portfolio";
 import {
-  normalize,
+  isSeasonalType,
   normalizePropertyStatus,
   type PropertyFormData,
 } from "./property-form-model";
@@ -53,10 +53,10 @@ export function propertyToFormData(p: Property): PropertyFormData {
   const condominiumExempt =
     managedTerms?.condominium_exempt ??
     metadataBoolean(metadata.condominio_isento);
-  const propertyTaxExempt =
-    (managedTerms?.property_tax_exempt ??
-      metadataBoolean(metadata.iptu_isento)) ||
-    normalize(p.tipo_de_negocio || "") === "temporada";
+  const isSeasonal = isSeasonalType(p.tipo_de_negocio || "");
+  const propertyTaxExempt = isSeasonal
+    ? metadataBoolean(metadata.iptu_isento)
+    : (managedTerms?.property_tax_exempt ?? metadataBoolean(metadata.iptu_isento));
   const propertyType =
     p.tipo_de_imovel || (p as PropertyWithCanonicalType).tipo || "";
   return {

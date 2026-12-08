@@ -10,8 +10,6 @@ export type LeadDetailTile = { value: string; label: string; alert?: boolean };
 export type LeadDetailLayoutProps = {
   readNotice: ReactNode;
   stageNav: ReactNode;
-  /** Desktop: "‹ 3 de 15 em Contactados ›" between the stages and the assignee. */
-  leadNavigation?: ReactNode;
   /** A dismissible notice above the tabs (e.g. "entrou de novo"). */
   notice?: ReactNode;
   assignee: ReactNode;
@@ -33,7 +31,7 @@ export type LeadDetailLayoutProps = {
   status: ReactNode;
   quickActions: ReactNode;
   interestProperty: ReactNode | null;
-  contact: { rows: Array<{ label: string; value: ReactNode }>; onEdit?: () => void };
+  contact: { rows: Array<{ label: string; value: ReactNode }>; onEdit?: () => void; editDisabled?: boolean };
   tabIdPrefix: string;
   tabs: LeadDetailTab[];
   activeTab: LeadDetailTabId;
@@ -45,12 +43,12 @@ export type LeadDetailLayoutProps = {
   panelScrolls: boolean;
 };
 
-const blockTitle = 'text-[11px] font-normal uppercase tracking-[0.06em] text-[var(--app-text-tertiary)]';
+const blockTitle = 'text-[10px]! font-normal uppercase tracking-[0.06em] text-[var(--app-text-tertiary)]';
 
 function Identity({ identity, mobile }: { identity: LeadDetailLayoutProps['identity']; mobile: boolean }) {
   return (
     <div className="flex min-w-0 items-center gap-3">
-      <Avatar className={cn('shrink-0 border-0', mobile ? 'h-10 w-10' : 'h-11 w-11')}>
+      <Avatar className={cn('shrink-0 border-0', mobile ? 'h-10 w-10' : 'h-9 w-9')}>
         <AvatarImage src={identity.avatarUrl || undefined} alt={identity.name} />
         <AvatarFallback className="bg-primary/50 text-[13px] font-light text-white">
           {identity.initial || <User strokeWidth={1.5} className="h-5 w-5" />}
@@ -58,10 +56,10 @@ function Identity({ identity, mobile }: { identity: LeadDetailLayoutProps['ident
       </Avatar>
       <div className="min-w-0 flex-1">
         <div className="flex min-w-0 items-center gap-2">
-          <h2 className={cn('truncate font-normal leading-tight', mobile ? 'text-[15px]' : 'text-[16px]')}>{identity.name}</h2>
+          <h2 className={cn('truncate font-normal leading-tight', mobile ? 'text-[15px]' : 'text-[14px]')}>{identity.name}</h2>
           {identity.badges}
         </div>
-        {identity.contactLine && <p className="mt-0.5 truncate text-[13px] font-light text-[var(--app-text-secondary)]">{identity.contactLine}</p>}
+        {identity.contactLine && <p className="mt-0.5 truncate text-xs font-light text-[var(--app-text-secondary)]">{identity.contactLine}</p>}
       </div>
       {identity.copyPhone}
     </div>
@@ -71,11 +69,11 @@ function Identity({ identity, mobile }: { identity: LeadDetailLayoutProps['ident
 function Tiles({ tiles, mobile }: { tiles: LeadDetailTile[]; mobile: boolean }) {
   if (tiles.length === 0) return null;
   return (
-    <div className="grid gap-2" style={{ gridTemplateColumns: `repeat(${tiles.length}, minmax(0, 1fr))` }}>
+    <div className="grid gap-1.5" style={{ gridTemplateColumns: `repeat(${tiles.length}, minmax(0, 1fr))` }}>
       {tiles.map((tile) => (
-        <div key={tile.label} className={cn('min-w-0 rounded-[6px] px-1.5 py-2 text-center', mobile ? 'bg-[var(--app-surface-soft)]' : 'bg-[var(--app-surface-solid)]')}>
-          <p className={cn('whitespace-nowrap text-[13px] font-normal leading-tight', tile.alert && 'text-primary')}>{tile.value}</p>
-          <p className="mt-0.5 whitespace-nowrap text-[10px] font-light text-[var(--app-text-tertiary)]">{tile.label}</p>
+        <div key={tile.label} className={cn('min-w-0 rounded-[6px] px-1.5 py-1 text-center', mobile ? 'bg-[var(--app-surface-soft)]' : 'bg-[var(--app-surface-solid)]')}>
+          <p className={cn('whitespace-nowrap text-xs font-normal leading-[14px]', tile.alert && 'text-primary')}>{tile.value}</p>
+          <p className="whitespace-nowrap text-[10px] font-light leading-3 text-[var(--app-text-tertiary)]">{tile.label}</p>
         </div>
       ))}
     </div>
@@ -85,16 +83,16 @@ function Tiles({ tiles, mobile }: { tiles: LeadDetailTile[]; mobile: boolean }) 
 function ContactBlock({ contact }: { contact: LeadDetailLayoutProps['contact'] }) {
   return (
     <section data-tour="lead-detail-contact" className="rounded-[8px] bg-[var(--app-surface-soft)] p-3">
-      <div className="mb-3 flex items-center justify-between">
+      <div className="mb-2 flex items-center justify-between">
         <h3 className={blockTitle}>Dados do contato</h3>
         {contact.onEdit && (
-          <button type="button" onClick={contact.onEdit} className="lead-detail-subtle-action inline-flex h-7 items-center gap-1 rounded-[6px] bg-[var(--app-surface-solid)] px-2 text-[11px] font-light hover:text-primary">
-            <FileEdit strokeWidth={1.5} className="h-3.5 w-3.5" />
+          <button type="button" disabled={contact.editDisabled} onClick={contact.onEdit} className="inline-flex h-7 items-center gap-1 rounded-[6px] bg-[var(--app-surface-solid)] px-2.5 text-xs font-extralight! enabled:hover:text-primary">
+            <FileEdit strokeWidth={1.5} className="size-3.5" />
             Editar
           </button>
         )}
       </div>
-      <div className="space-y-2">
+      <div className="space-y-1.5">
         {contact.rows.map((row) => <InfoLine key={row.label} label={row.label} value={row.value} />)}
       </div>
     </section>
@@ -129,16 +127,15 @@ export function DesktopLeadLayout(props: LeadDetailLayoutProps) {
   return (
     <div className="lead-detail-dialog lead-detail-v3 flex h-full max-h-full flex-col bg-[var(--app-surface-solid)] text-[var(--app-text-primary)]">
       {props.readNotice}
-      <header className="flex shrink-0 items-center gap-3 px-4 pb-3 pt-4">
+      <header className="flex shrink-0 items-center gap-2 px-4 py-2.5">
         <div className="min-w-0 flex-1">{props.stageNav}</div>
-        {props.leadNavigation}
         {/* A grid cell stretches the picker button so a long name truncates instead of overflowing. */}
-        <div className="grid w-[220px] shrink-0">{props.assignee}</div>
+        <div className="grid w-44 shrink-0">{props.assignee}</div>
         {props.closeButton}
       </header>
-      <div className="grid min-h-0 flex-1 grid-cols-[260px_minmax(0,1fr)] gap-4 px-4 pb-4 xl:grid-cols-[300px_minmax(0,1fr)]">
-        <aside key={props.scrollKey} className="lead-detail-v2-scroll min-h-0 space-y-3 overflow-y-auto">
-          <section className="space-y-3 rounded-[8px] bg-[var(--app-surface-soft)] p-3">
+      <div className="grid min-h-0 flex-1 grid-cols-[250px_minmax(0,1fr)] gap-3 px-4 pb-3 xl:grid-cols-[280px_minmax(0,1fr)]">
+        <aside key={props.scrollKey} className="lead-detail-v2-scroll min-h-0 space-y-2 overflow-y-auto">
+          <section className="space-y-2 rounded-[8px] bg-[var(--app-surface-soft)] p-3">
             <Identity identity={props.identity} mobile={false} />
             <Tiles tiles={props.tiles} mobile={false} />
             <div data-tour="lead-detail-tags">{props.tags}</div>
@@ -148,7 +145,7 @@ export function DesktopLeadLayout(props: LeadDetailLayoutProps) {
           {props.interestProperty && <InterestBlock>{props.interestProperty}</InterestBlock>}
           <ContactBlock contact={props.contact} />
         </aside>
-        <main className="flex min-h-0 min-w-0 flex-col gap-3">
+        <main className="flex min-h-0 min-w-0 flex-col gap-2">
           {props.notice}
           <LeadDetailTabBar idPrefix={props.tabIdPrefix} tabs={props.tabs} active={props.activeTab} mobile={false} onChange={props.onTabChange} actions={props.tabActions} />
           <Panel props={props} />
@@ -163,16 +160,14 @@ export function MobileLeadLayout(props: LeadDetailLayoutProps) {
     <div className="lead-detail-dialog lead-detail-v3 flex h-full min-h-0 flex-col bg-[var(--app-surface-solid)] text-[var(--app-text-primary)]">
       {props.readNotice}
       <div key={props.scrollKey} className="lead-detail-v2-scroll min-h-0 flex-1 overflow-y-auto">
-        <header className="space-y-2.5 px-3 pb-3 pt-3">
-          <div className="flex items-center gap-2">
-            {props.closeButton}
-            <div className="min-w-0 flex-1"><Identity identity={props.identity} mobile /></div>
-          </div>
-          {props.stageNav}
-          <div className="grid grid-cols-[minmax(0,1fr)_auto] gap-2">
+        <header className="space-y-2 px-3 pb-2 pt-2.5">
+          <div className="grid grid-cols-[minmax(0,1fr)_auto_auto] items-center gap-2">
             {props.assignee}
             {props.status}
+            {props.closeButton}
           </div>
+          <Identity identity={props.identity} mobile />
+          {props.stageNav}
           <Tiles tiles={props.tiles} mobile />
           <div data-tour="lead-detail-tags">{props.tags}</div>
           {props.quickActions}
@@ -180,15 +175,19 @@ export function MobileLeadLayout(props: LeadDetailLayoutProps) {
         </header>
         <div className="sticky top-0 z-10">
           <LeadDetailTabBar idPrefix={props.tabIdPrefix} tabs={props.tabs} active={props.activeTab} mobile onChange={props.onTabChange} />
+          {props.tabActions && (
+            <div className="flex min-w-0 items-center justify-end gap-2 border-b border-[var(--app-border)] bg-[var(--app-surface-solid)] px-3 py-1.5">
+              {props.tabActions}
+            </div>
+          )}
         </div>
         <div
           role="tabpanel"
           id={leadDetailTabDomId(props.tabIdPrefix, props.activeTab, 'panel')}
           aria-labelledby={leadDetailTabDomId(props.tabIdPrefix, props.activeTab, 'tab')}
           tabIndex={0}
-          className="space-y-3 p-3 pb-6 outline-none"
+          className="space-y-2.5 px-3 pb-[max(1rem,env(safe-area-inset-bottom))] pt-2.5 outline-none"
         >
-          {props.activeTab === 'dados' && <ContactBlock contact={props.contact} />}
           {props.panel}
         </div>
       </div>

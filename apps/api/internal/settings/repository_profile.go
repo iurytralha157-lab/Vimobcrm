@@ -15,7 +15,7 @@ import (
 
 func (repo Repository) UpdateProfile(ctx context.Context, tenantContext tenant.Context, request UpdateProfileRequest) error {
 	name := cleanStringPointer(request.Name)
-	whatsapp := cleanStringPointer(request.Whatsapp)
+	whatsapp := cleanStringPointer(request.Whatsapp.Value)
 	cpf := cleanStringPointer(request.CPF)
 	themeMode := cleanThemeMode(request.ThemeMode)
 	language := cleanLanguage(request.Language)
@@ -24,13 +24,13 @@ func (repo Repository) UpdateProfile(ctx context.Context, tenantContext tenant.C
 		update public.users
 		set
 			name = coalesce($2, name),
-			whatsapp = coalesce($3, whatsapp),
+			whatsapp = case when $7::boolean then $3::text else whatsapp end,
 			cpf = coalesce($4, cpf),
 			theme_mode = coalesce($5, theme_mode),
 			language = coalesce($6, language),
 			updated_at = now()
 		where id = $1::uuid
-	`, tenantContext.UserID, name, whatsapp, cpf, themeMode, language)
+	`, tenantContext.UserID, name, whatsapp, cpf, themeMode, language, request.Whatsapp.Set)
 	if err != nil {
 		return err
 	}

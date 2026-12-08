@@ -136,18 +136,18 @@ function SuperAdminSidebar({
           <DropdownMenuTrigger asChild>
             <button
               className={cn(
-                "flex w-full items-center gap-3 rounded-[6px] px-3 py-2.5 text-sm font-light transition-colors",
+                "flex min-h-8 w-full items-center gap-2.5 rounded-[6px] px-2.5 py-1.5 font-sans text-[12px] font-light leading-none transition-colors",
                 "text-[var(--app-text-secondary)] hover:bg-[var(--app-surface-hover)] hover:text-[var(--app-text-primary)]",
                 isActive && "bg-[var(--app-surface-soft)] text-primary font-normal",
                 isCollapsed && "justify-center",
               )}
               aria-label={label}
             >
-              <Icon className="h-5 w-5 flex-shrink-0" strokeWidth={SIDEBAR_ICON_STROKE} />
+              <Icon className="h-[18px] w-[18px] flex-shrink-0" strokeWidth={SIDEBAR_ICON_STROKE} />
               {!isCollapsed && (
                 <>
                   <span className="flex-1 text-left">{label}</span>
-                  <ChevronRight className="h-4 w-4 text-[var(--app-text-tertiary)]" strokeWidth={SIDEBAR_CHEVRON_STROKE} />
+                  <ChevronRight className="h-3.5 w-3.5 text-[var(--app-text-tertiary)]" strokeWidth={SIDEBAR_CHEVRON_STROKE} />
                 </>
               )}
             </button>
@@ -167,7 +167,7 @@ function SuperAdminSidebar({
                   key={child.href}
                   asChild
                   className={cn(
-                    "cursor-pointer rounded-[6px] p-0 text-[var(--app-text-secondary)] outline-none focus:bg-[var(--app-surface-hover)] focus:text-[var(--app-text-primary)]",
+                    "cursor-pointer rounded-[4px] p-0 text-[var(--app-text-secondary)] outline-none focus:bg-[var(--app-surface-hover)] focus:text-[var(--app-text-primary)]",
                     childActive && "bg-[var(--app-surface-soft)] text-primary",
                   )}
                 >
@@ -175,10 +175,10 @@ function SuperAdminSidebar({
                     href={child.href}
                     onClick={onNavigate}
                     aria-current={childActive ? "page" : undefined}
-                    className="flex w-full items-center gap-3 px-3 py-2.5"
+                    className="flex w-full items-center gap-2 px-2.5 py-1.5"
                   >
-                    <ChildIcon className="h-4 w-4 flex-shrink-0" strokeWidth={SIDEBAR_ICON_STROKE} />
-                    <span className="text-sm font-light">{child.shortTitle || child.title}</span>
+                    <ChildIcon className="h-3.5 w-3.5 flex-shrink-0" strokeWidth={SIDEBAR_ICON_STROKE} />
+                    <span className="text-[12px] font-light">{child.shortTitle || child.title}</span>
                   </Link>
                 </DropdownMenuItem>
               );
@@ -194,13 +194,13 @@ function SuperAdminSidebar({
         onClick={onNavigate}
         aria-current={pathname === item.href ? "page" : undefined}
         className={cn(
-          "flex items-center gap-3 rounded-[6px] px-3 py-2.5 text-sm font-light transition-colors",
+          "flex min-h-8 items-center gap-2.5 rounded-[6px] px-2.5 py-1.5 font-sans text-[12px] font-light leading-none transition-colors",
           "text-[var(--app-text-secondary)] hover:bg-[var(--app-surface-hover)] hover:text-[var(--app-text-primary)]",
           isActive && "bg-[var(--app-surface-soft)] text-primary font-normal",
           isCollapsed && "justify-center",
         )}
       >
-        <Icon className="h-5 w-5 flex-shrink-0" strokeWidth={SIDEBAR_ICON_STROKE} />
+        <Icon className="h-[18px] w-[18px] flex-shrink-0" strokeWidth={SIDEBAR_ICON_STROKE} />
         {!isCollapsed && <span>{label}</span>}
       </Link>
     );
@@ -209,8 +209,8 @@ function SuperAdminSidebar({
   return (
     <aside
       className={cn(
-        "relative my-2 ml-2 mr-0 flex h-[calc(100%-16px)] flex-shrink-0 flex-col rounded-[6px] transition-[width] duration-200",
-        isCollapsed ? "w-16" : "w-56",
+        "app-sidebar relative my-2 ml-2 mr-0 flex h-[calc(100%-16px)] flex-shrink-0 flex-col rounded-[6px] transition-[width] duration-200 ease-out",
+        isCollapsed ? "w-14" : "w-[208px]",
       )}
       style={{ backgroundColor: SIDEBAR_BACKGROUND }}
     >
@@ -233,30 +233,24 @@ function SuperAdminSidebar({
                 unoptimized
               />
             </div>
-            <Button
-              variant="ghost"
-              size="icon"
-              className="h-7 w-7 text-[var(--app-text-tertiary)] hover:text-[var(--app-text-primary)] hover:bg-[var(--app-surface-hover)] rounded-[6px]"
-              onClick={toggleCollapsed}
-              aria-label="Recolher menu"
-            >
-              <ChevronLeft className="h-4 w-4" strokeWidth={SIDEBAR_CHEVRON_STROKE} />
-            </Button>
           </>
         )}
       </div>
 
-      {isCollapsed && (
-        <Button
-          variant="outline"
-          size="icon"
-          className="absolute -right-3 top-14 z-50 flex h-6 w-6 items-center justify-center rounded-[6px] border border-white/[0.055] bg-[var(--app-sidebar)] text-[var(--app-text-secondary)] shadow-none hover:bg-[var(--app-surface-hover)] hover:text-[var(--app-text-primary)]"
-          onClick={toggleCollapsed}
-          aria-label="Expandir menu"
-        >
-          <ChevronRight className="h-3 w-3" strokeWidth={SIDEBAR_CHEVRON_STROKE} />
-        </Button>
-      )}
+      <button
+        type="button"
+        onClick={toggleCollapsed}
+        aria-label={isCollapsed ? "Expandir menu" : "Recolher menu"}
+        className="group absolute -right-4 top-4 z-50 flex h-7 w-7 items-center justify-center border-0 bg-transparent p-0 text-[var(--app-text-secondary)] shadow-none hover:bg-transparent hover:text-[var(--app-text-primary)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--app-text-primary)]"
+      >
+        <span className="flex h-5 w-5 items-center justify-center rounded-[5px] bg-[var(--app-surface-hover)] transition-colors group-hover:bg-[var(--app-border-strong)]">
+          {isCollapsed ? (
+            <ChevronRight className="h-3 w-3" strokeWidth={SIDEBAR_CHEVRON_STROKE} />
+          ) : (
+            <ChevronLeft className="h-3 w-3" strokeWidth={SIDEBAR_CHEVRON_STROKE} />
+          )}
+        </span>
+      </button>
 
       <nav className="flex-1 overflow-y-auto px-2 py-4 scrollbar-thin">
         <ul className="space-y-1">
@@ -432,7 +426,7 @@ export function SuperAdminLayout({ children }: { children: ReactNode }) {
         <section className="app-card max-w-xl p-6 text-center" aria-labelledby="superadmin-validation-title">
           <ShieldCheck className="mx-auto mb-4 h-10 w-10 text-primary" />
           <h1 id="superadmin-validation-title" className="app-page-title">Não foi possível validar seu acesso</h1>
-          <p className="mt-2 text-sm text-muted-foreground" role="alert">{organizationsError}</p>
+          <p className="mt-2 text-[12px] font-light text-muted-foreground" role="alert">{organizationsError}</p>
           <Button
             type="button"
             className="mt-5 bg-primary text-primary-foreground shadow-none hover:bg-primary/90"
@@ -451,7 +445,7 @@ export function SuperAdminLayout({ children }: { children: ReactNode }) {
         <section className="app-card max-w-xl p-6 text-center" aria-labelledby="superadmin-access-title">
           <ShieldCheck className="mx-auto mb-4 h-10 w-10 text-primary" />
           <h1 id="superadmin-access-title" className="app-page-title">Painel exclusivo para superadmin</h1>
-          <p className="mt-2 text-sm text-muted-foreground">
+          <p className="mt-2 text-[12px] font-light text-muted-foreground">
             Esta área centraliza dados de plataforma e não fica disponível para usuários comuns ou admins de organização.
           </p>
           <Button asChild className="mt-5 bg-primary text-primary-foreground shadow-none hover:bg-primary/90">
@@ -484,7 +478,7 @@ export function SuperAdminLayout({ children }: { children: ReactNode }) {
         </Sheet>
 
         <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
-          <header className="relative sticky top-0 z-40 flex h-16 shrink-0 items-center bg-[var(--app-background)] px-4 after:absolute after:bottom-0 after:left-4 after:right-4 after:h-px after:bg-[var(--app-border)] md:px-6 md:after:left-6 md:after:right-6">
+          <header className="sticky top-0 z-40 flex h-16 shrink-0 items-center border-0 bg-transparent px-5 shadow-none md:px-8">
             <Button
               variant="ghost"
               size="icon"
@@ -497,7 +491,7 @@ export function SuperAdminLayout({ children }: { children: ReactNode }) {
               <Menu className="h-5 w-5" strokeWidth={SIDEBAR_CHEVRON_STROKE} />
             </Button>
 
-            <h1 className="app-page-title max-w-[180px] truncate sm:max-w-none">
+            <h1 className="app-page-title ml-2 max-w-[180px] truncate sm:max-w-none lg:ml-0">
               {pageTitle}
             </h1>
 
@@ -505,7 +499,7 @@ export function SuperAdminLayout({ children }: { children: ReactNode }) {
               <Button
                 variant="ghost"
                 size="icon"
-                className="h-10 w-10 rounded-[6px] bg-[var(--app-surface-soft)] text-muted-foreground hover:bg-[var(--app-surface-hover)] hover:text-foreground"
+                className="relative h-10 w-10 rounded-[6px] border-0 bg-card text-muted-foreground shadow-none transition-colors hover:bg-[var(--app-surface-hover)] hover:text-foreground"
                 onClick={() => setTheme(isDarkTheme ? "light" : "dark")}
                 aria-label={isDarkTheme ? "Ativar tema claro" : "Ativar tema escuro"}
                 title={isDarkTheme ? "Ativar tema claro" : "Ativar tema escuro"}
@@ -516,10 +510,10 @@ export function SuperAdminLayout({ children }: { children: ReactNode }) {
                 <DropdownMenuTrigger asChild>
                   <Button
                     variant="ghost"
-                    className="group h-11 gap-3 rounded-[6px] bg-[var(--app-surface-soft)] pl-1.5 pr-2 shadow-none transition-colors hover:bg-[var(--app-surface-hover)]"
+                    className="group h-10 gap-3 rounded-[6px] border-0 bg-card pl-1.5 pr-2 shadow-none transition-colors hover:bg-[var(--app-surface-hover)]"
                     aria-label={`Abrir menu da conta de ${accountLabel}`}
                   >
-                    <Avatar className="h-8 w-8 border border-[var(--app-border)]">
+                    <Avatar className="h-8 w-8 border-0">
                       {profile?.avatar_url ? (
                         <AvatarImage src={profile.avatar_url} alt="" className="object-cover" />
                       ) : (
@@ -537,7 +531,7 @@ export function SuperAdminLayout({ children }: { children: ReactNode }) {
                         {accountEmail}
                       </span>
                     </div>
-                    <div className="flex h-7 w-7 flex-shrink-0 items-center justify-center rounded-[6px] bg-[var(--app-surface-hover)] transition-colors group-hover:bg-primary group-hover:text-primary-foreground">
+                    <div className="flex h-7 w-7 flex-shrink-0 items-center justify-center rounded-[4px] bg-primary text-primary-foreground transition-colors group-hover:bg-primary/90">
                       <ChevronDown className="h-3 w-3" />
                     </div>
                   </Button>

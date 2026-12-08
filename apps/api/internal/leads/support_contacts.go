@@ -150,6 +150,8 @@ type ContactListFilter struct {
 	Mode                  string
 	ResponseMode          string
 	ExpectedExportVersion string
+	ExportProjection      string `json:",omitempty"`
+	Property              leadPropertyFilter
 }
 
 type LeadVisibility struct {
@@ -200,6 +202,7 @@ func ParseContactListFilter(values url.Values) (ContactListFilter, error) {
 		Mode:                  strings.ToLower(cleanContactFilterValue(values.Get("mode"))),
 		ResponseMode:          strings.ToLower(strings.TrimSpace(values.Get("responseMode"))),
 		ExpectedExportVersion: strings.TrimSpace(values.Get("expectedExportVersion")),
+		ExportProjection:      strings.TrimSpace(values.Get("exportProjection")),
 	}
 	for name, item := range map[string]struct {
 		value   string
@@ -221,6 +224,10 @@ func ParseContactListFilter(values url.Values) (ContactListFilter, error) {
 		if strings.ContainsRune(value, '\x00') {
 			return ContactListFilter{}, fmt.Errorf("%w: invalid campaignIds", ErrInvalidInput)
 		}
+	}
+	filter.Property, err = parseLeadPropertyFilter(values)
+	if err != nil {
+		return ContactListFilter{}, err
 	}
 	from, err := parseOptionalTime(filter.CreatedFrom)
 	if err != nil {
@@ -265,6 +272,10 @@ func ParseContactListFilter(values url.Values) (ContactListFilter, error) {
 	}
 	if filter.Mode == "" {
 		filter.Mode = "compact"
+	}
+	if filter.ExportProjection != "" && (filter.ExportProjection != "identity" || filter.Mode != "export" ||
+		filter.ResponseMode != "page" || filter.SortBy != "created_at") {
+		return ContactListFilter{}, fmt.Errorf("%w: exportProjection requires a paginated export sorted by creation date", ErrInvalidInput)
 	}
 	if filter.Mode == "export" {
 		filter.Mode = "full"
@@ -865,6 +876,7 @@ func buildContactWhere(tenantContext tenant.Context, filter ContactListFilter) (
 		AdSet:     filter.AdSetID,
 		Ad:        filter.AdID,
 	})
+	appendLeadPropertyFilterConditions(&args, &where, "l", filter.Property)
 	if filter.CreatedFrom != "" {
 		add("l.created_at >= $%d::timestamptz", filter.CreatedFrom)
 	}

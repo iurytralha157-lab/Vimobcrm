@@ -49,6 +49,7 @@ import { cn } from '@/lib/utils';
 import styles from '@/components/features/contacts/ContactTransferDialog.module.css';
 import { contactsAPI } from '@/lib/api/contacts';
 import { pipelinesAPI } from '@/lib/api/pipelines';
+import { usersAPI } from '@/lib/api/users';
 import {
   decodeContactsCSV,
   parseContactsCSVRecords,
@@ -61,8 +62,9 @@ import {
 } from '@/lib/lead-distribution-outcome';
 import { createTagInputSchema } from '@/lib/validation/crm-support';
 import { leadCreateInputSchema } from '@/lib/validation/leads';
+import { MAX_IMPORT_ASSIGNEE_EMAILS } from '@/lib/validation/users';
 import { createImportTagResolver, importTagOutcomeUnknown, resolveImportRowTagsIfValid } from '@/components/features/contacts/import-contacts-validation';
-import { assignContactImportKeys, ContactImportFileError, ignoredContactImportColumns, normalizeContactImportLookup, normalizeContactImportRows, resolveContactImportReference, type ParsedContact } from '@/components/features/contacts/contact-import-columns';
+import { assignContactImportKeys, contactImportAssigneeEmail, ContactImportFileError, ignoredContactImportColumns, normalizeContactImportLookup, normalizeContactImportRows, resolveContactImportReference, type ParsedContact } from '@/components/features/contacts/contact-import-columns';
 import { parseContactsWorksheet } from '@/components/features/contacts/parse-contacts-xlsx';
 import { parseContactTags } from '@/lib/contact-tag-transfer';
 import { contactImportTagAdapter } from '@/lib/api/contact-import-tags';
@@ -518,6 +520,20 @@ export function ImportContactsDialog({ open, onOpenChange }: ImportContactsDialo
         });
 
       const activeUsers = users.filter((user) => user.is_active);
+      const assigneeIDsByEmail = new Map<string, string>();
+      if (canAssignImportedLeads && !isAutoDistribute) {
+        const emails = [...new Set(parsedData.flatMap((row) => contactImportAssigneeEmail(row.responsavel) ?? []))];
+        for (let offset = 0; offset < emails.length; offset += MAX_IMPORT_ASSIGNEE_EMAILS) {
+          assertImportScope();
+          const batch = emails.slice(offset, offset + MAX_IMPORT_ASSIGNEE_EMAILS);
+          const ids = await usersAPI.resolveImportAssignees(batch, organizationId);
+          assertImportScope();
+          batch.forEach((email, index) => {
+            const id = ids[index];
+            if (id) assigneeIDsByEmail.set(email, id);
+          });
+        }
+      }
 
       assertImportScope();
       const originalTagAdapter = contactImportTagAdapter(organizationId, user.id, sessionId);
@@ -603,7 +619,10 @@ export function ImportContactsDialog({ open, onOpenChange }: ImportContactsDialo
           if (!canAssignImportedLeads) {
             validationErrors.push(`Responsável "${contact.responsavel}" não pode ser aplicado com sua permissão`);
           } else {
-            const reference = resolveContactImportReference(contact.responsavel, contact.assigned_user_id, activeUsers, 'Responsável');
+            const email = contactImportAssigneeEmail(contact.responsavel);
+            const matchedID = email && assigneeIDsByEmail.get(email);
+            const available = matchedID ? [{ id: matchedID, name: '', email }] : activeUsers;
+            const reference = resolveContactImportReference(contact.responsavel, contact.assigned_user_id, available, 'Responsável');
             if (reference.id) contactAssigneeId = reference.id;
             if (reference.error) validationErrors.push(reference.error);
           }
@@ -811,7 +830,7 @@ export function ImportContactsDialog({ open, onOpenChange }: ImportContactsDialo
 
     // Get a sample user and pipeline for the template
       const sampleUser = users.find((user) => user.id === selectedAssignee && user.is_active);
-      const sampleAssignee = sampleUser?.email || sampleUser?.id || '';
+      const sampleAssignee = sampleUser?.id || '';
       const firstPipeline = pipelines.find((pipeline) => pipeline.id === selectedPipeline && pipeline.is_active !== false)?.name || '';
       const firstStage = firstPipeline ? [...stagesData].filter((stage) => stage.is_active !== false).sort((left, right) => getStagePosition(left) - getStagePosition(right))[0]?.name || '' : '';
 
@@ -960,6 +979,7 @@ export function ImportContactsDialog({ open, onOpenChange }: ImportContactsDialo
 
         <FormWizardLayout
           className={styles.wizard}
+          stepsPlacement="top"
           contentClassName={isFileStep ? styles.fileContent : undefined}
           newsButtonClassName={styles.newsButton}
           steps={[

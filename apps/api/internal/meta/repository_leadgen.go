@@ -5,12 +5,14 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"slices"
+	"strconv"
 	"strings"
 
 	"github.com/jackc/pgx/v5"
 )
 
-func (repo Repository) processLeadgenChange(ctx context.Context, webhookPayload map[string]any, change leadgenChange) LeadgenResult {
+func (repo Repository) processLeadgenChange(ctx context.Context, change leadgenChange) LeadgenResult {
 	result := LeadgenResult{
 		Status:    "failed",
 		LeadgenID: change.LeadgenID,
@@ -19,6 +21,7 @@ func (repo Repository) processLeadgenChange(ctx context.Context, webhookPayload 
 	}
 	if strings.TrimSpace(change.PageID) == "" || strings.TrimSpace(change.FormID) == "" || strings.TrimSpace(change.LeadgenID) == "" {
 		result.Error = "leadgen payload is missing page_id, form_id or leadgen_id"
+		result.itemReason = itemReasonInvalid
 		return result
 	}
 
@@ -26,10 +29,21 @@ func (repo Repository) processLeadgenChange(ctx context.Context, webhookPayload 
 	if errors.Is(err, pgx.ErrNoRows) {
 		result.Status = "skipped"
 		result.Error = "active Meta form route was not found for page and form"
+		result.itemReason = itemReasonRouteMissing
 		return result
 	}
 	if err != nil {
 		result.Error = err.Error()
+		if errors.Is(err, ErrAmbiguousLeadgenRoute) {
+			result.itemReason = itemReasonRouteConflict
+		}
+		return result
+	}
+	if err := bindWebhookItemOrganization(ctx, repo.db.Pool(), integration.OrganizationID); err != nil {
+		result.Error = err.Error()
+		if errors.Is(err, errWebhookItemOwnerChanged) {
+			result.itemReason = itemReasonOwnerChanged
+		}
 		return result
 	}
 	result.OrganizationID = integration.OrganizationID
@@ -49,8 +63,11 @@ func (repo Repository) processLeadgenChange(ctx context.Context, webhookPayload 
 	if err != nil {
 		result.Error = err.Error()
 		result.DetailsPending = true
+		result.itemReason = itemReasonProvider
+		if !isRetryableMetaWebhookFailure("failed", err.Error()) {
+			result.itemReason = itemReasonPermanent
+		}
 		if leadMatch.LeadID != "" {
-			result.Status = "duplicate"
 			result.LeadID = leadMatch.LeadID
 			return result
 		}
@@ -69,11 +86,17 @@ func (repo Repository) processLeadgenChange(ctx context.Context, webhookPayload 
 	case metaLeadIntakeIgnoreTest:
 		result.Status = "skipped"
 		result.Error = ""
+		result.itemReason = itemReasonDiscarded
 		return result
 	case metaLeadIntakeWaitForIdentity:
 		result.Status = "skipped"
 		result.DetailsPending = true
 		result.Error = "Meta lead details are incomplete: a non-empty provider field mapped to name is required"
+		result.itemReason = itemReasonProvider
+		if slices.Contains(lead.MappingReview, "name") || slices.Contains(lead.MappingReview, "source") {
+			result.Error = "Meta form field mapping requires review before name can be resolved"
+			result.itemReason = itemReasonMapping
+		}
 		return result
 	}
 	var pendingReentry *pendingMetaLeadReentry
@@ -94,8 +117,9 @@ func (repo Repository) processLeadgenChange(ctx context.Context, webhookPayload 
 		}
 	}
 	if leadMatch.LeadID != "" {
-		if err := repo.enrichPendingMetaLead(ctx, webhookPayload, details, change, integration, formConfig, leadMatch.LeadID, lead); err != nil {
+		if err := repo.enrichPendingMetaLead(ctx, details, change, integration, formConfig, leadMatch.LeadID, lead); err != nil {
 			result.Error = err.Error()
+			result.itemReason = metaIntakeMutationReason(err)
 			return result
 		}
 		result.Status = "processed"
@@ -104,7 +128,7 @@ func (repo Repository) processLeadgenChange(ctx context.Context, webhookPayload 
 		return result
 	}
 
-	leadID, reentry, err := repo.persistLead(ctx, webhookPayload, details, change, integration, formConfig, lead, "", pendingReentry)
+	leadID, reentry, err := repo.persistLead(ctx, details, change, integration, formConfig, lead, "", pendingReentry)
 	if err != nil {
 		var duplicateErr duplicateLeadgenError
 		if errors.As(err, &duplicateErr) {
@@ -114,6 +138,7 @@ func (repo Repository) processLeadgenChange(ctx context.Context, webhookPayload 
 			return result
 		}
 		result.Error = err.Error()
+		result.itemReason = metaIntakeMutationReason(err)
 		return result
 	}
 
@@ -222,6 +247,7 @@ func resolveLeadgenRoute(ctx context.Context, queryer leadgenRouteQueryer, pageI
 		DefaultStatus:  cleanAnyString(integrationItem["default_status"]),
 		FieldMapping:   stringMap(integrationItem["field_mapping"]),
 	}
+	integration.RouteRevision, _ = strconv.ParseInt(textFromAny(integrationItem["route_revision"]), 10, 64)
 	formConfig := metaFormConfig{
 		ID:                 stringFromMap(formConfigItem, "id"),
 		OrganizationID:     stringFromMap(formConfigItem, "organization_id"),
@@ -243,6 +269,7 @@ func resolveLeadgenRoute(ctx context.Context, queryer leadgenRouteQueryer, pageI
 		FieldMapping:       stringMap(formConfigItem["field_mapping"]),
 		CustomFieldsConfig: stringSlice(formConfigItem["custom_fields_config"]),
 	}
+	formConfig.RouteRevision, _ = strconv.ParseInt(textFromAny(formConfigItem["route_revision"]), 10, 64)
 	if integration.ID == "" || integration.OrganizationID == "" || formConfig.ID == "" ||
 		formConfig.OrganizationID != integration.OrganizationID || formConfig.IntegrationID != integration.ID {
 		return metaIntegration{}, metaFormConfig{}, errors.New("resolved Meta leadgen route is incomplete")

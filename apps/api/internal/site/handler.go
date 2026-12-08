@@ -23,7 +23,10 @@ type Handler struct {
 	publicClientIPResolver publicingress.ClientIPResolver
 }
 
-const maxSiteAssetBytes = 10 << 20
+const (
+	maxSiteAssetBytes   = 10 << 20
+	maxSiteFaviconBytes = 1 << 20
+)
 
 func NewHandler(repo Repository, publishers ...realtime.Publisher) Handler {
 	publisher := realtime.Publisher(realtime.NoopPublisher{})
@@ -96,7 +99,7 @@ func (handler Handler) UploadAsset(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	assetType, contentType, size, fileName, body, cleanup, err := parseAssetUpload(w, r)
+	assetType, contentType, size, body, cleanup, err := parseAssetUpload(w, r)
 	if cleanup != nil {
 		defer cleanup()
 	}
@@ -105,7 +108,7 @@ func (handler Handler) UploadAsset(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	uploaded, err := handler.repo.UploadAsset(r.Context(), tenantContext, assetType, contentType, size, fileName, body)
+	uploaded, err := handler.repo.UploadAsset(r.Context(), tenantContext, assetType, contentType, size, body)
 	if err != nil {
 		writeSiteError(w, r, err)
 		return
@@ -264,6 +267,7 @@ func (handler Handler) ReorderSearchFilters(w http.ResponseWriter, r *http.Reque
 }
 
 func (handler Handler) ResolvePublicSite(w http.ResponseWriter, r *http.Request) {
+	w.Header().Set("Cache-Control", "no-store")
 	domain := strings.TrimSpace(r.URL.Query().Get("domain"))
 	if domain == "" {
 		domain = strings.TrimSpace(r.Host)
@@ -506,10 +510,10 @@ func optionalStringValue(value *string) string {
 	return strings.TrimSpace(*value)
 }
 
-func parseAssetUpload(w http.ResponseWriter, r *http.Request) (string, string, int64, string, io.Reader, func(), error) {
+func parseAssetUpload(w http.ResponseWriter, r *http.Request) (string, string, int64, io.Reader, func(), error) {
 	r.Body = http.MaxBytesReader(w, r.Body, maxSiteAssetBytes+(1<<20))
 	if err := r.ParseMultipartForm(maxSiteAssetBytes + (1 << 20)); err != nil {
-		return "", "", 0, "", nil, nil, fmt.Errorf("%w: invalid multipart form", ErrInvalidInput)
+		return "", "", 0, nil, nil, fmt.Errorf("%w: invalid multipart form", ErrInvalidInput)
 	}
 	cleanup := func() {
 		if r.MultipartForm != nil {
@@ -518,64 +522,76 @@ func parseAssetUpload(w http.ResponseWriter, r *http.Request) (string, string, i
 	}
 
 	assetType := strings.TrimSpace(r.FormValue("type"))
+	if !isAllowedAssetType(assetType) {
+		cleanup()
+		return "", "", 0, nil, nil, ErrInvalidInput
+	}
 	file, fileHeader, err := r.FormFile("file")
 	if err != nil {
 		cleanup()
-		return "", "", 0, "", nil, nil, fmt.Errorf("%w: file is required", ErrInvalidInput)
+		return "", "", 0, nil, nil, fmt.Errorf("%w: file is required", ErrInvalidInput)
 	}
-	if fileHeader.Size <= 0 || fileHeader.Size > maxSiteAssetBytes {
-		file.Close()
+	closeUpload := func() {
+		_ = file.Close()
 		cleanup()
-		return "", "", 0, "", nil, nil, fmt.Errorf("%w: invalid file size", ErrInvalidInput)
+	}
+	if !validSiteAssetSize(assetType, fileHeader.Size) {
+		closeUpload()
+		return "", "", 0, nil, nil, fmt.Errorf("%w: invalid file size", ErrInvalidInput)
 	}
 
-	buffer := make([]byte, 512)
-	readBytes, err := file.Read(buffer)
-	if err != nil && !errors.Is(err, io.EOF) {
-		file.Close()
-		cleanup()
-		return "", "", 0, "", nil, nil, fmt.Errorf("%w: could not read file", ErrInvalidInput)
+	buffer := make([]byte, min(512, fileHeader.Size))
+	if _, err := io.ReadFull(file, buffer); err != nil {
+		closeUpload()
+		return "", "", 0, nil, nil, fmt.Errorf("%w: could not read file", ErrInvalidInput)
 	}
-	buffer = buffer[:readBytes]
 
-	contentType, err := normalizeAssetContentType(http.DetectContentType(buffer), fileHeader.Header.Get("Content-Type"))
+	contentType, err := normalizeAssetContentType(assetType, buffer, fileHeader.Header.Get("Content-Type"))
 	if err != nil {
-		file.Close()
-		cleanup()
-		return "", "", 0, "", nil, nil, err
+		closeUpload()
+		return "", "", 0, nil, nil, err
 	}
 
-	return assetType, contentType, fileHeader.Size, fileHeader.Filename, io.MultiReader(bytes.NewReader(buffer), file), func() {
-		file.Close()
-		cleanup()
-	}, nil
+	return assetType, contentType, fileHeader.Size, io.MultiReader(bytes.NewReader(buffer), file), closeUpload, nil
 }
 
-func normalizeAssetContentType(detected string, declared string) (string, error) {
-	detected = cleanContentType(detected)
-	declared = cleanContentType(declared)
+func validSiteAssetSize(assetType string, size int64) bool {
+	return size > 0 && size <= maxSiteAssetBytes && (assetType != "favicon" || size <= maxSiteFaviconBytes)
+}
 
-	if isAllowedAssetContentType(detected) {
-		return detected, nil
+func normalizeAssetContentType(assetType string, prefix []byte, declared string) (string, error) {
+	detected := cleanContentType(http.DetectContentType(prefix))
+	if detected == "image/x-icon" && (len(prefix) < 6 || prefix[2] != 1 || prefix[4] == 0 && prefix[5] == 0) {
+		return "", ErrInvalidInput
 	}
-	if isAllowedAssetContentType(declared) {
-		return declared, nil
+	if !isAllowedAssetContentType(assetType, detected) {
+		return "", ErrInvalidInput
 	}
-	return "", ErrInvalidInput
+
+	declared = cleanContentType(declared)
+	if declared != "" && declared != "application/octet-stream" && declared != detected {
+		return "", ErrInvalidInput
+	}
+	return detected, nil
 }
 
 func cleanContentType(value string) string {
 	value = strings.ToLower(strings.TrimSpace(value))
 	if before, _, ok := strings.Cut(value, ";"); ok {
-		return strings.TrimSpace(before)
+		value = strings.TrimSpace(before)
+	}
+	if value == "image/vnd.microsoft.icon" {
+		return "image/x-icon"
 	}
 	return value
 }
 
-func isAllowedAssetContentType(value string) bool {
+func isAllowedAssetContentType(assetType, value string) bool {
 	switch value {
-	case "image/jpeg", "image/png", "image/webp", "image/gif", "image/svg+xml", "image/x-icon", "image/vnd.microsoft.icon":
+	case "image/jpeg", "image/png", "image/webp", "image/gif":
 		return true
+	case "image/x-icon":
+		return assetType == "favicon"
 	default:
 		return false
 	}
@@ -589,6 +605,14 @@ func writeSiteError(w http.ResponseWriter, r *http.Request, err error) {
 		httpserver.WriteError(w, r, http.StatusServiceUnavailable, "lead_intake_destination_unavailable", "The contact destination is unavailable.")
 	case errors.Is(err, ErrSiteNotFound):
 		httpserver.WriteError(w, r, http.StatusNotFound, "site_not_found", "Site was not found.")
+	case errors.Is(err, ErrSitePublicationAddressRequired):
+		httpserver.WriteError(w, r, http.StatusUnprocessableEntity, "site_publication_address_required", "Informe um endereço Vimob válido ou verifique o domínio próprio para manter o site no ar.")
+	case errors.Is(err, ErrSiteSlugInUse):
+		httpserver.WriteError(w, r, http.StatusConflict, "site_slug_in_use", "Este endereço Vimob já está em uso.")
+	case errors.Is(err, ErrSiteDomainInUse):
+		httpserver.WriteError(w, r, http.StatusConflict, "site_domain_in_use", "Este domínio já está em uso.")
+	case errors.Is(err, ErrDomainChallengeChanged):
+		httpserver.WriteError(w, r, http.StatusConflict, "site_domain_challenge_changed", "O domínio ou o desafio mudou. Confira a configuração e tente novamente.")
 	case errors.Is(err, ErrMenuItemNotFound):
 		httpserver.WriteError(w, r, http.StatusNotFound, "site_menu_item_not_found", "Site menu item was not found.")
 	case errors.Is(err, ErrSearchFilterNotFound):

@@ -32,6 +32,7 @@ async function requireResult(deps: GoogleTasksDeliveryDependencies, name: string
 
 async function ensureList(context: GoogleTasksDeliveryContext, deps: GoogleTasksDeliveryDependencies): Promise<string> {
   if (typeof context.connection.tasks_list_id === "string" && context.connection.tasks_list_id) return context.connection.tasks_list_id;
+  await deps.assertSnapshot();
   const state = record(await deps.rpc("google_tasks_begin_list_creation", jobArgs(context.job)));
   const existing = state.list_id || state.tasks_list_id;
   if (typeof existing === "string" && existing) return existing;
@@ -105,11 +106,13 @@ export async function pushGoogleTask(context: GoogleTasksDeliveryContext, deps: 
     task = await requireOwnedGoogleTask(deps.request, listId, String(link.task_id), link.creation_attempt);
     if (!task || task.deleted) return markReview(context, deps, link, "A tarefa vinculada foi removida no Google. Revisao necessaria.");
   } else {
+    const createPath = `/lists/${encodeURIComponent(listId)}/tasks`;
+    const createBody = JSON.stringify(body);
+    await deps.assertSnapshot();
     const started = record(await deps.rpc("google_tasks_mark_create_started", { ...jobArgs(context.job), p_link_id: link.id }));
     if (started.can_create === true) {
-      await deps.assertSnapshot();
       try {
-        task = await tasksJson(deps.request, `/lists/${encodeURIComponent(listId)}/tasks`, { method: "POST", body: JSON.stringify(body) });
+        task = await tasksJson(deps.request, createPath, { method: "POST", body: createBody });
       } catch (error) {
         // A definitive 4xx (except a timeout) did not create a task. Unknown
         // network/5xx outcomes keep started and must be reconciled, never POSTed twice.

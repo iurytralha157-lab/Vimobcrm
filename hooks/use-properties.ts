@@ -238,7 +238,7 @@ export function useInfiniteProperties(
   search?: string,
   pageSize: number = 24,
   filters: PropertyFilters = {},
-  options: { enabled?: boolean } = {},
+  options: { enabled?: boolean; refreshOnReturn?: boolean } = {},
 ) {
   const { user } = useAuth();
   const organizationId = useOrganizationId();
@@ -294,6 +294,10 @@ export function useInfiniteProperties(
         [1, 5],
       ),
     staleTime: 1000 * 30,
+    ...(options.refreshOnReturn && {
+      refetchOnMount: "always" as const,
+      refetchOnWindowFocus: true,
+    }),
     enabled: !!user?.id && !!organizationId && options.enabled !== false,
   });
 }
@@ -457,6 +461,10 @@ export function useUpdateProperty(
       });
       queryClient.invalidateQueries({
         queryKey: ["property-history", organizationId, variables.id],
+      });
+      queryClient.invalidateQueries({
+        queryKey: ["property-publications", organizationId],
+        refetchType: "none",
       });
       if (data?.id) {
         queryClient.invalidateQueries({

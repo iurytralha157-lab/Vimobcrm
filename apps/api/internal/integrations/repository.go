@@ -18,6 +18,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgconn"
+	"github.com/vimob-crm/vimob-crm/apps/api/internal/metafields"
 	"github.com/vimob-crm/vimob-crm/apps/api/internal/permissions"
 	"github.com/vimob-crm/vimob-crm/apps/api/internal/pgvalue"
 	"github.com/vimob-crm/vimob-crm/apps/api/internal/propertyscope"
@@ -939,6 +940,15 @@ func (repo Repository) SaveMetaFormConfig(ctx context.Context, tenantContext ten
 	request.AutoTags = autoTagIDs
 	request.DefaultValues = nonNilMap(request.DefaultValues)
 	request.DefaultValues["auto_tags"] = autoTagIDs
+	assignedUserProvided := request.AssignedUserID != nil
+	assignedUserID := cleanStringOrEmpty(request.AssignedUserID)
+	if assignedUserID != "" && cleanStringOrEmpty(request.RoundRobinID) != "" {
+		// A form is routed either by a distribution queue or straight to one
+		// member; accepting both would leave the direct recipient as a silent
+		// fallback that nobody chose.
+		return nil, ErrInvalidInput
+	}
+	request.AssignedUserID = cleanString(request.AssignedUserID)
 	isActive := true
 	if request.IsActive != nil {
 		isActive = *request.IsActive
@@ -1002,6 +1012,19 @@ func (repo Repository) SaveMetaFormConfig(ctx context.Context, tenantContext ten
 					  and tag.id = requested_tag.tag_id
 				)
 			)
+			and (
+				$9 = ''
+				or exists (
+					select 1
+					from public.organization_members as member
+					join public.users as account on account.id = member.user_id
+					where member.organization_id = $1::uuid
+					  and member.user_id = nullif($9, '')::uuid
+					  and member.is_active = true
+					  and member.deleted_at is null
+					  and account.is_active is true
+				)
+			)
 	`,
 		tenantContext.OrganizationID,
 		integrationID,
@@ -1011,11 +1034,34 @@ func (repo Repository) SaveMetaFormConfig(ctx context.Context, tenantContext ten
 		tenantContext.UserID,
 		propertyscope.CanViewTeam(tenantContext),
 		autoTagIDs,
+		assignedUserID,
 	).Scan(&referencesBelongToOrganization); err != nil {
 		return nil, err
 	}
 	if !referencesBelongToOrganization {
 		return nil, ErrInvalidInput
+	}
+
+	var rawMapping []byte
+	if err := tx.QueryRow(ctx, `
+		select field_mapping
+		from public.meta_integrations
+		where organization_id = $1::uuid and id = $2::uuid
+		for share
+	`, tenantContext.OrganizationID, integrationID).Scan(&rawMapping); err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
+			return nil, ErrInvalidInput
+		}
+		return nil, err
+	}
+	var defaults map[string]any
+	_ = json.Unmarshal(rawMapping, &defaults)
+	integrationMapping := make(map[string]string, len(defaults))
+	for key, value := range defaults {
+		integrationMapping[key], _ = value.(string)
+	}
+	if _, conflicts := metafields.Resolve(integrationMapping, request.FieldMapping); len(conflicts) > 0 {
+		return nil, &metafields.ConflictError{Conflicts: conflicts}
 	}
 
 	var raw []byte
@@ -1050,7 +1096,7 @@ func (repo Repository) SaveMetaFormConfig(ctx context.Context, tenantContext ten
 			null,
 			null,
 			null,
-			null,
+			$16::uuid,
 			$5::uuid,
 			$6::uuid,
 			$7,
@@ -1068,6 +1114,10 @@ func (repo Repository) SaveMetaFormConfig(ctx context.Context, tenantContext ten
 		set integration_id = excluded.integration_id,
 		    form_name = excluded.form_name,
 		    round_robin_id = excluded.round_robin_id,
+		    assigned_user_id = case
+		        when $17::boolean then excluded.assigned_user_id
+		        else meta_form_configs.assigned_user_id
+		    end,
 		    property_id = excluded.property_id,
 		    purpose = excluded.purpose,
 		    source = excluded.source,
@@ -1079,7 +1129,7 @@ func (repo Repository) SaveMetaFormConfig(ctx context.Context, tenantContext ten
 		    is_active = excluded.is_active,
 		    updated_at = now()
 		returning to_jsonb(meta_form_configs.*)
-	`, tenantContext.OrganizationID, integrationID, formID, nullableString(cleanString(request.FormName)), nullableString(cleanString(request.RoundRobinID)), nullableString(cleanString(request.PropertyID)), nullableString(cleanString(request.Purpose)), nullableString(cleanString(request.Source)), nullableString(cleanString(request.SourceDetails)), string(defaultValuesJSON), string(autoTagsJSON), string(fieldMappingJSON), string(customFieldsJSON), tenantContext.UserID, isActive).Scan(&raw)
+	`, tenantContext.OrganizationID, integrationID, formID, nullableString(cleanString(request.FormName)), nullableString(cleanString(request.RoundRobinID)), nullableString(cleanString(request.PropertyID)), nullableString(cleanString(request.Purpose)), nullableString(cleanString(request.Source)), nullableString(cleanString(request.SourceDetails)), string(defaultValuesJSON), string(autoTagsJSON), string(fieldMappingJSON), string(customFieldsJSON), tenantContext.UserID, isActive, nullableString(request.AssignedUserID), assignedUserProvided).Scan(&raw)
 	if err != nil {
 		if isMetaFormRouteConflict(err) {
 			return nil, ErrMetaFormRouteConflict
@@ -1272,7 +1322,8 @@ func (repo Repository) MetaWebhookHealth(ctx context.Context, tenantContext tena
 			from public.meta_webhook_events
 			where organization_id = $1::uuid
 			  and received_at >= now() - interval '7 days'
-			  and status = any(array['failed', 'skipped'])
+			  and payload ? 'vimob_item_outcomes'
+			  and status = any(array['failed', 'skipped', 'deferred'])
 			order by received_at desc
 			limit 200
 		),
@@ -1294,44 +1345,7 @@ func (repo Repository) MetaWebhookHealth(ctx context.Context, tenantContext tena
 		select jsonb_build_object(
 			'counts', coalesce((select value from counts), '{}'::jsonb),
 			'lastError', (select error_message from last_error),
-			'missing', false
-		)
-	`, tenantContext.OrganizationID)
-	if err == nil {
-		return item, nil
-	}
-	if !isOptionalMetaWebhookHealthError(err) {
-		return nil, err
-	}
-
-	item, err = repo.getSingleJSON(ctx, `
-		with events as (
-			select 'failed'::text as status, error_message, created_at as received_at
-			from public.meta_webhook_events
-			where organization_id = $1::uuid
-			  and created_at >= now() - interval '7 days'
-			  and error_message is not null
-			order by created_at desc
-			limit 200
-		),
-		counts as (
-			select coalesce(jsonb_object_agg(status, count), '{}'::jsonb) as value
-			from (
-				select status, count(*)::int as count
-				from events
-				group by status
-			) grouped
-		),
-		last_error as (
-			select error_message
-			from events
-			where error_message is not null
-			order by received_at desc
-			limit 1
-		)
-		select jsonb_build_object(
-			'counts', coalesce((select value from counts), '{}'::jsonb),
-			'lastError', (select error_message from last_error),
+			'oldestDeferredAt', (select min(received_at) from events where status = 'deferred'),
 			'missing', false
 		)
 	`, tenantContext.OrganizationID)
@@ -1857,6 +1871,7 @@ func isOptionalMetaWebhookHealthError(err error) bool {
 		strings.Contains(message, "column meta_webhook_events.created_at does not exist") ||
 		strings.Contains(message, `column "status" does not exist`) ||
 		strings.Contains(message, `column "received_at" does not exist`) ||
+		strings.Contains(message, `column "payload" does not exist`) ||
 		strings.Contains(message, `column "error_message" does not exist`) ||
 		strings.Contains(message, `column "created_at" does not exist`)
 }
@@ -1894,8 +1909,7 @@ func allowedFunction(name string) bool {
 		"asaas-payment-status",
 		"asaas-cancel-payment",
 		"cleanup-orphan-members",
-		"change-password",
-		"verify-domain-dns":
+		"change-password":
 		return true
 	default:
 		return false

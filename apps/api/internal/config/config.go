@@ -78,12 +78,13 @@ type EvolutionGoConfig struct {
 }
 
 type AutomationConfig struct {
-	CommandToken             string
-	RuntimeWorkerEnabled     bool
-	RuntimeWorkerInterval    time.Duration
-	InactivityWorkerInterval time.Duration
-	WorkerRunTimeout         time.Duration
-	WorkerLockTimeout        time.Duration
+	CommandToken               string
+	RuntimeWorkerEnabled       bool
+	RuntimeDurableCoordination bool
+	RuntimeWorkerInterval      time.Duration
+	InactivityWorkerInterval   time.Duration
+	WorkerRunTimeout           time.Duration
+	WorkerLockTimeout          time.Duration
 }
 
 type DevelopmentConfig struct {
@@ -147,6 +148,7 @@ type AsaasConfig struct {
 	APIURL                 string
 	APIKey                 string
 	ReconciliationEnabled  bool
+	BillingSplitWorkers    bool
 	ReconciliationInterval time.Duration
 	ReconciliationBatch    int
 	RequestTimeout         time.Duration
@@ -262,12 +264,13 @@ func Load() (Config, error) {
 			StartupRetryInterval: parseDuration("DATABASE_STARTUP_RETRY_INTERVAL", 5*time.Second),
 		},
 		Automations: AutomationConfig{
-			CommandToken:             strings.TrimSpace(os.Getenv("AUTOMATION_COMMAND_TOKEN")),
-			RuntimeWorkerEnabled:     parseBool("AUTOMATION_RUNTIME_WORKER_ENABLED", true),
-			RuntimeWorkerInterval:    parseDuration("AUTOMATION_RUNTIME_WORKER_INTERVAL", 30*time.Second),
-			InactivityWorkerInterval: parseDuration("AUTOMATION_INACTIVITY_WORKER_INTERVAL", 5*time.Minute),
-			WorkerRunTimeout:         parseDuration("AUTOMATION_WORKER_RUN_TIMEOUT", 25*time.Second),
-			WorkerLockTimeout:        parseDuration("AUTOMATION_WORKER_LOCK_TIMEOUT", 2*time.Second),
+			CommandToken:               strings.TrimSpace(os.Getenv("AUTOMATION_COMMAND_TOKEN")),
+			RuntimeWorkerEnabled:       parseBool("AUTOMATION_RUNTIME_WORKER_ENABLED", true),
+			RuntimeDurableCoordination: parseBool("AUTOMATION_RUNTIME_DURABLE_COORDINATION_ENABLED", false),
+			RuntimeWorkerInterval:      parseDuration("AUTOMATION_RUNTIME_WORKER_INTERVAL", 30*time.Second),
+			InactivityWorkerInterval:   parseDuration("AUTOMATION_INACTIVITY_WORKER_INTERVAL", 5*time.Minute),
+			WorkerRunTimeout:           parseDuration("AUTOMATION_WORKER_RUN_TIMEOUT", 25*time.Second),
+			WorkerLockTimeout:          parseDuration("AUTOMATION_WORKER_LOCK_TIMEOUT", 2*time.Second),
 		},
 		Developments: DevelopmentConfig{
 			ReservationExpirationWorkerEnabled:  parseBool("PROPERTY_DEVELOPMENT_RESERVATION_WORKER_ENABLED", true),
@@ -375,6 +378,7 @@ func Load() (Config, error) {
 			APIURL:                 strings.TrimRight(getEnv("ASAAS_BASE_URL", "https://api.asaas.com/v3"), "/"),
 			APIKey:                 os.Getenv("ASAAS_API_KEY"),
 			ReconciliationEnabled:  parseBool("ASAAS_RECONCILIATION_ENABLED", true),
+			BillingSplitWorkers:    parseBool("ASAAS_BILLING_SPLIT_WORKERS_ENABLED", false),
 			ReconciliationInterval: parseDuration("ASAAS_RECONCILIATION_INTERVAL", 5*time.Minute),
 			ReconciliationBatch:    int(parseInt("ASAAS_RECONCILIATION_BATCH", 50)),
 			RequestTimeout:         parseDuration("ASAAS_REQUEST_TIMEOUT", 10*time.Second),

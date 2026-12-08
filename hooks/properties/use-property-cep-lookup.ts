@@ -47,7 +47,9 @@ export function usePropertyCepLookup({ scopeKey, onAddress }: Options) {
       const address = await fetchPropertyCepAddress(cep, request.controller.signal);
       if (!requests.current.isCurrent(request)) return;
       onAddress(cep, address);
-      if (!address.bairro) toast.info("O CEP não informou um bairro. Preencha o bairro manualmente.");
+      if (!address.bairro.trim() || !address.logradouro.trim()) {
+        toast.info("O CEP retornou um endereço parcial. Confira o bairro e a rua.");
+      }
     } catch (error) {
       // Manual edits and replacement requests must not report stale failures.
       if (!requests.current.isCurrent(request)) {

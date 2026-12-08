@@ -136,7 +136,7 @@ function StartAutomationDialogContent({
             </div>
           ) : !canStartAutomations ? (
             <div className="py-8 text-center" role="alert">
-              <p className="text-sm font-medium">Você não possui permissão para iniciar automações.</p>
+              <p className="text-[13px] font-normal">Você não possui permissão para iniciar automações.</p>
             </div>
           ) : isLoading ? (
             <div className="flex items-center justify-center py-8" role="status" aria-live="polite">
@@ -144,7 +144,7 @@ function StartAutomationDialogContent({
             </div>
           ) : error ? (
             <div className="py-8 text-center" role="alert">
-              <p className="text-sm font-medium">Não foi possível carregar as automações.</p>
+              <p className="text-[13px] font-normal">Não foi possível carregar as automações.</p>
               <p className="mt-1 text-xs text-muted-foreground">{getErrorMessage(error)}</p>
               <Button type="button" variant="outline" size="sm" className="mt-3" onClick={() => void refetch()}>
                 Tentar novamente
@@ -173,7 +173,7 @@ function StartAutomationDialogContent({
                     <Icon className="h-5 w-5 text-primary" />
                   </div>
                   <div className="flex-1 min-w-0">
-                    <p className="text-sm font-medium truncate">{automation.name}</p>
+                    <p className="text-[13px] font-normal truncate">{automation.name}</p>
                     <p className="text-xs text-muted-foreground">
                       {TRIGGER_TYPE_LABELS[automation.trigger_type as TriggerType] || automation.trigger_type}
                     </p>

@@ -174,6 +174,8 @@ test("contrato de Marketing normaliza resposta legada sem inventar atribuição"
   assert.equal(parsed.dailyData[0]?.crmSalesCount, null);
   assert.equal(parsed.summary.crmSalesCount, null);
   assert.equal(parsed.summary.crmAttributedSales, null);
+  assert.equal(parsed.summary.crmConfirmedFormLeads, undefined);
+  assert.equal(parsed.summary.crmPaidWhatsAppLeads, undefined);
   assert.deepEqual(parsed.media, []);
   assert.equal(parsed.connection.isConnected, false);
   assert.equal(parsed.connection.marketingTokenAvailable, false);
@@ -238,6 +240,8 @@ test("contrato de Marketing separa resultados Meta de leads atribuídos no CRM",
       reportedResults: 8,
       totalLeads: 4,
       crmAttributedLeads: 4,
+      crmConfirmedFormLeads: 2,
+      crmPaidWhatsAppLeads: 0,
       captureGap: 4,
       captureRate: 50,
     },
@@ -245,6 +249,8 @@ test("contrato de Marketing separa resultados Meta de leads atribuídos no CRM",
 
   assert.equal(parsed.summary.reportedResults, 8);
   assert.equal(parsed.summary.crmAttributedLeads, 4);
+  assert.equal(parsed.summary.crmConfirmedFormLeads, 2);
+  assert.equal(parsed.summary.crmPaidWhatsAppLeads, 0);
   assert.equal(parsed.summary.captureGap, 4);
   assert.equal(parsed.dataQuality.reportedResultsMayOverlap, true);
   assert.equal(parsed.filterOptions.accounts[0]?.id, "act_123");
@@ -254,6 +260,7 @@ test("contrato de Marketing separa resultados Meta de leads atribuídos no CRM",
 test("contrato de Marketing preserva metadados reais de conjuntos e anúncios", () => {
   const parsed = marketingCampaignInsightsSchema.parse({
     ...createEmptyMarketingCampaignInsights(),
+    dataQuality: { formReconciliationCoverage: "retained_signed_receipts_with_known_campaign" },
     campaigns: [
       {
         campaign_id: "campaign_1",
@@ -272,6 +279,7 @@ test("contrato de Marketing preserva metadados reais de conjuntos e anúncios", 
         budget: 50,
         budget_type: "daily",
         objective: "OUTCOME_LEADS",
+        formReconciliation: { knownIds: 5, matchedIds: 2, pendingIds: 1, terminalUnmatchedIds: 1, indeterminateIds: 1 },
         adsets: [
           {
             adset_id: "adset_1",
@@ -296,6 +304,12 @@ test("contrato de Marketing preserva metadados reais de conjuntos e anúncios", 
 
   const adset = parsed.campaigns[0]?.adsets[0];
   const ad = adset?.ads[0];
+  assert.equal(parsed.campaigns[0]?.formReconciliation?.terminalUnmatchedIds, 1);
+  assert.equal(parsed.dataQuality.formReconciliationCoverage, "retained_signed_receipts_with_known_campaign");
+  assert.equal(marketingCampaignInsightsSchema.safeParse({
+    ...parsed,
+    campaigns: [{ ...parsed.campaigns[0], formReconciliation: { ...parsed.campaigns[0]?.formReconciliation, knownIds: 0 } }],
+  }).success, false);
   assert.equal(adset?.budget, 25);
   assert.equal(adset?.budget_type, "daily");
   assert.equal(adset?.optimization_goal, "LEAD_GENERATION");

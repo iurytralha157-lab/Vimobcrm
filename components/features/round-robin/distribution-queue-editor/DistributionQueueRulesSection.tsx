@@ -1,13 +1,9 @@
-import { ChevronDown, Filter, Plus, X } from "lucide-react";
+import { Filter, Plus, X } from "lucide-react";
 
 import type { PropertyPickerProperty } from "@/components/features/properties/PropertyPickerDialog";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import {
-  Collapsible,
-  CollapsibleContent,
-  CollapsibleTrigger,
-} from "@/components/ui/collapsible";
+import { EDITOR_HINT_CLASS_NAME, EDITOR_ROW_CLASS_NAME, EDITOR_SECONDARY_BUTTON_CLASS_NAME, EditorSection } from "@/components/shared/forms/EditorSection";
 import { Label } from "@/components/ui/label";
 import {
   Select,
@@ -34,7 +30,6 @@ import { cn } from "@/lib/utils";
 import { DistributionQueueConditionValueEditor } from "@/components/features/round-robin/distribution-queue-editor/DistributionQueueConditionValueEditor";
 
 interface DistributionQueueRulesSectionProps {
-  open: boolean;
   conditions: DistributionQueueCondition[];
   availableConditionTypes: readonly {
     value: DistributionQueueConditionType;
@@ -58,7 +53,6 @@ interface DistributionQueueRulesSectionProps {
   tagsError: boolean;
   properties: PropertyPickerProperty[];
   hasPropertiesModule: boolean;
-  onToggle: () => void;
   onAddCondition: () => void;
   onUpdateCondition: (
     conditionId: string,
@@ -69,7 +63,6 @@ interface DistributionQueueRulesSectionProps {
 }
 
 export function DistributionQueueRulesSection({
-  open,
   conditions,
   availableConditionTypes,
   hasWhatsAppMessageCondition,
@@ -90,53 +83,38 @@ export function DistributionQueueRulesSection({
   tagsError,
   properties,
   hasPropertiesModule,
-  onToggle,
   onAddCondition,
   onUpdateCondition,
   onRemoveCondition,
   onIgnoreAvailabilityChange,
 }: DistributionQueueRulesSectionProps) {
   return (
-    <Collapsible
-      data-tour="distribution-queue-rules"
-      open={open}
-      onOpenChange={onToggle}
+    <EditorSection
+      tourId="distribution-queue-rules"
+      icon={Filter}
+      title="Critérios de entrada"
+      description="O lead entra na fila quando bate em qualquer um deles"
+      className="flex-1"
+      actions={!hasValidCriteria ? (
+        <Badge className="h-5 shrink-0 rounded-full border-0 bg-primary/15 px-2 text-[10px] font-normal text-primary shadow-none hover:bg-primary/15">
+          Pendente
+        </Badge>
+      ) : (
+        <Badge
+          variant="secondary"
+          className="h-5 shrink-0 rounded-full border-0 bg-[var(--app-surface-solid)] px-2 text-[10px] font-normal"
+        >
+          {conditions.length}
+        </Badge>
+      )}
     >
-      <CollapsibleTrigger className="flex w-full items-center justify-between rounded-[6px] border-0 bg-[var(--app-surface-muted)] px-3 py-2 text-left transition-colors hover:bg-[var(--app-surface-hover)] data-[state=open]:bg-primary/10">
-        <div className="flex min-w-0 items-center gap-2.5">
-          <span className="grid h-8 w-8 shrink-0 place-items-center rounded-[6px] bg-primary/50 text-white">
-            <Filter className="h-4 w-4" aria-hidden="true" />
-          </span>
-          <span className="min-w-0 flex-1">
-            <span className="block truncate font-medium">Regras de entrada</span>
-            <span className="block truncate text-[10px] font-light text-[var(--app-text-tertiary)]">
-              Defina quais leads entram nesta fila
-            </span>
-          </span>
-          {!hasValidCriteria ? (
-            <Badge className="h-5 shrink-0 rounded-[5px] border-0 bg-primary/15 px-1.5 text-[10px] font-light text-primary shadow-none hover:bg-primary/15">
-              Pendente
-            </Badge>
-          ) : (
-            <Badge
-              variant="secondary"
-              className="h-5 shrink-0 rounded-[5px] border-0 px-1.5 text-[10px] font-light"
-            >
-              {conditions.length}
-            </Badge>
-          )}
-        </div>
-        <ChevronDown
-          className={cn("h-4 w-4 transition-transform", open && "rotate-180")}
-        />
-      </CollapsibleTrigger>
-      <CollapsibleContent className="space-y-3 px-0.5 pt-3">
-        <p className="text-[11px] font-light text-[var(--app-text-secondary)]">O lead entra quando corresponde a qualquer regra desta fila. Se mais de uma fila corresponder, prevalecem a prioridade dos critérios e o desempate configurado pelo sistema.</p>
-        {conditions.map((condition) => (
+        <p className={EDITOR_HINT_CLASS_NAME}>Se mais de uma fila corresponder, prevalecem a prioridade dos critérios e o desempate configurado pelo sistema.</p>
+        {conditions.map((condition, index) => (
+          <div key={condition.id} className="flex min-w-0 flex-col gap-2">
+          {index > 0 && <p aria-hidden="true" className="text-center text-[10px] uppercase tracking-[0.06em] text-[var(--app-text-tertiary)]">ou</p>}
           <div
-            key={condition.id}
             className={cn(
-              "grid min-w-0 gap-3 rounded-[7px] bg-[var(--app-surface-muted)] p-3 sm:items-start",
+              "grid min-w-0 gap-3 rounded-[8px] bg-[var(--app-surface-solid)] p-3 sm:items-start",
               condition.type === "meta_form"
                 ? "grid-cols-[minmax(0,1fr)_32px]"
                 : "sm:grid-cols-[minmax(170px,210px)_minmax(0,1fr)_32px]",
@@ -159,7 +137,7 @@ export function DistributionQueueRulesSection({
               <SelectTrigger
                 aria-label="Tipo de critério de entrada"
                 className={cn(
-                  "h-10 w-full min-w-0 border-0 bg-[var(--app-surface-solid)] text-[12px] shadow-none",
+                  "h-9 w-full min-w-0 rounded-[6px] border-0 bg-[var(--app-surface-soft)] text-[12px] font-light shadow-none",
                   condition.type === "meta_form" && "max-w-[230px]",
                 )}
               >
@@ -216,14 +194,15 @@ export function DistributionQueueRulesSection({
               <X className="h-4 w-4" />
             </Button>
           </div>
+          </div>
         ))}
         {hasWhatsAppMessageCondition && !managedSchedule && (
-          <div className="flex items-start justify-between gap-4 rounded-lg bg-[var(--app-surface-soft)] p-3">
-            <div className="space-y-1">
-              <Label htmlFor="distribution-ignore-availability">
+          <div className={cn(EDITOR_ROW_CLASS_NAME, "items-start justify-between gap-4")}>
+            <div className="space-y-0.5">
+              <Label htmlFor="distribution-ignore-availability" className="text-[12px] font-light">
                 Ignorar escala dos corretores
               </Label>
-              <p className="text-xs text-muted-foreground">
+              <p className={EDITOR_HINT_CLASS_NAME}>
                 Desativado, o lead é distribuído somente para quem está dentro
                 da escala. Ative para permitir distribuição fora dos dias e
                 horários configurados.
@@ -237,18 +216,18 @@ export function DistributionQueueRulesSection({
           </div>
         )}
         {!hasValidCriteria && (
-          <p className="text-xs text-destructive">
-            Adicione pelo menos um criterio preenchido para salvar a fila.
+          <p className="text-[11px] text-destructive">
+            Adicione pelo menos um critério preenchido para salvar a fila.
           </p>
         )}
         <Button
+          type="button"
           variant="outline"
           onClick={onAddCondition}
-          className="h-9 w-full gap-2 rounded-[6px] border-0 bg-[var(--app-surface-soft)] text-[12px] font-light shadow-none hover:bg-[var(--app-surface-hover)]"
+          className={cn(EDITOR_SECONDARY_BUTTON_CLASS_NAME, "gap-2 self-start bg-[var(--app-surface-solid)]")}
         >
-          <Plus className="h-3.5 w-3.5" /> Nova condição
+          <Plus className="h-3.5 w-3.5" /> Novo critério
         </Button>
-      </CollapsibleContent>
-    </Collapsible>
+    </EditorSection>
   );
 }

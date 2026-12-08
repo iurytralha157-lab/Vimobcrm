@@ -78,20 +78,23 @@ function runtime(initialVariant = 'pipeline') {
     feedbackSubmittingRef = react.useRef(false);
   };
   const handler = () => evaluateProduction(saveHandler(), { ...deps,
-    canOperateLead: canOperate, feedback: draftHook.draft, feedbackSubmittingRef,
+    canProgressLead: canOperate, canManageLeadSchedule: false,
+    feedback: draftHook.draft, feedbackSubmittingRef,
     captureDetailOperation: captureOperation, getSubmission: draftHook.getSubmission,
     recordLeadFeedback: mutationHook, acknowledgeSavedDraft: draftHook.acknowledgeSavedDraft,
     lead: { id: leadId }, variant, getErrorMessage: error => error.message,
     updateLead: { mutateAsync: async input => { requests.push({ legacyPatch: input }); } },
   }, 'handleSaveFeedback');
   const type = value => { draftHook.updateDraft(value); render(); };
+  const selectKind = value => { draftHook.updateKind(value); render(); };
   const start = async () => { const promise = handler()(); await turn(); return { promise }; };
   const receipt = request => ({ data: { commandId: request.options.body.commandId, leadId,
     activityId: ids.activity, recordedAt: '2026-10-17T10:00:00Z' } });
   const acknowledge = (request = requests.at(-1), patch = {}) => request.wait.resolve({ data: { ...receipt(request).data, ...patch } });
   const reject = (request = requests.at(-1), status = 503) => request.wait.reject(Object.assign(new Error('Synthetic transport failure'), { status }));
   render();
-  return { client, auth, requests, notices, events, histories, invalidations, render, type, start, acknowledge, reject,
+  return { client, auth, requests, notices, events, histories, invalidations, render, type, selectKind, start, acknowledge, reject,
+    selectedKind: () => draftHook.kind,
     draft: () => client.getQueryData(['lead-feedback-draft', auth.activeOrganization.organizationId, leadId]),
     submission: content => draftHook.getSubmission(content), api: deps.leadFeedbackAPI,
     snapshotHandler: handler, close, reopen: () => render(), isOpen: () => opened,
@@ -138,6 +141,28 @@ variantTest('typing during an outstanding ACK preserves new text and its differe
   const old = h.requests[0]; h.type('Novo texto'); const newer = h.submission('Novo texto');
   h.acknowledge(old); await first.promise; assert.equal(h.draft(), 'Novo texto');
   assert.equal(h.submission('Novo texto').commandId, newer.commandId);
+});
+
+variantTest('a typed feedback retry after reopening keeps the original request type and UUID', async t => {
+  const h = runtime(variant); t.after(h.dispose); h.type('Ligação registrada'); h.selectKind('call');
+  const initial = await h.start(), command = h.requests[0].options.body;
+  assert.equal(command.kind, 'call');
+  h.reject(); await initial.promise;
+  h.close(); h.reopen(); assert.equal(h.selectedKind(), 'call');
+  const retry = await h.start(); assert.deepEqual(h.requests[1].options.body, command);
+  h.acknowledge(); await retry.promise;
+  assert.equal(h.draft(), ''); h.render(); assert.equal(h.selectedKind(), 'note');
+});
+
+variantTest('a delayed ACK does not clear the same text with a newer type', async t => {
+  const h = runtime(variant); t.after(h.dispose); h.type('Contato registrado'); h.selectKind('call');
+  const initial = await h.start(), original = h.requests[0].options.body;
+  h.selectKind('message');
+  const newer = h.submission('Contato registrado');
+  assert.equal(newer.kind, 'message'); assert.notEqual(newer.commandId, original.commandId);
+  h.acknowledge(); await initial.promise;
+  assert.equal(h.draft(), 'Contato registrado'); assert.equal(h.selectedKind(), 'message');
+  assert.deepEqual(h.submission('Contato registrado'), newer);
 });
 
 for (const status of [404, 503]) variantTest(`HTTP ${status} remains visible, preserves the draft and never falls back to PATCH`, async t => {

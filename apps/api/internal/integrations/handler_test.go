@@ -233,6 +233,16 @@ func TestAllowedFunctionRejectsRetiredMetaEdgeFunctions(t *testing.T) {
 	}
 }
 
+func TestInvokeFunctionRejectsRetiredSiteDomainEndpoints(t *testing.T) {
+	repository := NewRepository(nil, ExternalConfig{})
+	for _, name := range []string{"verify-domain-dns", "resolve-site-domain"} {
+		_, err := repository.InvokeFunction(t.Context(), name, "", nil)
+		if !errors.Is(err, ErrFunctionNotAllowed) {
+			t.Errorf("InvokeFunction(%q) error = %v, want ErrFunctionNotAllowed", name, err)
+		}
+	}
+}
+
 func TestPublicBillingProxyResponsesAreNeverCacheable(t *testing.T) {
 	upstream := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, request *http.Request) {
 		w.Header().Set("Content-Type", "application/json")

@@ -13,7 +13,7 @@ type Handler struct {
 	db               databasePinger
 	timeout          time.Duration
 	runtimeStats     func() map[string]any
-	readinessCheck   func() error
+	draining         <-chan struct{}
 	databaseReadOnly bool
 }
 
@@ -37,8 +37,8 @@ func (handler Handler) WithRuntimeStats(provider func() map[string]any) Handler 
 	return handler
 }
 
-func (handler Handler) WithReadinessCheck(check func() error) Handler {
-	handler.readinessCheck = check
+func (handler Handler) WithDrainSignal(draining <-chan struct{}) Handler {
+	handler.draining = draining
 	return handler
 }
 
@@ -49,10 +49,10 @@ func (handler Handler) WithDatabaseReadOnly(readOnly bool) Handler {
 
 func (handler Handler) Health(w http.ResponseWriter, _ *http.Request) {
 	w.Header().Set("Cache-Control", "no-store")
-	w.Header().Set(releaseHeader, currentRelease())
+	w.Header().Set(releaseHeader, ReleaseSHA())
 	payload := map[string]any{
 		"status":  "ok",
-		"release": currentRelease(),
+		"release": ReleaseSHA(),
 	}
 	if handler.runtimeStats != nil {
 		payload["runtime"] = handler.runtimeStats()
@@ -62,12 +62,19 @@ func (handler Handler) Health(w http.ResponseWriter, _ *http.Request) {
 
 func (handler Handler) Ready(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Cache-Control", "no-store")
-	w.Header().Set(releaseHeader, currentRelease())
+	w.Header().Set(releaseHeader, ReleaseSHA())
 	if handler.databaseReadOnly {
 		w.Header().Set("X-Vimob-Database-Read-Only", "true")
 	} else {
 		w.Header().Set("X-Vimob-Database-Read-Only", "false")
 	}
+	select {
+	case <-handler.draining:
+		httpserver.WriteError(w, r, http.StatusServiceUnavailable, "server_draining", "API is draining.")
+		return
+	default:
+	}
+
 	ctx, cancel := context.WithTimeout(r.Context(), handler.timeout)
 	defer cancel()
 
@@ -75,14 +82,9 @@ func (handler Handler) Ready(w http.ResponseWriter, r *http.Request) {
 		httpserver.WriteError(w, r, http.StatusServiceUnavailable, "database_unavailable", "Database is not ready.")
 		return
 	}
-	if handler.readinessCheck != nil && handler.readinessCheck() != nil {
-		httpserver.WriteError(w, r, http.StatusServiceUnavailable, "worker_unavailable", "Background processing is not ready.")
-		return
-	}
-
 	payload := map[string]any{
 		"status":  "ready",
-		"release": currentRelease(),
+		"release": ReleaseSHA(),
 	}
 	if handler.runtimeStats != nil {
 		payload["runtime"] = handler.runtimeStats()

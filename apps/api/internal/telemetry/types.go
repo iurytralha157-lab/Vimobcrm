@@ -3,7 +3,6 @@ package telemetry
 import (
 	"crypto/sha256"
 	"encoding/hex"
-	"encoding/json"
 	"errors"
 	"fmt"
 	"net/url"
@@ -12,6 +11,7 @@ import (
 	"time"
 
 	"github.com/jackc/pgx/v5/pgtype"
+	"github.com/vimob-crm/vimob-crm/apps/api/internal/httpserver"
 )
 
 const (
@@ -78,6 +78,8 @@ type CreateErrorEventRequest struct {
 	UserAgent      string         `json:"userAgent,omitempty"`
 	BrowserContext map[string]any `json:"browserContext,omitempty"`
 	Metadata       map[string]any `json:"metadata,omitempty"`
+	Phase          string         `json:"phase,omitempty"`
+	DurationMS     *int           `json:"durationMs,omitempty"`
 }
 
 type ResolveErrorEventRequest struct {
@@ -116,26 +118,15 @@ type ListFilter struct {
 	Unresolved     bool
 }
 
-func (request CreateErrorEventRequest) Validate() (createInput, error) {
+func (request CreateErrorEventRequest) Validate(resolveRoute func(string, ...string) string) (createInput, error) {
 	input := createInput{
-		RequestID:      trimMax(request.RequestID, 160),
+		RequestID:      httpserver.SafeRequestID(request.RequestID),
 		Source:         trimMax(strings.ToLower(request.Source), 40),
 		Severity:       trimMax(strings.ToLower(request.Severity), 40),
-		Category:       trimMax(strings.ToLower(request.Category), 80),
-		Message:        trimMax(request.Message, 2_000),
-		ErrorCode:      trimMax(request.ErrorCode, 120),
 		HTTPStatus:     request.HTTPStatus,
 		Method:         trimMax(strings.ToUpper(request.Method), 12),
-		Path:           trimMax(request.Path, 500),
-		Route:          trimMax(request.Route, 500),
-		Component:      trimMax(request.Component, 180),
-		Stack:          trimMax(request.Stack, 8_000),
-		StackHash:      trimMax(request.StackHash, 80),
-		Fingerprint:    trimMax(request.Fingerprint, 160),
-		URL:            trimMax(request.URL, 1_000),
-		UserAgent:      trimMax(request.UserAgent, 500),
-		BrowserContext: boundedMap(redactMap(request.BrowserContext), 8_000),
-		Metadata:       boundedMap(redactMap(request.Metadata), 8_000),
+		BrowserContext: map[string]any{},
+		Metadata:       map[string]any{},
 	}
 
 	if input.Source == "" {
@@ -152,26 +143,74 @@ func (request CreateErrorEventRequest) Validate() (createInput, error) {
 		return createInput{}, fmt.Errorf("%w: severity is invalid", ErrInvalidInput)
 	}
 
-	if input.Message == "" {
-		return createInput{}, fmt.Errorf("%w: message is required", ErrInvalidInput)
-	}
-
 	if input.HTTPStatus != 0 && (input.HTTPStatus < 100 || input.HTTPStatus > 599) {
 		return createInput{}, fmt.Errorf("%w: httpStatus is invalid", ErrInvalidInput)
 	}
 
-	if input.StackHash == "" && input.Stack != "" {
-		input.StackHash = hashString(input.Stack, 32)
+	if !validEnum(input.Method, "GET", "HEAD", "POST", "PUT", "PATCH", "DELETE", "OPTIONS") {
+		input.Method = ""
 	}
-	if input.Fingerprint == "" {
-		input.Fingerprint = buildFingerprint(input)
+	if resolveRoute != nil && input.Method != "" {
+		input.Route = resolveRoute(input.Method, request.Route, request.Path, request.URL)
+		input.Path = input.Route
 	}
+	input.Category, input.Message = eventCategory(request.Category)
+	input.ErrorCode = eventErrorCode(request.ErrorCode, input.HTTPStatus)
+	if validEnum(request.Component, "app/error", "app/(protected)/error", "WhatsAppPrivateRealtime") {
+		input.Component = request.Component
+	}
+	if validEnum(request.Phase, "response", "body_read", "request", "download_ready", "cancelled") {
+		input.Metadata["phase"] = request.Phase
+	}
+	if request.DurationMS != nil && *request.DurationMS >= 0 && *request.DurationMS <= 3_600_000 {
+		input.Metadata["durationMs"] = *request.DurationMS
+	}
+	input.Fingerprint = buildFingerprint(input)
 
 	return input, nil
 }
 
 func (request ResolveErrorEventRequest) Validate() string {
 	return trimMax(request.Note, 500)
+}
+
+func eventCategory(value string) (string, string) {
+	switch value {
+	case "api_request":
+		return value, "API request failed"
+	case "window_error":
+		return value, "Browser runtime error"
+	case "unhandled_rejection":
+		return value, "Unhandled browser rejection"
+	case "react_error_boundary":
+		return value, "Application error boundary"
+	case "supabase_realtime":
+		return value, "Realtime channel error"
+	case "contact_export":
+		return value, "Contact export interrupted"
+	default:
+		return "application_error", "Application error"
+	}
+}
+
+func eventErrorCode(value string, status int) string {
+	switch value {
+	case "tenant_resolution_failed", "contacts_export_changed", "api_request_timeout",
+		"WHATSAPP_REALTIME_AUTH_ERROR", "WHATSAPP_REALTIME_CHANNEL_ERROR", "WHATSAPP_REALTIME_TIMED_OUT",
+		"WHATSAPP_REALTIME_UNEXPECTED_CLOSED", "WHATSAPP_REALTIME_OPEN_ERROR", "WHATSAPP_REALTIME_REMOVE_ERROR",
+		"WHATSAPP_REALTIME_LISTENER_ERROR":
+		return value
+	}
+	switch {
+	case status == httpserver.StatusClientClosedRequest:
+		return "request_cancelled"
+	case status >= 500:
+		return "server_error"
+	case status >= 400:
+		return "request_rejected"
+	default:
+		return ""
+	}
 }
 
 func ParseListFilter(values url.Values) (ListFilter, error) {
@@ -236,75 +275,6 @@ func hashString(value string, maxLength int) string {
 		return out[:maxLength]
 	}
 	return out
-}
-
-func boundedMap(value map[string]any, maxBytes int) map[string]any {
-	if value == nil {
-		return map[string]any{}
-	}
-
-	payload, err := json.Marshal(value)
-	if err != nil {
-		return map[string]any{"invalid": true}
-	}
-	if len(payload) <= maxBytes {
-		return value
-	}
-
-	return map[string]any{
-		"truncated":     true,
-		"originalBytes": len(payload),
-	}
-}
-
-func redactMap(value map[string]any) map[string]any {
-	if value == nil {
-		return nil
-	}
-
-	out := make(map[string]any, len(value))
-	for key, item := range value {
-		if isSensitiveKey(key) {
-			out[key] = "[redacted]"
-			continue
-		}
-
-		switch typed := item.(type) {
-		case map[string]any:
-			out[key] = redactMap(typed)
-		case []any:
-			out[key] = redactSlice(typed)
-		default:
-			out[key] = typed
-		}
-	}
-
-	return out
-}
-
-func redactSlice(value []any) []any {
-	out := make([]any, 0, len(value))
-	for _, item := range value {
-		switch typed := item.(type) {
-		case map[string]any:
-			out = append(out, redactMap(typed))
-		case []any:
-			out = append(out, redactSlice(typed))
-		default:
-			out = append(out, typed)
-		}
-	}
-	return out
-}
-
-func isSensitiveKey(key string) bool {
-	normalized := strings.ToLower(key)
-	for _, marker := range []string{"token", "secret", "password", "authorization", "cookie", "apikey", "api_key"} {
-		if strings.Contains(normalized, marker) {
-			return true
-		}
-	}
-	return false
 }
 
 func parseBoundedInt(raw string, fallback int, min int, max int) (int, error) {

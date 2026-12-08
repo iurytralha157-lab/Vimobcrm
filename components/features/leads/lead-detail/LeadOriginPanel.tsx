@@ -1,8 +1,11 @@
 import { Crosshair } from 'lucide-react';
 import { ptBR } from 'date-fns/locale';
+import { MetaCreativePreview } from '@/components/features/meta';
 import type { UnifiedHistoryEvent } from '@/hooks/use-lead-history';
+import { getSafeMetaCreativeUrl } from '@/lib/analytics/meta-creative-image';
+import { cn } from '@/lib/utils';
 import { CampaignTrackingDetailsBody } from './CampaignTrackingHover';
-import { getLeadSourceLabel, hasLeadTrackingData, trackingSourceLabel } from './tracking';
+import { getLeadSourceLabel, hasLeadTrackingData, metaText, trackingSourceLabel } from './tracking';
 import type { CampaignTrackingDetails } from './types';
 import { formatDateSafely } from './utils';
 import { formAnswersFromHistory } from './origin-answers';
@@ -17,18 +20,29 @@ type LeadOriginPanelProps = {
   onRetryTracking: () => void;
   historyEvents: UnifiedHistoryEvent[] | undefined;
   historyComplete: boolean;
+  answersStatus?: 'loading' | 'error';
+  hasOlderAnswers?: boolean;
+  loadingOlderAnswers?: boolean;
+  onLoadOlderAnswers?: () => void;
 };
 
 export function LeadOriginPanel({
-  leadFirstName, source, createdAt, tracking, trackingLoading, trackingError, onRetryTracking, historyEvents, historyComplete,
+  leadFirstName, source, createdAt, tracking, trackingLoading, trackingError, onRetryTracking, historyEvents, historyComplete, answersStatus,
+  hasOlderAnswers, loadingOlderAnswers, onLoadOlderAnswers,
 }: LeadOriginPanelProps) {
   const sourceLabel = trackingSourceLabel(tracking?.platform) || getLeadSourceLabel(source);
   const capturedAt = tracking?.created_at || createdAt;
   const answers = formAnswersFromHistory(historyEvents);
   const hasTracking = hasLeadTrackingData(tracking);
+  const creativeImage = getSafeMetaCreativeUrl(tracking?.creative_url);
+  const creativeVideo = getSafeMetaCreativeUrl(tracking?.creative_video_url);
+  const creativeLink = getSafeMetaCreativeUrl(tracking?.creative_link_url)
+    || getSafeMetaCreativeUrl(tracking?.creative_instagram_url);
+  const hasCreative = Boolean(creativeImage || creativeVideo || creativeLink);
+  const creativeName = metaText(tracking?.ad_name) || metaText(tracking?.campaign_name) || 'do anúncio';
 
   return (
-    <div className="space-y-3">
+    <div className="@container/origin space-y-3">
       <section className="flex items-start gap-3 rounded-[8px] bg-[var(--app-surface-soft)] p-3">
         <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-[6px] bg-primary/50 text-white">
           <Crosshair strokeWidth={1.5} className="h-4 w-4" />
@@ -49,14 +63,44 @@ export function LeadOriginPanel({
       </section>
 
       {(hasTracking || trackingLoading || trackingError) && (
-        <section className="rounded-[8px] bg-[var(--app-surface-soft)]">
-          <h3 className="px-3 pt-3 text-[11px] font-normal uppercase tracking-[0.06em] text-[var(--app-text-tertiary)]">Campanha</h3>
-          <CampaignTrackingDetailsBody leadMeta={tracking} loading={trackingLoading} error={trackingError} onRetry={onRetryTracking} />
-        </section>
+        <div className={cn('grid gap-3', hasCreative && '@min-[508px]/origin:grid-cols-2')}>
+          <section className="min-w-0 rounded-[8px] bg-[var(--app-surface-soft)]">
+            <h3 className="px-3 pt-3 text-[10px] font-normal uppercase tracking-[0.06em] text-[var(--app-text-tertiary)]">Campanha</h3>
+            <CampaignTrackingDetailsBody
+              leadMeta={tracking}
+              loading={trackingLoading}
+              error={trackingError}
+              onRetry={onRetryTracking}
+              scrollClassName="[&_a]:text-xs! [&_a]:font-[200]! [&_a_svg]:size-3.5! [&_a_svg]:[stroke-width:1.5]"
+            />
+          </section>
+
+          {hasCreative && (
+            <section className="flex min-w-0 flex-col gap-2 rounded-[8px] bg-[var(--app-surface-soft)] p-3">
+              <h3 className="text-[10px] font-normal uppercase tracking-[0.06em] text-[var(--app-text-tertiary)]">Criativo</h3>
+              <div className="relative h-48 @min-[508px]/origin:h-auto @min-[508px]/origin:flex-1">
+                <MetaCreativePreview
+                  creative={{
+                    name: creativeName,
+                    type: creativeVideo ? 'video' : 'image',
+                    thumbnailUrl: null,
+                    creativeUrl: creativeImage,
+                    videoUrl: creativeVideo,
+                    permalinkUrl: creativeLink,
+                  }}
+                  size="preview"
+                  sizes="(max-width: 767px) calc(100vw - 48px), 420px"
+                  optimizeImages
+                  className="absolute inset-0 [&>div]:h-full [&>div]:w-full [&>div]:max-w-none [&>a]:absolute [&>a]:right-2 [&>a]:top-2 [&>a]:bg-[var(--app-surface-solid)]"
+                />
+              </div>
+            </section>
+          )}
+        </div>
       )}
 
       <section className="rounded-[8px] bg-[var(--app-surface-soft)] p-3">
-        <h3 className="text-[11px] font-normal uppercase tracking-[0.06em] text-[var(--app-text-tertiary)]">Respostas do formulário</h3>
+        <h3 className="text-[10px] font-normal uppercase tracking-[0.06em] text-[var(--app-text-tertiary)]">Respostas do formulário</h3>
         {answers.length > 0 ? (
           <dl className="mt-2 space-y-2">
             {answers.map((item) => (
@@ -68,8 +112,20 @@ export function LeadOriginPanel({
           </dl>
         ) : (
           <p className="mt-2 text-xs font-light text-[var(--app-text-secondary)]">
-            {historyComplete ? 'Nenhuma resposta de formulário registrada.' : 'O histórico ainda está parcial. Respostas antigas aparecem no fim do histórico, em Atividades.'}
+            {answersStatus === 'loading' ? 'Carregando respostas do formulário…'
+              : answersStatus === 'error' ? 'Não foi possível carregar as respostas do formulário.'
+              : historyComplete ? 'Nenhuma resposta de formulário registrada.' : 'Nenhuma resposta encontrada no histórico carregado.'}
           </p>
+        )}
+        {hasOlderAnswers && onLoadOlderAnswers && (
+          <button
+            type="button"
+            disabled={loadingOlderAnswers}
+            onClick={onLoadOlderAnswers}
+            className="mt-2 min-h-8 rounded-[6px] bg-[var(--app-surface-solid)] px-2.5 text-xs font-[200]! text-[var(--app-text-secondary)] hover:bg-[var(--app-surface-hover)] disabled:opacity-50"
+          >
+            {loadingOlderAnswers ? 'Buscando respostas...' : 'Buscar respostas mais antigas'}
+          </button>
         )}
       </section>
     </div>

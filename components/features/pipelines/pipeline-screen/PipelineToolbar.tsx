@@ -67,6 +67,16 @@ type PipelineToolbarProps = {
   onTagsChange: (tagIds: string[]) => void;
   dealStatus: string | null;
   onDealStatusChange: (status: string | null) => void;
+  showPropertyFilters: boolean;
+  propertyId: string | null;
+  onPropertyChange: (propertyId: string | null) => void;
+  propertyDealType: string | null;
+  onPropertyDealTypeChange: (dealType: string | null) => void;
+  propertyPortfolioType: string | null;
+  onPropertyPortfolioTypeChange: (portfolioType: string | null) => void;
+  propertyTypeName: string | null;
+  onPropertyTypeNameChange: (typeName: string | null) => void;
+  propertyTypes: string[];
   searchQuery: string;
   onSearchChange: (query: string) => void;
   onClearFilters: () => void;
@@ -134,6 +144,16 @@ export function PipelineToolbar({
   onTagsChange,
   dealStatus,
   onDealStatusChange,
+  showPropertyFilters,
+  propertyId,
+  onPropertyChange,
+  propertyDealType,
+  onPropertyDealTypeChange,
+  propertyPortfolioType,
+  onPropertyPortfolioTypeChange,
+  propertyTypeName,
+  onPropertyTypeNameChange,
+  propertyTypes,
   searchQuery,
   onSearchChange,
   onClearFilters,
@@ -353,6 +373,16 @@ export function PipelineToolbar({
               onTagsChange={onTagsChange}
               dealStatus={dealStatus}
               onDealStatusChange={onDealStatusChange}
+              showPropertyFilters={showPropertyFilters}
+              propertyId={propertyId}
+              onPropertyChange={onPropertyChange}
+              propertyDealType={propertyDealType}
+              onPropertyDealTypeChange={onPropertyDealTypeChange}
+              propertyPortfolioType={propertyPortfolioType}
+              onPropertyPortfolioTypeChange={onPropertyPortfolioTypeChange}
+              propertyTypeName={propertyTypeName}
+              onPropertyTypeNameChange={onPropertyTypeNameChange}
+              propertyTypes={propertyTypes}
               searchQuery={searchQuery}
               onSearchChange={onSearchChange}
               onClear={onClearFilters}

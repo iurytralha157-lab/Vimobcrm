@@ -47,7 +47,7 @@ export function FloatingChatSurface({
       aria-hidden={parked || undefined}
       data-filter-panel-chat-minimized={parked ? "" : undefined}
       className={cn(
-        "fixed z-50 flex flex-col overflow-hidden bg-[var(--app-surface-solid)] pb-[env(safe-area-inset-bottom)] pt-[env(safe-area-inset-top)] focus:outline-none",
+        "fixed z-50 flex flex-col overflow-hidden border-0 bg-[var(--app-surface-solid)] pb-[env(safe-area-inset-bottom)] pt-[env(safe-area-inset-top)] focus:outline-none",
         mobile
           ? "inset-0"
           : "inset-y-0 right-0 w-[420px] max-w-full rounded-l-[8px] pr-[env(safe-area-inset-right)] shadow-[0_12px_32px_rgba(0,0,0,0.10)]",

@@ -62,7 +62,8 @@ test('detalhe somente opera após GET fresco e autorização explícita', () => 
   assert.equal(canOperateLeadFromFreshRead(true, fetched), true);
   assert.equal(canOperateLeadFromFreshRead(false, fetched), false);
   assert.equal(canOperateLeadFromFreshRead(true, { ...fetched, isFetchedAfterMount: false }), false);
-  assert.equal(canOperateLeadFromFreshRead(true, { ...fetched, isFetching: true }), false);
+  assert.equal(canOperateLeadFromFreshRead(true, { ...fetched, isFetching: true }), true);
+  assert.equal(canOperateLeadFromFreshRead(true, { ...fetched, isFetching: true, isFetchedAfterMount: false }), false);
   assert.equal(canOperateLeadFromFreshRead(true, { ...fetched, isSuccess: false }), false);
   assert.equal(canOperateLeadFromFreshRead(true, { ...fetched, data: { can_operate: false } }), false);
   assert.equal(canOperateLeadFromFreshRead(true, { ...fetched, data: {} }), false);
@@ -74,7 +75,8 @@ test('capacidade de mover e registrar atividade não libera edição geral e exp
 
   assert.equal(canOperateLeadFromFreshRead(true, read), false);
   assert.equal(canOperateLeadFromFreshRead(true, read, undefined, 'progress'), true);
-  assert.equal(canOperateLeadFromFreshRead(true, { ...read, isFetching: true }, undefined, 'progress'), false);
+  assert.equal(canOperateLeadFromFreshRead(true, { ...read, isFetching: true }, undefined, 'progress'), true);
+  assert.equal(canOperateLeadFromFreshRead(true, { ...read, isFetching: true, isFetchedAfterMount: false }, undefined, 'progress'), false);
   assert.equal(canOperateLeadFromFreshRead(true, { ...read, data: { can_operate: true, can_progress: false } }, undefined, 'progress'), false);
 
   const transferred = mergeLeadOperationCapability(lead, {

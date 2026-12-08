@@ -120,6 +120,8 @@ export function useSaveFormConfig() {
       formName?: string;
       propertyId?: string | null;
       roundRobinId?: string | null;
+      /** undefined keeps the stored recipient; null clears it. */
+      assignedUserId?: string | null;
       purpose?: string | null;
       source?: string | null;
       sourceDetails?: string | null;
@@ -137,6 +139,9 @@ export function useSaveFormConfig() {
         formName: config.formName,
         propertyId: config.propertyId || null,
         roundRobinId: config.roundRobinId || null,
+        // Only sent when the editor changes it, so a queue-only save keeps working
+        // against an API that does not know the field yet.
+        ...(config.assignedUserId !== undefined ? { assignedUserId: config.assignedUserId || null } : {}),
         purpose: config.purpose || null,
         source: config.source || null,
         sourceDetails: config.sourceDetails || null,

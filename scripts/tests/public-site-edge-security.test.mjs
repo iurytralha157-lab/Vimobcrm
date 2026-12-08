@@ -2,7 +2,6 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
 
-import { stripStalePublicSiteIntegrations } from "../../lib/site/public-site-cache-safety.ts";
 import {
   fetchPublicSiteConfiguration,
   PublicSiteUpstreamError,
@@ -19,6 +18,54 @@ import {
   readBoundedJSONObject,
 } from "../../supabase/functions/_shared/public-site-edge.ts";
 import { buildPublicSiteMetadataHTML } from "../../supabase/functions/public-site-ssr/render.ts";
+
+test("legacy site domain Edge routes fail closed and stay out of the router", async () => {
+  const manifest = JSON.parse(
+    readFileSync(new URL("../../supabase/functions/production-manifest.json", import.meta.url), "utf8"),
+  );
+  const router = readFileSync(
+    new URL("../../deploy/supabase-self-hosted/functions-main/index.ts", import.meta.url),
+    "utf8",
+  );
+  assert.match(router, /item\.status === ["']ACTIVE["']/);
+  const endpoints = [
+    ["verify-domain-dns", "site_domain_verification_endpoint_retired", "/v1/site/domain/verify"],
+    ["resolve-site-domain", "site_domain_resolution_endpoint_retired", "/v1/public/site/resolve"],
+  ];
+  for (const [slug, code, replacement] of endpoints) {
+    const entry = manifest.functions.find((item) => item.slug === slug);
+    assert.equal(entry?.status, "RETIRED");
+    assert.equal(entry?.lifecycle, "RETIRED");
+    assert.equal(entry?.auth_boundary, "NOT_ROUTABLE");
+
+    const source = new URL("../../supabase/functions/" + slug + "/index.ts", import.meta.url);
+    let handler;
+    const previousDeno = globalThis.Deno;
+    try {
+      globalThis.Deno = { serve: (registered) => { handler = registered; } };
+      await import(source.href);
+    } finally {
+      if (previousDeno === undefined) delete globalThis.Deno;
+      else globalThis.Deno = previousDeno;
+    }
+    assert.equal(typeof handler, "function");
+
+    const url = "https://example.test/functions/v1/" + slug;
+    const retired = await handler(new Request(url, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ domain: "agency.example" }),
+    }));
+    assert.equal(retired.status, 410);
+    assert.equal(retired.headers.get("cache-control"), "no-store");
+    assert.deepEqual(await retired.json(), { code, replacement });
+
+    const preflight = await handler(new Request(url, { method: "OPTIONS" }));
+    assert.equal(preflight.status, 204);
+    assert.equal(await preflight.text(), "");
+    assert.doesNotMatch(readFileSync(source, "utf8"), /createClient|Deno\.env|fetch\s*\(|\.rpc\s*\(/i);
+  }
+});
 
 test("public Edge domain and path parsing reject filter and redirect injection", () => {
   assert.equal(normalizePublicSiteDomain(" WWW.Example.COM. "), "www.example.com");
@@ -180,34 +227,6 @@ test("worker config body is bounded before JSON parsing", async () => {
   );
 });
 
-test("stale availability fallback strips every executable or verification field", () => {
-  const safe = stripStalePublicSiteIntegrations({
-    body_scripts: "body",
-    google_ads_id: "AW-1",
-    google_analytics_id: "G-EXAMPLE",
-    google_search_console_verification: "verification-token",
-    gtm_id: "GTM-EXAMPLE",
-    head_scripts: "head",
-    id: "site-id",
-    meta_pixel_id: "12345",
-    site_title: "Site",
-  });
-
-  assert.equal(safe.id, "site-id");
-  assert.equal(safe.site_title, "Site");
-  for (const field of [
-    "body_scripts",
-    "google_ads_id",
-    "google_analytics_id",
-    "google_search_console_verification",
-    "gtm_id",
-    "head_scripts",
-    "meta_pixel_id",
-  ]) {
-    assert.equal(safe[field], null, field);
-  }
-});
-
 test("live Edge handlers and Cloudflare template keep the hardened contracts", () => {
   const ssr = readFileSync("supabase/functions/public-site-ssr/index.ts", "utf8");
   const workerConfig = readFileSync("supabase/functions/get-worker-config/index.ts", "utf8");
@@ -241,7 +260,8 @@ test("live Edge handlers and Cloudflare template keep the hardened contracts", (
     assert.match(worker, /headers\.set\("Cache-Control", "no-store"\)/);
     assert.doesNotMatch(worker, /caches\.default|stale-while-revalidate|stale-if-error/);
   }
-  assert.match(server, /stripStalePublicSiteIntegrations\(site\)/);
+  assert.match(server, /requestPublicAPI<ResolveResponse>\("\/v1\/public\/site\/resolve",\s*\{[\s\S]*?revalidate: 0/);
+  assert.doesNotMatch(server, /getCachedResolvedSite|rememberResolvedSite/);
   assert.match(trackingScripts, /if \(!consentAccepted\) return/);
   assert.doesNotMatch(trackingScripts, /<noscript/i);
 });

@@ -43,17 +43,17 @@ func NewRepository(db *dbpkg.Postgres, config Config) Repository {
 	}
 }
 
-func (repo Repository) persistLead(ctx context.Context, webhookPayload map[string]any, details map[string]any, change leadgenChange, integration metaIntegration, formConfig metaFormConfig, lead leadData, detailsError string, pendingReentry *pendingMetaLeadReentry) (string, bool, error) {
-	leadID, reentry, err := repo.persistLeadWithIdentityMode(ctx, webhookPayload, details, change, integration, formConfig, lead, detailsError, pendingReentry, nil)
+func (repo Repository) persistLead(ctx context.Context, details map[string]any, change leadgenChange, integration metaIntegration, formConfig metaFormConfig, lead leadData, detailsError string, pendingReentry *pendingMetaLeadReentry) (string, bool, error) {
+	leadID, reentry, err := repo.persistLeadWithIdentityMode(ctx, details, change, integration, formConfig, lead, detailsError, pendingReentry, nil)
 	constraintName := metaLeadPhoneUniqueViolationConstraint(err)
 	if constraintName == "" {
 		return leadID, reentry, err
 	}
 	legacyIdentity := constraintName == "leads_org_phone_unique"
-	return repo.persistLeadWithIdentityMode(ctx, webhookPayload, details, change, integration, formConfig, lead, detailsError, pendingReentry, &legacyIdentity)
+	return repo.persistLeadWithIdentityMode(ctx, details, change, integration, formConfig, lead, detailsError, pendingReentry, &legacyIdentity)
 }
 
-func (repo Repository) persistLeadWithIdentityMode(ctx context.Context, webhookPayload map[string]any, details map[string]any, change leadgenChange, integration metaIntegration, formConfig metaFormConfig, lead leadData, detailsError string, pendingReentry *pendingMetaLeadReentry, forceLegacyIdentity *bool) (string, bool, error) {
+func (repo Repository) persistLeadWithIdentityMode(ctx context.Context, details map[string]any, change leadgenChange, integration metaIntegration, formConfig metaFormConfig, lead leadData, detailsError string, pendingReentry *pendingMetaLeadReentry, forceLegacyIdentity *bool) (string, bool, error) {
 	tx, err := repo.beginWebhookMutation(ctx)
 	if err != nil {
 		return "", false, err
@@ -137,7 +137,7 @@ func (repo Repository) persistLeadWithIdentityMode(ctx context.Context, webhookP
 	sourceDetail := sourceDetail(integration, formConfig)
 	interestValue := interestValue(formConfig.DefaultValues)
 	status := coalesceText(formConfig.DefaultStatus, coalesceText(integration.DefaultStatus, "new"))
-	metadata := buildLeadMetadata(webhookPayload, details, change, integration, formConfig, lead)
+	metadata := buildLeadMetadata(details, change, integration, formConfig, lead)
 	setMetaLeadDetailsState(metadata, detailsError)
 	metadata["source_detail"] = sourceDetail
 	metadata["distribution_deferred"] = true
@@ -145,12 +145,6 @@ func (repo Repository) persistLeadWithIdentityMode(ctx context.Context, webhookP
 	if destination.RoundRobinID != nil {
 		metadata["origin_round_robin_id"] = *destination.RoundRobinID
 	}
-	payloadJSON := jsonb(map[string]any{
-		"webhook_payload": webhookPayload,
-		"lead_details":    details,
-		"fields":          lead.RawFields,
-	})
-
 	leadID := existingLeadID
 	reentry := existingLeadID != ""
 	entryInserted := false
@@ -164,11 +158,11 @@ func (repo Repository) persistLeadWithIdentityMode(ctx context.Context, webhookP
 		entryInserted = true
 	}
 	if reentry {
-		_, err = tx.Exec(ctx, `
+		err = tx.QueryRow(ctx, `
 			update public.leads
-			set name = $3,
-			    email = coalesce($4, email),
-			    phone = coalesce($5, phone),
+			set name = case when btrim(name) is null or lower(btrim(name)) in ('', 'lead meta') then $3 else name end,
+			    email = case when email ~ '^[^[:space:]@]+@[^[:space:]@]+$' then email else coalesce($4, email) end,
+			    phone = case when nullif(btrim(phone), '') is not null then phone else $5 end,
 			    source = coalesce(nullif(source, ''), $6),
 			    message = coalesce($7, message),
 			    cargo = coalesce($8, cargo),
@@ -199,7 +193,8 @@ func (repo Repository) persistLeadWithIdentityMode(ctx context.Context, webhookP
 			    updated_at = now()
 			where organization_id = $1::uuid
 			  and id = $2::uuid
-		`, integration.OrganizationID, leadID, lead.Name, nullablePointer(lead.Email), nullablePointer(lead.Phone), source, nullablePointer(lead.Message), nullablePointer(lead.Cargo), nullablePointer(lead.Empresa), nullablePointer(lead.Cidade), nullablePointer(lead.Bairro), change.LeadgenID, change.FormID, nullableString(metaText(details, change.Raw, "campaign_id")), nullableString(metaText(details, change.Raw, "adset_id")), nullableString(metaText(details, change.Raw, "ad_id")), "facebook", "lead_ads", nullableString(metaText(details, change.Raw, "campaign_name")), nullablePointer(destination.PipelineID), nullablePointer(destination.StageID), nullablePointer(propertyID), nullablePointer(interestValue), jsonb(metadata))
+			returning name
+		`, integration.OrganizationID, leadID, lead.Name, nullablePointer(lead.Email), nullablePointer(lead.Phone), source, nullablePointer(lead.Message), nullablePointer(lead.Cargo), nullablePointer(lead.Empresa), nullablePointer(lead.Cidade), nullablePointer(lead.Bairro), change.LeadgenID, change.FormID, nullableString(metaText(details, change.Raw, "campaign_id")), nullableString(metaText(details, change.Raw, "adset_id")), nullableString(metaText(details, change.Raw, "ad_id")), "facebook", "lead_ads", nullableString(metaText(details, change.Raw, "campaign_name")), nullablePointer(destination.PipelineID), nullablePointer(destination.StageID), nullablePointer(propertyID), nullablePointer(interestValue), jsonb(metadata)).Scan(&lead.Name)
 	} else {
 		err = tx.QueryRow(ctx, `
 			insert into public.leads (
@@ -281,7 +276,7 @@ func (repo Repository) persistLeadWithIdentityMode(ctx context.Context, webhookP
 		return "", false, err
 	}
 
-	if err := repo.insertLeadMeta(ctx, tx, integration.OrganizationID, leadID, details, change, formConfig, payloadJSON); err != nil {
+	if err := repo.insertLeadMeta(ctx, tx, integration.OrganizationID, leadID, details, change, formConfig, leadMetaPayload(details, lead)); err != nil {
 		return "", false, err
 	}
 	if err := repo.insertLeadTags(ctx, tx, integration.OrganizationID, leadID, destination.TagIDs); err != nil {
@@ -398,10 +393,16 @@ func (repo Repository) persistLeadWithIdentityMode(ctx context.Context, webhookP
 			return "", false, err
 		}
 	}
+	if err := lockMetaIntakeRoute(ctx, tx, change, integration, formConfig); err != nil {
+		return "", false, err
+	}
 	if err := repo.incrementStats(ctx, tx, integration.ID, formConfig.ID); err != nil {
 		return "", false, err
 	}
 	if err := distribution.ValidatePersistedIntakeDestination(ctx, tx, integration.OrganizationID, leadID); err != nil {
+		return "", false, err
+	}
+	if err := appendMetaIntakeRealtime(ctx, tx, integration.OrganizationID, leadID, change, reentry); err != nil {
 		return "", false, err
 	}
 	if err := tx.Commit(ctx); err != nil {
@@ -569,7 +570,6 @@ func (repo Repository) discardUntouchedPendingMetaLeadForReentry(
 
 func (repo Repository) enrichPendingMetaLead(
 	ctx context.Context,
-	webhookPayload map[string]any,
 	details map[string]any,
 	change leadgenChange,
 	integration metaIntegration,
@@ -618,7 +618,7 @@ func (repo Repository) enrichPendingMetaLead(
 	}
 
 	source := coalesceText(formConfig.Source, "meta")
-	metadata := buildLeadMetadata(webhookPayload, details, change, integration, formConfig, lead)
+	metadata := buildLeadMetadata(details, change, integration, formConfig, lead)
 	setMetaLeadDetailsState(metadata, "")
 	metadata["source_detail"] = sourceDetail(integration, formConfig)
 	metadata["intake_scope_key"] = intakeIdentity.ScopeKey
@@ -628,9 +628,9 @@ func (repo Repository) enrichPendingMetaLead(
 
 	_, err = tx.Exec(ctx, `
 		update public.leads
-		set name = $3,
-		    email = coalesce($4, email),
-		    phone = coalesce($5, phone),
+		set name = case when btrim(name) is null or lower(btrim(name)) in ('', 'lead meta') then $3 else name end,
+		    email = case when email ~ '^[^[:space:]@]+@[^[:space:]@]+$' then email else coalesce($4, email) end,
+		    phone = case when nullif(btrim(phone), '') is not null then phone else $5 end,
 		    source = coalesce(nullif(source, ''), $6),
 		    message = coalesce($7, message),
 		    cargo = coalesce($8, cargo),
@@ -655,17 +655,19 @@ func (repo Repository) enrichPendingMetaLead(
 	if err != nil {
 		return err
 	}
-	if err := repo.insertLeadMeta(ctx, tx, integration.OrganizationID, leadID, details, change, formConfig, jsonb(map[string]any{
-		"webhook_payload": webhookPayload,
-		"lead_details":    details,
-		"fields":          lead.RawFields,
-	})); err != nil {
+	if err := repo.insertLeadMeta(ctx, tx, integration.OrganizationID, leadID, details, change, formConfig, leadMetaPayload(details, lead)); err != nil {
 		return err
 	}
 	if err := repo.insertLeadTags(ctx, tx, integration.OrganizationID, leadID, tagIDs(formConfig)); err != nil {
 		return err
 	}
 	if err := repo.insertLeadEntry(ctx, tx, integration.OrganizationID, leadID, details, change, resolvePropertyID(formConfig), interestValue(formConfig.DefaultValues), metadata, false); err != nil {
+		return err
+	}
+	if err := lockMetaIntakeRoute(ctx, tx, change, integration, formConfig); err != nil {
+		return err
+	}
+	if err := appendMetaIntakeRealtime(ctx, tx, integration.OrganizationID, leadID, change, false); err != nil {
 		return err
 	}
 	return tx.Commit(ctx)

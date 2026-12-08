@@ -43,7 +43,7 @@ export function FloatingConversationFilters({
   ].filter(Boolean).length + sharedFilterCount;
 
   return (
-    <div className="shrink-0 border-b border-black/[0.035] bg-[var(--app-surface-solid)] px-2.5 py-2 dark:border-white/[0.035]">
+    <div className="shrink-0 bg-[var(--app-surface-solid)] px-2.5 py-2">
       <div className="flex items-center gap-2">
         <div className="relative min-w-0 flex-1">
           <Search aria-hidden="true" className="absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted-foreground" />

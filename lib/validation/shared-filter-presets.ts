@@ -16,6 +16,10 @@ export const sharedFilterSnapshotSchema = z.object({
   adSetId: nullableText, adId: nullableText,
   tagIds: z.array(z.string().regex(z.regexes.guid, "Invalid uuid")).max(50).default([]),
   dealStatus: z.enum(['open', 'won', 'lost']).nullable().default(null),
+  propertyId: nullableId,
+  propertyDealType: z.enum(['venda', 'locacao']).nullable().default(null),
+  propertyPortfolioType: z.enum(['ready', 'launch', 'third_party']).nullable().default(null),
+  propertyTypeName: filterTextSchema(120, 1).nullable().default(null),
   searchQuery: filterTextSchema(180).default(''),
 }).strict().superRefine((value, ctx) => {
   if (value.datePreset === 'custom' && !value.customDateRange) {

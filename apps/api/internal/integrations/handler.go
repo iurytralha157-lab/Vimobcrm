@@ -9,6 +9,7 @@ import (
 	"strings"
 
 	"github.com/vimob-crm/vimob-crm/apps/api/internal/httpserver"
+	"github.com/vimob-crm/vimob-crm/apps/api/internal/metafields"
 	"github.com/vimob-crm/vimob-crm/apps/api/internal/publicingress"
 	"github.com/vimob-crm/vimob-crm/apps/api/internal/tenant"
 )
@@ -511,7 +512,22 @@ func (nilResponseWriter) Write(bytes []byte) (int, error) {
 func (nilResponseWriter) WriteHeader(statusCode int) {}
 
 func writeIntegrationError(w http.ResponseWriter, r *http.Request, err error) {
+	var mappingConflict *metafields.ConflictError
 	switch {
+	case errors.As(err, &mappingConflict):
+		const code = "meta_form_mapping_conflict"
+		const message = "Revise as perguntas do formulário que disputam o mesmo campo do CRM."
+		if r.Context().Err() != nil {
+			httpserver.WriteError(w, r, http.StatusConflict, code, message)
+			return
+		}
+		httpserver.WriteJSON(w, http.StatusConflict, struct {
+			Error httpserver.APIError   `json:"error"`
+			Data  []metafields.Conflict `json:"data"`
+		}{
+			Error: httpserver.APIError{Code: code, Message: message, RequestID: httpserver.RequestIDFromContext(r.Context())},
+			Data:  mappingConflict.Conflicts,
+		})
 	case errors.Is(err, ErrBillingCheckoutUnavailable):
 		httpserver.WriteError(w, r, http.StatusServiceUnavailable, "billing_checkout_unavailable", "Billing checkout is temporarily unavailable.")
 	case errors.Is(err, ErrInvalidInput):

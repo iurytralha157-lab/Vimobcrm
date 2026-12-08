@@ -34,3 +34,60 @@ gravar efeitos. As respostas dos comandos contêm apenas contagens e estados.
 
 As checagens de saúde do WhatsApp seguem o
 [roteiro do supervisor de sessões](../../apps/api/internal/whatsapp/session-health-cutover.md).
+
+## Saúde de tráfego e progresso de filas
+
+- `/healthz` mostra que o processo está executando. É o healthcheck da imagem.
+- `/readyz` consulta o Postgres e sinaliza drenagem. As labels das stacks
+  Swarm fazem o Traefik consultar essa rota para decidir o tráfego.
+- `GET /v1/internal/operations/worker-health` usa o mesmo
+  `X-Vimob-Operations-Token` dos comandos internos e devolve a revisão
+  da API, a hora da leitura e agregados por fila. O endpoint acompanha
+  o recibo Meta, inbox e outbox de WhatsApp, eventos de automação e
+  publicações. A configuração de homologação recebe o segredo
+  `STAGING_OPERATIONS_CHECKS_COMMAND_TOKEN` quando a coleta for aprovada.
+
+A consulta tem uma execução simultânea por réplica e um segundo por
+fila. Cada agregado conta até 1.001 itens, ordenados com os itens prontos
+mais antigos primeiro. `sample_capped` indica limite inferior, e a
+proporção de retries e leases descreve a amostra. `oldest_ready_seconds`
+é a idade do item pronto mais antigo. `oldest_sampled_lease_seconds`
+mede o claim de processamento mais antigo da amostra. A leitura de
+`last_recent_success_at` considera os efeitos persistidos nas últimas
+24 horas. O WhatsApp outbox usa a hora de aceite para envio.
+
+Programe a leitura em um monitor operacional fora do healthcheck do
+processo, usando a frequência acordada e agregando por fila. Defina a
+janela de atraso e o responsável de cada fila. Compare idade, retries e
+leases persistentes com os últimos efeitos observados. Em resposta
+`partial`, trate uma fila com `observed: false` como sem observação.
+Um executor desativado na réplica pode ter trabalho atendido por outra.
+
+## Ensaio de falha e drenagem
+
+1. Em ambiente descartável, confirme as duas réplicas com acesso ao mesmo
+   banco sintético. Faça uma delas perder sua conexão com o banco. O
+   `/readyz` dessa réplica deve responder 503 ou atingir o timeout do
+   Traefik, enquanto seu `/healthz` continua respondendo.
+2. Atrase um provedor simulado. Espere a idade do item pronto ou do lease
+   aumentar e confirme que o Traefik ainda encaminha tráfego às réplicas
+   prontas. A demora pertence ao alerta de fila.
+3. Pare a primeira réplica com um recibo Meta em andamento. O worker
+   devolve o claim atual para `received` sem consumir outra tentativa.
+   A réplica irmã deve poder confirmar o recibo. O claim anterior fica
+   inválido para liberação ou conclusão. Se a gravação da devolução
+   falhar, a recuperação usa o vencimento do lease.
+4. Registre SHA, duração e fase `worker_drain` ou `pool_close`. O log
+   identifica os workers que não confirmaram saída no orçamento. A
+   drenagem acompanha Meta inbox e feedback, WhatsApp inbox e outbox,
+   publicações, inatividade de etapa, coordenadores de automação e
+   trilhas de cobrança Asaas. Outras rotinas recebem o
+   cancelamento do processo. Em caso de timeout, verifique o estado
+   persistido e o recibo do provedor antes de reenviar.
+
+O ensaio de duas réplicas exige inspeção da stack e confirmação do
+balanceamento real. A validação local passou com PostgreSQL 18.6 em
+memória. Uma segunda instância do repositório da Meta concluiu o
+recibo liberado uma vez e o claim antigo foi rejeitado. O observador
+também executou as cinco consultas no schema da fixture. O ensaio
+do dataplane em homologação segue pendente.

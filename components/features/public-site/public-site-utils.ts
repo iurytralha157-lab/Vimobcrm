@@ -1,4 +1,5 @@
 import type { PublicProperty, PublicSiteConfig, SiteMenuItem } from "@/lib/api/public-site-server";
+import { formatPhoneForWhatsApp } from "@/lib/phone-utils";
 
 const HEX_COLOR_PATTERN = /^#(?:[\da-f]{3}|[\da-f]{6})$/i;
 const YOUTUBE_VIDEO_ID_PATTERN = /^[\w-]{6,20}$/;
@@ -264,8 +265,8 @@ export function getPropertyLocation(property: PublicProperty) {
 }
 
 export function getWhatsAppHref(site: PublicSiteConfig, message?: string) {
-  const phone = site.whatsapp?.replace(/\D/g, "");
-  if (!phone || phone.length < 8 || phone.length > 15) return null;
+  const phone = formatPhoneForWhatsApp(site.whatsapp ?? "");
+  if (!phone) return null;
   const text = message || `Olá, vim pelo site da ${getSiteTitle(site)}.`;
   return `https://wa.me/${phone}?text=${encodeURIComponent(text)}`;
 }

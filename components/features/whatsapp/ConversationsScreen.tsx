@@ -9,6 +9,7 @@ import { EnterAttendanceDialog } from "@/components/features/whatsapp/EnterAtten
 import { OwnWhatsAppStartNotice } from "@/components/features/whatsapp/OwnWhatsAppStartNotice";
 import { OwnWhatsAppLeadStartDialogs } from "@/components/features/whatsapp/OwnWhatsAppLeadStartDialogs";
 import { useOwnWhatsAppLeadStart } from "@/hooks/whatsapp/use-own-whatsapp-lead-start";
+import { useArchivedPreference } from "@/hooks/whatsapp/use-archived-preference";
 import { ConfirmConversationLeadLinkDialog } from "@/components/features/whatsapp/ConfirmConversationLeadLinkDialog";
 import {
   ConversationComposer,
@@ -183,10 +184,7 @@ export default function Conversations({ initialConversationId, initialLeadId }: 
   const conversationDraft = useWhatsAppConversationDraft(whatsappQueryScope, selectedSupervisoryView ? null : selectedConversationId,
     activePlatform === 'whatsapp' ? selectedExpectedLeadId : selectedConversationId ? `channel:${activePlatform}` : null);
   const { text: messageText, setText: setMessageText, clearConversation: clearConversationDraft } = conversationDraft;
-  const [showArchived, setShowArchived] = useState(() => {
-    if (typeof window === "undefined") return false;
-    return localStorage.getItem("whatsapp-show-archived") === "true";
-  });
+  const [showArchived, setShowArchived] = useArchivedPreference(currentUserId, activeOrganization.organizationId);
   const [onlyLeads, setOnlyLeads] = useState(false);
   const [withoutLeadOnly, setWithoutLeadOnly] = useState(false);
   const [pendingReplyOnly, setPendingReplyOnly] = useState(false);
@@ -741,9 +739,6 @@ export default function Conversations({ initialConversationId, initialLeadId }: 
     ].filter(Boolean).length + sharedLeadConversationFilterCount(sharedLeadFilters, withoutLeadOnly);
   }, [activePlatform, selectedSessionId, showArchived, onlyLeads, withoutLeadOnly, pendingReplyOnly, sharedLeadFilters, trimmedSearchTerm]);
 
-  useEffect(() => {
-    localStorage.setItem("whatsapp-show-archived", String(showArchived));
-  }, [showArchived]);
 
   const rememberMessageScrollPosition = useCallback((viewport: HTMLElement) => {
     const bounds = viewport.getBoundingClientRect();
@@ -1645,8 +1640,8 @@ export default function Conversations({ initialConversationId, initialLeadId }: 
     <ConversationDetailsPane key={detailsSelectionKey} open={showLeadPanel} docked={detailsDocked}
       onClose={closeLeadPanel} actionsRef={conversationActionsRef}>
       {selectedLeadId && !changingLeadLink ? (
-        <ConversationLeadPanel key={JSON.stringify([overlayScopeKey, selectedLeadId, selectedConversation.supervisory_lead_view])}
-          leadId={selectedLeadId} readOnly={selectedConversation.supervisory_lead_view} onClose={closeLeadPanel}
+        <ConversationLeadPanel key={JSON.stringify([overlayScopeKey, selectedLeadId])}
+          leadId={selectedLeadId} onClose={closeLeadPanel}
           contactPicture={getConversationAvatarUrl(selectedConversation)}
           contactPictureFallback={selectedConversation.contact_picture} />
       ) : (

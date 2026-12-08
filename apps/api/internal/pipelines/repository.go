@@ -534,20 +534,6 @@ func (repo Repository) UpdateStage(ctx context.Context, tenantContext tenant.Con
 		return Stage{}, err
 	}
 
-	if input.IsQualified.IsTrue() {
-		if _, err := tx.Exec(ctx, `
-			update public.stages
-			set is_qualified = false,
-			    updated_at = greatest(clock_timestamp(), updated_at + interval '1 microsecond')
-			where organization_id = $1::uuid
-			  and pipeline_id = $2::uuid
-			  and id <> $3::uuid
-			  and is_qualified is true
-		`, tenantContext.OrganizationID, pipelineID, stageID); err != nil {
-			return Stage{}, err
-		}
-	}
-
 	stage, err := scanStage(tx.QueryRow(ctx, `
 		update public.stages as s
 		set `+strings.Join(assignments, ", ")+`

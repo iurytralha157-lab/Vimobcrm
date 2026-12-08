@@ -145,9 +145,12 @@ export function auditVisibleKeys(audit: AuditLogRow, activityEvents: ActivityEve
     visibleKeys.delete('pipeline_id');
   }
 
-  if (hasActivity(['note', 'note_created'], (activity) => {
+  if (hasActivity(['note', 'note_created', 'call', 'message'], (activity) => {
     const metadata = asMetadata(activity.metadata);
-    return metadataString(metadata.kind)?.toLowerCase() === 'feedback';
+    if (metadataString(metadata.kind)?.toLowerCase() !== 'feedback') return false;
+    if (activity.type === 'note' || activity.type === 'note_created') return true;
+    return metadata.feedback_kind === activity.type
+      && typeof activity.content === 'string' && activity.content === asMetadata(audit.new_data).feedback;
   })) {
     visibleKeys.delete('feedback');
   }

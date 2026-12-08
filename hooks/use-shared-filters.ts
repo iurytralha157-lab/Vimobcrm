@@ -33,6 +33,10 @@ export interface SharedFilters {
   adId: string | null;
   tagIds: string[];
   dealStatus: string | null;
+  propertyId: string | null;
+  propertyDealType: string | null;
+  propertyPortfolioType: string | null;
+  propertyTypeName: string | null;
   searchQuery: string;
 }
 
@@ -131,6 +135,14 @@ export function useSharedFilters(options?: {
     setTagIds,
     dealStatus,
     setDealStatus,
+    propertyId,
+    setPropertyId,
+    propertyDealType,
+    setPropertyDealType,
+    propertyPortfolioType,
+    setPropertyPortfolioType,
+    propertyTypeName,
+    setPropertyTypeName,
     searchQuery,
     setSearchQuery,
     clearFilters,
@@ -384,9 +396,13 @@ export function useSharedFilters(options?: {
       adId,
       tagIds,
       dealStatus,
+      propertyId,
+      propertyDealType,
+      propertyPortfolioType,
+      propertyTypeName,
       searchQuery,
     }),
-    [datePreset, dateRange, sharedPipelineId, teamId, userId, source, pageId, campaignId, campaignIds, adSetId, adId, tagIds, dealStatus, searchQuery],
+    [datePreset, dateRange, sharedPipelineId, teamId, userId, source, pageId, campaignId, campaignIds, adSetId, adId, tagIds, dealStatus, propertyId, propertyDealType, propertyPortfolioType, propertyTypeName, searchQuery],
   );
 
   const hasActiveFilters =
@@ -400,6 +416,10 @@ export function useSharedFilters(options?: {
     adId !== null ||
     tagIds.length > 0 ||
     dealStatus !== null ||
+    propertyId !== null ||
+    propertyDealType !== null ||
+    propertyPortfolioType !== null ||
+    propertyTypeName !== null ||
     searchQuery !== '' ||
     Boolean(effectiveDateRange);
 
@@ -433,6 +453,14 @@ export function useSharedFilters(options?: {
     setTagIds,
     dealStatus,
     setDealStatus,
+    propertyId,
+    setPropertyId,
+    propertyDealType,
+    setPropertyDealType,
+    propertyPortfolioType,
+    setPropertyPortfolioType,
+    propertyTypeName,
+    setPropertyTypeName,
     searchQuery,
     setSearchQuery,
     clearFilters,

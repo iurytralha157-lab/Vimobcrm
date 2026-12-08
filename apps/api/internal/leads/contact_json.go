@@ -7,6 +7,7 @@ import (
 	"strings"
 
 	"github.com/jackc/pgx/v5/pgtype"
+	"github.com/vimob-crm/vimob-crm/apps/api/internal/jsonvalue"
 )
 
 var contactDocumentLabel = regexp.MustCompile(`(?i)(^|[^a-z0-9])(cpf|rg)([^a-z0-9]|$)`)
@@ -36,6 +37,7 @@ func sanitizedLeadMetadataJSON(raw pgtype.Text) *string {
 		empty := "{}"
 		return &empty
 	}
+	jsonvalue.RemoveMetaLeadAdsReceipts(value)
 	sanitizeContactJSON(value)
 	payload, err := json.Marshal(value)
 	if err != nil {

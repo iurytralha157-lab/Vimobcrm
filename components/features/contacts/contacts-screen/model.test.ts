@@ -57,6 +57,10 @@ test("derives query and export filters without leaking pagination controls", () 
     adSetId: "adset-1",
     adId: "ad-1",
     dealStatus: "lost",
+    propertyId: undefined,
+    propertyDealType: undefined,
+    propertyPortfolioType: undefined,
+    propertyTypeName: undefined,
     createdFrom: "2026-09-01T00:00:00.000Z",
     createdTo: "2026-09-02T23:59:59.000Z",
     sortBy: "created_at",
@@ -79,9 +83,72 @@ test("derives query and export filters without leaking pagination controls", () 
     adSetId: "adset-1",
     adId: "ad-1",
     dealStatus: "lost",
+    propertyId: undefined,
+    propertyDealType: undefined,
+    propertyPortfolioType: undefined,
+    propertyTypeName: undefined,
     createdFrom: "2026-09-01T00:00:00.000Z",
     createdTo: "2026-09-02T23:59:59.000Z",
   });
+});
+
+test("keeps property filters in the query and the export only when valid", () => {
+  const filters = buildContactListFilters({
+    search: "",
+    teamId: null,
+    pipelineId: "all",
+    stageId: "all",
+    assigneeId: null,
+    tagIds: [],
+    source: null,
+    pageId: null,
+    campaignId: null,
+    adSetId: null,
+    adId: null,
+    dealStatus: null,
+    propertyId: "property-1",
+    propertyDealType: "venda",
+    propertyPortfolioType: "launch",
+    propertyTypeName: "  Apartamento  ",
+    dateRange: null,
+    sortBy: "created_at",
+    sortDir: "desc",
+    page: 1,
+    pageSize: 50,
+  });
+  assert.equal(filters.propertyId, "property-1");
+  assert.equal(filters.propertyDealType, "venda");
+  assert.equal(filters.propertyPortfolioType, "launch");
+  assert.equal(filters.propertyTypeName, "Apartamento");
+  assert.equal(buildContactExportFilters(filters).propertyId, "property-1");
+
+  const invalid = buildContactListFilters({
+    search: "",
+    teamId: null,
+    pipelineId: "all",
+    stageId: "all",
+    assigneeId: null,
+    tagIds: [],
+    source: null,
+    pageId: null,
+    campaignId: null,
+    adSetId: null,
+    adId: null,
+    dealStatus: null,
+    propertyId: null,
+    propertyDealType: "aluguel-temporada",
+    propertyPortfolioType: "invalid",
+    propertyTypeName: "   ",
+    dateRange: null,
+    sortBy: "created_at",
+    sortDir: "desc",
+    page: 1,
+    pageSize: 50,
+  });
+  assert.equal(invalid.propertyId, undefined);
+  assert.equal(invalid.propertyDealType, undefined);
+  assert.equal(invalid.propertyPortfolioType, undefined);
+  assert.equal(invalid.propertyTypeName, undefined);
 });
 
 test("omits the date constraint until a period is explicitly applied", () => {

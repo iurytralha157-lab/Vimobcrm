@@ -49,5 +49,6 @@ test("os KPIs usam cards da coorte para taxas de status", () => {
   assert.match(model, /\(\(data\.lostLeads \?\? 0\) \/ data\.totalLeads\)/);
   assert.match(model, /data\.closedLeads \/ data\.totalLeads/);
   for (const source of [model, kpis]) assert.doesNotMatch(source, /\/ data\.uniqueLeads/);
-  assert.match(kpis, /entradas iniciais \+ \$\{data\.reentries/);
+  assert.match(kpis, /const reentriesNote = `\$\{formatNumber\(data\.reentries\)\}/);
+  assert.match(kpis, /entradas iniciais \+ \$\{reentriesNote\}/);
 });

@@ -24,7 +24,7 @@ import {
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { PIPELINE_STAGE_COLOR_FALLBACK } from '@/config/pipeline-stage-colors';
-import type { LeadDetailLead } from '@/components/features/leads/lead-detail';
+import type { LeadDetailDialogProps } from '@/components/features/leads/lead-detail';
 import type { LeadAssigneeCatalogState } from '@/components/features/leads';
 import type { Lead } from '@/hooks/use-leads';
 import type { VerifiedLeadRead } from '@/lib/lead-read-snapshot';
@@ -36,7 +36,6 @@ import { LeadDialogErrorBoundary } from './LeadDialogErrorBoundary';
 import { PipelineLeadLoadingDialog } from './PipelineLeadLoadingDialog';
 import { toStageEditorValues } from './stage-editor-contract';
 import type { StageSettingsTab } from '@/components/features/pipelines/StageSettingsDialog';
-import type { LeadDetailNavigation } from '@/components/features/leads/LeadDetailDialog';
 
 const StageSettingsDialog = dynamic(
   () =>
@@ -93,10 +92,9 @@ type PipelineDialogsProps = {
   selectedLeadLoading: boolean;
   verifiedLeadRead?: VerifiedLeadRead<Lead>;
   selectedLeadAccessPending: boolean;
-  selectedLeadNavigation?: LeadDetailNavigation;
+  selectedLeadPipelineContext?: LeadDetailDialogProps['pipelineContext'];
   selectedLeadAccessBlocked?: boolean;
   onRetrySelectedLeadAccess?: () => void;
-  editingLead: PipelineLead | null;
   lostReasonLead: PipelineLead | null;
   lostReasonPending: boolean;
   stages: StageWithLeads[];
@@ -128,9 +126,6 @@ type PipelineDialogsProps = {
   deletePipelineBlocked?: boolean;
   deletePipelineError?: string | null;
   onCloseSelectedLead: () => void;
-  onEditSelectedLead: (lead: LeadDetailLead) => void;
-  onCloseEditingLead: () => void;
-  onEditingLeadSaved: (lead: LeadDetailLead) => void;
   onSettingsStageClose: () => void;
   onSettingsStageUpdate: () => void;
   onNewLeadDialogOpenChange: (open: boolean) => void;
@@ -154,10 +149,9 @@ export function PipelineDialogs({
   selectedLeadLoading,
   verifiedLeadRead,
   selectedLeadAccessPending,
-  selectedLeadNavigation,
+  selectedLeadPipelineContext,
   selectedLeadAccessBlocked = false,
   onRetrySelectedLeadAccess,
-  editingLead,
   lostReasonLead,
   lostReasonPending,
   stages,
@@ -189,9 +183,6 @@ export function PipelineDialogs({
   deletePipelineBlocked = false,
   deletePipelineError,
   onCloseSelectedLead,
-  onEditSelectedLead,
-  onCloseEditingLead,
-  onEditingLeadSaved,
   onSettingsStageClose,
   onSettingsStageUpdate,
   onNewLeadDialogOpenChange,
@@ -211,7 +202,7 @@ export function PipelineDialogs({
 }: PipelineDialogsProps) {
   return (
     <>
-      {selectedLeadLoading && <PipelineLeadLoadingDialog onClose={onCloseSelectedLead} accessError={selectedLeadAccessBlocked} retrying={selectedLeadAccessPending} onRetry={onRetrySelectedLeadAccess} />}
+      {selectedLeadLoading && !selectedLead && <PipelineLeadLoadingDialog onClose={onCloseSelectedLead} accessError={selectedLeadAccessBlocked} retrying={selectedLeadAccessPending} onRetry={onRetrySelectedLeadAccess} />}
       {selectedLead && (
         <LeadDialogErrorBoundary
           key={`${verifiedLeadRead?.organizationId}:${selectedLead.id}:${verifiedLeadRead?.selectionVersion}`}
@@ -222,10 +213,9 @@ export function PipelineDialogs({
             <LeadDetailDialog
               key={selectedLead.id}
               lead={selectedLead}
-              navigation={selectedLeadNavigation}
+              pipelineContext={selectedLeadPipelineContext}
               stages={stages}
               onClose={onCloseSelectedLead}
-              onEdit={onEditSelectedLead}
               allTags={allTags}
               allUsers={users}
               allUsersState={usersState}
@@ -233,6 +223,7 @@ export function PipelineDialogs({
               verifiedRead={verifiedLeadRead}
               readAccessPending={selectedLeadAccessPending}
               readAccessBlocked={selectedLeadAccessBlocked}
+              onRetryReadAccess={onRetrySelectedLeadAccess}
             />
           </Suspense>
         </LeadDialogErrorBoundary>
@@ -258,19 +249,6 @@ export function PipelineDialogs({
           onOpenChange={onNewLeadDialogOpenChange}
           defaultStageId={newLeadStageId}
           defaultPipelineId={selectedPipelineId}
-        />
-      )}
-
-      {editingLead && (
-        <CreateLeadDialog
-          open={Boolean(editingLead)}
-          onOpenChange={(nextOpen) => {
-            if (!nextOpen) onCloseEditingLead();
-          }}
-          lead={editingLead}
-          accessBlocked={selectedLeadAccessBlocked}
-          accessPending={selectedLeadAccessPending}
-          onSaved={onEditingLeadSaved}
         />
       )}
 

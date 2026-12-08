@@ -3,6 +3,7 @@ import { toast } from 'sonner'
 import { usePropertyMutation } from '@/hooks/properties/use-property-mutation'
 import { useOptionalActiveOrganizationId as useOrganizationId } from '@/hooks/use-active-organization'
 import { propertyCatalogAPI, type PropertyCatalogItem } from '@/lib/api/property-catalog'
+import { seedPropertyCatalogWithRetry } from '@/lib/properties/property-catalog-seed'
 
 export interface PropertyProximity {
   id: string
@@ -85,10 +86,13 @@ export function useSeedDefaultProximities() {
       if (!scope.actorId) throw new Error('Usuário não autenticado')
       if (!organizationId) throw new Error('Usuário não possui organização')
 
-      await propertyCatalogAPI.seedProximities(organizationId, DEFAULT_PROXIMITIES, scope.requestIntent)
+      await seedPropertyCatalogWithRetry(
+        () => propertyCatalogAPI.seedProximities(organizationId, DEFAULT_PROXIMITIES, scope.requestIntent),
+        () => scope.isCurrent() && queryClient.getQueryData<PropertyProximity[]>(['property-proximities', organizationId])?.length === 0,
+      )
     },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['property-proximities'] })
+    onSuccess: (_data, _input, scope) => {
+      queryClient.invalidateQueries({ queryKey: ['property-proximities', scope.organizationId], exact: true })
     },
   })
 }

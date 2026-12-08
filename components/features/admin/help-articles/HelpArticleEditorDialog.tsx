@@ -228,7 +228,7 @@ export function HelpArticleEditorDialog({
                   <section className="rounded-[8px] bg-[var(--app-surface-soft)] p-3 sm:p-4">
                     <div className="flex items-center justify-between gap-3">
                       <div>
-                        <h3 className="text-sm font-medium">Passo a passo</h3>
+                        <h3 className="text-[13px] font-normal">Passo a passo</h3>
                         <p className="mt-1 text-xs text-muted-foreground">
                           Cada passo pode ter print, marcador e link direto para o CRM.
                         </p>
@@ -253,7 +253,7 @@ export function HelpArticleEditorDialog({
                           className="flex min-h-24 w-full flex-col items-center justify-center rounded-[8px] bg-[var(--app-surface-solid)] px-4 text-center transition-colors hover:bg-[var(--app-surface-hover)]"
                         >
                           <Plus className="h-5 w-5 text-primary" />
-                          <span className="mt-2 text-sm font-medium">Adicionar o primeiro passo</span>
+                          <span className="mt-2 text-[13px] font-normal">Adicionar o primeiro passo</span>
                           <span className="mt-1 text-xs text-muted-foreground">
                             Use passos para explicar ações com clareza e incluir prints.
                           </span>
@@ -279,7 +279,7 @@ export function HelpArticleEditorDialog({
                   </section>
 
                   <section className="rounded-[8px] bg-[var(--app-surface-soft)] p-3 sm:p-4">
-                    <h3 className="text-sm font-medium">Links e mídia</h3>
+                    <h3 className="text-[13px] font-normal">Links e mídia</h3>
                     <div className="mt-3 grid gap-3 sm:grid-cols-2">
                       <label className="space-y-1.5">
                         <span className="text-xs font-medium text-muted-foreground">Botão principal</span>
@@ -375,7 +375,7 @@ export function HelpArticleEditorDialog({
                     </div>
                     <label className="mt-3 flex items-center justify-between gap-3 rounded-[8px] bg-[var(--app-surface-solid)] p-3">
                       <span>
-                        <span className="block text-sm font-medium">Publicar artigo</span>
+                        <span className="block text-[13px] font-normal">Publicar artigo</span>
                         <span className="mt-0.5 block text-xs text-muted-foreground">
                           Desative para manter como rascunho.
                         </span>
@@ -394,7 +394,7 @@ export function HelpArticleEditorDialog({
                     <div className="mb-4 flex items-center justify-between gap-3">
                       <div className="flex items-center gap-2">
                         <Eye className="h-4 w-4 text-primary" />
-                        <h3 className="text-sm font-medium">Prévia do artigo</h3>
+                        <h3 className="text-[13px] font-normal">Prévia do artigo</h3>
                       </div>
                       <Badge className={cn(
                         'rounded-[4px] border-0',

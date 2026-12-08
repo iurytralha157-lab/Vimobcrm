@@ -2,7 +2,6 @@ import { supabase } from '@/lib/supabase/client'
 import { getGlobalSignOutSessionId } from '@/lib/auth/global-sign-out'
 import {
   VimobAPIError,
-  getTechnicalErrorMessage,
 } from '@/lib/api/vimob-error'
 import { isPasswordRecoveryAccessToken } from '@/lib/auth/password-recovery'
 import {
@@ -365,6 +364,7 @@ export async function vimobPublicAPIRequest<T>(path: string, options: Omit<Reque
 
 async function makeRequest(path: string, options: RequestOptions, headers: Headers, baseURL: string) {
   const requestSignal = createRequestSignal(options.signal, options.timeoutMs)
+  const startedAt = Date.now()
 
   try {
     throwIfAborted(requestSignal.signal)
@@ -385,6 +385,7 @@ async function makeRequest(path: string, options: RequestOptions, headers: Heade
       response,
       text,
       payload: text ? parseJSONOrNull(text) : null,
+      durationMs: Math.max(0, Date.now() - startedAt),
     }
   } catch (error) {
     if (requestSignal.abortSource() === 'external') {
@@ -738,46 +739,24 @@ async function reportAPIError(
       method: 'POST',
       headers: telemetryHeaders,
       body: JSON.stringify({
-        requestId: error.requestId,
+        requestId: result.response.headers.get('X-Request-ID') || undefined,
         source: 'api',
         severity: result.response.status >= 500 ? 'error' : 'warning',
         category: 'api_request',
-        message: getTechnicalErrorMessage(error),
-        errorCode: error.code,
+        message: 'API request failed',
+        errorCode: error.code === 'tenant_resolution_failed' || error.code === 'contacts_export_changed'
+          ? error.code
+          : undefined,
         httpStatus: result.response.status,
         method,
-        path,
-        route: path,
-        url: buildAPIURL(path, options.query, result.baseURL),
-        userAgent: typeof navigator === 'undefined' ? undefined : navigator.userAgent,
-        browserContext:
-          typeof window === 'undefined'
-            ? {}
-            : {
-                pathname: window.location.pathname,
-                search: window.location.search,
-                origin: window.location.origin,
-              },
-        metadata: {
-          apiBaseURL: result.baseURL,
-          responseContentType: result.response.headers.get('content-type'),
-          bodyKeys: getBodyKeys(options.body),
-        },
+        route: result.response.headers.get('X-Vimob-Route') || undefined,
+        phase: 'response',
+        durationMs: result.durationMs,
       }),
     })
   } catch {
     // Telemetry must never break the user flow or create a second visible error.
   }
-}
-
-function getBodyKeys(body: unknown) {
-  if (isFormDataBody(body)) {
-    const keys: string[] = []
-    body.forEach((_value, key) => keys.push(key))
-    return keys
-  }
-  if (!body || typeof body !== 'object' || Array.isArray(body)) return []
-  return Object.keys(body)
 }
 
 function serializeRequestBody(body: unknown) {

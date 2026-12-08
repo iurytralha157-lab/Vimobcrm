@@ -1,7 +1,7 @@
 begin;
 
 create extension if not exists pgtap with schema extensions;
-select plan(17);
+select plan(25);
 
 select ok(
   (select bool_and(
@@ -104,9 +104,20 @@ values
   ('e9400000-0000-4000-8000-000000000001', 'e9100000-0000-4000-8000-000000000001', 'e9200000-0000-4000-8000-000000000001', 'synthetic-a', 'web', 'https://push.example.test/a'),
   ('e9400000-0000-4000-8000-000000000002', 'e9100000-0000-4000-8000-000000000002', 'e9200000-0000-4000-8000-000000000002', 'synthetic-b', 'web', 'https://push.example.test/b');
 
+insert into auth.sessions (id, user_id, created_at, updated_at)
+values
+  ('e9500000-0000-4000-8000-000000000001', 'e9200000-0000-4000-8000-000000000001', now(), now()),
+  ('e9500000-0000-4000-8000-000000000002', 'e9200000-0000-4000-8000-000000000002', now(), now());
+
 set local role authenticated;
 select set_config('request.jwt.claim.role', 'authenticated', true);
 select set_config('request.jwt.claim.sub', 'e9200000-0000-4000-8000-000000000001', true);
+select set_config('request.jwt.claims', jsonb_build_object(
+  'sub', 'e9200000-0000-4000-8000-000000000001',
+  'session_id', 'e9500000-0000-4000-8000-000000000001',
+  'exp', extract(epoch from now() + interval '1 hour'),
+  'amr', '[{"method":"password"}]'::jsonb
+)::text, true);
 
 select results_eq(
   $$select count(*)::bigint from public.organization_modules
@@ -155,6 +166,10 @@ select throws_ok(
 );
 
 select set_config('request.jwt.claim.sub', 'e9200000-0000-4000-8000-000000000002', true);
+select set_config('request.jwt.claims', (current_setting('request.jwt.claims')::jsonb || jsonb_build_object(
+  'sub', 'e9200000-0000-4000-8000-000000000002',
+  'session_id', 'e9500000-0000-4000-8000-000000000002'
+))::text, true);
 select results_eq(
   $$select count(*)::bigint from public.organization_modules
     where id in ('e9300000-0000-4000-8000-000000000001',
@@ -173,6 +188,72 @@ select throws_ok(
   $$update public.push_tokens set is_active = false
     where id = 'e9400000-0000-4000-8000-000000000001'$$,
   '42501', null, 'Org B cannot update an Org A push token directly'
+);
+
+reset role;
+delete from auth.sessions where id = 'e9500000-0000-4000-8000-000000000002';
+update auth.sessions set not_after = now() - interval '1 minute'
+where id = 'e9500000-0000-4000-8000-000000000001';
+
+set local role authenticated;
+select is(
+  (select count(*) from public.organization_modules where id = 'e9300000-0000-4000-8000-000000000002'),
+  0::bigint, 'revoked session cannot read its own module with an unexpired JWT'
+);
+select is(
+  (select count(*) from public.push_tokens where id = 'e9400000-0000-4000-8000-000000000002'),
+  0::bigint, 'revoked session cannot read its own push token with an unexpired JWT'
+);
+select set_config('request.jwt.claim.sub', 'e9200000-0000-4000-8000-000000000001', true);
+select set_config('request.jwt.claims', (current_setting('request.jwt.claims')::jsonb || jsonb_build_object(
+  'sub', 'e9200000-0000-4000-8000-000000000001',
+  'session_id', 'e9500000-0000-4000-8000-000000000001'
+))::text, true);
+select is(
+  (select count(*) from public.organization_modules where id = 'e9300000-0000-4000-8000-000000000001'),
+  0::bigint, 'persisted auth session sunset denies module read'
+);
+select is(
+  (select count(*) from public.push_tokens where id = 'e9400000-0000-4000-8000-000000000001'),
+  0::bigint, 'persisted auth session sunset denies push token read'
+);
+
+reset role;
+update auth.sessions set not_after = null where id = 'e9500000-0000-4000-8000-000000000001';
+set local role authenticated;
+select set_config('request.jwt.claims', (current_setting('request.jwt.claims')::jsonb || jsonb_build_object(
+  'exp', extract(epoch from now() - interval '1 minute')
+))::text, true);
+select is(
+  (select count(*) from public.organization_modules where id = 'e9300000-0000-4000-8000-000000000001'),
+  0::bigint, 'expired JWT denies module reads despite a persisted session'
+);
+select is(
+  (select count(*) from public.push_tokens where id = 'e9400000-0000-4000-8000-000000000001'),
+  0::bigint, 'expired JWT denies push token reads despite a persisted session'
+);
+select set_config('request.jwt.claims', (current_setting('request.jwt.claims')::jsonb || jsonb_build_object(
+  'exp', extract(epoch from now() + interval '1 hour'),
+  'amr', '[{"method":"recovery"}]'::jsonb
+))::text, true);
+select is(
+  (select count(*) from public.organization_modules where id = 'e9300000-0000-4000-8000-000000000001')
+  + (select count(*) from public.push_tokens where id = 'e9400000-0000-4000-8000-000000000001'),
+  0::bigint, 'recovery session is reserved for password change'
+);
+
+reset role;
+update public.organization_members set is_active = false
+where user_id = 'e9200000-0000-4000-8000-000000000001'
+  and organization_id = 'e9100000-0000-4000-8000-000000000001';
+set local role authenticated;
+select set_config('request.jwt.claims', (current_setting('request.jwt.claims')::jsonb || jsonb_build_object(
+  'amr', '[{"method":"password"}]'::jsonb
+))::text, true);
+select is(
+  (select count(*) from public.organization_modules where id = 'e9300000-0000-4000-8000-000000000001')
+  + (select count(*) from public.push_tokens where id = 'e9400000-0000-4000-8000-000000000001'),
+  0::bigint, 'an active session cannot replace an inactive membership'
 );
 
 reset role;

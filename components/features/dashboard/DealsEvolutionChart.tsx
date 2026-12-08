@@ -13,7 +13,12 @@ import {
 import { DashboardChartTooltip } from './DashboardChartTooltip';
 import { cn } from '@/lib/utils';
 import { DashboardChartError } from './DashboardChartError';
-import { dashboardEvolutionTickLayout, dashboardEvolutionTickLines, dashboardEvolutionTickWidth } from '@/components/features/dashboard/evolution-chart-model';
+import {
+  dashboardEvolutionTickLayout,
+  dashboardEvolutionTickLines,
+  dashboardEvolutionTickWidth,
+  EVOLUTION_TICK_EDGE_PADDING,
+} from '@/components/features/dashboard/evolution-chart-model';
 
 export interface DealsEvolutionPoint {
   date: string;
@@ -103,24 +108,23 @@ function EvolutionAxisTick({ x = 0, y = 0, payload, chartWidth, hourly }: {
 }) {
   const label = String(payload?.value ?? '');
   const lines = dashboardEvolutionTickLines(label, hourly);
-  const halfWidth = dashboardEvolutionTickWidth(label, hourly) / 2;
-  const anchor = x - halfWidth < 8 ? 'start' : x + halfWidth > chartWidth - 8 ? 'end' : 'middle';
-  return <text data-evolution-tick="true" x={x} y={y} textAnchor={anchor} dominantBaseline="hanging" style={chartTickStyle} aria-label={label}>
-    {lines.map((line, index) => <tspan key={index} x={x} dy={index === 0 ? 0 : 13}>{line}</tspan>)}
+  const edgeInset = Math.min(chartWidth / 2, dashboardEvolutionTickWidth(label, hourly) / 2 + EVOLUTION_TICK_EDGE_PADDING);
+  const labelX = Math.min(chartWidth - edgeInset, Math.max(edgeInset, x));
+  return <text data-evolution-tick="true" x={labelX} y={y} textAnchor="middle" dominantBaseline="hanging" style={chartTickStyle} aria-label={label}>
+    {lines.map((line, index) => <tspan key={index} x={labelX} dy={index === 0 ? 0 : 13}>{line}</tspan>)}
   </text>;
 }
 
-// Neutral volume with the accent on what was won, as in the Marketing reference.
 const EVOLUTION_FILLS = {
-  abertos: 'color-mix(in srgb, var(--app-text-primary) 55%, transparent)',
-  perdas: 'color-mix(in srgb, var(--app-text-primary) 80%, transparent)',
+  abertos: 'color-mix(in srgb, color-mix(in srgb, var(--primary) 70%, var(--primary-foreground)) 65%, transparent)',
+  perdas: 'color-mix(in srgb, var(--app-text-secondary) 75%, transparent)',
   ganhos: 'var(--primary)',
 };
 
 const EVOLUTION_LEGEND = [
-  { key: 'abertos', label: 'Em aberto', className: 'bg-[color-mix(in_srgb,var(--app-text-primary)_55%,transparent)]' },
-  { key: 'perdas', label: 'Perdidos', className: 'bg-[color-mix(in_srgb,var(--app-text-primary)_80%,transparent)]' },
-  { key: 'ganhos', label: 'Ganhos', className: 'bg-primary' },
+  { key: 'abertos', label: 'Em aberto' },
+  { key: 'perdas', label: 'Perdidos' },
+  { key: 'ganhos', label: 'Ganhos' },
 ] as const;
 
 export function DealsEvolutionLegend({ className }: { className?: string }) {
@@ -128,7 +132,7 @@ export function DealsEvolutionLegend({ className }: { className?: string }) {
     <ul className={cn('flex flex-wrap items-center gap-x-3 gap-y-1 text-[12px] font-normal text-[var(--app-text-secondary)]', className)}>
       {EVOLUTION_LEGEND.map((item) => (
         <li key={item.key} className="flex items-center gap-1.5">
-          <span className={cn('h-2.5 w-2.5 rounded-[2px]', item.className)} aria-hidden="true" />
+          <span className="h-2.5 w-2.5 rounded-[2px]" style={{ backgroundColor: EVOLUTION_FILLS[item.key] }} aria-hidden="true" />
           {item.label}
         </li>
       ))}
@@ -174,8 +178,10 @@ function DealsEvolutionBars({ data, isLoading, isError, onRetry }: DealsEvolutio
   }
 
   const maxValue = Math.max(...data.map((d) => d.ganhos + d.perdas + d.abertos), 1);
+  // The automatic domain can round its last tick above the highest value.
+  const yAxisWidth = Math.max(isMobile ? 30 : 36, dashboardEvolutionTickWidth((maxValue * 2).toLocaleString('pt-BR')) + 8);
   const hourlyEvolution = isHourlyEvolution(data);
-  const tickLayout = dashboardEvolutionTickLayout(data.map((point) => point.date), chartSize.width, isMobile, hourlyEvolution);
+  const tickLayout = dashboardEvolutionTickLayout(data.map((point) => point.date), chartSize.width, isMobile, hourlyEvolution, yAxisWidth);
   const yTickCount = getYTickCount(chartSize.height, maxValue);
   const barGap = data.length > 40 ? 1 : data.length > 20 ? 2 : 4;
 
@@ -206,8 +212,8 @@ function DealsEvolutionBars({ data, isLoading, isError, onRetry }: DealsEvolutio
             tickLine={false}
             tick={chartTickStyle}
             tickMargin={4}
-            width={isMobile ? 30 : 36}
-            tickFormatter={(value: number) => value.toLocaleString('pt-BR', { notation: 'compact', maximumFractionDigits: 1 })}
+            width={yAxisWidth}
+            tickFormatter={(value: number) => value.toLocaleString('pt-BR')}
             allowDecimals={false}
             tickCount={yTickCount}
             domain={[0, 'auto']}

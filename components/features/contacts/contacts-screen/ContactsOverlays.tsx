@@ -1,5 +1,5 @@
 import dynamic from 'next/dynamic';
-import { AlertTriangle, Loader2, MoreHorizontal, Trash2 } from 'lucide-react';
+import { AlertTriangle, ArrowRightLeft, CircleDot, ListOrdered, Loader2, Trash2, UserRound, X, type LucideIcon } from 'lucide-react';
 
 import {
   AlertDialog,
@@ -11,11 +11,9 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog';
-import { ContactLeadActionMenuItems, type ContactLeadActionKind } from '@/components/features/contacts/contacts-screen/ContactLeadActionMenuItems';
-import { DropdownMenu, DropdownMenuContent, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
+import type { ContactLeadActionKind } from '@/components/features/contacts/contacts-screen/ContactLeadActionMenuItems';
 import { Button } from '@/components/ui/button';
 import type { LeadDetailDialogProps } from '@/components/features/leads/lead-detail';
-import type { Lead } from '@/hooks/use-leads';
 import { getErrorMessageOrFallback } from '@/lib/api/vimob-error';
 import type { ContactExportFilters } from '@/lib/export-contacts';
 
@@ -77,6 +75,17 @@ type ContactsBulkSelectionBarProps = {
   onClear: () => void;
 };
 
+const bulkLeadActions: { kind: ContactLeadActionKind; label: string; title: string; icon: LucideIcon }[] = [
+  { kind: 'move-stage', label: 'Mover', title: 'Mover para funil/etapa', icon: ArrowRightLeft },
+  { kind: 'assign', label: 'Responsável', title: 'Alterar responsável', icon: UserRound },
+  { kind: 'deal-status', label: 'Status', title: 'Alterar status', icon: CircleDot },
+  { kind: 'redistribute', label: 'Fila', title: 'Enviar para fila de distribuição', icon: ListOrdered },
+];
+
+const bulkButtonClass =
+  'h-8 gap-2 rounded-[6px] border-0 bg-[var(--app-surface-solid)] px-2 py-0 text-[12px] font-light text-[var(--app-text-primary)] shadow-none transition-colors hover:bg-primary/15 focus-visible:ring-1 focus-visible:ring-primary/40 [&_svg]:size-3.5';
+
+/** Approved Contatos prototype: actions for the selected rows sit in a light orange bar above the list. */
 export function ContactsBulkSelectionBar({
   canDeleteLeads,
   selectedCount,
@@ -89,46 +98,48 @@ export function ContactsBulkSelectionBar({
   if ((!canDeleteLeads && !onRequestLeadAction) || selectedCount === 0) return null;
 
   return (
-    <div className="app-card-soft flex shrink-0 flex-wrap items-center justify-center gap-2 rounded-[8px] border border-[var(--app-border-strong)] bg-[var(--app-surface-soft)] p-2 shadow-sm">
-      <span className="whitespace-nowrap px-1 text-[12px] font-light text-[var(--app-text-primary)]">
-        {selectedCount} selecionado(s)
+    <div
+      role="region"
+      aria-label="Ações para contatos selecionados"
+      className="flex shrink-0 flex-wrap items-center gap-1.5 rounded-[8px] bg-primary/10 p-1.5 dark:bg-primary/15"
+    >
+      <span className="flex h-8 items-center gap-1 whitespace-nowrap rounded-[6px] bg-primary/50 px-2.5 text-[12px] font-light text-primary-foreground" aria-live="polite">
+        {selectedCount.toLocaleString('pt-BR')} {selectedCount === 1 ? 'selecionado' : 'selecionados'}
       </span>
-      {onRequestLeadAction && (
-        <DropdownMenu>
-          <DropdownMenuTrigger asChild>
-            <Button
-              variant="ghost"
-              size="icon"
-              aria-label="Ações para contatos selecionados"
-              disabled={actionsDisabled}
-              className="h-8 w-8 rounded-[6px] bg-[var(--app-surface-soft)] text-[var(--app-text-secondary)] shadow-none transition-colors hover:bg-[var(--app-surface-hover)] hover:text-[var(--app-text-primary)] focus-visible:ring-1 focus-visible:ring-[var(--app-border-strong)] data-[state=open]:bg-[var(--app-surface-hover)] data-[state=open]:text-[var(--app-text-primary)]"
-            >
-              <MoreHorizontal className="h-4 w-4" />
-            </Button>
-          </DropdownMenuTrigger>
-          <DropdownMenuContent align="end" sideOffset={8} className="app-header-popover min-w-52 p-2">
-            <ContactLeadActionMenuItems onSelect={onRequestLeadAction} canRedistribute={canRedistributeLeads} />
-          </DropdownMenuContent>
-        </DropdownMenu>
-      )}
+      {onRequestLeadAction && bulkLeadActions
+        .filter((action) => action.kind !== 'redistribute' || canRedistributeLeads)
+        .map(({ kind, label, title, icon: Icon }) => (
+          <Button
+            key={kind}
+            type="button"
+            variant="ghost"
+            size="sm"
+            title={title}
+            disabled={actionsDisabled}
+            onClick={() => onRequestLeadAction(kind)}
+            className={bulkButtonClass}
+          >
+            <Icon aria-hidden="true" />
+            {label}
+          </Button>
+        ))}
+      <span className="flex-1" aria-hidden="true" />
       {canDeleteLeads && (
         <Button
-          variant="destructive"
+          type="button"
+          variant="ghost"
           size="sm"
+          disabled={actionsDisabled}
           onClick={onRequestDelete}
-          className="h-8 gap-1 rounded-[6px] px-2.5 text-[11px] font-light shadow-none"
+          className={`${bulkButtonClass} text-destructive hover:text-destructive`}
         >
-          <Trash2 className="h-4 w-4 mr-1" />
+          <Trash2 aria-hidden="true" />
           Excluir
         </Button>
       )}
-      <Button
-        variant="ghost"
-        size="sm"
-        onClick={onClear}
-        className="h-8 rounded-[6px] px-2.5 text-[11px] font-light shadow-none hover:bg-[var(--app-surface-hover)]"
-      >
-        Cancelar
+      <Button type="button" variant="ghost" size="sm" onClick={onClear} className={bulkButtonClass}>
+        <X aria-hidden="true" />
+        Limpar
       </Button>
     </div>
   );
@@ -140,19 +151,17 @@ type ContactsOverlaysProps = {
   selectedLeadError: unknown;
   isFetchingSelectedLead: boolean;
   selectedContactId: string | null;
+  selectedLeadInitialTab?: LeadDetailDialogProps['initialTab'];
   selectedLead: LeadDetailDialogProps['lead'];
+  selectedLeadPipelineContext?: LeadDetailDialogProps['pipelineContext'];
   stages: LeadDetailDialogProps['stages'];
   tags: LeadDetailDialogProps['allTags'];
   users: LeadDetailDialogProps['allUsers'];
   onRetrySelectedLead: () => void;
   onCloseSelectedLead: () => void;
-  onEditLead: NonNullable<LeadDetailDialogProps['onEdit']>;
   canCreateLeads: boolean;
   isCreateDialogOpen: boolean;
   onCreateDialogOpenChange: (open: boolean) => void;
-  editingLead: Lead | null;
-  onEditingDialogOpenChange: (open: boolean) => void;
-  onEditedLeadSaved: () => void;
   canDeleteLeads: boolean;
   deleteContactId: string | null;
   isDeletePending: boolean;
@@ -183,19 +192,17 @@ export function ContactsOverlays({
   selectedLeadError,
   isFetchingSelectedLead,
   selectedContactId,
+  selectedLeadInitialTab,
   selectedLead,
+  selectedLeadPipelineContext,
   stages,
   tags,
   users,
   onRetrySelectedLead,
   onCloseSelectedLead,
-  onEditLead,
   canCreateLeads,
   isCreateDialogOpen,
   onCreateDialogOpenChange,
-  editingLead,
-  onEditingDialogOpenChange,
-  onEditedLeadSaved,
   canDeleteLeads,
   deleteContactId,
   isDeletePending,
@@ -276,11 +283,12 @@ export function ContactsOverlays({
         <LeadDetailDialog
           key={selectedLead.id}
           variant="contacts"
+          initialTab={selectedLeadInitialTab}
           hideWhatsAppAction
           lead={selectedLead}
+          pipelineContext={selectedLeadPipelineContext}
           stages={stages}
           onClose={onCloseSelectedLead}
-          onEdit={onEditLead}
           allTags={tags}
           allUsers={users}
         />
@@ -293,22 +301,13 @@ export function ContactsOverlays({
         />
       )}
 
-      {editingLead && (
-        <CreateLeadDialog
-          open={!!editingLead}
-          onOpenChange={onEditingDialogOpenChange}
-          lead={editingLead}
-          onSaved={onEditedLeadSaved}
-        />
-      )}
-
       <AlertDialog
         open={canDeleteLeads && !!deleteContactId}
         onOpenChange={onDeleteDialogOpenChange}
       >
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle className="text-[14px] font-medium">Excluir contato</AlertDialogTitle>
+            <AlertDialogTitle className="text-[14px] font-medium">Excluir contato?</AlertDialogTitle>
             <AlertDialogDescription className="text-[12px] font-light leading-5 text-[var(--app-text-secondary)]">
               Tem certeza que deseja excluir este contato? Esta ação não pode
               ser desfeita.
@@ -342,14 +341,14 @@ export function ContactsOverlays({
         <AlertDialogContent>
           <AlertDialogHeader>
             <AlertDialogTitle className="text-[14px] font-medium">
-              Excluir {selectedCount} contatos
+              Excluir {selectedCount} contatos?
             </AlertDialogTitle>
             <AlertDialogDescription className="text-[12px] font-light leading-5 text-[var(--app-text-secondary)]">
               Tem certeza que deseja excluir {selectedCount} contatos
               selecionados? Esta ação não pode ser desfeita.
             </AlertDialogDescription>
-            <ul className="max-h-48 space-y-1 overflow-y-auto text-[12px] font-light text-[var(--app-text-secondary)]" aria-label="Contatos selecionados para exclusão">
-              {selectedNames.map((name, index) => <li key={index} className="break-words">{name}</li>)}
+            <ul className="flex max-h-48 flex-wrap gap-1.5 overflow-y-auto rounded-[8px] bg-[var(--app-surface-soft)] p-2 text-[12px] font-light text-[var(--app-text-primary)]" aria-label="Contatos selecionados para exclusão">
+              {selectedNames.map((name, index) => <li key={index} className="max-w-full truncate rounded-[6px] bg-[var(--app-surface-solid)] px-2 py-1">{name}</li>)}
             </ul>
           </AlertDialogHeader>
           <AlertDialogFooter>

@@ -523,7 +523,7 @@ export function AnnouncementsContent() {
             </div>
 
             <div className="flex flex-col gap-3 border-t border-[var(--app-border)] pt-4 sm:flex-row sm:items-center sm:justify-between">
-              <label className="flex items-center gap-3 text-sm text-muted-foreground">
+              <label className="flex items-center gap-3 text-[12px] font-light text-muted-foreground">
                 <Switch
                   checked={form.sendNotification}
                   onCheckedChange={(checked) =>
@@ -622,7 +622,7 @@ export function AnnouncementsContent() {
             </Button>
           </div>
         ) : allAnnouncements.length === 0 ? (
-          <div className="p-6 text-sm text-muted-foreground">
+          <div className="p-6 text-[12px] font-light text-muted-foreground">
             Nenhum comunicado criado ainda.
           </div>
         ) : (
@@ -666,7 +666,7 @@ export function AnnouncementsContent() {
                     )}
                   </div>
 
-                  <div className="text-sm text-muted-foreground">
+                  <div className="text-[12px] font-light text-muted-foreground">
                     <p>
                       {formatDateTime(announcement.starts_at) === "--"
                         ? "Imediato"
@@ -679,7 +679,7 @@ export function AnnouncementsContent() {
                     </p>
                   </div>
 
-                  <div className="text-sm text-muted-foreground">
+                  <div className="text-[12px] font-light text-muted-foreground">
                     <DurationLabel
                       seconds={announcement.display_duration_seconds}
                     />

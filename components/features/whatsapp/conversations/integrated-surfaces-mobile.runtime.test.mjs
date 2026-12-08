@@ -251,7 +251,7 @@ for (const mode of ['screen', 'floating']) for (const width of [320, 390]) {
       const details = page.getByRole('button', { name: 'Mostrar dados do contato', exact: true }); await details.click();
       const sheet = page.getByRole('dialog', { name: 'Dados do contato', exact: true }); await expect(sheet).toBeVisible();
       const title = sheet.getByRole('heading', { name: 'Documentação', exact: true });
-      assert.deepEqual(await title.evaluate(n => ({ size: getComputedStyle(n).fontSize, weight: getComputedStyle(n).fontWeight })), { size: '11px', weight: '400' });
+      assert.deepEqual(await title.evaluate(n => ({ size: getComputedStyle(n).fontSize, weight: getComputedStyle(n).fontWeight })), { size: '10px', weight: '400' });
       const attach = sheet.getByRole('button', { name: 'Anexar', exact: true }); const ab = await attach.boundingBox(), section = await title.locator('..').locator('..').boundingBox();
       assert.equal(Math.round(ab.y - section.y), 4); assert.equal(Math.round(section.y + section.height - ab.y - ab.height), 4);
       await page.keyboard.press('Escape'); await expect(details).toBeFocused();

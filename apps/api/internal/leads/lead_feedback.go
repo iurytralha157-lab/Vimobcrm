@@ -23,9 +23,14 @@ var ErrLeadFeedbackStorageUnavailable = errors.New("feedback command receipt sto
 type LeadFeedbackRequest struct {
 	CommandID string `json:"commandId"`
 	Content   string `json:"content"`
+	// Kind is what the user is logging: "note" (default), "call" or "message".
+	// It becomes the activity type, so the lead history files it in the right tab.
+	Kind string `json:"kind,omitempty"`
 }
 
-type leadFeedbackInput struct{ commandID, content string }
+type leadFeedbackInput struct{ commandID, content, kind string }
+
+var leadFeedbackKinds = map[string]bool{"note": true, "call": true, "message": true}
 
 type LeadFeedbackReceipt struct {
 	CommandID  string    `json:"commandId"`
@@ -45,13 +50,25 @@ func (request LeadFeedbackRequest) Validate() (leadFeedbackInput, error) {
 	if !valid || content == "" || !utf8.ValidString(content) || utf8.RuneCountInString(content) > 2_000 {
 		return leadFeedbackInput{}, fmt.Errorf("%w: feedback command and content are required", ErrInvalidInput)
 	}
-	return leadFeedbackInput{commandID: commandID, content: content}, nil
+	kind := strings.TrimSpace(request.Kind)
+	if kind == "" {
+		kind = "note"
+	}
+	if !leadFeedbackKinds[kind] {
+		return leadFeedbackInput{}, fmt.Errorf("%w: feedback kind must be note, call or message", ErrInvalidInput)
+	}
+	return leadFeedbackInput{commandID: commandID, content: content, kind: kind}, nil
 }
 
-func feedbackCommandDigest(leadID, content string) string {
+func feedbackCommandDigest(leadID, kind, content string) string {
 	// The actor and organization are part of the receipt's primary key. Persist
 	// only this digest; personal text remains solely in its normal CRM records.
-	raw, _ := json.Marshal([]string{"lead-feedback:v1", leadID, content})
+	// Notes keep the v1 digest so receipts written before kinds existed still replay.
+	parts := []string{"lead-feedback:v1", leadID, content}
+	if kind != "note" {
+		parts = []string{"lead-feedback:v2", leadID, kind, content}
+	}
+	raw, _ := json.Marshal(parts)
 	digest := sha256.Sum256(raw)
 	return hex.EncodeToString(digest[:])
 }
@@ -98,7 +115,7 @@ func (repo Repository) recordFeedbackWithBegin(ctx context.Context, actor tenant
 	if !actor.IsOrganizationMember() {
 		return leadFeedbackResult{}, tenant.ErrOrganizationAccessDenied
 	}
-	input, err := (LeadFeedbackRequest{CommandID: input.commandID, Content: input.content}).Validate()
+	input, err := (LeadFeedbackRequest{CommandID: input.commandID, Content: input.content, Kind: input.kind}).Validate()
 	if err != nil {
 		return leadFeedbackResult{}, err
 	}
@@ -119,7 +136,7 @@ func (repo Repository) recordFeedbackWithBegin(ctx context.Context, actor tenant
 	if !canProgressLeadSnapshot(actor, current) {
 		return leadFeedbackResult{}, tenant.ErrOrganizationAccessDenied
 	}
-	digest := feedbackCommandDigest(leadID, input.content)
+	digest := feedbackCommandDigest(leadID, input.kind, input.content)
 	receipt, replayed, err := claimLeadFeedbackReceipt(ctx, tx, actor, leadID, input.commandID, digest)
 	if err != nil {
 		return leadFeedbackResult{}, err
@@ -144,8 +161,8 @@ func (repo Repository) recordFeedbackWithBegin(ctx context.Context, actor tenant
 		}
 		if err := tx.QueryRow(ctx, `insert into public.activities
 			(organization_id,lead_id,user_id,type,content,metadata)
-			values($1::uuid,$2::uuid,$3::uuid,'note',$4,'{"kind":"feedback","origin":"lead_update"}'::jsonb)
-			returning id::text,created_at`, actor.OrganizationID, leadID, actor.UserID, input.content).Scan(&receipt.ActivityID, &receipt.RecordedAt); err != nil {
+			values($1::uuid,$2::uuid,$3::uuid,$5::text,$4,'{"kind":"feedback","origin":"lead_update"}'::jsonb||jsonb_build_object('feedback_kind',$5::text))
+			returning id::text,created_at`, actor.OrganizationID, leadID, actor.UserID, input.content, input.kind).Scan(&receipt.ActivityID, &receipt.RecordedAt); err != nil {
 			return leadFeedbackResult{}, err
 		}
 		if _, valid := normalizeUUID(receipt.ActivityID); !valid || receipt.RecordedAt.IsZero() {

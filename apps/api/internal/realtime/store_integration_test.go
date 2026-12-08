@@ -143,6 +143,23 @@ func TestPostgresRealtimeCursorWaitsForEarlierTransaction(t *testing.T) {
 		t.Fatal(err)
 	}
 
+	other, err := secondDB.Pool().Begin(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer other.Rollback(ctx)
+	before := leadMutationCursor.snapshot()
+	if acquired, err := TryLockEventCursor(ctx, other, CursorLeadMutation); err != nil || acquired {
+		t.Fatalf("nonblocking lead cursor acquired = %v, err = %v", acquired, err)
+	}
+	after := leadMutationCursor.snapshot()
+	if after.Attempts != before.Attempts+1 || after.Busy != before.Busy+1 || after.Errors != before.Errors {
+		t.Fatalf("unexpected cursor contention metrics: before=%#v after=%#v", before, after)
+	}
+	if err := other.Rollback(ctx); err != nil {
+		t.Fatal(err)
+	}
+
 	var peerPID int32
 	if err := secondDB.Pool().QueryRow(ctx, `select pg_backend_pid()`).Scan(&peerPID); err != nil {
 		t.Fatal(err)

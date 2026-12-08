@@ -362,6 +362,7 @@ export function LeadDetailOverlays({
           onOpenChange={(open) => !open && onCloseScheduleForm()}
           leadId={lead.id}
           leadName={leadName}
+          leadPhone={lead.phone}
           event={editingScheduleEvent}
           defaultUserId={lead.assigned_user_id ?? undefined}
           defaultType={scheduleDefaultType}

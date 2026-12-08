@@ -60,6 +60,16 @@ func normalizeWebhookRequestForType(
 	webhookType string,
 	creating bool,
 ) (WebhookRequest, error) {
+	if request.BacklogPolicy != nil {
+		if creating || webhookType != "outgoing" {
+			return WebhookRequest{}, ErrInvalidInput
+		}
+		policy, err := normalizeWebhookBacklogPolicy(*request.BacklogPolicy)
+		if err != nil {
+			return WebhookRequest{}, err
+		}
+		request.BacklogPolicy = &policy
+	}
 	if err := validateWebhookMapping(request.FieldMapping); err != nil {
 		return WebhookRequest{}, err
 	}
@@ -94,6 +104,17 @@ func normalizeWebhookRequestForType(
 		request.TriggerEvents = []string{}
 	}
 	return request, validateWebhookUUIDs(request)
+}
+
+func normalizeWebhookBacklogPolicy(value string) (string, error) {
+	switch value = strings.TrimSpace(value); value {
+	case "":
+		return "hold", nil
+	case "hold", "cancel", "drain":
+		return value, nil
+	default:
+		return "", ErrInvalidInput
+	}
 }
 
 func normalizeOutgoingWebhookEvents(events []string) ([]string, error) {

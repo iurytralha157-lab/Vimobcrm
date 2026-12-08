@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import type { Lead } from '@/hooks/use-leads';
 import type { VerifiedLeadRead } from '@/lib/lead-read-snapshot';
 import type { LeadMeta } from '@/hooks/use-lead-meta';
@@ -5,6 +6,7 @@ import type { PipelineLead } from '@/hooks/use-stages';
 import type { Tag } from '@/hooks/use-tags';
 import type { User as AppUser } from '@/hooks/use-users';
 import type { LeadStatusConfirmationIntent } from '@/hooks/leads/use-lead-status-confirmation';
+import type { LeadDetailTabId } from '@/components/features/leads/lead-detail/LeadDetailTabBar';
 
 export type LeadDetailStage = {
   id: string;
@@ -103,21 +105,17 @@ export type LeadAssigneeCatalogState = {
   retry: () => void;
 };
 
-/** Previous/next lead in the same Pipeline column; opening one goes through the board's normal access read. */
-export type LeadDetailNavigation = {
-  position: number;
-  total: number;
-  stageName: string;
-  onPrevious?: () => void;
-  onNext?: () => void;
+/** Pipeline context of the open lead (the card shows the funnel next to the status and in Dados). */
+export type LeadDetailPipelineContext = {
+  pipelineName?: string | null;
 };
 
 export type LeadDetailDialogProps = {
   lead: LeadDetailLead | null;
-  navigation?: LeadDetailNavigation;
+  pipelineContext?: LeadDetailPipelineContext;
   stages: LeadDetailStage[];
   onClose: () => void;
-  onEdit?: (lead: LeadDetailLead) => void;
+  initialTab?: LeadDetailTabId;
   allTags: Tag[];
   allUsers: AppUser[];
   allUsersState?: LeadAssigneeCatalogState;
@@ -126,4 +124,6 @@ export type LeadDetailDialogProps = {
   verifiedRead?: VerifiedLeadRead<Lead>;
   readAccessPending?: boolean;
   readAccessBlocked?: boolean;
+  onRetryReadAccess?: () => void;
+  openingContent?: ReactNode;
 };

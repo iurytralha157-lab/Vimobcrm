@@ -1,6 +1,6 @@
 import type { RoundRobinMetaFormOption } from "@/lib/api/round-robins";
 import type { QueueOperatingSchedule } from "@/lib/validation/queue-runtime";
-import { createQueueOperatingSchedule, queueWarningMinutes } from "@/lib/round-robin/operating-schedule";
+import { queueWarningMinutes } from "@/lib/round-robin/operating-schedule";
 import {
   hydrateQueueMembers,
   type QueueMemberDraft,
@@ -211,7 +211,6 @@ export function createEmptyDistributionQueueFormData(): DistributionQueueFormDat
     target_stage_id: "",
     is_active: true,
     settings: {
-      operating_schedule: createQueueOperatingSchedule(),
       pool_notifications: { enabled: false },
       auto_tag_ids: [],
       enable_redistribution: false,

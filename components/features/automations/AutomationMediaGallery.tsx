@@ -208,7 +208,7 @@ export function AutomationMediaGallery({
                   <div key={file.path} className="group relative aspect-square">
                     <button
                       type="button"
-                      className={`relative h-full w-full overflow-hidden rounded-lg border-2 transition-all ${
+                      className={`relative h-full w-full overflow-hidden rounded-[8px] border-2 transition-all ${
                       isSelected ? 'border-primary ring-1 ring-primary' : 'border-transparent hover:border-primary/30'
                     }`}
                       onClick={() => onSelect(file)}
@@ -296,7 +296,7 @@ export function AutomationMediaGallery({
       >
         <AlertDialogContent className="max-w-[440px] rounded-[8px] border-0 bg-[var(--app-surface-solid)] p-5 shadow-none">
           <AlertDialogHeader className="space-y-1.5 text-left">
-            <AlertDialogTitle className="text-[14px] font-medium text-[var(--app-text-primary)]">
+            <AlertDialogTitle className="text-[14px] font-normal text-[var(--app-text-primary)]">
               Remover arquivo?
             </AlertDialogTitle>
             <AlertDialogDescription className="text-[12px] font-light leading-5 text-[var(--app-text-tertiary)]">

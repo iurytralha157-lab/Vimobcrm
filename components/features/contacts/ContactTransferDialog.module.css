@@ -61,8 +61,12 @@
 }
 
 @media (min-width: 1024px) {
-  .wizard > :global(.grid) {
+  .wizard:not([data-steps-placement='top']) > :global(.grid) {
     grid-template-columns: 160px minmax(0, 1fr) 260px;
+  }
+
+  .wizard[data-steps-placement='top'] > :global(.grid) {
+    grid-template-columns: minmax(0, 1fr) 300px;
   }
 }
 

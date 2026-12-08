@@ -109,9 +109,7 @@ export function DashboardKpiGrid({
   }
 
   const rates = dashboardKpiRates(data);
-  const entriesBreakdown = data.entryBreakdownAvailable
-    ? `${data.uniqueLeads.toLocaleString("pt-BR")} entradas iniciais + ${data.reentries.toLocaleString("pt-BR")} reentradas`
-    : null;
+  const reentriesNote = `${formatNumber(data.reentries)} ${data.reentries === 1 ? "reentrada" : "reentradas"}`;
   const salesValuePerWin = data.closedLeads > 0 ? data.totalSalesValue / data.closedLeads : null;
 
   const leads = (
@@ -120,11 +118,10 @@ export function DashboardKpiGrid({
       tourTarget="dashboard-kpi-leads"
       label="Leads"
       value={formatNumber(data.totalEntries)}
-      note={entriesBreakdown ? `${data.uniqueLeads.toLocaleString("pt-BR")} iniciais · ${data.reentries.toLocaleString("pt-BR")} reentradas` : "Leads distintos"}
-      wrapNote
+      note={data.entryBreakdownAvailable ? reentriesNote : "Leads distintos"}
       delta={dashboardDelta(data.entryBreakdownAvailable ? data.entriesTrend : data.leadsTrend)}
-      hint={entriesBreakdown
-        ? `Entradas no CRM no período: ${entriesBreakdown}. Cada reentrada soma uma nova entrada, mesmo no mesmo card. ${periodLabel}.`
+      hint={data.entryBreakdownAvailable
+        ? `Entradas no CRM no período: ${formatNumber(data.uniqueLeads)} entradas iniciais + ${reentriesNote}. Cada reentrada soma uma nova entrada, mesmo no mesmo card. ${periodLabel}.`
         : `Leads únicos no período. A contagem de reentradas ainda não está disponível nesta versão da API. ${periodLabel}.`}
       onClick={onLeadsClick}
     />

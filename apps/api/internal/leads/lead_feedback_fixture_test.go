@@ -30,6 +30,7 @@ type feedbackFixture struct {
 	leads                                               map[string]feedbackFixtureLead
 	receipts                                            map[string]feedbackFixtureReceipt
 	activities                                          map[string]string
+	wantActivityKind                                    string
 	updates, audits, sequence                           int
 	failAt                                              string
 	missingTable, lostCommit, commitFailure, zeroUpdate bool
@@ -117,6 +118,13 @@ func (tx *feedbackFixtureTx) QueryRow(ctx context.Context, query string, args ..
 			}
 			if tx.updates != 1 || args[0].(string)+":"+args[1].(string) != tx.leadKey || !strings.Contains(query, `"kind":"feedback","origin":"lead_update"`) {
 				panic("activity lost feedback shape or scope")
+			}
+			wantKind := tx.f.wantActivityKind
+			if wantKind == "" {
+				wantKind = "note"
+			}
+			if len(args) != 5 || args[4] != wantKind || !strings.Contains(query, `jsonb_build_object('feedback_kind',$5::text)`) {
+				panic("activity lost its feedback type or metadata")
 			}
 			tx.sequence++
 			id := fmt.Sprintf("60000000-0000-4000-8000-%012d", tx.sequence)

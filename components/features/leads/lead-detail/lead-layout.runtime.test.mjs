@@ -96,6 +96,13 @@ for (const [width, height] of [[1024, 600], [1280, 720], [1366, 768], [1440, 900
       assert.equal(measured.tablistOverflow, false, evidence);
       assert.equal(measured.tablistScrollbar, false, evidence);
       assert.deepEqual(measured.horizontal, [], evidence);
+      if (width === 1024) {
+        const tablist = page.getByRole('tablist');
+        await tablist.getByRole('tab', { selected: true }).focus();
+        await page.keyboard.press('End');
+        assert.equal(await tablist.getByRole('tab', { name: 'Origem' }).getAttribute('aria-selected'), 'true');
+        assert.equal(await page.locator(':focus').getAttribute('id'), await tablist.getByRole('tab', { name: 'Origem' }).getAttribute('id'));
+      }
       assert.deepEqual(errors, []);
     } finally { await page.close(); }
   });

@@ -205,7 +205,7 @@ export function TeamsTab() {
           <Button
             data-tour="management-team-new"
             onClick={handleNewTeam}
-            className="h-8 shrink-0 gap-1.5 rounded-[6px] bg-primary/50 px-2.5 text-[12px] font-light text-white shadow-none hover:bg-primary"
+            className="h-8 shrink-0 gap-1.5 rounded-[6px] bg-primary/50 px-2.5 text-[11px] font-light text-primary-foreground shadow-none transition-colors hover:bg-primary hover:text-primary-foreground focus-visible:ring-1 focus-visible:ring-primary/30"
           >
             <Plus className="h-3.5 w-3.5" />
             Nova equipe

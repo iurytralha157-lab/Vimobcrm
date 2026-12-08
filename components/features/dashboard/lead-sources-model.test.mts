@@ -45,5 +45,6 @@ test("small nonzero source shares remain readable and empty totals are safe", ()
   assert.equal(formatDashboardSourcePercentage(0, 0), "0%");
   assert.deepEqual(buildDashboardSourcesModel([]).slices, []);
   assert.equal(formatDashboardSourceTotal(7242), "7.242");
-  assert.equal(formatDashboardSourceTotal(1_000_000), "1\u00a0mi");
+  assert.equal(formatDashboardSourceTotal(12_481), "12.481");
+  assert.equal(formatDashboardSourceTotal(1_000_000), "1.000.000");
 });

@@ -17,6 +17,7 @@ import {
   CircleDot,
   AlertCircle,
   RefreshCw,
+  Building2,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
@@ -51,6 +52,8 @@ import { FilterSelectionSummary, type ActiveFilterChip } from "@/components/shar
 import { getSourceFilterUnavailableReason } from "@/lib/validation/dashboard-filter-text";
 import { filterTextSchema, MAX_LEAD_SOURCE_FILTER_LENGTH } from "@/lib/validation/filter-text";
 
+import { SearchablePropertyFilter, usePropertyFilterLabel } from "@/components/shared/SearchablePropertyFilter";
+import { FilterSearchSuggestions, type FilterSuggestionGroup } from "@/components/shared/filters/FilterSearchSuggestions";
 import { SharedFilterPanel } from "@/components/shared/filters/SharedFilterPanel";
 import type { FilterPanelCloseReason } from "@/components/shared/filters/filter-panel-events";
 
@@ -127,6 +130,18 @@ interface SharedFiltersProps {
   dealStatus: string | null;
   onDealStatusChange: (status: string | null) => void;
 
+  /** Property filters render only where the backend list supports them. */
+  showPropertyFilters?: boolean;
+  propertyId?: string | null;
+  onPropertyChange?: (propertyId: string | null) => void;
+  propertyDealType?: string | null;
+  onPropertyDealTypeChange?: (dealType: string | null) => void;
+  propertyPortfolioType?: string | null;
+  onPropertyPortfolioTypeChange?: (portfolioType: string | null) => void;
+  propertyTypeName?: string | null;
+  onPropertyTypeNameChange?: (typeName: string | null) => void;
+  propertyTypes?: string[];
+
   searchQuery: string;
   onSearchChange: (query: string) => void;
 
@@ -190,6 +205,16 @@ export function SharedFilters({
   onTagsChange,
   dealStatus,
   onDealStatusChange,
+  showPropertyFilters = false,
+  propertyId = null,
+  onPropertyChange,
+  propertyDealType = null,
+  onPropertyDealTypeChange,
+  propertyPortfolioType = null,
+  onPropertyPortfolioTypeChange,
+  propertyTypeName = null,
+  onPropertyTypeNameChange,
+  propertyTypes = [],
   searchQuery,
   onSearchChange,
   onClear,
@@ -270,6 +295,14 @@ export function SharedFilters({
     ? searchErrorState.message : "";
   const filterScopeId = useId();
   const filterLayerId = presentation === "sidebar" ? `sidebar-${filterScopeId}` : filterScopeId;
+  const propertyFilterEnabled = showPropertyFilters && Boolean(onPropertyChange);
+  const selectedPropertyLabel = usePropertyFilterLabel(propertyFilterEnabled ? propertyId : null);
+  const [searchSuggestionQuery, setSearchSuggestionQuery] = useState(searchQuery);
+  const [suggestionSync, setSuggestionSync] = useState({ query: searchQuery, revision: filterApplicationRevision });
+  if (suggestionSync.query !== searchQuery || suggestionSync.revision !== filterApplicationRevision) {
+    setSuggestionSync({ query: searchQuery, revision: filterApplicationRevision });
+    setSearchSuggestionQuery(searchQuery);
+  }
 
   // ✅ FIX: Usamos apenas refs para o input de busca — sem useState controlado
   // Isso evita re-renders a cada keystroke que causavam o "piscar" e perda de foco
@@ -452,6 +485,71 @@ export function SharedFilters({
         : campaign.name,
     }));
   }, [campaigns]);
+  const searchSuggestionGroups = useMemo<FilterSuggestionGroup[]>(() => {
+    const groups: FilterSuggestionGroup[] = [];
+    if (campaignPickerOptions.length > 0) {
+      groups.push({
+        key: "campaign", label: "Campanhas",
+        icon: <Globe className="h-3 w-3" aria-hidden="true" />,
+        items: campaignPickerOptions.map((option) => ({ id: option.id, label: option.name })),
+      });
+    }
+    if (tags.length > 0) {
+      groups.push({ key: "tag", label: "Tags", items: tags.map((tag) => ({ id: tag.id, label: tag.name })) });
+    }
+    if (showUserFilter && availableUsers.length > 0) {
+      groups.push({
+        key: "user", label: "Corretores",
+        icon: <Users className="h-3 w-3" aria-hidden="true" />,
+        items: availableUsers.map((option) => ({ id: option.id, label: getUserFilterLabel(option) })),
+      });
+    }
+    if (availableTeams.length > 0) {
+      groups.push({
+        key: "team", label: "Equipes",
+        icon: <Users className="h-3 w-3" aria-hidden="true" />,
+        items: availableTeams.map((team) => ({ id: team.id, label: team.name })),
+      });
+    }
+    if (dynamicSources.length > 0) {
+      groups.push({
+        key: "source", label: "Origens",
+        icon: <Globe className="h-3 w-3" aria-hidden="true" />,
+        items: dynamicSources.map((option) => ({ id: option.value, label: option.label })),
+      });
+    }
+    return groups;
+  }, [availableTeams, availableUsers, campaignPickerOptions, dynamicSources, showUserFilter, tags]);
+  // A picked suggestion becomes its own filter; the typed text never becomes a text search.
+  const handlePickSearchSuggestion = (groupKey: string, id: string) => {
+    if (searchInputRef.current) searchInputRef.current.value = "";
+    searchDraftRef.current = "";
+    setSearchSuggestionQuery("");
+    setSearchError(null);
+    if (searchQueryRef.current !== "") {
+      onSearchChangeRef.current("");
+      searchQueryRef.current = "";
+    }
+    if (groupKey === "campaign") {
+      if (multiCampaigns) {
+        if (!campaignIds.includes(id)) onCampaignsChange([...campaignIds, id]);
+      } else {
+        onCampaignChange(id);
+      }
+    } else if (groupKey === "tag") {
+      const normalized = id.trim().toLowerCase();
+      if (!tagIds.some((selected) => selected.trim().toLowerCase() === normalized)) onTagsChange([...tagIds, id]);
+    } else if (groupKey === "user") {
+      onUserChange(id);
+    } else if (groupKey === "team") {
+      onTeamChange(id);
+      onUserChange(null);
+    } else if (groupKey === "source") {
+      onSourceChange(id);
+    } else if (groupKey === "property") {
+      onPropertyChange?.(id);
+    }
+  };
   const hasDefaultExtraFilters =
     teamId !== null ||
     (userId !== null && userId !== "all") ||
@@ -465,6 +563,10 @@ export function SharedFilters({
     adId !== null ||
     tagIds.length > 0 ||
     dealStatus !== null ||
+    propertyId !== null ||
+    propertyDealType !== null ||
+    propertyPortfolioType !== null ||
+    propertyTypeName !== null ||
     searchQuery.trim() !== "";
   const hasActiveAdvancedFilters = hasAdvancedContentFilters || (advancedFilterCount ?? 0) > 0;
   const hasExtraFilters = advancedContentOnly
@@ -496,6 +598,10 @@ export function SharedFilters({
     if (adId) addChip("ad", `Anúncio: ${ads.find((item) => item.id === adId)?.name ?? unavailable}`, () => onAdChange(null));
     Array.from(new Set(tagIds)).forEach((id) => addChip(`tag:${id}`, `Tag: ${tags.find((item) => item.id === id)?.name ?? unavailable}`, () => onTagsChange(tagIds.filter((selectedId) => selectedId !== id))));
     if (dealStatus) addChip("status", `Status: ${{ open: "Aberto", won: "Ganho", lost: "Perdido" }[dealStatus] ?? dealStatus}`, () => onDealStatusChange(null));
+    if (propertyId && onPropertyChange) addChip("property", `Imóvel: ${selectedPropertyLabel ?? "carregando..."}`, () => onPropertyChange(null));
+    if (propertyDealType && onPropertyDealTypeChange) addChip("propertyDeal", `Modalidade: ${{ venda: "Venda", locacao: "Locação" }[propertyDealType] ?? propertyDealType}`, () => onPropertyDealTypeChange(null));
+    if (propertyPortfolioType && onPropertyPortfolioTypeChange) addChip("propertyPortfolio", `Categoria: ${{ ready: "Prontos", launch: "Lançamentos", third_party: "Terceiros" }[propertyPortfolioType] ?? propertyPortfolioType}`, () => onPropertyPortfolioTypeChange(null));
+    if (propertyTypeName && onPropertyTypeNameChange) addChip("propertyType", `Tipo de imóvel: ${propertyTypeName}`, () => onPropertyTypeNameChange(null));
     if (searchQuery.trim()) addChip("search", `Busca: ${searchQuery}`, () => onSearchChange(""));
   }
   const mainFilterCount = new Set(filterChips.map((chip) => chip.key.split(":")[0])).size;
@@ -567,12 +673,19 @@ export function SharedFilters({
                           onKeyUp={(e) => {
                             e.stopPropagation();
                           }}
+                          onChange={(e) => setSearchSuggestionQuery(e.target.value)}
                           autoComplete="off"
                           className={cn(filterControlClass, "pl-8 placeholder:text-[var(--app-text-tertiary)]")}
                         />
                         </div>
                         <p id={`${filterLayerId}-search-help`} className="mt-1 text-[10px] text-muted-foreground">Pressione Enter ou feche os filtros para aplicar a busca.</p>
                         {searchError && <p role="alert" className="mt-1 text-[11px] text-destructive">{searchError}</p>}
+                        <FilterSearchSuggestions
+                          query={searchSuggestionQuery}
+                          groups={searchSuggestionGroups}
+                          searchProperties={propertyFilterEnabled}
+                          onPick={handlePickSearchSuggestion}
+                        />
                       </div>
                     )}
 
@@ -681,6 +794,91 @@ export function SharedFilters({
                         <SelectItem value="lost">Perdido</SelectItem>
                       </SelectContent>
                     </Select>
+
+                    {/* Property Filters */}
+                    {showPropertyFilters && onPropertyChange && (
+                      <div className="space-y-2 border-t border-[var(--app-border)] pt-2">
+                        <div className="mb-1 flex items-center gap-1.5 px-1">
+                          <Building2 className="h-3 w-3 text-primary" aria-hidden="true" />
+                          <span className="text-[10px] font-light text-[var(--app-text-tertiary)]">
+                            Imóveis
+                          </span>
+                        </div>
+
+                        <div className="space-y-2">
+                          <div onPointerDownCapture={markInternalSelectInteraction}>
+                            <SearchablePropertyFilter
+                              value={propertyId}
+                              onChange={onPropertyChange}
+                              layerScope={filterLayerId}
+                            />
+                          </div>
+
+                          <Select
+                            value={propertyDealType || "all"}
+                            onOpenChange={markInternalSelectInteraction}
+                            onValueChange={(value) =>
+                              onPropertyDealTypeChange?.(value === "all" ? null : value)
+                            }
+                          >
+                            <SelectTrigger
+                              aria-label="Filtrar por modalidade do imóvel"
+                              data-filter-active={Boolean(propertyDealType)}
+                              onPointerDown={markInternalSelectInteraction}
+                              className={cn(
+                                filterControlClass,
+                                "justify-start gap-1.5 [&>span]:min-w-0 [&>span]:flex-1 [&>span]:text-left",
+                                propertyDealType && "text-primary",
+                              )}
+                            >
+                              <SelectValue placeholder="Modalidade" />
+                            </SelectTrigger>
+                            <SelectContent data-filter-layer={filterLayerId} className={filterSelectContentClass}>
+                              <SelectItem value="all">Todas modalidades</SelectItem>
+                              <SelectItem value="venda">Venda</SelectItem>
+                              <SelectItem value="locacao">Locação</SelectItem>
+                            </SelectContent>
+                          </Select>
+
+                          <Select
+                            value={propertyPortfolioType || "all"}
+                            onOpenChange={markInternalSelectInteraction}
+                            onValueChange={(value) =>
+                              onPropertyPortfolioTypeChange?.(value === "all" ? null : value)
+                            }
+                          >
+                            <SelectTrigger
+                              aria-label="Filtrar por categoria da carteira de imóveis"
+                              data-filter-active={Boolean(propertyPortfolioType)}
+                              onPointerDown={markInternalSelectInteraction}
+                              className={cn(
+                                filterControlClass,
+                                "justify-start gap-1.5 [&>span]:min-w-0 [&>span]:flex-1 [&>span]:text-left",
+                                propertyPortfolioType && "text-primary",
+                              )}
+                            >
+                              <SelectValue placeholder="Categoria" />
+                            </SelectTrigger>
+                            <SelectContent data-filter-layer={filterLayerId} className={filterSelectContentClass}>
+                              <SelectItem value="all">Todas categorias</SelectItem>
+                              <SelectItem value="ready">Prontos</SelectItem>
+                              <SelectItem value="launch">Lançamentos</SelectItem>
+                              <SelectItem value="third_party">Terceiros</SelectItem>
+                            </SelectContent>
+                          </Select>
+
+                          <SearchableFilterSelect
+                            value={propertyTypeName}
+                            onChange={(value) => onPropertyTypeNameChange?.(value)}
+                            options={propertyTypes.map((type) => ({ value: type, label: type }))}
+                            allLabel="Todos os tipos de imóvel"
+                            ariaLabel="Filtrar por tipo de imóvel"
+                            layerScope={filterLayerId}
+                            emptyLabel="Nenhum tipo cadastrado"
+                          />
+                        </div>
+                      </div>
+                    )}
 
                     {/* Meta Filters */}
                     <div className="space-y-2 border-t border-[var(--app-border)] pt-2">

@@ -6,12 +6,9 @@ import { useRouter } from "next/navigation";
 import { format } from "date-fns";
 import { ptBR } from "date-fns/locale";
 import {
-  Activity,
   AlertTriangle,
-  Filter,
   RefreshCw,
   ShieldX,
-  UsersRound,
 } from "lucide-react";
 
 import { DistributionQueueEditor } from "@/components/features/round-robin/DistributionQueueEditor";
@@ -19,7 +16,8 @@ import { DistributionQueueChangeHistory } from "@/components/features/round-robi
 import { AppLayout } from "@/components/shared/layout/AppLayout";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { FORM_WIZARD_DIALOG_CLASS_NAME } from "@/config/form-wizard";
+import { EDITOR_WORKSPACE_DIALOG_CLASS_NAME } from "@/config/form-wizard";
+import { EditorMetric } from "@/components/shared/forms/EditorSection";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useAuth } from "@/contexts/AuthContext";
 import {
@@ -35,34 +33,6 @@ import { requireSuccessfulQueueReload } from "@/lib/round-robin/reload-result";
 
 const MANAGEMENT_DISTRIBUTION_URL = "/crm/management?tab=distribution";
 
-
-function QueueMetric({
-  icon: Icon,
-  label,
-  value,
-}: {
-  icon: typeof Activity;
-  label: string;
-  value: string | number;
-}) {
-  return (
-    <div className="min-w-0 rounded-[8px] bg-[var(--app-surface-solid)] p-3">
-      <div className="flex items-start justify-between gap-3">
-        <div className="min-w-0">
-          <p className="text-[10px] font-light text-[var(--app-text-tertiary)]">
-            {label}
-          </p>
-          <p className="mt-1 truncate text-[20px] font-normal leading-none text-[var(--app-text-primary)]">
-            {value}
-          </p>
-        </div>
-        <span className="grid h-8 w-8 shrink-0 place-items-center rounded-[6px] bg-primary/10 text-primary">
-          <Icon className="h-4 w-4" aria-hidden="true" />
-        </span>
-      </div>
-    </div>
-  );
-}
 
 function canAccessQueue(
   queue: RoundRobin,
@@ -225,6 +195,8 @@ export default function DistributionQueueEditorScreen(
         open
         queue={queue ? normalizeExistingDistributionQueue(queue) : null}
         managedSchedulesAvailable={managedSchedules.isSuccess && managedSchedules.data}
+        managedSchedulesChecking={managedSchedules.isPending || (managedSchedules.isError && managedSchedules.isFetching)}
+        onRetryManagedSchedules={managedSchedules.isError ? () => void managedSchedules.refetch() : undefined}
         closeOnSave={!isEditing}
         onOpenChange={(open) => { if (!open) router.push(MANAGEMENT_DISTRIBUTION_URL); }}
         onReload={isEditing ? async () => normalizeExistingDistributionQueue(requireSuccessfulQueueReload(await roundRobinQuery.refetch())) : undefined}
@@ -237,40 +209,16 @@ export default function DistributionQueueEditorScreen(
         allowedTeamIds={canManageAllDistribution ? undefined : access.ledTeamIds}
         allowedUserIds={canManageAllDistribution ? undefined : access.ledUserIds}
         allowedPipelineIds={allowedPipelineIds}
-        aside={isEditing && queue ? <DistributionQueueChangeHistory queueId={queue.id} /> : undefined}
-        summary={isEditing && queue ? (
-          <>
-            <details className="rounded-[8px] bg-[var(--app-surface-soft)] p-3 text-[12px] font-light">
-              <summary className="cursor-pointer font-normal">Indicadores da distribuição</summary>
-              <p className="mt-3 text-[10px] text-[var(--app-text-tertiary)]">Criada por {creator} em {createdAt}</p>
-              <div className="mt-3">
-        {isEditing && queue && (
-          <div className="grid shrink-0 grid-cols-2 gap-2 sm:grid-cols-4">
-            <QueueMetric
-              icon={Activity}
-              label="Eventos"
-              value={queue.leads_distributed || 0}
-            />
-            <QueueMetric
-              icon={UsersRound}
-              label="Participantes"
-              value={queue.members.filter((member) => member.is_active !== false).length}
-            />
-            <QueueMetric
-              icon={Filter}
-              label="Critérios"
-              value={queue.rules.filter((rule) => !('is_active' in rule) || rule.is_active !== false).length}
-            />
-            <QueueMetric
-              icon={Activity}
-              label="Estratégia"
-              value={queue.strategy === "weighted" ? "Ponderada" : "Sequencial"}
-            />
+        history={isEditing && queue ? <DistributionQueueChangeHistory queueId={queue.id} /> : undefined}
+        overview={isEditing && queue ? (
+          <div className="app-scrollbar grid auto-cols-[minmax(140px,1fr)] grid-flow-col gap-2 overflow-x-auto lg:grid-flow-row lg:grid-cols-4 lg:overflow-visible">
+            <EditorMetric label="Leads distribuídos" value={queue.leads_distributed || 0} hint={`Criada por ${creator}`} />
+            <EditorMetric label="Participantes ativos" value={queue.members.filter((member) => member.is_active !== false).length} hint="Corretores e equipes" />
+            <EditorMetric label="Critérios de entrada" value={queue.rules.filter((rule) => !('is_active' in rule) || rule.is_active !== false).length} hint="O lead entra por qualquer um" />
+            <EditorMetric label="Estratégia" value={queue.strategy === "weighted" ? "Ponderada" : "Sequencial"} hint={`Desde ${createdAt}`} />
           </div>
-        )}
-              </div>
-            </details>
-        {isEditing && roundRobinQuery.isError && (
+        ) : undefined}
+        summary={isEditing && roundRobinQuery.isError ? (
           <div
             role="status"
             className="flex items-start gap-2 rounded-[8px] bg-warning/10 px-3 py-2 text-[11px] font-light text-warning"
@@ -279,8 +227,6 @@ export default function DistributionQueueEditorScreen(
             Não foi possível atualizar a fila agora. O rascunho foi mantido e a
             tela continua usando os últimos dados carregados.
           </div>
-        )}
-          </>
         ) : undefined}
       />
     </AppLayout>
@@ -291,9 +237,9 @@ function QueueEditorStateDialog({ title, onClose, children }: { title: string; o
   return (
     <AppLayout title={title} disableMainScroll>
       <Dialog open onOpenChange={(open) => { if (!open) onClose(); }}>
-        <DialogContent data-management-editor="distribution" className={FORM_WIZARD_DIALOG_CLASS_NAME} aria-describedby={undefined} onInteractOutside={(event) => event.preventDefault()}>
-          <DialogHeader className="shrink-0 border-b border-[var(--app-border)] px-5 py-4 text-left">
-            <DialogTitle className="pr-8 text-[15px] font-normal">{title}</DialogTitle>
+        <DialogContent data-management-editor="distribution" className={EDITOR_WORKSPACE_DIALOG_CLASS_NAME} aria-describedby={undefined} onInteractOutside={(event) => event.preventDefault()}>
+          <DialogHeader className="shrink-0 px-4 pb-3 pt-5 pr-14 text-left lg:px-7">
+            <DialogTitle className="text-[14px] font-normal">{title}</DialogTitle>
           </DialogHeader>
           <div className="min-h-0 flex-1 overflow-y-auto p-5">{children}</div>
         </DialogContent>

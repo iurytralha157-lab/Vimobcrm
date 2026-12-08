@@ -15,7 +15,6 @@ import {
   readPasswordRecoveryUrlEvidence,
   type PasswordRecoveryStorage,
 } from './password-recovery'
-import { getSafeTelemetryLocation } from './telemetry-location'
 
 const resetPasswordScreenSource = readFileSync(
   'components/features/auth/screens/ResetPasswordScreen.tsx',
@@ -225,48 +224,12 @@ test('recovery redirect policy keeps recovery sessions out of normal navigation'
   assert.equal(getPasswordRecoveryRedirect({ type: 'recovery' }, '/dashboard'), null)
 })
 
-test('frontend telemetry strips every auth credential and the complete fragment', () => {
-  const safeLocation = getSafeTelemetryLocation(new URL(
-    'https://app.test/reset-password?code=pkce-secret&token_hash=otp-secret&type=recovery&page=2#access_token=jwt-secret&refresh_token=refresh-secret',
-  ))
-
-  assert.deepEqual(safeLocation, {
-    url: 'https://app.test/reset-password?page=2',
-    origin: 'https://app.test',
-    pathname: '/reset-password',
-    search: '?page=2',
-  })
-  assert.doesNotMatch(JSON.stringify(safeLocation), /pkce-secret|otp-secret|jwt-secret|refresh-secret/)
+test('telemetry provider keeps error content and browser location local', () => {
+  assert.doesNotMatch(telemetryProviderSource, /window\.location|event\.(message|filename|reason)|\.stack/)
+  assert.match(telemetryProviderSource, /report\('window_error'\)/)
+  assert.match(telemetryProviderSource, /report\('unhandled_rejection'\)/)
 })
 
-test('frontend telemetry uses a strict query allowlist and redacts invitation paths', () => {
-  assert.deepEqual(
-    getSafeTelemetryLocation(new URL(
-      'https://app.test/crm?tab=kanban&view=mine&page=12&redirectTo=%2Fcrm%3Fcode%3Dsecret&search=cliente',
-    )),
-    {
-      url: 'https://app.test/crm?tab=kanban&view=mine&page=12',
-      origin: 'https://app.test',
-      pathname: '/crm',
-      search: '?tab=kanban&view=mine&page=12',
-    },
-  )
-
-  const invitation = getSafeTelemetryLocation(
-    new URL(`https://app.test/convite/${'a'.repeat(64)}?token=secret`),
-  )
-  assert.equal(invitation.pathname, '/convite/[token]')
-  assert.equal(invitation.search, '')
-  assert.doesNotMatch(invitation.url, /a{64}|secret/)
-})
-
-test('telemetry provider sends only the sanitized browser location', () => {
-  assert.match(telemetryProviderSource, /getSafeTelemetryLocation/)
-  assert.match(telemetryProviderSource, /url: safeLocation\.url/)
-  assert.match(telemetryProviderSource, /search: safeLocation\.search/)
-  assert.doesNotMatch(telemetryProviderSource, /url: window\.location\.href/)
-  assert.doesNotMatch(telemetryProviderSource, /search: window\.location\.search/)
-})
 
 test('reset screen maps external auth errors to fixed copy', () => {
   assert.match(recoverySessionHookSource, /Cada link só pode ser usado uma vez\. Se o formulário já abriu, volte àquela aba\./)

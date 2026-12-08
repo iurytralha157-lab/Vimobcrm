@@ -83,7 +83,7 @@ export default function DataDeletionPage() {
               href="https://www.facebook.com/settings?tab=applications"
               target="_blank"
               rel="noreferrer"
-              className="inline-flex min-h-11 items-center gap-2 rounded-[6px] bg-primary/50 px-4 font-medium text-primary-foreground transition-colors hover:bg-primary"
+              className="inline-flex min-h-11 items-center gap-2 rounded-[6px] bg-primary/50 px-4 text-[13px] font-light text-primary-foreground transition-colors hover:bg-primary"
             >
               Abrir Aplicativos e sites no Facebook
               <ExternalLink className="h-4 w-4" aria-hidden />
@@ -136,7 +136,7 @@ export default function DataDeletionPage() {
             </p>
             <a
               href="mailto:contato@vimobcrm.com.br?subject=Exclus%C3%A3o%20de%20dados%20Meta"
-              className="inline-flex min-h-11 items-center gap-2 rounded-[6px] bg-primary/50 px-4 font-medium text-primary-foreground transition-colors hover:bg-primary"
+              className="inline-flex min-h-11 items-center gap-2 rounded-[6px] bg-primary/50 px-4 text-[13px] font-light text-primary-foreground transition-colors hover:bg-primary"
             >
               <Mail className="h-4 w-4" aria-hidden />
               contato@vimobcrm.com.br
@@ -173,7 +173,7 @@ export default function DataDeletionPage() {
               Consulte também a nossa{" "}
               <Link
                 href="/politica-de-privacidade"
-                className="font-medium text-[var(--public-accent)] underline-offset-4 hover:underline"
+                className="font-normal text-[var(--public-accent)] underline-offset-4 hover:underline"
               >
                 Política de Privacidade
               </Link>{" "}

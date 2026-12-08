@@ -18,15 +18,17 @@ const LATEST = 'components/features/whatsapp/ScrollToLatestButton.tsx';
 const CM = 'components/features/whatsapp/conversations/ConversationMessages.tsx';
 const one = (items, label) => { assert.equal(items.length, 1, label); return items[0]; };
 const attribute = (path, name) => jsx(path, 'div', node => node.attributes.properties.some(p => p.name?.getText() === name));
-const labelled = (path, label) => one(jsx(path, 'Button', n => prop(n, 'aria-label') === label && propText(n, 'className').includes('bg-[var(--app-surface-soft)]') && propText(n, 'className').includes('h-9 w-9')), label);
+const labelled = (path, label) => one(jsx(path, 'Button', n => prop(n, 'aria-label') === label && propText(n, 'className').includes('bg-[var(--app-surface-soft)]')), label);
 const hasToken = (classes, token) => assert.ok(classes.split(/\s+/).includes(token), `missing ${token} in ${classes}`);
 
 export function compactPresentation() {
-  const header = one(jsx(HEADER, 'div', n => propText(n, 'className').includes('justify-between bg-primary')), 'list header');
+  const header = one(attribute(HEADER, 'data-floating-chat-header').filter(n => propText(n, 'className').includes('justify-between')), 'list header');
   for (const mobile of [false, true]) {
     const classes = prop(header, 'className', { cn, mobile });
-    hasToken(classes, 'bg-primary');
-    if (!mobile) for (const token of ['h-12', 'px-3.5', 'shadow-[0_2px_8px_rgba(0,0,0,0.08)]']) hasToken(classes, token);
+    hasToken(classes, 'bg-[var(--app-surface-solid)]');
+    assert.ok(!classes.includes('bg-primary'));
+    if (mobile) hasToken(classes, 'min-h-14');
+    else for (const token of ['h-12', 'px-3']) hasToken(classes, token);
   }
   const search = one(jsx(FILTERS, 'Input', n => prop(n, 'aria-label') === 'Buscar conversas'), 'search');
   assert.equal(prop(search, 'className', { CONVERSATION_LIST_UI }), CONVERSATION_LIST_UI.search);
@@ -40,9 +42,9 @@ export function compactPresentation() {
   for (const token of ['h-14', 'w-14', 'rounded-full', 'bg-primary']) hasToken(classes, token);
   assert.ok(!classes.includes('bg-primary/50'));
   assert.equal(prop(one(jsx(B, 'MessageCircle'), 'launcher icon'), 'aria-hidden'), 'true');
-  hasToken(classes, '[&_svg]:size-7');
-  const counter = one(jsx(B, 'span', n => propText(n, 'className').includes('h-[26px]')), 'counter');
-  for (const token of ['h-[26px]', 'min-w-[26px]', 'text-[12px]']) hasToken(prop(counter, 'className'), token);
+  hasToken(classes, '[&_svg]:size-5');
+  const counter = one(jsx(B, 'span', n => propText(n, 'className').includes('h-5')), 'counter');
+  for (const token of ['h-5', 'min-w-5', 'text-[10px]']) hasToken(prop(counter, 'className'), token);
   assert.ok(jsx(SURFACE, 'div', n => propText(n, 'className').includes('shadow-[0_12px_32px_rgba(0,0,0,0.10)]')).length > 0);
   for (const path of [HEADER, SURFACE]) assert.ok(!nodes(path, n => ts.isStringLiteral(n) && /shadow-\[[^\]]*rgba\(255,69,41,/.test(n.text)).length);
   hasToken(CONVERSATION_LIST_UI.pagination, '[&_svg]:size-3.5');
@@ -167,13 +169,19 @@ export function navigationPresentation() {
 
 export function greyNavigation() {
   for (const [label, handler] of [['Voltar à lista de conversas', 'clearActiveConversation'], ['Fechar chat do WhatsApp', 'closeChat']]) {
-    const button = labelled(HEADER, label); let clicked = 0;
-    for (const mobile of [false, true]) {
-      const classes = prop(button, 'className', { cn, mobile });
-      for (const token of ['bg-[var(--app-surface-soft)]', 'hover:bg-[var(--app-surface-muted)]', 'rounded-[6px]', mobile ? 'h-11' : 'h-9']) hasToken(classes, token);
-      prop(button, 'onClick', { [handler]: () => { clicked++; } })();
+    const buttons = jsx(HEADER, 'Button', n => prop(n, 'aria-label') === label);
+    assert.equal(buttons.length, label === 'Fechar chat do WhatsApp' ? 2 : 1, label);
+    let clicked = 0;
+    for (const button of buttons) {
+      for (const mobile of [false, true]) {
+        const actionClass = value(HEADER, 'actionClass', { cn, mobile });
+        const classes = value(HEADER, 'filledActionClass', { cn, actionClass });
+        for (const token of ['bg-[var(--app-surface-soft)]', 'hover:bg-[var(--app-surface-hover)]', 'rounded-[6px]', mobile ? 'h-11' : 'size-8']) hasToken(classes, token);
+        if (mobile) hasToken(classes, 'w-11');
+        prop(button, 'onClick', { [handler]: () => { clicked++; } })();
+      }
     }
-    assert.equal(clicked, 2);
+    assert.equal(clicked, buttons.length * 2);
   }
 }
 

@@ -13,6 +13,7 @@ import {
   toggleMetaFormConfigInputSchema,
   validateDomainResponse,
 } from '@/lib/validation';
+import { metaFormMappingConflictsSchema } from '@/lib/validation/integrations';
 import { vimobAPIRequest } from '@/lib/api/vimob-client';
 import type { Envelope, IntegrationJSON } from './shared';
 
@@ -129,6 +130,9 @@ export const metaIntegrationsAPI = {
       method: 'POST',
       organizationId,
       body,
+      decodeErrorData: (code, payload) => code === 'meta_form_mapping_conflict'
+        ? metaFormMappingConflictsSchema.safeParse(payload).data
+        : undefined,
     });
     validateDomainResponse(apiIntegrationResponseSchema, response, 'integrations.meta.form-configs.save');
     return response.data;

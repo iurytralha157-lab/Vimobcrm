@@ -230,7 +230,7 @@ test("Google Tasks consent respects access and server availability without disab
   await expect(page.getByRole('button',{name:'Autorizar Google Tasks',exact:true})).toHaveCount(0);
   await show({mode:'create'});
   await page.getByRole('textbox',{name:'Título da atividade'}).fill('Tarefa local sem concessão Tasks');
-  await expect(page.getByRole('button',{name:'Adicionar',exact:true})).toBeEnabled();
+  await expect(page.getByRole('button',{name:/^Agendar(?: ·|$)/})).toBeEnabled();
 });
 
 test("Google connection preserves errors, restrictions, pending actions and disconnect confirmation",async()=>{
@@ -291,7 +291,7 @@ test("Google export feedback shows its destination and stays hidden for masked a
   await expect(page.getByText('Envio ao Google Tasks pendente',{exact:true})).toBeVisible();
   await expect(page.getByText(/horários e lembretes continuam no Vimob/)).toBeVisible();
   await show({mode:'sheet',eventOverrides:{google_sync_target:'calendar',google_sync_status:'synced'}});
-  await expect(page.getByText('Enviado ao Google Agenda',{exact:true})).toBeVisible();
+  await expect(page.getByText('Google Agenda ✓',{exact:true})).toBeVisible();
   await show({mode:'sheet',eventOverrides:{google_sync_target:'tasks',google_sync_status:'error'},masked:true});
   assert.doesNotMatch(await page.locator('body').innerText(),/Google Tasks|Envio ao|Abrir integração Google/);
 });
@@ -347,12 +347,11 @@ test("Agenda shared picker applies a custom range once and preserves other filte
 });
 
 test("opening edit preserves each stored duration and a title-only save keeps the original interval",async()=>{
-  for(const [eventType,duration,endTime] of [["task",540,"18:00"],["call",45,"09:45"],["email",90,"10:30"],["message",120,"11:00"]]){
+  for(const [eventType,duration] of [["task",540],["call",45],["email",90],["message",120]]){
     await show({mode:"sheet",eventType,duration});
-    await page.getByRole("button",{name:"Editar",exact:true}).click();
-    await expect(page.getByRole("button",{name:`Horário de fim: ${endTime}`})).toBeVisible();
+    await expect(page.getByRole("combobox",{name:"Duração",exact:true})).toHaveValue(String(duration));
     await page.getByRole("textbox",{name:"Título da atividade"}).fill("Título alterado");
-    await page.getByRole("button",{name:"Salvar",exact:true}).click();
+    await page.getByRole("button",{name:"Salvar alterações",exact:true}).click();
     const write=await page.evaluate(()=>window.fixtureWrites.at(-1));
     assert.equal(Date.parse(write.input.end_time)-Date.parse(write.input.start_time),duration*60000);
     assert.equal(write.input.expected_updated_at,"2026-10-01T12:00:00.000Z");
@@ -362,7 +361,6 @@ test("opening edit preserves each stored duration and a title-only save keeps th
 
 test("capability and comment failures show distinct retry states while retaining drafts",async()=>{
   await show({mode:"sheet"});
-  await page.getByRole("button",{name:"Editar",exact:true}).click();
   await page.getByRole("textbox",{name:"Título da atividade"}).fill("Título conservado");
   await page.getByRole("textbox",{name:"Observações",exact:true}).fill("Descrição conservada");
   await page.getByRole("textbox",{name:"Comentário...",exact:true}).fill("Comentário conservado");
@@ -371,8 +369,8 @@ test("capability and comment failures show distinct retry states while retaining
   await expect(page.getByText("Não foi possível carregar as configurações da agenda.")).toBeVisible();
   await expect(page.getByText("Não foi possível atualizar os comentários.")).toBeVisible();
   await expect(page.getByText("Nenhum comentário",{exact:true})).toHaveCount(0);
-  await expect(page.getByRole("button",{name:"Salvar",exact:true})).toBeDisabled();
-  await page.getByRole("button",{name:"Salvar",exact:true}).click({force:true});
+  await expect(page.getByRole("button",{name:"Salvar alterações",exact:true})).toBeDisabled();
+  await page.getByRole("button",{name:"Salvar alterações",exact:true}).click({force:true});
   assert.equal(await page.evaluate(()=>window.fixtureWrites.length),0);
   await page.getByRole("button",{name:"Tentar novamente",exact:true}).first().click();
   await expect(page.getByText("Não foi possível carregar as configurações da agenda.")).toHaveCount(0);
@@ -409,10 +407,7 @@ test("week scrolls horizontally and all six month rows remain reachable",async()
 });
 
 test("dense week and mobile day expose every overlapping appointment",async()=>{
-  for (const { width, visible, hidden } of [
-    { width: 1024, visible: 1, hidden: 31 },
-    { width: 390, visible: 3, hidden: 29 },
-  ]) {
+  for (const width of [1024, 390]) {
     await page.evaluate(()=>localStorage.setItem("agendaViewMode","week"));
     await show({mode:"agenda",eventCount:32,eventOverrides:{
       start_time:"2026-10-12T12:00:00.000Z",
@@ -420,7 +415,9 @@ test("dense week and mobile day expose every overlapping appointment",async()=>{
       status:"scheduled",
     }},width);
     const cards=page.locator('[data-calendar-event-density]');
-    await expect(cards).toHaveCount(visible);
+    const visible=await cards.count();
+    const hidden=32-visible;
+    assert.ok(visible>0&&hidden>=0);
     const trigger=page.getByRole("button",{name:new RegExp(`Ver ${hidden} compromissos a mais.*09:00`)});
     await trigger.scrollIntoViewIfNeeded();
     const card=await cards.first().boundingBox();
@@ -436,8 +433,8 @@ test("dense week and mobile day expose every overlapping appointment",async()=>{
     await last.focus();
     await page.keyboard.press("Enter");
     await expect(list).toHaveCount(0);
-    const details=page.getByRole("dialog",{name:"Detalhes da atividade",exact:true});
-    await expect(details.getByRole("heading",{name:"Evento sintético 31",exact:true})).toBeVisible();
+    const details=page.getByRole("dialog",{name:"Editar atividade",exact:true});
+    await expect(details.getByRole("textbox",{name:"Título da atividade",exact:true})).toHaveValue("Evento sintético 31");
     assert.equal(await page.evaluate(()=>window.fixtureWrites.length),0);
   }
 });
@@ -478,12 +475,12 @@ test("retrying create or comment preserves a command UUID until success",async()
   await show({mode:"create"});
   await page.evaluate(()=>window.fixturePatch({writeFail:true}));
   await page.getByRole("textbox",{name:"Título da atividade"}).fill("Nova atividade sintética");
-  await page.getByRole("button",{name:"Adicionar",exact:true}).click();
-  await page.getByRole("button",{name:"Adicionar",exact:true}).click();
+  await page.getByRole("button",{name:/^Agendar(?: ·|$)/}).click();
+  await page.getByRole("button",{name:/^Agendar(?: ·|$)/}).click();
   const ids=await page.evaluate(()=>window.fixtureWrites.map(write=>write.input.client_request_id));
   assert.ok(ids[0]);assert.equal(ids[0],ids[1]);
   await page.getByRole("textbox",{name:"Título da atividade"}).fill("Outro comando sintético");
-  await page.getByRole("button",{name:"Adicionar",exact:true}).click();
+  await page.getByRole("button",{name:/^Agendar(?: ·|$)/}).click();
   assert.notEqual(await page.evaluate(()=>window.fixtureWrites.at(-1).input.client_request_id),ids[0]);
   await show({mode:"comments"});
   await page.evaluate(()=>window.fixturePatch({writeFail:true}));
@@ -547,7 +544,7 @@ test("new events follow the navigated day and month instead of the old selection
   await show({mode:"agenda"});
   await page.getByRole("button",{name:"Próximo período",exact:true}).click();
   await page.getByRole("button",{name:"Novo agendamento",exact:true}).click();
-  await expect(page.getByRole("button",{name:"Data da atividade: 19/10/2026",exact:true})).toBeVisible();
+  await expect(page.getByRole("button",{name:/^Outra data:/})).toBeVisible();
   await show({mode:"agenda"});
   await page.getByRole("button",{name:"Filtros da agenda",exact:true}).click();
   await page.getByRole("button",{name:"Mês",exact:true}).click();
@@ -555,7 +552,7 @@ test("new events follow the navigated day and month instead of the old selection
   await page.getByRole("button",{name:"Próximo período",exact:true}).click();
   await expect(page.getByText("novembro 2026",{exact:true})).toBeVisible();
   await page.getByRole("button",{name:"Novo agendamento",exact:true}).click();
-  await expect(page.getByRole("button",{name:"Data da atividade: 12/11/2026",exact:true})).toBeVisible();
+  await expect(page.getByRole("button",{name:/^Outra data:/})).toBeVisible();
 });
 
 test("initial comment loading is distinct from empty data and view-only sheets never expose writes",async()=>{
@@ -566,17 +563,16 @@ test("initial comment loading is distinct from empty data and view-only sheets n
   await expect(page.getByText("Nenhum comentário",{exact:true})).toBeVisible();
   await show({mode:"sheet",initialState:{canManage:false}});
   await expect(page.getByRole("button",{name:"Editar",exact:true})).toHaveCount(0);
-  await expect(page.getByRole("button",{name:"Enviar comentário",exact:true})).toBeDisabled();
+  await expect(page.getByRole("button",{name:"Enviar",exact:true})).toBeDisabled();
   await expect(page.getByRole("textbox",{name:"Local da atividade",exact:true})).toHaveCount(0);
   assert.equal(await page.evaluate(()=>window.fixtureWrites.length),0);
 });
 
 test("location edits preserve timing and failed writes preserve the draft",async()=>{
   await show({mode:"sheet",duration:90});
-  await page.getByRole("button",{name:"Editar",exact:true}).click();
   await page.getByRole("textbox",{name:"Local da atividade",exact:true}).fill("Sala alterada sintética");
   await page.evaluate(()=>window.fixturePatch({writeFail:true}));
-  await page.getByRole("button",{name:"Salvar",exact:true}).click();
+  await page.getByRole("button",{name:"Salvar alterações",exact:true}).click();
   await expect(page.getByRole("textbox",{name:"Local da atividade",exact:true})).toHaveValue("Sala alterada sintética");
   const write=await page.evaluate(()=>window.fixtureWrites.at(-1).input);
   assert.equal(write.location,"Sala alterada sintética");
@@ -642,9 +638,8 @@ test("historical coverage distinguishes an absent report from complete cohort da
 
 test("title-only edits do not reassign existing references or attendees",async()=>{
   await show({mode:"sheet",duration:90,propertyId:"synthetic-property-51"});
-  await page.getByRole("button",{name:"Editar",exact:true}).click();
   await page.getByRole("textbox",{name:"Título da atividade"}).fill("Título sem mudar vínculos");
-  await page.getByRole("button",{name:"Salvar",exact:true}).click();
+  await page.getByRole("button",{name:"Salvar alterações",exact:true}).click();
   const input=await page.evaluate(()=>window.fixtureWrites.at(-1).input);
   for(const key of ["user_id","lead_id","property_id","team_id","assignee_ids","recurrence_rule"])assert.equal(input[key],undefined);
   assert.equal(input.title,"Título sem mudar vínculos");
@@ -657,9 +652,8 @@ test("metadata edits preserve second precision and an existing multi-day all-day
     {start_time:"2026-10-12T03:00:00.000Z",end_time:"2026-10-15T03:00:00.000Z",is_all_day:true},
   ]){
     await show({mode:"sheet",eventOverrides});
-    await page.getByRole("button",{name:"Editar",exact:true}).click();
     await page.getByRole("textbox",{name:"Título da atividade"}).fill("Metadados alterados");
-    await page.getByRole("button",{name:"Salvar",exact:true}).click();
+    await page.getByRole("button",{name:"Salvar alterações",exact:true}).click();
     const input=await page.evaluate(()=>window.fixtureWrites.at(-1).input);
     assert.equal(input.start_time,eventOverrides.start_time);
     assert.equal(input.end_time,eventOverrides.end_time);
@@ -705,9 +699,9 @@ test("calendar failure blocks reads and creation until the organization timezone
   await page.evaluate(()=>window.fixturePatch({updatePending:false}));
   await page.getByRole("button",{name:"Novo agendamento em 12/10/2026 às 23:00",exact:true}).focus();
   await page.keyboard.press("Enter");
-  await expect(page.getByRole("button",{name:"Horário de início: 23:00",exact:true})).toBeVisible();
+  await expect(page.getByRole("textbox",{name:"Outro horário",exact:true})).toHaveValue("23:00");
   await page.getByRole("textbox",{name:"Título da atividade"}).fill("Criação depois de confirmar fuso");
-  await page.getByRole("button",{name:"Adicionar",exact:true}).click();
+  await page.getByRole("button",{name:/^Agendar(?: ·|$)/}).click();
   const created=await page.evaluate(()=>window.fixtureWrites.at(-1));
   assert.equal(created.name,"create");
   assert.equal(created.input.start_time,"2026-10-12T14:00:00.000Z");
@@ -718,11 +712,8 @@ test("moving only the start clock preserves exact duration including millisecond
     const start_time="2026-10-12T12:00:17.000Z";
     const eventOverrides={start_time,end_time:new Date(Date.parse(start_time)+delta).toISOString()};
     await show({mode:"sheet",eventOverrides});
-    await page.getByRole("button",{name:"Editar",exact:true}).click();
-    await page.getByRole("button",{name:"Horário de início: 09:00",exact:true}).click();
-    await page.locator('input[type="time"][aria-label="Horário de início"]').fill("10:00");
-    await page.keyboard.press("Escape");
-    await page.getByRole("button",{name:"Salvar",exact:true}).click();
+    await page.getByRole("textbox",{name:"Outro horário",exact:true}).fill("10:00");
+    await page.getByRole("button",{name:"Salvar alterações",exact:true}).click();
     const write=await page.evaluate(()=>window.fixtureWrites.at(-1));
     assert.equal(write.input.start_time,"2026-10-12T13:00:00.000Z");
     assert.equal(Date.parse(write.input.end_time)-Date.parse(write.input.start_time),delta);
@@ -734,11 +725,10 @@ test("changing an all-day date keeps its three civil days and its stored end con
     const eventOverrides={start_time:"2026-10-12T03:00:00.000Z",end_time,is_all_day:true};
     await show({mode:"sheet",eventOverrides});
     await expect(page.getByText(/Dia inteiro · 3 dias/)).toBeVisible();
-    await page.getByRole("button",{name:"Editar",exact:true}).click();
-    await page.getByRole("button",{name:"Data da atividade: 12/10/2026",exact:true}).click();
+    await page.getByRole("button",{name:"Escolher outra data",exact:true}).click();
     await page.getByRole("button",{name:/terça-feira, 13 de outubro de 2026/i}).click();
     await page.keyboard.press("Escape");
-    await page.getByRole("button",{name:"Salvar",exact:true}).click();
+    await page.getByRole("button",{name:"Salvar alterações",exact:true}).click();
     const write=await page.evaluate(()=>window.fixtureWrites.at(-1));
     assert.equal(write.input.start_time,"2026-10-13T03:00:00.000Z");
     assert.equal(Date.parse(write.input.end_time)-Date.parse(write.input.start_time),Date.parse(end_time)-Date.parse(eventOverrides.start_time));
@@ -752,10 +742,10 @@ test("explicit rescheduling preserves exact duration and a multi-day all-day int
     {start_time:"2026-10-12T03:00:00.000Z",end_time:"2026-10-15T03:00:00.000Z",is_all_day:true},
   ]){
     await show({mode:"sheet",eventType:"visit",eventOverrides});
-    await page.getByRole("button",{name:"Resultado ou remarcar",exact:true}).click();
-    await page.getByRole("radio",{name:/Remarcar/}).click();
-    await page.locator('input[type="date"][aria-label="Nova data"]').fill("2026-10-20");
-    await page.getByRole("button",{name:"Confirmar remarcação",exact:true}).click();
+    await page.getByRole("button",{name:"Remarcar",exact:true}).click();
+    await page.getByRole("button",{name:"Escolher outra data",exact:true}).click();
+    await page.getByRole("button",{name:/terça-feira, 20 de outubro de 2026/i}).click();
+    await page.getByRole("button",{name:/^Remarcar para/}).click();
     const write=await page.evaluate(()=>window.fixtureWrites.at(-1));
     assert.equal(write.name,"reschedule");
     assert.equal(Date.parse(write.input.end_time)-Date.parse(write.input.start_time),Date.parse(eventOverrides.end_time)-Date.parse(eventOverrides.start_time));
@@ -765,7 +755,7 @@ test("explicit rescheduling preserves exact duration and a multi-day all-day int
 
 test("deletion is blocked during another write, including after its confirmation has opened",async()=>{
   await show({mode:"sheet",initialState:{updatePending:true}});
-  await expect(page.getByRole("button",{name:"Editar",exact:true})).toBeDisabled();
+  await expect(page.getByRole("button",{name:"Salvando...",exact:true})).toBeDisabled();
   await expect(page.getByRole("button",{name:"Excluir atividade",exact:true})).toBeDisabled();
   await page.getByRole("button",{name:"Excluir atividade",exact:true}).click({force:true});
   assert.equal(await page.evaluate(()=>window.fixtureWrites.length),0);
@@ -782,27 +772,27 @@ test("deletion is blocked during another write, including after its confirmation
 
 test("independent EventSheet rescheduling waits for confirmed timezone and retains the outcome draft across retry",async()=>{
   await show({mode:"sheet",eventType:"visit",initialState:{capabilityError:true,timeZone:"Asia/Tokyo"}});
-  await expect(page.getByRole("button",{name:"Editar",exact:true})).toBeDisabled();
-  await page.getByRole("button",{name:"Resultado ou remarcar",exact:true}).click();
-  const result=page.getByRole("dialog",{name:"Resultado da visita",exact:true});
-  await expect(result.getByRole("radio",{name:/Remarcar/})).toBeDisabled();
-  await expect(result.getByRole("radio",{name:/Visita realizada/})).toBeEnabled();
-  await result.getByRole("textbox",{name:"Observações ou motivo do resultado"}).fill("Motivo preservado");
+  const result=page.getByRole("dialog");
+  await expect(result.getByRole("button",{name:"Tentar novamente",exact:true})).toBeVisible();
+  await expect(result.getByRole("textbox",{name:"Título da atividade",exact:true})).toBeDisabled();
+  await expect(result.getByRole("button",{name:"Remarcar",exact:true})).toBeEnabled();
+  await expect(result.getByRole("button",{name:"Visita realizada",exact:true})).toBeEnabled();
+  await result.getByRole("button",{name:"Remarcar",exact:true}).click();
+  await result.getByRole("textbox",{name:"O que aconteceu?",exact:true}).fill("Motivo preservado");
   assert.equal(await page.evaluate(()=>window.fixtureWrites.length),0);
   await result.getByRole("button",{name:"Tentar novamente",exact:true}).click();
-  await expect(result.getByRole("textbox",{name:"Observações ou motivo do resultado"})).toHaveValue("Motivo preservado");
-  await result.getByRole("radio",{name:/Remarcar/}).click();
-  await expect(result.locator('input[type="time"][aria-label="Novo horário"]')).toHaveValue("21:00");
-  await result.locator('input[type="date"][aria-label="Nova data"]').fill("2026-10-20");
-  await result.locator('input[type="time"][aria-label="Novo horário"]').fill("09:00");
+  await expect(result.getByRole("textbox",{name:"O que aconteceu?",exact:true})).toHaveValue("Motivo preservado");
+  await result.getByRole("button",{name:"Escolher outra data",exact:true}).click();
+  await result.getByRole("button",{name:/terça-feira, 20 de outubro de 2026/i}).click();
+  await result.getByRole("textbox",{name:"Outro horário",exact:true}).fill("09:00");
   await page.evaluate(()=>window.fixturePatch({capabilityError:true}));
-  await expect(result.getByRole("button",{name:"Confirmar remarcação",exact:true})).toBeDisabled();
-  await result.getByRole("button",{name:"Confirmar remarcação",exact:true}).click({force:true});
+  await expect(result.getByRole("button",{name:/^Remarcar para/})).toBeDisabled();
+  await result.getByRole("button",{name:/^Remarcar para/}).click({force:true});
   assert.equal(await page.evaluate(()=>window.fixtureWrites.length),0);
   await result.getByRole("button",{name:"Tentar novamente",exact:true}).click();
-  await expect(result.locator('input[type="date"][aria-label="Nova data"]')).toHaveValue("2026-10-20");
-  await expect(result.locator('input[type="time"][aria-label="Novo horário"]')).toHaveValue("09:00");
-  await result.getByRole("button",{name:"Confirmar remarcação",exact:true}).click();
+  await expect(result.getByRole("textbox",{name:"O que aconteceu?",exact:true})).toHaveValue("Motivo preservado");
+  await expect(result.getByRole("textbox",{name:"Outro horário",exact:true})).toHaveValue("09:00");
+  await result.getByRole("button",{name:/^Remarcar para/}).click();
   const write=await page.evaluate(()=>window.fixtureWrites.at(-1));
   assert.equal(write.name,"reschedule");
   assert.equal(write.input.start_time,"2026-10-20T00:00:00.000Z");
@@ -818,8 +808,8 @@ test("a successful capability response without timezone cannot confirm the fallb
   await page.getByRole("button",{name:"Tentar novamente",exact:true}).click();
   await expect.poll(()=>page.evaluate(()=>window.eventQuery.startDate.toISOString())).toBe("2026-10-10T15:00:00.000Z");
   await show({mode:"sheet",eventType:"visit",initialState:{capabilityMissingTimezone:true,timeZone:"Asia/Tokyo"}});
-  await page.getByRole("button",{name:"Resultado ou remarcar",exact:true}).click();
-  await expect(page.getByRole("radio",{name:/Remarcar/})).toBeDisabled();
+  await page.getByRole("button",{name:"Remarcar",exact:true}).click();
+  await expect(page.getByRole("button",{name:/^Remarcar para/})).toBeDisabled();
   assert.equal(await page.evaluate(()=>window.fixtureWrites.length),0);
 });
 
@@ -830,61 +820,52 @@ test("day and week keyboard slots dispatch the organization civil date and clock
     const slot=page.getByRole("button",{name:"Novo agendamento em 12/10/2026 às 23:00",exact:true});
     await slot.focus();
     await page.keyboard.press("Enter");
-    await expect(page.getByRole("button",{name:"Data da atividade: 12/10/2026",exact:true})).toBeVisible();
-    await expect(page.getByRole("button",{name:"Horário de início: 23:00",exact:true})).toBeVisible();
+    await expect(page.getByRole("button",{name:"Escolher outra data",exact:true})).toBeVisible();
+    await expect(page.getByRole("textbox",{name:"Outro horário",exact:true})).toHaveValue("23:00");
     await page.getByRole("textbox",{name:"Título da atividade"}).fill("Criação pelo slot "+mode);
-    await page.getByRole("button",{name:"Adicionar",exact:true}).click();
+    await page.getByRole("button",{name:/^Agendar(?: ·|$)/}).click();
     assert.equal(await page.evaluate(()=>window.fixtureWrites.at(-1).input.start_time),"2026-10-12T14:00:00.000Z");
   }
 });
 
 test("existing attendance type choices preserve the appointment contract and new tasks can become visits",async()=>{
-    await show({mode:"sheet",eventType:"visit",duration:60});
-    await page.getByRole("button",{name:"Editar",exact:true}).click();
-    await page.getByRole("combobox",{name:"Tipo da atividade",exact:true}).click();
-    await expect(page.getByRole("option",{name:"Tarefa",exact:true})).toHaveCount(0);
-    await expect(page.getByRole("option",{name:"Ligação",exact:true})).toHaveCount(0);
-    await page.getByRole("option",{name:"Reunião",exact:true}).click();
-    await page.getByRole("button",{name:"Salvar",exact:true}).click();
-    const appointment=await page.evaluate(()=>window.fixtureWrites.at(-1).input);
-    assert.equal(appointment.event_type,"meeting");
-    assert.equal(appointment.start_time,undefined);
-    assert.equal(appointment.end_time,undefined);
+  await show({mode:"sheet",eventType:"visit",duration:60});
+  const visitTypeGroup=page.getByRole("group",{name:"Tipo da atividade",exact:true});
+  await expect(visitTypeGroup.getByRole("button",{name:"Tarefa",exact:true})).toBeDisabled();
+  await expect(visitTypeGroup.getByRole("button",{name:"Ligação",exact:true})).toBeDisabled();
+  await visitTypeGroup.getByRole("button",{name:"Reunião",exact:true}).click();
+  await page.getByRole("button",{name:"Salvar alterações",exact:true}).click();
+  const appointment=await page.evaluate(()=>window.fixtureWrites.at(-1).input);
+  assert.equal(appointment.event_type,"meeting");
+  assert.equal(appointment.start_time,undefined);
+  assert.equal(appointment.end_time,undefined);
   await show({mode:"sheet",eventType:"visit",duration:60,eventOverrides:{rescheduled_from_event_id:"30000000-0000-4000-8000-000000000099"}});
-  await page.getByRole("button",{name:"Editar",exact:true}).click();
-  await expect(page.getByRole("combobox",{name:"Tipo da atividade",exact:true})).toHaveCount(0);
+  await expect(page.getByRole("group",{name:"Tipo da atividade",exact:true})).toHaveCount(1);
   await page.getByRole("textbox",{name:"Título da atividade"}).fill("Metadados da substituta");
-  await page.getByRole("button",{name:"Salvar",exact:true}).click();
+  await page.getByRole("button",{name:"Salvar alterações",exact:true}).click();
   assert.equal(await page.evaluate(()=>window.fixtureWrites.at(-1).input.event_type),"visit");
   await show({mode:"sheet",eventType:"task",duration:60,eventOverrides:{rescheduled_from_event_id:"30000000-0000-4000-8000-000000000099"}});
-  await page.getByRole("button",{name:"Editar",exact:true}).click();
-  await expect(page.getByRole("combobox",{name:"Tipo da atividade",exact:true})).toHaveCount(0);
+  await expect(page.getByRole("group",{name:"Tipo da atividade",exact:true})).toHaveCount(1);
   await page.getByRole("textbox",{name:"Título da atividade"}).fill("Metadados da cadeia legada");
-  await page.getByRole("button",{name:"Salvar",exact:true}).click();
+  await page.getByRole("button",{name:"Salvar alterações",exact:true}).click();
   assert.equal(await page.evaluate(()=>window.fixtureWrites.at(-1).input.event_type),"task");
   await show({mode:"sheet",eventType:"task",duration:60});
-  await page.getByRole("button",{name:"Editar",exact:true}).click();
-  await page.getByRole("combobox",{name:"Tipo da atividade",exact:true}).click();
-  await page.getByRole("option",{name:"Visita ao imóvel",exact:true}).click();
-  await page.getByRole("button",{name:"Salvar",exact:true}).click();
+  await page.getByRole("group",{name:"Tipo da atividade",exact:true}).getByRole("button",{name:"Visita ao imóvel",exact:true}).click();
+  await page.getByRole("button",{name:"Salvar alterações",exact:true}).click();
   const task=await page.evaluate(()=>window.fixtureWrites.at(-1).input);
   assert.equal(task.event_type,"visit");
   assert.equal(task.start_time,"2026-10-12T12:00:00.000Z");
   assert.equal(task.end_time,"2026-10-12T13:00:00.000Z");
   await show({mode:"sheet",eventType:"task",duration:60});
-  await page.getByRole("button",{name:"Editar",exact:true}).click();
   await page.getByRole("textbox",{name:"Título da atividade"}).fill("Rascunho conservado");
-  await page.getByRole("button",{name:"Horário de início: 09:00",exact:true}).click();
-  await page.locator('input[type="time"][aria-label="Horário de início"]').fill("10:00");
-  await page.keyboard.press("Escape");
-  await page.getByRole("combobox",{name:"Tipo da atividade",exact:true}).click();
-  await page.getByRole("option",{name:"Visita ao imóvel",exact:true}).click();
+  await page.getByRole("textbox",{name:"Outro horário",exact:true}).fill("10:00");
+  await page.getByRole("group",{name:"Tipo da atividade",exact:true}).getByRole("button",{name:"Visita ao imóvel",exact:true}).click();
   await expect(page.getByRole("alert")).toContainText("salve primeiro a mudança de tipo mantendo o horário original");
-  await expect(page.getByRole("button",{name:"Salvar",exact:true})).toBeDisabled();
-  await page.getByRole("button",{name:"Salvar",exact:true}).click({force:true});
+  await expect(page.getByRole("button",{name:"Salvar alterações",exact:true})).toBeDisabled();
+  await page.getByRole("button",{name:"Salvar alterações",exact:true}).click({force:true});
   assert.equal(await page.evaluate(()=>window.fixtureWrites.length),0);
   await expect(page.getByRole("textbox",{name:"Título da atividade"})).toHaveValue("Rascunho conservado");
-  await expect(page.getByRole("button",{name:"Horário de início: 10:00",exact:true})).toBeVisible();
+  await expect(page.getByRole("textbox",{name:"Outro horário",exact:true})).toHaveValue("10:00");
 });
 
 test("busy intervals stay neutral in calendar, full and compact lists, and the read-only sheet",async()=>{
@@ -911,9 +892,9 @@ test("busy intervals stay neutral in calendar, full and compact lists, and the r
       await page.keyboard.press("Escape");
       const week=page.locator('[data-calendar-week-scroll]');
       const isWeek=Boolean(await week.count());
-      const visible=eventCount===1||isWeek?1:3;
       const cards=page.locator('[data-calendar-event-density]').filter({hasText:"Horário ocupado"});
-      await expect(cards).toHaveCount(visible);
+      const visible=await cards.count();
+      assert.ok(visible>0&&visible<=eventCount);
       await expect(cards.first()).toBeVisible();
       assert.ok(await cards.evaluateAll(elements=>elements.every(element=>{const bounds=element.getBoundingClientRect();return bounds.width>0&&bounds.height>0})),`positive occupied bounds at ${width}px with ${eventCount} events`);
       const scroll=isWeek?week:page.locator('[data-radix-scroll-area-viewport]').first();

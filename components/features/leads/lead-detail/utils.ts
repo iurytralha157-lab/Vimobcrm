@@ -15,6 +15,9 @@ export const OUTCOME_CADENCE_TASK_TYPES: CadenceTaskType[] = ['call', 'message',
 export const stageTooltipClassName =
   'max-w-[18rem] text-[11px] font-normal leading-snug tracking-normal';
 
+export const leadDetailActionClassName =
+  'gap-1 rounded-[6px] border-0 px-2.5 text-xs font-[200]! leading-4 shadow-none [&_svg]:size-3.5 [&_svg]:[stroke-width:1.5]';
+
 export function getLeadPropertyFallback(
   lead: LeadDetailLead | null,
 ): SelectableLeadProperty | null {

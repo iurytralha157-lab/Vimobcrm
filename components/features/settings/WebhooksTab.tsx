@@ -70,6 +70,7 @@ import { ptBR } from "date-fns/locale";
 import { toast } from "sonner";
 import { formatUnspacedBRLCurrency } from "@/lib/utils/formatting";
 import { getIntegrationQueryErrorMessage } from "@/lib/api/integration-query";
+import { webhookBacklogPolicySchema, type WebhookBacklogPolicy } from "@/lib/validation/webhooks";
 
 type WebhookInterestType = "" | "property";
 type OutgoingWebhookEvent = "lead.created" | "lead.reentered";
@@ -81,6 +82,7 @@ type WebhookFormData = {
   interest_property_id: string;
   webhook_url: string;
   trigger_events: OutgoingWebhookEvent[];
+  backlog_policy: WebhookBacklogPolicy;
 };
 
 type WebhookCreatePayload = {
@@ -99,13 +101,17 @@ type WebhookUpdatePayload = {
   field_mapping?: Record<string, string>;
   webhook_url?: string;
   trigger_events?: OutgoingWebhookEvent[];
+  backlog_policy?: WebhookBacklogPolicy;
 };
 
 type WebhookConfirmation = {
-  action: "delete" | "regenerate";
   id: string;
   name: string;
-};
+} & (
+  | { action: "delete" }
+  | { action: "regenerate"; backlog_policy?: WebhookBacklogPolicy }
+  | { action: "toggle"; is_active: boolean; backlog_policy: WebhookBacklogPolicy }
+);
 
 const DEFAULT_WEBHOOK_API_URL = "http://localhost:8081";
 const OUTGOING_WEBHOOK_EVENTS: Array<{
@@ -146,6 +152,7 @@ export function WebhooksTab() {
     interest_property_id: "",
     webhook_url: "",
     trigger_events: ["lead.created", "lead.reentered"],
+    backlog_policy: "hold",
   });
 
   const webhookUrl = `${getWebhookAPIBaseURL()}/v1/public/webhooks/generic`;
@@ -215,6 +222,7 @@ export function WebhooksTab() {
       }
       updates.webhook_url = formData.webhook_url.trim();
       updates.trigger_events = formData.trigger_events;
+      updates.backlog_policy = formData.backlog_policy;
     } else {
       updates.target_tag_ids = formData.target_tag_ids;
       updates.field_mapping =
@@ -223,7 +231,11 @@ export function WebhooksTab() {
           : {};
     }
 
-    await updateWebhook.mutateAsync(updates);
+    try {
+      await updateWebhook.mutateAsync(updates);
+    } catch {
+      return;
+    }
 
     setDialogOpen(false);
     setSelectedWebhook(null);
@@ -239,6 +251,7 @@ export function WebhooksTab() {
       interest_property_id: "",
       webhook_url: "",
       trigger_events: ["lead.created", "lead.reentered"],
+      backlog_policy: "hold",
     });
   };
 
@@ -262,6 +275,7 @@ export function WebhooksTab() {
       interest_type: interestType,
       interest_property_id: interestPropertyId,
       webhook_url: webhook.webhook_url || "",
+      backlog_policy: "hold",
       trigger_events: (webhook.trigger_events || []).filter(
         (event): event is OutgoingWebhookEvent =>
           event === "lead.created" || event === "lead.reentered",
@@ -281,8 +295,17 @@ export function WebhooksTab() {
     try {
       if (confirmation.action === "delete") {
         await deleteWebhook.mutateAsync(confirmation.id);
+      } else if (confirmation.action === "toggle") {
+        await toggleWebhook.mutateAsync({
+          id: confirmation.id,
+          is_active: confirmation.is_active,
+          backlog_policy: confirmation.backlog_policy,
+        });
       } else {
-        await regenerateToken.mutateAsync(confirmation.id);
+        await regenerateToken.mutateAsync(confirmation.backlog_policy ? {
+          id: confirmation.id,
+          backlog_policy: confirmation.backlog_policy,
+        } : confirmation.id);
       }
       setConfirmation(null);
     } catch {
@@ -295,7 +318,20 @@ export function WebhooksTab() {
       ? deleteWebhook.isPending
       : confirmation?.action === "regenerate"
         ? regenerateToken.isPending
-        : false;
+        : confirmation?.action === "toggle" && toggleWebhook.isPending;
+
+  let confirmationTitle = "Regenerar token";
+  let confirmationDescription = `O token atual de “${confirmation?.name ?? ""}” será invalidado imediatamente. Sistemas que ainda usam esse token deixarão de enviar leads.`;
+  if (confirmation?.action === "delete") {
+    confirmationTitle = "Excluir webhook";
+    confirmationDescription = `O webhook “${confirmation.name}” será excluído. Esta ação não pode ser desfeita.`;
+  } else if (confirmation?.action === "toggle") {
+    confirmationTitle = confirmation.is_active ? "Ativar webhook" : "Pausar webhook";
+    confirmationDescription = `Escolha o tratamento das entregas de “${confirmation.name}” antes de alterar o estado do webhook.`;
+  } else if (confirmation?.backlog_policy) {
+    confirmationTitle = "Regenerar segredo";
+    confirmationDescription = `Configure o novo segredo no destino de “${confirmation.name}” para validar as próximas entregas.`;
+  }
 
   if (isLoading) {
     return (
@@ -460,12 +496,22 @@ export function WebhooksTab() {
                     <div className="flex items-center gap-2 flex-shrink-0">
                       <Switch
                         checked={webhook.is_active}
-                        onCheckedChange={(checked) =>
+                        onCheckedChange={(checked) => {
+                          if (webhook.type === "outgoing") {
+                            setConfirmation({
+                              action: "toggle",
+                              id: webhook.id,
+                              name: webhook.name,
+                              is_active: checked,
+                              backlog_policy: "hold",
+                            });
+                            return;
+                          }
                           toggleWebhook.mutate({
                             id: webhook.id,
                             is_active: checked,
-                          })
-                        }
+                          });
+                        }}
                       />
                       <Button
                         variant="ghost"
@@ -700,6 +746,7 @@ export function WebhooksTab() {
                                         action: "regenerate",
                                         id: webhook.id,
                                         name: webhook.name,
+                                        backlog_policy: "hold",
                                       })
                                     }
                                   >
@@ -956,6 +1003,21 @@ export function WebhooksTab() {
                     </div>
                   ))}
                 </div>
+                {selectedWebhook && (
+                  <div className="space-y-2">
+                    <WebhookBacklogPolicyField
+                      id="webhook-edit-backlog-policy"
+                      value={formData.backlog_policy}
+                      onChange={(policy) => setFormData((previous) => ({
+                        ...previous,
+                        backlog_policy: policy,
+                      }))}
+                    />
+                    {(selectedWebhook.held_deliveries ?? 0) > 0 && (
+                      <p className="text-xs text-muted-foreground">{selectedWebhook.held_deliveries} entregas retidas para análise.</p>
+                    )}
+                  </div>
+                )}
               </>
             ) : (
               <>
@@ -1075,16 +1137,20 @@ export function WebhooksTab() {
         <AlertDialogContent className="w-[calc(100vw-24px)] max-w-[440px] gap-3 rounded-[8px] p-4 sm:p-5">
           <AlertDialogHeader className="space-y-1.5 text-left">
             <AlertDialogTitle className="text-[14px] font-normal">
-              {confirmation?.action === "delete"
-                ? "Excluir webhook"
-                : "Regenerar token"}
+              {confirmationTitle}
             </AlertDialogTitle>
             <AlertDialogDescription className="text-[12px] font-light leading-[18px]">
-              {confirmation?.action === "delete"
-                ? `O webhook “${confirmation.name}” será excluído e deixará de receber leads. Esta ação não pode ser desfeita.`
-                : `O token atual de “${confirmation?.name ?? ""}” será invalidado imediatamente. Sistemas que ainda usam esse token deixarão de enviar leads.`}
+              {confirmationDescription}
             </AlertDialogDescription>
           </AlertDialogHeader>
+          {confirmation?.action !== "delete" && confirmation?.backlog_policy && (
+            <WebhookBacklogPolicyField
+              id="webhook-confirm-backlog-policy"
+              value={confirmation.backlog_policy}
+              disabled={confirmationPending}
+              onChange={(policy) => setConfirmation({ ...confirmation, backlog_policy: policy })}
+            />
+          )}
           <AlertDialogFooter className="gap-2 sm:space-x-0">
             <AlertDialogCancel
               disabled={confirmationPending}
@@ -1105,13 +1171,35 @@ export function WebhooksTab() {
               {confirmationPending && (
                 <Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" />
               )}
-              {confirmation?.action === "delete"
-                ? "Excluir webhook"
-                : "Regenerar token"}
+              {confirmationTitle}
             </Button>
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
+    </div>
+  );
+}
+
+function WebhookBacklogPolicyField({ id, value, onChange, disabled }: {
+  id: string;
+  value: WebhookBacklogPolicy;
+  onChange: (value: WebhookBacklogPolicy) => void;
+  disabled?: boolean;
+}) {
+  return (
+    <div className="space-y-2">
+      <Label htmlFor={id}>Entregas da configuração anterior</Label>
+      <Select value={value} disabled={disabled} onValueChange={(input) => {
+        const policy = webhookBacklogPolicySchema.safeParse(input);
+        if (policy.success) onChange(policy.data);
+      }}>
+        <SelectTrigger id={id}><SelectValue /></SelectTrigger>
+        <SelectContent>
+          <SelectItem value="hold">Reter para análise</SelectItem>
+          <SelectItem value="cancel">Cancelar sem reenvio</SelectItem>
+          <SelectItem value="drain">Aguardar o fim das entregas</SelectItem>
+        </SelectContent>
+      </Select>
     </div>
   );
 }

@@ -155,7 +155,7 @@ function NotificationRow({
           </span>
         )}
         <span className="mt-1 flex flex-wrap items-center gap-1.5 sm:hidden">
-          <span className="inline-flex h-5 items-center rounded-[4px] bg-[var(--app-surface-soft)] px-1.5 text-[9px] font-light text-[var(--app-text-secondary)]">
+          <span className="inline-flex h-5 items-center rounded-[6px] bg-[var(--app-surface-soft)] px-1.5 text-[9px] font-light text-[var(--app-text-secondary)]">
             {notificationLabel}
           </span>
           <time
@@ -168,7 +168,7 @@ function NotificationRow({
       </span>
 
       <span className="flex items-center gap-3 pl-0.5 sm:pl-3">
-        <span className="hidden h-6 items-center rounded-[4px] bg-[var(--app-surface-soft)] px-2 text-[10px] font-light text-[var(--app-text-secondary)] sm:inline-flex">
+        <span className="hidden h-6 items-center rounded-[6px] bg-[var(--app-surface-soft)] px-2 text-[10px] font-light text-[var(--app-text-secondary)] sm:inline-flex">
           {notificationLabel}
         </span>
         <time
@@ -315,7 +315,7 @@ export default function Notifications() {
                 <SlidersHorizontal className="h-3.5 w-3.5" />
                 Filtros
                 {activeFilterCount > 0 && (
-                  <span className="flex h-4 min-w-4 items-center justify-center rounded-[4px] bg-primary px-1 text-[9px] text-primary-foreground">
+                  <span className="flex h-4 min-w-4 items-center justify-center rounded-[6px] bg-primary px-1 text-[9px] text-primary-foreground">
                     {activeFilterCount}
                   </span>
                 )}
@@ -371,7 +371,7 @@ export default function Notifications() {
                       <span
                         aria-hidden="true"
                         className={cn(
-                          "flex h-5 w-5 shrink-0 items-center justify-center rounded-[4px] bg-[var(--app-surface-soft)] text-transparent transition-colors",
+                          "flex h-5 w-5 shrink-0 items-center justify-center rounded-[6px] bg-[var(--app-surface-soft)] text-transparent transition-colors",
                           isSelected && "bg-primary text-primary-foreground"
                         )}
                       >
@@ -398,7 +398,7 @@ export default function Notifications() {
               >
                 Não lidas
                 {unreadCount > 0 && (
-                  <span className="flex h-4 min-w-4 items-center justify-center rounded-[4px] bg-primary px-1 text-[9px] text-primary-foreground">
+                  <span className="flex h-4 min-w-4 items-center justify-center rounded-[6px] bg-primary px-1 text-[9px] text-primary-foreground">
                     {unreadCount > 99 ? '99+' : unreadCount}
                   </span>
                 )}
@@ -453,7 +453,7 @@ export default function Notifications() {
                     <Skeleton className="mt-2 h-3 w-2/3" />
                   </div>
                   <div className="flex items-center gap-3">
-                    <Skeleton className="hidden h-5 w-14 rounded-[4px] sm:block" />
+                    <Skeleton className="hidden h-5 w-14 rounded-[6px] sm:block" />
                     <Skeleton className="hidden h-3 w-20 sm:block" />
                     <Skeleton className="h-8 w-8 rounded-[6px] sm:h-9 sm:w-9" />
                   </div>

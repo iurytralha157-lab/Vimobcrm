@@ -13,7 +13,6 @@ import {
 } from "@/lib/validation";
 import type { ZodTypeAny } from "zod";
 import { getVimobServerAPIBaseURL } from "@/lib/api/vimob-server-url";
-import { stripStalePublicSiteIntegrations } from "@/lib/site/public-site-cache-safety";
 
 const PUBLIC_SITE_REVALIDATE_SECONDS = 60;
 const PUBLIC_SITE_STALE_FALLBACK_MS = 1000 * 60 * 60 * 24;
@@ -223,33 +222,34 @@ export async function resolvePublicSite(domain: string): Promise<PublicSiteResol
   const normalized = domainResult.success ? domainResult.data : "";
   if (!normalized) return { status: "not-found" };
 
-  const candidates = normalized.startsWith("www.")
-    ? [normalized, normalized.slice(4)]
-    : [normalized, `www.${normalized}`];
-  const uniqueCandidates = Array.from(new Set(candidates));
+  const candidates = [normalized];
+  if (normalized.includes(".")) {
+    const alias = normalized.startsWith("www.") ? normalized.slice(4) : `www.${normalized}`;
+    if (alias.includes(".")) candidates.push(alias);
+  }
 
+  // An old configuration cannot prove the site is still published at this address.
   try {
-    for (const candidate of uniqueCandidates) {
+    for (const candidate of candidates) {
       const response = await requestPublicAPI<ResolveResponse>("/v1/public/site/resolve", {
         query: { domain: candidate },
         revalidate: 0,
         tags: [`public-site-domain:${candidate}`],
       }, publicSiteResolveServerSchema, "public-site-server.resolve");
 
-      if (response.found && response.site_config?.organization_id) {
-        const site = normalizeSiteConfig(response.site_config);
-        rememberResolvedSite(uniqueCandidates, site);
-        return { status: "found", site };
+      const site = response.site_config;
+      if (!response.found || !site?.organization_id || !site.is_active) continue;
+
+      const siteAddress = candidate.includes(".")
+        ? (site.domain_verified === true ? site.custom_domain : null)
+        : site.subdomain;
+      if (siteAddress && normalizePublicDomain(siteAddress) === candidate) {
+        return { status: "found", site: normalizeSiteConfig(site) };
       }
     }
 
     return { status: "not-found" };
   } catch {
-    const cachedSite = getCachedResolvedSite(uniqueCandidates);
-    if (cachedSite) {
-      return { status: "found", site: cachedSite };
-    }
-
     return { status: "unavailable" };
   }
 }
@@ -419,32 +419,6 @@ function normalizeSiteConfig(site: PublicSiteConfig): PublicSiteConfig {
     text_color: site.text_color || "#111827",
     card_color: site.card_color || "#ffffff",
   };
-}
-
-function rememberResolvedSite(candidates: string[], site: PublicSiteConfig) {
-  const domains = new Set(
-    [
-      ...candidates,
-      site.custom_domain || "",
-      site.subdomain || "",
-    ]
-      .map(normalizePublicDomain)
-      .filter(Boolean),
-  );
-
-  domains.forEach((domain) => writeFallbackCache(publicCacheKey(["resolve", domain]), site));
-}
-
-function getCachedResolvedSite(candidates: string[]) {
-  for (const candidate of candidates) {
-    const site = readFallbackCache<PublicSiteConfig>(
-      publicCacheKey(["resolve", normalizePublicDomain(candidate)]),
-    );
-
-    if (site) return stripStalePublicSiteIntegrations(site);
-  }
-
-  return null;
 }
 
 function publicCacheKey(parts: Array<string | number | boolean | null | undefined>) {

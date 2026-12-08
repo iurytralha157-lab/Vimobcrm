@@ -398,12 +398,12 @@ export function HomePublicationCarousel({
         </div>
 
         {hasMultipleSlides ? (
-          <div className="flex items-center justify-end gap-2 pt-2">
+          <>
             <button
               type="button"
               aria-label="Comunicado anterior"
               onClick={() => api?.scrollPrev()}
-              className="flex h-7 w-7 items-center justify-center rounded-[6px] border-0 bg-[var(--app-surface-solid)]/80 text-[var(--app-text-secondary)] shadow-none outline-none transition-[background-color,color,transform] hover:bg-primary hover:text-primary-foreground focus-visible:bg-primary focus-visible:text-primary-foreground focus-visible:ring-2 focus-visible:ring-primary/30 active:scale-95 active:bg-primary active:text-primary-foreground"
+              className="absolute top-1/2 z-10 flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-[6px] border-0 bg-black/30 text-white shadow-none outline-none backdrop-blur-[2px] transition-[background-color,transform] hover:bg-black/45 focus-visible:ring-2 focus-visible:ring-white/70 active:scale-95 left-2.5"
             >
               <ChevronLeft className="h-4 w-4" strokeWidth={1.8} />
             </button>
@@ -411,11 +411,31 @@ export function HomePublicationCarousel({
               type="button"
               aria-label="Próximo comunicado"
               onClick={() => api?.scrollNext()}
-              className="flex h-7 w-7 items-center justify-center rounded-[6px] border-0 bg-[var(--app-surface-solid)]/80 text-[var(--app-text-secondary)] shadow-none outline-none transition-[background-color,color,transform] hover:bg-primary hover:text-primary-foreground focus-visible:bg-primary focus-visible:text-primary-foreground focus-visible:ring-2 focus-visible:ring-primary/30 active:scale-95 active:bg-primary active:text-primary-foreground"
+              className="absolute top-1/2 z-10 flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-[6px] border-0 bg-black/30 text-white shadow-none outline-none backdrop-blur-[2px] transition-[background-color,transform] hover:bg-black/45 focus-visible:ring-2 focus-visible:ring-white/70 active:scale-95 right-2.5"
             >
               <ChevronRight className="h-4 w-4" strokeWidth={1.8} />
             </button>
-          </div>
+            <div
+              className="absolute bottom-2.5 right-3 z-10 flex items-center gap-1 rounded-full bg-black/25 px-1.5 py-1 backdrop-blur-[2px]"
+              role="tablist"
+              aria-label="Posição do carrossel"
+            >
+              {publications.map((publication, index) => (
+                <button
+                  key={publication.id}
+                  type="button"
+                  role="tab"
+                  aria-selected={index === selectedIndex}
+                  aria-label={`Ir para o comunicado ${index + 1} de ${publications.length}`}
+                  onClick={() => api?.scrollTo(index)}
+                  className={cn(
+                    "h-1 rounded-full border-0 p-0 transition-[width,background-color]",
+                    index === selectedIndex ? "w-3.5 bg-white" : "w-1.5 bg-white/50 hover:bg-white/80",
+                  )}
+                />
+              ))}
+            </div>
+          </>
         ) : null}
       </Carousel>
     </section>

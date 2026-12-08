@@ -1,39 +1,39 @@
 # Inventario canonico de superficies do CRM
 
 Gerado por `node scripts/audits/inventory-crm-surfaces.mjs --write`.
-O conteudo e deterministico para o digest `ed76f8e8db06eb8061a60a095db565850f6bf6d24f3ba5e6fbde15aaaea4c61c`.
+O conteudo e deterministico para o digest `aaa48e1cacd8dda4292e854d3d5ded88b96ad132362f1eb182fb044ef9f1ca29`.
 
 ## Denominadores
 
 | Superficie | Total |
 | --- | ---: |
-| Rotas de arquivo | 93 |
-| Telas renderizaveis (sem redirects) | 87 |
-| Aliases/redirects | 6 |
-| Rotas protegidas | 71 |
+| Rotas de arquivo | 89 |
+| Telas renderizaveis (sem redirects) | 89 |
+| Aliases/redirects | 0 |
+| Rotas protegidas | 68 |
 | Rotas protegidas admin | 19 |
-| Rotas nao protegidas (publicas, site e auth) | 22 |
+| Rotas nao protegidas (publicas, site e auth) | 21 |
 | Rotas dinamicas | 17 |
-| Overlays unicos | 250 |
-| Formularios HTML unicos | 54 |
-| CTAs internos unicos | 1557 |
-| Controles complementares de overlay/tab | 291 |
+| Overlays unicos | 261 |
+| Formularios HTML unicos | 57 |
+| CTAs internos unicos | 1815 |
+| Controles complementares de overlay/tab | 302 |
 
-Overlays: `alertDialog` 72, `dialog` 98, `dropdownMenu` 32, `popover` 34, `sheet` 14.
+Overlays: `alertDialog` 75, `dialog` 97, `dropdownMenu` 33, `popover` 41, `sheet` 15.
 
-CTAs declarados, inclusive externos/desconhecidos: `actionButton` 1440, `external` 7, `internal` 37, `internalDynamic` 80, `unknownDynamic` 55.
+CTAs declarados, inclusive externos/desconhecidos: `actionButton` 1644, `external` 7, `internal` 47, `internalDynamic` 124, `unknownDynamic` 68.
 
 ## Identificadores estaveis
 
-O indice JSON usa IDs no formato `tipo:00000000000000000000`, derivados por SHA-256 de tipo + caminho relativo + localizacao/assinatura estrutural. Nenhum caminho absoluto entra na chave. O digest do indice e `bc7376a81ed366bd36c61d7f63bdb7d36751b90be24a11901a33efde44856769`.
+O indice JSON usa IDs no formato `tipo:00000000000000000000`, derivados por SHA-256 de tipo + caminho relativo + localizacao/assinatura estrutural. Nenhum caminho absoluto entra na chave. O digest do indice e `0f7e30ac22e5c2690118dc996ed228e19082f5dbe16383687fa2a9f73eabd2b8`.
 
 | Categoria enderecavel | IDs |
 | --- | ---: |
-| Rotas renderizaveis e aliases | 93 |
-| Overlays alcancaveis | 247 |
-| Formularios alcancaveis | 54 |
-| CTAs internos alcancaveis | 1530 |
-| Controles complementares alcancaveis | 288 |
+| Rotas renderizaveis e aliases | 89 |
+| Overlays alcancaveis | 246 |
+| Formularios alcancaveis | 57 |
+| CTAs internos alcancaveis | 1725 |
+| Controles complementares alcancaveis | 289 |
 
 Cada entrada de superficie preserva arquivo, linha, coluna, dono e rotas associadas, permitindo que um caso E2E declare exatamente o ID coberto sem criar uma segunda contagem.
 
@@ -41,12 +41,12 @@ Cada entrada de superficie preserva arquivo, linha, coluna, dono e rotas associa
 
 | Verificacao | Denominador |
 | --- | ---: |
-| Acesso das rotas protegidas x ADM/Lider/Usuario | 213 |
-| Tela renderizavel x desktop/mobile | 174 |
-| Contrato dos aliases | 6 |
-| Overlays alcancaveis por implementacao | 247 |
-| Formularios alcancaveis por implementacao | 54 |
-| CTAs internos alcancaveis por implementacao | 1530 |
+| Acesso das rotas protegidas x ADM/Lider/Usuario | 204 |
+| Tela renderizavel x desktop/mobile | 178 |
+| Contrato dos aliases | 0 |
+| Overlays alcancaveis por implementacao | 246 |
+| Formularios alcancaveis por implementacao | 57 |
+| CTAs internos alcancaveis por implementacao | 1725 |
 | CTAs das telas de erro/infraestrutura | 2 |
 
 Nao se somam esses denominadores como se fossem equivalentes. A cobertura deve ser informada por categoria e, para o corte de 90%, tambem como `aprovados / planejados` com todo P0/P1 obrigatoriamente aprovado.
@@ -62,14 +62,14 @@ Nao se somam esses denominadores como se fossem equivalentes. A cobertura deve s
 
 ## Lacunas do inventario estatico
 
-- 8 arquivo(s) com superficie declarada nao aparecem no grafo conservador iniciado nas rotas.
+- 26 arquivo(s) com superficie declarada nao aparecem no grafo conservador iniciado nas rotas.
 - 17 rota(s) dinamica(s) exigem fixture valida e caso invalido; o inventario nao cria dados.
 - As 19 rotas /admin sao de superadministracao: ADM/Lider/Usuario da organizacao devem ter negacao esperada, e uma persona superadmin separada e necessaria para validar a tela.
 - Imports por barrel sao seguidos em nivel de arquivo e podem superestimar associacoes rota-componente; os denominadores unicos nao duplicam a implementacao.
 - Elementos gerados por map/lista contam uma implementacao de codigo, nao a quantidade dependente dos dados em runtime.
 - Handlers, feature flags, permissoes e destinos dinamicos precisam de verificacao em runtime; este auditor e deliberadamente estatico.
 
-Arquivos com superficie fora do grafo conservador: `components/features/crm-management/DistributionQueueTab.tsx`, `components/features/dashboard/DashboardAlertBar.tsx`, `components/features/dashboard/RecentActivities.tsx`, `components/features/dashboard/UpcomingTasksWidget.tsx`, `components/features/integrations/MetaFormManager.tsx`, `components/features/leads/SdrDistributionButton.tsx`, `components/features/marketing/MarketingOverviewDashboard.tsx`, `components/features/round-robin/RulesManager.tsx`.
+Arquivos com superficie fora do grafo conservador: `components/features/crm-management/DistributionQueueTab.tsx`, `components/features/dashboard/DashboardAlertBar.tsx`, `components/features/dashboard/RecentActivities.tsx`, `components/features/dashboard/UpcomingTasksWidget.tsx`, `components/features/integrations/MetaFormManager.tsx`, `components/features/marketing/MarketingOverviewDashboard.tsx`, `components/features/round-robin/RulesManager.tsx`, `components/features/schedule/ScheduleOutcomeDialog.tsx`, `components/features/schedule/event-sheet/EventAssigneesSection.tsx`, `components/features/schedule/event-sheet/EventNotesAndComments.tsx`, `components/features/schedule/event-sheet/EventRelationsSections.tsx`, `components/features/schedule/event-sheet/EventSheetActions.tsx`, `components/features/schedule/event-sheet/EventSheetFeedback.tsx`, `components/features/schedule/event-sheet/EventSheetHeader.tsx`, `components/features/schedule/event-sheet/EventSheetPrimitives.tsx`, `components/features/schedule/event-sheet/EventTimingSection.tsx`, `components/features/schedule/event-sheet/EventVisibilitySection.tsx`, `components/features/site/AboutTab.tsx`, `components/features/site/MenuTab.tsx`, `components/features/site/SearchFiltersTab.tsx`, `components/features/site/SiteFooterLogoUpload.tsx`, `components/features/site/SiteFormPreview.tsx`, `components/features/site/SiteGeneralDashboard.tsx`, `components/features/site/SitePerformancePanel.tsx`, `components/features/site/SiteSettingsScreen.tsx`, `components/features/whatsapp/conversations/ConversationLeadContactInformation.tsx`.
 
 Superficies de erro/infraestrutura verificadas separadamente: `app/(protected)/error.tsx`, `app/error.tsx`.
 
@@ -100,7 +100,6 @@ Delegacoes `Button asChild` a revisar: nenhuma.
 | `route:707d9d0390a19e917af9` | `/admin/system-settings` | protected/admin | estatica | `-` |
 | `route:a666aa15bbb75e119186` | `/admin/users` | protected/admin | estatica | `-` |
 | `route:82e198588d04b57c9fd0` | `/agenda` | protected | estatica | `-` |
-| `route:4a23f6eb303a65e43b82` | `/attention` | protected | alias | `/inicio` |
 | `route:9cd088e45100d87b467d` | `/automations` | protected | estatica | `-` |
 | `route:b9b7c81e53d271e49ea9` | `/cadastro` | auth | estatica | `-` |
 | `route:d506f31301c9ad084200` | `/checkout/[token]` | public | dinamica | `-` |
@@ -118,7 +117,6 @@ Delegacoes `Button asChild` a revisar: nenhuma.
 | `route:38eebfc719842d04c399` | `/crm/management/teams/new` | protected | estatica | `-` |
 | `route:7891c3d6187bc64bec1b` | `/crm/pipelines` | protected | estatica | `-` |
 | `route:51094c97dd50d4c1c61a` | `/dashboard` | protected | estatica | `-` |
-| `route:5dd60420e7bf41830016` | `/dashboard/campaigns` | protected | alias | `/marketing` |
 | `route:5ecccbfb33f0888a2a92` | `/dashboard/site` | protected | estatica | `-` |
 | `route:0b137290e9869a0d87b7` | `/exclusao-de-dados` | public | estatica | `-` |
 | `route:3be113657f53c969c73b` | `/favoritos` | publicSite | estatica | `-` |
@@ -139,8 +137,6 @@ Delegacoes `Button asChild` a revisar: nenhuma.
 | `route:301cff6e74c7200d7307` | `/login` | auth | estatica | `-` |
 | `route:13ef8ad4accbd53af4f8` | `/marketing` | protected | estatica | `-` |
 | `route:f662b18b27bf14df3dea` | `/notifications` | protected | estatica | `-` |
-| `route:5f90c9110e44580c1481` | `/onboarding` | auth | alias | `/cadastro` |
-| `route:0233b370a86d721d0c7a` | `/pipeline` | protected | alias | `/crm/pipelines` |
 | `route:163894ba0666cc181b43` | `/politica-de-privacidade` | public | estatica | `-` |
 | `route:20cc968661bfffa23569` | `/preview/sem-organizacao` | public | estatica | `-` |
 | `route:e874539a5895b870985d` | `/properties` | protected | estatica | `-` |
@@ -151,17 +147,17 @@ Delegacoes `Button asChild` a revisar: nenhuma.
 | `route:4f43a8077b166d28f2aa` | `/properties/developments/[id]` | protected | dinamica | `-` |
 | `route:7c4b25c2f40b50272de0` | `/properties/launches` | protected | estatica | `-` |
 | `route:995ec62d517d53288b07` | `/properties/locations` | protected | estatica | `-` |
+| `route:c5a5c9d64e6ae42854a0` | `/properties/map` | protected | estatica | `/properties` |
 | `route:7abdaa26c0e2e8963d47` | `/properties/new` | protected | estatica | `-` |
 | `route:928bd2664ebdaac64f9b` | `/properties/owners` | protected | estatica | `-` |
 | `route:de1c53fec7aa760db2e3` | `/properties/ready` | protected | estatica | `-` |
 | `route:fe24531c9731f083e908` | `/properties/rentals` | protected | estatica | `-` |
+| `route:447e85d83281e714d6f9` | `/properties/search` | protected | estatica | `-` |
 | `route:2628df75032b23c75700` | `/properties/settings` | protected | estatica | `-` |
 | `route:87adedbbf4cd88ab8b32` | `/properties/third-party` | protected | estatica | `-` |
 | `route:6bcb6e971c4cdde6ebf4` | `/reset-password` | auth | estatica | `-` |
 | `route:001a7b3436b762432045` | `/select-organization` | protected | estatica | `-` |
 | `route:478db995ffa698fda68a` | `/settings` | protected | estatica | ``/properties/settings${nextSearch ? `?${nextSearch}` : ""}`; `/settings/integrations/meta${nextSearch ? `?${nextSearch}` : ""}`; `/settings/integrations/whatsapp${nextSearch ? `?${nextSearch}` : ""}`` |
-| `route:5311f43f9580e51f6201` | `/settings/ai` | protected | alias | `/settings?tab=ai` |
-| `route:80723a77ceb91316f5c3` | `/settings/integrations/grupo-olx` | protected | alias | `/settings?tab=grupo-olx` |
 | `route:4d668f443cdf67316f08` | `/settings/integrations/meta` | protected | estatica | `-` |
 | `route:63151a25b351d4b5232f` | `/settings/integrations/meta-marketing` | protected | estatica | `-` |
 | `route:03df4e2d62dfc23b8a5e` | `/settings/integrations/whatsapp` | protected | estatica | `-` |

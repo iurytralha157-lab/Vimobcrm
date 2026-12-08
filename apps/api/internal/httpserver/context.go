@@ -5,6 +5,7 @@ import (
 	"crypto/rand"
 	"encoding/hex"
 	"net/http"
+	"strings"
 
 	authpkg "github.com/vimob-crm/vimob-crm/packages/auth"
 )
@@ -36,7 +37,7 @@ func UserFromContext(ctx context.Context) (authpkg.User, bool) {
 
 func RequestID(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		requestID := r.Header.Get("X-Request-ID")
+		requestID := SafeRequestID(r.Header.Get("X-Request-ID"))
 		if requestID == "" {
 			requestID = newRequestID()
 		}
@@ -44,6 +45,22 @@ func RequestID(next http.Handler) http.Handler {
 		w.Header().Set("X-Request-ID", requestID)
 		next.ServeHTTP(w, r.WithContext(ContextWithRequestID(r.Context(), requestID)))
 	})
+}
+
+// SafeRequestID keeps server correlation IDs and standard UUIDs.
+func SafeRequestID(value string) string {
+	value = strings.TrimSpace(value)
+	compact := value
+	if len(value) == 36 && value[8] == '-' && value[13] == '-' && value[18] == '-' && value[23] == '-' {
+		compact = strings.ReplaceAll(value, "-", "")
+	}
+	if len(compact) != 32 {
+		return ""
+	}
+	if _, err := hex.DecodeString(compact); err != nil {
+		return ""
+	}
+	return value
 }
 
 func newRequestID() string {

@@ -5,7 +5,6 @@ const INVITATION_POST_LOGIN_PATH_PATTERN = /^\/convite\/[a-f0-9]{64}$/;
 export const PROTECTED_APP_ROUTE_PREFIXES = [
   '/admin',
   '/agenda',
-  '/attention',
   '/automations',
   '/crm',
   '/dashboard',
@@ -14,7 +13,6 @@ export const PROTECTED_APP_ROUTE_PREFIXES = [
   '/inicio',
   '/marketing',
   '/notifications',
-  '/pipeline',
   '/properties',
   '/select-organization',
   '/settings',

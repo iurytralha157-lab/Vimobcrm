@@ -52,7 +52,7 @@ export function PropertyPublicationPreview({ publication, imageUrls }: PropertyP
     ...(imageUrls ?? [preview.primary_image_url, ...(preview.image_urls ?? [])]),
   ].filter((value): value is string => Boolean(value))))
   const selectedImage = images[selectedImageIndex] || images[0]
-  const publicURL = publication.public_url || preview.public_url
+  const publicURL = publication.channel === 'site' ? publication.public_url : publication.public_url || preview.public_url
   const canOpenPublication = publication.channel === 'site'
     ? getSitePublicationState(publication, false, true).canOpenPublicSite
     : publication.desired_state === 'published' && publication.published_version != null

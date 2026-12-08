@@ -267,8 +267,8 @@ func publicDealTypeAliases(dealType string) []string {
 		}
 	case "temporada", "season":
 		return []string{"temporada", "season"}
-	case "lancamento", "lanÃ§amento", "launch", "release":
-		return []string{"lancamento", "lanÃ§amento", "launch", "release"}
+	case "lancamento", "lançamento", "lanã§amento", "launch", "release":
+		return []string{"lancamento", "lançamento", "lanã§amento", "launch", "release"}
 	case "venda_locacao", "venda e aluguel", "venda locacao", "venda locação", "venda/locacao", "venda/locação", "venda/aluguel":
 		return []string{
 			"venda_locacao",

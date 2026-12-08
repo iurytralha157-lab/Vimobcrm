@@ -466,23 +466,16 @@ func (repo Repository) Delete(ctx context.Context, tenantContext tenant.Context,
 			user_id,
 			action,
 			entity_type,
-			entity_id,
-			old_data
+			entity_id
 		)
 		values (
 			$1::uuid,
 			$2::uuid,
 			'delete',
 			'lead',
-			$3::uuid,
-			$4::jsonb
+			$3::uuid
 		)
-	`, tenantContext.OrganizationID, tenantContext.UserID, leadID, jsonb(map[string]any{
-		"name":             current.Name,
-		"phone":            nullableString(current.Phone),
-		"assigned_user_id": nullableString(current.AssignedUserID),
-		"deal_status":      current.DealStatus,
-	})); err != nil {
+	`, tenantContext.OrganizationID, tenantContext.UserID, leadID); err != nil {
 		return err
 	}
 

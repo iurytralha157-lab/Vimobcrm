@@ -83,7 +83,7 @@ import {
   type DashboardAPIFilters,
 } from "@/lib/api/dashboard";
 import { DASHBOARD_CHART_COLORS } from "@/config/dashboard-chart-colors";
-import { DASHBOARD_CONTRAST, DASHBOARD_LAYOUT } from "@/config/dashboard-layout";
+import { DASHBOARD_CONTRAST, DASHBOARD_LAYOUT, DASHBOARD_TOOLTIP_SURFACE } from "@/config/dashboard-layout";
 import { MAX_SHARED_REPORT_RANGE_DAYS } from "@/lib/filters/date-range-limits";
 import { FilterPeriodNotice } from "@/components/shared/filters/FilterPeriodNotice";
 
@@ -999,12 +999,12 @@ function DashboardAssigneeAvatar({ name }: { name?: string | null }) {
       <Tooltip>
         <TooltipTrigger asChild>
           <div className="flex w-9 justify-end md:w-[34px]" aria-label={label}>
-            <div className={`flex h-7 w-7 items-center justify-center rounded-[6px] ${DASHBOARD_CONTRAST.accent} text-[9px] font-light ring-1 ring-primary/20`}>
+            <div className={`flex h-7 w-7 items-center justify-center rounded-[6px] ${DASHBOARD_CONTRAST.dialogAccent} text-[9px] font-light ring-1 ring-primary/20`}>
               {name ? getInitials(name) : "--"}
             </div>
           </div>
         </TooltipTrigger>
-        <TooltipContent side="top" className="text-xs">
+        <TooltipContent side="top" className={DASHBOARD_TOOLTIP_SURFACE}>
           {label}
         </TooltipContent>
       </Tooltip>
@@ -1044,24 +1044,19 @@ function DistributionTooltip({
   const leadLabel = count === 1 ? "lead" : "leads";
 
   return (
-    <div className="min-w-[160px] rounded-[8px] border-0 bg-[var(--app-surface-solid)] px-3 py-2.5 text-[var(--app-text-primary)] shadow-none">
-      <div className="mb-1 flex items-center gap-2">
+    <div className={DASHBOARD_TOOLTIP_SURFACE}>
+      <div className="flex items-center gap-2">
         <span
-          className="h-2.5 w-2.5 rounded-[4px] ring-2 ring-[var(--app-surface-solid)]"
+          className="h-2.5 w-2.5 shrink-0 rounded-[4px] ring-2 ring-[var(--app-surface-solid)]"
           style={{ backgroundColor: point?.color || entry.color || entry.fill }}
         />
-        <span className="truncate text-[11px] font-light text-[var(--app-text-secondary)]">
+        <span className="min-w-0 break-words">
           {point?.label || fallbackLabel}
         </span>
       </div>
-      <div className="flex items-end justify-between gap-4">
-        <span className="text-[11px] font-light text-[var(--app-text-tertiary)]">
-          {count} {leadLabel}
-        </span>
-        <span className="rounded-[6px] bg-[var(--app-surface-soft)] px-2 py-0.5 text-[11px] font-light tabular-nums text-[var(--app-text-primary)]">
-          {formatKPIValue(point?.percentage || 0, "percent")}
-        </span>
-      </div>
+      <p className="mt-1 tabular-nums">
+        {count.toLocaleString("pt-BR")} {leadLabel} · {formatKPIValue(point?.percentage || 0, "percent")}
+      </p>
     </div>
   );
 }
@@ -1251,7 +1246,7 @@ function LostDealsDialog({
       >
         <DialogHeader className="shrink-0 px-4 pb-3 pr-14 pt-[calc(0.75rem+env(safe-area-inset-top))] text-left sm:px-5 sm:pt-4">
           <DialogTitle className="flex items-center gap-2.5 text-[16px] font-medium leading-snug text-[var(--app-text-primary)]">
-            <span className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-[6px] ${DASHBOARD_CONTRAST.accent}`}>
+            <span className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-[6px] ${DASHBOARD_CONTRAST.dialogAccent}`}>
               <XCircle className="h-3.5 w-3.5" />
             </span>
             <span>Perdidos - Motivos de Perda</span>
@@ -1306,7 +1301,7 @@ function LostDealsDialog({
                     Distribuição dos motivos
                   </h3>
                 </div>
-                <span className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-[6px] ${DASHBOARD_CONTRAST.accent}`}>
+                <span className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-[6px] ${DASHBOARD_CONTRAST.dialogAccent}`}>
                   <PieChartIcon className="h-3.5 w-3.5" />
                 </span>
               </div>
@@ -1487,7 +1482,7 @@ function LostDealsDialog({
                         type="button"
                         onClick={() => onViewLead(deal.id)}
                         aria-label={`Visualizar ${deal.name}`}
-                        className={`col-span-2 inline-flex h-10 items-center justify-center gap-1.5 rounded-[6px] ${DASHBOARD_CONTRAST.accent} px-3 text-[12px] font-light shadow-none transition-colors ${DASHBOARD_CONTRAST.accentHover} focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-primary/40 md:col-span-1 md:h-9`}
+                        className={`col-span-2 inline-flex h-10 items-center justify-center gap-1.5 rounded-[6px] ${DASHBOARD_CONTRAST.dialogAccent} px-3 text-[12px] font-light shadow-none transition-colors ${DASHBOARD_CONTRAST.dialogAccentHover} focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-primary/40 md:col-span-1 md:h-9`}
                       >
                         <Eye className="h-3.5 w-3.5" />
                         Visualizar
@@ -1547,7 +1542,7 @@ function WonDealsDialog({
       >
         <DialogHeader className="shrink-0 px-4 pb-3 pr-14 pt-[calc(0.75rem+env(safe-area-inset-top))] text-left sm:px-5 sm:pt-4">
           <DialogTitle className="flex items-center gap-2.5 text-[16px] font-medium leading-snug text-[var(--app-text-primary)]">
-            <span className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-[6px] ${DASHBOARD_CONTRAST.accent}`}>
+            <span className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-[6px] ${DASHBOARD_CONTRAST.dialogAccent}`}>
               <Trophy className="h-3.5 w-3.5" />
             </span>
             <span>Ganhos - Tempo de Conversão</span>
@@ -1611,7 +1606,7 @@ function WonDealsDialog({
                       : "Origem e tempo até o ganho dos leads distintos com entrada no período filtrado."}
                   </p>
                 </div>
-                <span className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-[6px] ${DASHBOARD_CONTRAST.accent}`}>
+                <span className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-[6px] ${DASHBOARD_CONTRAST.dialogAccent}`}>
                   <PieChartIcon className="h-3.5 w-3.5" />
                 </span>
               </div>
@@ -1819,7 +1814,7 @@ function WonDealsDialog({
                         type="button"
                         onClick={() => onViewLead(deal.id)}
                         aria-label={`Visualizar ${deal.name}`}
-                        className={`col-span-2 inline-flex h-10 items-center justify-center gap-1.5 rounded-[6px] ${DASHBOARD_CONTRAST.accent} px-3 text-[12px] font-light shadow-none transition-colors ${DASHBOARD_CONTRAST.accentHover} focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-primary/40 md:col-span-1 md:h-9`}
+                        className={`col-span-2 inline-flex h-10 items-center justify-center gap-1.5 rounded-[6px] ${DASHBOARD_CONTRAST.dialogAccent} px-3 text-[12px] font-light shadow-none transition-colors ${DASHBOARD_CONTRAST.dialogAccentHover} focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-primary/40 md:col-span-1 md:h-9`}
                       >
                         <Eye className="h-3.5 w-3.5" />
                         Visualizar

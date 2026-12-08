@@ -7,7 +7,7 @@ import { Switch } from "@/components/ui/switch";
 import { TabsContent } from "@/components/ui/tabs";
 import { Textarea } from "@/components/ui/textarea";
 import { CurrencyInput, RequiredMark, togglePanelClass } from "../PropertyFormFields";
-import { RENT_ADJUSTMENT_INDEXES } from "../property-form-model";
+import { isSeasonalType, RENT_ADJUSTMENT_INDEXES } from "../property-form-model";
 import {
   getPropertyChargeFieldAccess,
   getPropertyFinancingModeAccess,
@@ -32,8 +32,9 @@ export function ValuesSection() {
     isExempt: formData.condominio_isento,
     canManageMetadata: showManagerOnlyFields,
   });
+  const isSeasonal = isSeasonalType(formData.tipo_de_negocio);
   const propertyTaxAccess = getPropertyChargeFieldAccess({
-    isExempt: formData.iptu_isento,
+    isExempt: formData.iptu_isento || isSeasonal,
     canManageMetadata: showManagerOnlyFields,
   });
   const financingModeAccess = getPropertyFinancingModeAccess({
@@ -131,7 +132,7 @@ export function ValuesSection() {
                 onValueChange={(value) => set("iptu", value)}
                 disabled={propertyTaxAccess.amountDisabled}
               />
-              {propertyTaxAccess.showExemptionControl && (
+              {propertyTaxAccess.showExemptionControl && !isSeasonal && (
                 <label className="flex h-10 cursor-pointer items-center justify-center gap-1.5 rounded-[6px] px-1 text-xs text-muted-foreground">
                   <Switch
                     id="property-property-tax-exempt"
@@ -143,7 +144,9 @@ export function ValuesSection() {
                 </label>
               )}
             </div>
-            {propertyTaxAccess.showManagedExemptionNotice && (
+            {isSeasonal ? (
+              <p className="text-xs text-muted-foreground">IPTU isento na modalidade Temporada.</p>
+            ) : propertyTaxAccess.showManagedExemptionNotice && (
               <p className="text-xs text-muted-foreground">
                 Marcado como isento pela gestão.
               </p>

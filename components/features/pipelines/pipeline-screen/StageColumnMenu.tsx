@@ -40,11 +40,11 @@ export function StageColumnMenu({ stageName, isMobile, tourTarget, onSelect }: S
           variant="ghost"
           size="icon"
           className={cn(
-            'shrink-0 rounded-[6px] text-muted-foreground hover:bg-[var(--app-surface-hover)] hover:text-foreground',
-            isMobile ? 'h-10 w-10' : 'h-7 w-7',
+            'shrink-0 rounded-[6px] text-muted-foreground hover:bg-[var(--app-surface-hover)] hover:text-foreground [&_svg]:size-3',
+            isMobile ? 'h-10 w-10' : 'h-6 w-6',
           )}
         >
-          <MoreVertical className="h-4 w-4" aria-hidden="true" />
+          <MoreVertical aria-hidden="true" />
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent

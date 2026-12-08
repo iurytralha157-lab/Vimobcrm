@@ -4,7 +4,6 @@ import { useMemo, useState } from "react";
 import { format } from "date-fns";
 import { ptBR } from "date-fns/locale";
 import {
-  History,
   ListFilter,
   PencilLine,
   Power,
@@ -52,25 +51,20 @@ function matchesHistoryFilter(
   return event.entity_type === "distribution_queue_member";
 }
 
-function changedKeys(event: RoundRobinHistoryEvent) {
-  return new Set(Object.keys(event.diff || {}));
-}
-
 function memberSubject(event: RoundRobinHistoryEvent) {
   if (event.subject_user?.name) return event.subject_user.name;
   if (event.subject_user?.email) return event.subject_user.email;
 
+  if (event.new_data?.user_id || event.old_data?.user_id) return "Corretor";
   const teamId = event.new_data?.team_id || event.old_data?.team_id;
   return teamId ? "Equipe" : "Participante";
 }
 
-function eventDescription(event: RoundRobinHistoryEvent) {
-  const keys = changedKeys(event);
-
+function eventDescription(event: RoundRobinHistoryEvent, keys: Set<string>) {
   if (event.entity_type === "distribution_queue") {
     if (event.action === "create") return "Fila de distribuição criada";
-    if (event.action === "delete") return "Fila de distribuição excluída";
-    if (keys.has("is_active")) {
+    if (event.action === "delete" || (event.new_data?.deleted_at && !event.old_data?.deleted_at)) return "Fila de distribuição excluída";
+    if (keys.has("is_active") && typeof event.new_data?.is_active === "boolean") {
       return event.new_data?.is_active === false
         ? "Fila de distribuição desativada"
         : "Fila de distribuição ativada";
@@ -95,24 +89,21 @@ function eventDescription(event: RoundRobinHistoryEvent) {
   }
 
   const subject = memberSubject(event);
-  if (event.action === "create") return `${subject} adicionado à distribuição`;
-  if (event.action === "delete") return `${subject} removido da distribuição`;
-  if (keys.has("weight")) return `Peso de ${subject} atualizado`;
-  if (keys.has("position")) return `Ordem de ${subject} atualizada`;
-  if (keys.has("is_active")) return `Participação de ${subject} atualizada`;
-  return `Configuração de ${subject} atualizada`;
+  if (event.action === "create") return `Inclusão na fila · ${subject}`;
+  if (event.action === "delete") return `Remoção da fila · ${subject}`;
+  return `Participação alterada · ${subject}`;
 }
 
-function eventIcon(event: RoundRobinHistoryEvent) {
+function eventIcon(event: RoundRobinHistoryEvent, keys: Set<string>) {
   if (event.entity_type === "distribution_queue_rule") return ListFilter;
   if (event.entity_type === "distribution_queue_member") {
-    const isTeam = Boolean(event.new_data?.team_id || event.old_data?.team_id);
+    const isTeam = !event.subject_user && !event.new_data?.user_id && !event.old_data?.user_id && (event.new_data?.team_id || event.old_data?.team_id);
     if (isTeam) return UsersRound;
     if (event.action === "create") return UserPlus;
     if (event.action === "delete") return UserMinus;
     return PencilLine;
   }
-  if (changedKeys(event).has("is_active")) return Power;
+  if (keys.has("is_active")) return Power;
   return PencilLine;
 }
 
@@ -150,55 +141,39 @@ export function DistributionQueueChangeHistory({
   return (
     <section
       data-distribution-panel="history"
-      className="flex h-full w-full min-w-0 flex-col overflow-hidden rounded-[8px] bg-[var(--app-surface-solid)] p-2 sm:p-3"
+      className="flex h-full min-h-0 w-full min-w-0 flex-1 flex-col overflow-hidden rounded-[8px] bg-[var(--app-surface-soft)] p-3.5 sm:p-4"
     >
-      <div className="flex shrink-0 items-center gap-2 px-1 pb-2">
-        <span className="grid h-8 w-8 shrink-0 place-items-center rounded-[6px] bg-primary/50 text-white">
-          <History className="h-4 w-4" aria-hidden="true" />
-        </span>
-        <div className="min-w-0 flex-1">
-          <h2 className="truncate text-[13px] font-normal">
-            Histórico de alterações
-          </h2>
-          <p className="text-[10px] text-[var(--app-text-tertiary)]">
-            {visibleEvents.length} de {events.length} eventos carregados
-          </p>
-        </div>
-      </div>
-
-      <Select
-        value={filter}
-        onValueChange={(value) => {
-          if (isHistoryFilter(value)) setFilter(value);
-        }}
-      >
-        <SelectTrigger
-          aria-label="Filtrar histórico de alterações"
-          className="mb-2 h-8 shrink-0 rounded-[6px] border-0 bg-[var(--app-surface-soft)] px-2.5 text-[11px] font-light shadow-none"
-        >
-          <span className="flex min-w-0 items-center gap-1.5">
-            <ListFilter
-              className="h-3.5 w-3.5 shrink-0 text-primary"
-              aria-hidden="true"
-            />
-            <SelectValue />
-          </span>
-        </SelectTrigger>
-        <SelectContent className="rounded-[8px] border-0 p-1">
-          {HISTORY_FILTERS.map((option) => (
-            <SelectItem
-              key={option.value}
-              value={option.value}
-              className="rounded-[6px] text-[11px] font-light"
+      <header className="mb-2 shrink-0">
+        <div className="flex min-w-0 items-center justify-between gap-2">
+          <h2 className="min-w-0 text-[13px] font-normal leading-4">Histórico de alterações</h2>
+          <Select
+            value={filter}
+            onValueChange={(value) => {
+              if (isHistoryFilter(value)) setFilter(value);
+            }}
+          >
+            <SelectTrigger
+              aria-label="Filtrar histórico de alterações"
+              className="h-8 w-auto max-w-[46%] min-w-0 shrink-0 gap-1.5 rounded-[6px] border-0 bg-[var(--app-surface-solid)] px-2.5 text-[11px] font-light shadow-none [&>svg]:shrink-0"
             >
-              {option.label}
-            </SelectItem>
-          ))}
-        </SelectContent>
-      </Select>
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent align="end" className="rounded-[8px] border-0 p-1">
+              {HISTORY_FILTERS.map((option) => (
+                <SelectItem key={option.value} value={option.value} className="rounded-[6px] text-[11px] font-light">
+                  {option.label}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </div>
+        <p className="text-[10px] leading-4 text-[var(--app-text-tertiary)]">
+          {filter !== "all" && `${visibleEvents.length} de `}{events.length}{events.length === 1 ? " registro carregado" : " registros carregados"}
+        </p>
+      </header>
 
       {historyQuery.isError && events.length > 0 && (
-        <div className="mb-2 rounded-[6px] bg-[var(--app-surface-soft)] p-2 text-[10px] text-[var(--app-text-secondary)]" role="status">
+        <div className="mb-2 rounded-[6px] bg-[var(--app-surface-solid)] p-2 text-[10px] text-[var(--app-text-secondary)]" role="status">
           {historyQuery.isFetchNextPageError ? "Não foi possível carregar mais eventos. O histórico já carregado foi mantido." : "Não foi possível atualizar agora. Exibindo o último histórico carregado."}
           <Button type="button" variant="ghost" disabled={historyQuery.isFetching} className="mt-1 h-7 text-[10px]" onClick={() => void (historyQuery.isFetchNextPageError ? historyQuery.fetchNextPage() : historyQuery.refetch())}>
             <RefreshCw className="mr-1 h-3 w-3" /> Tentar novamente
@@ -208,7 +183,7 @@ export function DistributionQueueChangeHistory({
 
       <div
         data-distribution-history-scroll
-        className="scrollbar-thin -mr-2 min-h-0 flex-1 overflow-y-auto pr-2 [scrollbar-gutter:stable] focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-primary/30"
+        className="scrollbar-thin -mr-2 max-h-[min(28rem,48dvh)] min-h-0 flex-1 overflow-y-auto pr-2 [scrollbar-gutter:stable] focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-primary/30"
         role="region"
         aria-label="Histórico rolável da distribuição"
         tabIndex={0}
@@ -220,17 +195,17 @@ export function DistributionQueueChangeHistory({
             ))}
           </div>
         ) : historyQuery.isError && events.length === 0 ? (
-          <div className="rounded-[6px] bg-[var(--app-surface-soft)] px-3 py-4 text-[11px] leading-4 text-[var(--app-text-tertiary)]">
+          <div className="rounded-[6px] bg-[var(--app-surface-solid)] px-3 py-4 text-[11px] leading-4 text-[var(--app-text-tertiary)]">
             O histórico está indisponível no momento. A edição da fila continua
             disponível.
             <Button type="button" variant="ghost" disabled={historyQuery.isFetching} className="mt-2 h-8 text-[11px]" onClick={() => void historyQuery.refetch()}>Tentar novamente</Button>
           </div>
         ) : events.length === 0 ? (
-          <div className="rounded-[6px] bg-[var(--app-surface-soft)] px-3 py-4 text-[11px] leading-4 text-[var(--app-text-tertiary)]">
+          <div className="rounded-[6px] bg-[var(--app-surface-solid)] px-3 py-4 text-[11px] leading-4 text-[var(--app-text-tertiary)]">
             Ainda não há alterações auditadas para esta distribuição.
           </div>
         ) : visibleEvents.length === 0 ? (
-          <div className="rounded-[6px] bg-[var(--app-surface-soft)] px-3 py-4 text-[11px] leading-4 text-[var(--app-text-tertiary)]">
+          <div className="rounded-[6px] bg-[var(--app-surface-solid)] px-3 py-4 text-[11px] leading-4 text-[var(--app-text-tertiary)]">
             Nenhuma alteração carregada corresponde ao filtro selecionado.
           </div>
         ) : (
@@ -240,38 +215,45 @@ export function DistributionQueueChangeHistory({
               aria-label="Alterações recentes da distribuição"
             >
               {visibleEvents.map((event) => {
-                const Icon = eventIcon(event);
-                const time = eventTime(event.created_at);
                 const changes = distributionQueueHistoryChanges(event);
+                const keys = new Set(changes.map((change) => change.key));
+                const Icon = eventIcon(event, keys);
+                const time = eventTime(event.created_at);
+                const actor = event.user?.name || event.user?.email;
+                const isUpdate = event.action !== "create" && event.action !== "delete";
+                const changeList = (
+                  <dl className="mt-1 space-y-0.5 text-[11px] leading-4 text-[var(--app-text-secondary)]">
+                    {changes.map((change) => (
+                      <div key={change.key} className="flex flex-wrap items-baseline gap-x-2">
+                        <dt className="font-medium">{change.label}</dt>
+                        <dd className="min-w-0 break-words">
+                          {isUpdate && <><span className="sr-only">De </span>{change.before}<span aria-hidden="true"> → </span><span className="sr-only"> para </span></>}
+                          {event.action === "delete" ? change.before : change.after}
+                        </dd>
+                      </div>
+                    ))}
+                  </dl>
+                );
                 return (
                   <li
                     key={event.id}
-                    className="flex min-w-0 gap-2 rounded-[6px] bg-[var(--app-surface-soft)] p-2"
+                    className="flex min-w-0 gap-2 rounded-[6px] bg-[var(--app-surface-solid)] px-2.5 py-2"
                   >
-                    <span className="mt-0.5 grid h-7 w-7 shrink-0 place-items-center rounded-[5px] bg-[var(--app-surface-solid)] text-[var(--app-text-secondary)]">
-                      <Icon className="h-3.5 w-3.5" aria-hidden="true" />
+                    <span className="mt-0.5 grid size-6 shrink-0 place-items-center rounded-[6px] bg-[var(--app-surface-soft)] text-[var(--app-text-secondary)]">
+                      <Icon className="size-3" aria-hidden="true" />
                     </span>
                     <div className="min-w-0 flex-1">
-                      <p className="text-[11px] leading-4 text-[var(--app-text-primary)]">
-                        {eventDescription(event)}
-                      </p>
-                      {changes.length > 0 && (
-                        <dl className="mt-1 space-y-1 text-[10px] leading-4 text-[var(--app-text-secondary)]">
-                          {changes.map((change) => (
-                            <div key={change.key} className="break-words">
-                              <dt className="font-medium">{change.label}</dt>
-                              <dd><span className="text-[var(--app-text-tertiary)]">Antes: {change.before}</span><br />Depois: {change.after}</dd>
-                            </div>
-                          ))}
-                        </dl>
-                      )}
-                      <p
-                        className="mt-0.5 truncate text-[9px] text-[var(--app-text-tertiary)]"
-                        title={time.absolute}
-                      >
-                        <time dateTime={event.created_at}>{time.compact}</time>{" "}
-                        · {event.user?.name || event.user?.email || "Sistema"}
-                      </p>
+                      <div className="flex flex-wrap items-baseline justify-between gap-x-2">
+                        <p className="break-words text-[12px] leading-4 text-[var(--app-text-primary)]">{eventDescription(event, keys)}</p>
+                        <time className="text-[10px] leading-4 whitespace-nowrap text-[var(--app-text-tertiary)]" dateTime={event.created_at} title={time.absolute}>{time.compact}</time>
+                      </div>
+                      <p className="break-words text-[10px] leading-4 text-[var(--app-text-tertiary)]">{actor ? `Por ${actor}` : "Autor não identificado"}</p>
+                      {changes.length > 0 && (isUpdate && changes.length <= 2 ? changeList : (
+                        <details className="mt-0.5 text-[11px] leading-4 text-[var(--app-text-secondary)]">
+                          <summary className="w-fit cursor-pointer">Ver detalhes</summary>
+                          {changeList}
+                        </details>
+                      ))}
                     </div>
                   </li>
                 );

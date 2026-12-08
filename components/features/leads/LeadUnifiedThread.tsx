@@ -35,6 +35,8 @@ type LeadUnifiedThreadProps = {
   leadAvatarUrl?: string | null;
   leadCreatedAt?: string | null;
   historyPagination?: boolean;
+  /** The card's WhatsApp tab shows messages and their delivery fallbacks. */
+  messagesOnly?: boolean;
 };
 
 type ThreadItem =
@@ -376,7 +378,7 @@ function normalizeEventLabel(event: UnifiedHistoryEvent) {
   return content && content.length <= 72 ? content : label;
 }
 
-function shouldShowEvent(event: UnifiedHistoryEvent) {
+export function shouldShowEvent(event: UnifiedHistoryEvent) {
   if ((event.type === 'lead_assigned' || event.type === 'lead_distribution_pending')
     && ['no_available_members', 'no_matching_queue'].includes(metadataText(event.metadata?.reason) || '')) return true;
   // Distribution visibility follows reserved projection IDs, not user text.
@@ -719,7 +721,7 @@ function FeedbackBubble({ event, plainHistory }: { event: UnifiedHistoryEvent; p
   );
 }
 
-export function LeadUnifiedThread({ leadId, leadName, leadAvatarUrl, leadCreatedAt, historyPagination = false }: LeadUnifiedThreadProps) {
+export function LeadUnifiedThread({ leadId, leadName, leadAvatarUrl, leadCreatedAt, historyPagination = false, messagesOnly = false }: LeadUnifiedThreadProps) {
   const [renderWindow, setRenderWindow] = useState({ leadId, count: LEAD_HISTORY_RENDER_PAGE_SIZE });
   const threadScrollRef = useRef<HTMLDivElement | null>(null);
   const bottomRef = useRef<HTMLDivElement | null>(null);
@@ -791,6 +793,7 @@ export function LeadUnifiedThread({ leadId, leadName, leadAvatarUrl, leadCreated
     const renderedMessageIds = new Set(renderedMessages.map((message) => message.id));
     const visibleEvents = history.filter((event) => {
       if (!shouldShowEvent(event)) return false;
+      if (messagesOnly && !event.type.startsWith('whatsapp_')) return false;
       if (!['whatsapp_message_queued', 'whatsapp_message_sent', 'whatsapp_message_failed'].includes(event.type)) {
         return true;
       }
@@ -811,7 +814,7 @@ export function LeadUnifiedThread({ leadId, leadName, leadAvatarUrl, leadCreated
 
     // Paged history establishes canonical absence across the snapshot on the server.
     // A creation row outside the loaded suffix must never become a synthetic event.
-    if (!historyPagination && !hasLeadCreated && leadCreatedAt) {
+    if (!messagesOnly && !historyPagination && !hasLeadCreated && leadCreatedAt) {
       finalEventItems.push({
         id: 'event-synthetic-created',
         kind: 'event',
@@ -851,7 +854,7 @@ export function LeadUnifiedThread({ leadId, leadName, leadAvatarUrl, leadCreated
     }
 
     return sorted;
-  }, [history, visibleMessages, leadCreatedAt, historyPagination]);
+  }, [history, visibleMessages, leadCreatedAt, historyPagination, messagesOnly]);
 
   const threadIdentity = JSON.stringify([activeOrganization.organizationId, currentUserId, leadId, canViewWhatsApp]);
   const threadScroll = useWhatsAppThreadScroll(

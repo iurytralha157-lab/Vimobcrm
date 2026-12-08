@@ -2,12 +2,11 @@ package site
 
 import (
 	"context"
+	"crypto/rand"
 	"errors"
 	"fmt"
 	"io"
-	"path/filepath"
 	"strings"
-	"time"
 
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgconn"
@@ -73,6 +72,9 @@ func (repo Repository) CreateSite(ctx context.Context, tenantContext tenant.Cont
 	if err != nil {
 		return OrganizationSite{}, err
 	}
+	if err := (sitePublicationAddress{}).validatePatch(values); err != nil {
+		return OrganizationSite{}, err
+	}
 
 	tx, err := repo.db.Pool().Begin(ctx)
 	if err != nil {
@@ -105,7 +107,7 @@ func (repo Repository) CreateSite(ctx context.Context, tenantContext tenant.Cont
 
 	site, err := scanSite(tx.QueryRow(ctx, query, args...))
 	if err != nil {
-		return OrganizationSite{}, err
+		return OrganizationSite{}, mapSitePublicationWriteError(err)
 	}
 
 	if err := seedDefaultSiteMenu(ctx, tx, tenantContext.OrganizationID); err != nil {
@@ -140,8 +142,33 @@ func (repo Repository) UpdateSite(ctx context.Context, tenantContext tenant.Cont
 		}
 		return *site, nil
 	}
+	if changesSitePublicationAddress(values) {
+		tx, err := repo.db.Pool().Begin(ctx)
+		if err != nil {
+			return OrganizationSite{}, err
+		}
+		defer tx.Rollback(ctx)
+		address, err := lockSitePublicationAddress(ctx, tx, tenantContext.OrganizationID)
+		if err != nil {
+			return OrganizationSite{}, err
+		}
+		if err := address.validatePatch(values); err != nil {
+			return OrganizationSite{}, err
+		}
+		site, err := updateSiteFields(ctx, tx, tenantContext.OrganizationID, values)
+		if err != nil {
+			return OrganizationSite{}, err
+		}
+		if err := tx.Commit(ctx); err != nil {
+			return OrganizationSite{}, mapSitePublicationWriteError(err)
+		}
+		return site, nil
+	}
+	return updateSiteFields(ctx, repo.db.Pool(), tenantContext.OrganizationID, values)
+}
 
-	args := []any{tenantContext.OrganizationID}
+func updateSiteFields(ctx context.Context, queryer siteQueryer, organizationID string, values map[string]any) (OrganizationSite, error) {
+	args := []any{organizationID}
 	assignments := []string{}
 	customDomainPlaceholder := ""
 	for _, field := range siteFieldOrder {
@@ -170,7 +197,7 @@ func (repo Repository) UpdateSite(ctx context.Context, tenantContext tenant.Cont
 	}
 	assignments = append(assignments, "updated_at = now()")
 
-	site, err := scanSite(repo.db.Pool().QueryRow(ctx, `
+	site, err := scanSite(queryer.QueryRow(ctx, `
 		update public.organization_sites
 		set `+strings.Join(assignments, ", ")+`
 		where organization_id = $1::uuid
@@ -180,55 +207,53 @@ func (repo Repository) UpdateSite(ctx context.Context, tenantContext tenant.Cont
 	if errors.Is(err, pgx.ErrNoRows) {
 		return OrganizationSite{}, ErrSiteNotFound
 	}
-	return site, err
+	return site, mapSitePublicationWriteError(err)
 }
 
-func (repo Repository) MarkDomainVerified(ctx context.Context, tenantContext tenant.Context, domain string) (OrganizationSite, error) {
+func (repo Repository) MarkDomainVerified(ctx context.Context, tenantContext tenant.Context, domain, token string) error {
 	if !canManageSite(tenantContext) {
-		return OrganizationSite{}, tenant.ErrOrganizationAccessDenied
+		return tenant.ErrOrganizationAccessDenied
 	}
 
 	domain = normalizePublicDomain(domain)
-	if domain == "" {
-		return OrganizationSite{}, ErrInvalidInput
+	token, validToken := normalizeUUID(token)
+	if !isValidPublicDomain(domain) || !validToken {
+		return ErrInvalidInput
 	}
 
-	site, err := scanSite(repo.db.Pool().QueryRow(ctx, `
+	tag, err := repo.db.Pool().Exec(ctx, `
 		update public.organization_sites
 		set domain_verified = true,
 		    domain_verified_at = now(),
 		    updated_at = now()
 		where organization_id = $1::uuid
-		  and lower(coalesce(custom_domain, '')) = lower($2)
-		returning `+siteReturningColumns(),
+		  and lower(custom_domain) = $2
+		  and domain_verification_token = $3::uuid
+		`,
 		tenantContext.OrganizationID,
 		domain,
-	))
-	if errors.Is(err, pgx.ErrNoRows) {
-		return OrganizationSite{}, ErrSiteNotFound
+		token,
+	)
+	if err != nil {
+		return err
 	}
-	return site, err
+	if tag.RowsAffected() != 1 {
+		return ErrDomainChallengeChanged
+	}
+	return nil
 }
 
-func (repo Repository) UploadAsset(ctx context.Context, tenantContext tenant.Context, assetType string, contentType string, size int64, fileName string, body io.Reader) (AssetUpload, error) {
+func (repo Repository) UploadAsset(ctx context.Context, tenantContext tenant.Context, assetType string, contentType string, size int64, body io.Reader) (AssetUpload, error) {
 	if !canManageSite(tenantContext) {
 		return AssetUpload{}, tenant.ErrOrganizationAccessDenied
 	}
 
 	assetType = strings.TrimSpace(assetType)
-	if !isAllowedAssetType(assetType) {
+	if !isAllowedAssetType(assetType) || !validSiteAssetSize(assetType, size) || !isAllowedAssetContentType(assetType, contentType) {
 		return AssetUpload{}, ErrInvalidInput
 	}
 
-	ext := strings.ToLower(filepath.Ext(fileName))
-	if ext == "" {
-		ext = extensionForContentType(contentType)
-	}
-	if ext == "" {
-		ext = ".bin"
-	}
-
-	objectPath := fmt.Sprintf("organizations/%s/sites/%s-%d%s", tenantContext.OrganizationID, assetType, time.Now().UTC().UnixMilli(), ext)
+	objectPath := fmt.Sprintf("organizations/%s/sites/%s-%s%s", tenantContext.OrganizationID, assetType, rand.Text(), extensionForContentType(contentType))
 	if err := repo.storage.upload(ctx, "logos", objectPath, contentType, body); err != nil {
 		return AssetUpload{}, err
 	}

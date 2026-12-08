@@ -104,7 +104,6 @@ export function MobileSidebar({
     !isSuperAdmin && isBillingAccessBlocked(organization);
   const canAccessFinancialModule = canUseFinancialModule({
     id: activeOrganizationId,
-    name: organization?.name || activeOrganizationMembership?.organization_name,
   });
   const canAccessAdminItems = canManageOrganization({
     isSuperAdmin,

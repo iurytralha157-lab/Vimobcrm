@@ -29,19 +29,6 @@ function getWhatsAppRealtimeChannelScope(topic: string) {
   return topic.split(":")[2] === "lead" ? "lead" : "inbox";
 }
 
-function getWhatsAppRealtimeError(error: unknown) {
-  if (error instanceof Error) {
-    return {
-      name: error.name.slice(0, 120),
-      message: error.message.slice(0, 500),
-    };
-  }
-  return {
-    name: "UnknownError",
-    message: String(error ?? "Unknown Realtime error").slice(0, 500),
-  };
-}
-
 function reportWhatsAppRealtimeDiagnostic(diagnostic: PrivateBroadcastDiagnostic) {
   const channelScope = getWhatsAppRealtimeChannelScope(diagnostic.topic);
   const organizationId = diagnostic.topic.split(":")[1] || undefined;
@@ -51,7 +38,6 @@ function reportWhatsAppRealtimeDiagnostic(diagnostic: PrivateBroadcastDiagnostic
   if (now - lastReportedAt < WHATSAPP_REALTIME_DIAGNOSTIC_THROTTLE_MS) return;
   realtimeDiagnosticReportedAt.set(throttleKey, now);
 
-  const normalizedError = getWhatsAppRealtimeError(diagnostic.error);
   void reportErrorEvent({
     organizationId,
     source: "frontend",
@@ -59,16 +45,9 @@ function reportWhatsAppRealtimeDiagnostic(diagnostic: PrivateBroadcastDiagnostic
       ? "error"
       : "warning",
     category: "supabase_realtime",
-    message: `WhatsApp Realtime ${diagnostic.kind}: ${normalizedError.message}`,
+    message: "Realtime channel error",
     errorCode: `WHATSAPP_REALTIME_${diagnostic.kind.toUpperCase()}`,
     component: "WhatsAppPrivateRealtime",
-    fingerprint: `frontend:whatsapp-realtime:${diagnostic.kind}:${channelScope}`,
-    metadata: {
-      channelScope,
-      event: diagnostic.event,
-      status: diagnostic.status,
-      errorName: normalizedError.name,
-    },
   }).catch(() => undefined);
 }
 

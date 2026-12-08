@@ -20,7 +20,7 @@ import {
 import { PublicSiteTracker } from "./PublicSiteTracker";
 import { PublicContactLeadDialog } from "./PublicContactLeadDialog";
 import { PublicCookieConsent } from "./PublicCookieConsent";
-import { PublicTrackingScripts } from "./PublicTrackingScripts";
+import { PublicSiteScripts } from "./PublicSiteScripts";
 import { PublicSiteStructuredData } from "./PublicSiteStructuredData";
 
 export function PublicSiteShell({
@@ -87,15 +87,7 @@ export function PublicSiteShell({
   return (
     <div className="min-h-screen bg-[var(--site-bg)] text-[var(--site-fg)] font-light" style={style}>
       <PublicSiteStructuredData basePath={basePath} isHome={isHome} site={site} />
-      <PublicTrackingScripts
-        bodyScripts={site.body_scripts}
-        googleAdsId={site.google_ads_id}
-        googleAnalyticsId={site.google_analytics_id}
-        gtmId={site.gtm_id}
-        headScripts={site.head_scripts}
-        metaPixelId={site.meta_pixel_id}
-        organizationId={site.organization_id}
-      />
+      <PublicSiteScripts site={site} />
       <Suspense fallback={null}>
         <PublicSiteTracker organizationId={site.organization_id} pageTitle={pageTitle} propertyId={propertyId} />
       </Suspense>

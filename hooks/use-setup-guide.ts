@@ -81,7 +81,6 @@ export function useSetupGuide() {
     user,
     profile,
     isSuperAdmin,
-    organization,
     userOrganizations = [],
   } = useAuth();
   const { hasPermission, isLoading: permissionsLoading } = useUserPermissions();
@@ -130,7 +129,6 @@ export function useSetupGuide() {
     hasModule('financial') &&
     canUseFinancialModule({
       id: organizationId,
-      name: organization?.name || userOrganizations.find((org) => org.organization_id === organizationId)?.organization_name,
     });
   const canManageAI = isAdmin && hasModule('ai_agent');
 

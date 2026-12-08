@@ -2,6 +2,7 @@ package billing
 
 import (
 	"context"
+	"crypto/rand"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -9,8 +10,6 @@ import (
 	"log/slog"
 	"net/http"
 	"net/url"
-	"os"
-	"strconv"
 	"strings"
 	"sync"
 	"sync/atomic"
@@ -33,8 +32,14 @@ const (
 	cardRecurrenceWorkerTimeout            = 7 * time.Minute
 )
 
+var (
+	errReconciliationLeaseLost = errors.New("billing reconciliation lease no longer authorizes the operation")
+	errRecurrenceJobsFailed    = errors.New("recurrence worker reported failed jobs")
+)
+
 type Config struct {
 	Enabled         bool
+	SplitWorkers    bool
 	BaseURL         string
 	APIKey          string
 	FunctionsURL    string
@@ -53,13 +58,17 @@ type Stats struct {
 	NotificationsCreated    uint64
 	CardRecurrenceTriggered uint64
 	CardRecurrenceFailed    uint64
+	LeaseLost               uint64
+	LastClaimWaitMS         int64
+	Reconciliation          WorkerLaneStats
+	CardRecurrence          WorkerLaneStats
+	Notifications           WorkerLaneStats
 }
 
 type Reconciler struct {
-	db       *dbpkg.Postgres
-	config   Config
-	client   *http.Client
-	workerID string
+	db     *dbpkg.Postgres
+	config Config
+	client *http.Client
 
 	claimed                 atomic.Uint64
 	succeeded               atomic.Uint64
@@ -68,6 +77,11 @@ type Reconciler struct {
 	notificationsCreated    atomic.Uint64
 	cardRecurrenceTriggered atomic.Uint64
 	cardRecurrenceFailed    atomic.Uint64
+	leaseLost               atomic.Uint64
+	lastClaimWaitMS         atomic.Int64
+	reconciliationLane      workerLane
+	recurrenceLane          workerLane
+	notificationsLane       workerLane
 }
 
 type reconciliationJob struct {
@@ -76,6 +90,7 @@ type reconciliationJob struct {
 	Attempts               int
 	MaxAttempts            int
 	WorkerID               string
+	WaitMilliseconds       int64
 }
 
 type providerSubscription struct {
@@ -120,10 +135,9 @@ type applyResult struct {
 func NewReconciler(database *dbpkg.Postgres, config Config) *Reconciler {
 	config = normalizeConfig(config)
 	return &Reconciler{
-		db:       database,
-		config:   config,
-		client:   &http.Client{Timeout: config.RequestTimeout},
-		workerID: reconciliationWorkerID(),
+		db:     database,
+		config: config,
+		client: &http.Client{Timeout: config.RequestTimeout},
 	}
 }
 
@@ -145,57 +159,21 @@ func normalizeConfig(config Config) Config {
 	return config
 }
 
-func (reconciler *Reconciler) Start(ctx context.Context, logger *slog.Logger) {
+func (reconciler *Reconciler) Start(ctx context.Context, logger *slog.Logger) <-chan struct{} {
 	if reconciler == nil || !reconciler.config.Enabled {
-		return
+		return nil
 	}
 	if reconciler.db == nil || reconciler.config.APIKey == "" || reconciler.config.BaseURL == "" {
 		if logger != nil {
 			logger.Warn("Asaas billing reconciliation disabled because configuration is incomplete")
 		}
-		return
+		return nil
 	}
 	if logger == nil {
 		logger = slog.Default()
 	}
 
-	go func() {
-		timer := time.NewTimer(5 * time.Second)
-		defer timer.Stop()
-		for {
-			select {
-			case <-ctx.Done():
-				return
-			case <-timer.C:
-				processed, err := reconciler.ProcessBatch(ctx)
-				if err != nil && !errors.Is(err, context.Canceled) {
-					logger.Error(
-						"Asaas billing reconciliation batch failed",
-						"error", err,
-						"processed", processed,
-					)
-				}
-				if _, recurrenceErr := reconciler.TriggerCardRecurrenceBatch(ctx); recurrenceErr != nil && !errors.Is(recurrenceErr, context.Canceled) {
-					reconciler.cardRecurrenceFailed.Add(1)
-					logger.Error("billing card recurrence worker trigger failed", "error", recurrenceErr)
-				}
-				created, notificationErr := reconciler.enqueueBillingNotifications(ctx)
-				if notificationErr != nil && !errors.Is(notificationErr, context.Canceled) {
-					logger.Error(
-						"billing notification enqueue failed",
-						"error", notificationErr,
-					)
-				} else if created > 0 {
-					reconciler.notificationsCreated.Add(uint64(created))
-					logger.Info("billing notifications enqueued", "count", created)
-				}
-				if ctx.Err() != nil {
-					return
-				}
-				timer.Reset(reconciler.config.Interval)
-			}
-		}
-	}()
+	return reconciler.startLanes(ctx, logger, 5*time.Second)
 }
 
 func (reconciler *Reconciler) Stats() Stats {
@@ -210,12 +188,18 @@ func (reconciler *Reconciler) Stats() Stats {
 		NotificationsCreated:    reconciler.notificationsCreated.Load(),
 		CardRecurrenceTriggered: reconciler.cardRecurrenceTriggered.Load(),
 		CardRecurrenceFailed:    reconciler.cardRecurrenceFailed.Load(),
+		LeaseLost:               reconciler.leaseLost.Load(),
+		LastClaimWaitMS:         reconciler.lastClaimWaitMS.Load(),
+		Reconciliation:          reconciler.reconciliationLane.stats(),
+		CardRecurrence:          reconciler.recurrenceLane.stats(),
+		Notifications:           reconciler.notificationsLane.stats(),
 	}
 }
 
 type cardRecurrenceWorkerResult struct {
 	Claimed   int `json:"claimed"`
 	Processed int `json:"processed"`
+	Failed    int `json:"failed"`
 }
 
 // TriggerCardRecurrenceBatch wakes the private Edge worker. Durable job state,
@@ -270,6 +254,9 @@ func (reconciler *Reconciler) TriggerCardRecurrenceBatch(ctx context.Context) (i
 		return 0, fmt.Errorf("decode recurrence worker response: %w", err)
 	}
 	reconciler.cardRecurrenceTriggered.Add(1)
+	if result.Failed > 0 {
+		return result.Processed, errRecurrenceJobsFailed
+	}
 	if result.Processed > 0 {
 		return result.Processed, nil
 	}
@@ -280,44 +267,43 @@ func (reconciler *Reconciler) ProcessBatch(ctx context.Context) (int, error) {
 	if reconciler == nil || reconciler.db == nil {
 		return 0, errors.New("billing reconciler is not initialized")
 	}
-	jobs, deadCount, err := reconciler.claimJobs(ctx)
-	if err != nil {
-		return 0, err
-	}
-	reconciler.claimed.Add(uint64(len(jobs)))
-	if deadCount > 0 {
+	var processed int
+	var oldestWait int64
+	var processErrors []error
+	firstClaim := true
+	for processed < reconciler.config.BatchSize && ctx.Err() == nil {
+		limit := min(defaultConcurrency, reconciler.config.BatchSize-processed)
+		jobs, deadCount, err := reconciler.claimJobs(ctx, limit, firstClaim)
+		firstClaim = false
+		if err != nil {
+			processErrors = append(processErrors, err)
+			break
+		}
+		reconciler.claimed.Add(uint64(len(jobs)))
 		reconciler.dead.Add(uint64(deadCount))
-	}
-	if len(jobs) == 0 {
-		return 0, nil
-	}
-
-	concurrency := min(defaultConcurrency, len(jobs))
-	jobChannel := make(chan reconciliationJob)
-	errorChannel := make(chan error, len(jobs))
-	var workers sync.WaitGroup
-	workers.Add(concurrency)
-
-	for range concurrency {
-		go func() {
-			defer workers.Done()
-			for job := range jobChannel {
-				if err := reconciler.processJob(ctx, job); err != nil {
-					errorChannel <- fmt.Errorf("organization %s: %w", job.OrganizationID, err)
-				}
-			}
-		}()
-	}
-
-sendJobs:
-	for _, job := range jobs {
-		select {
-		case <-ctx.Done():
-			break sendJobs
-		case jobChannel <- job:
+		processed += len(jobs)
+		for _, job := range jobs {
+			oldestWait = max(oldestWait, job.WaitMilliseconds)
+		}
+		processErrors = append(processErrors, reconciler.processClaimedJobs(ctx, jobs)...)
+		if len(jobs) < limit {
+			break
 		}
 	}
-	close(jobChannel)
+	reconciler.lastClaimWaitMS.Store(oldestWait)
+	return processed, errors.Join(errors.Join(processErrors...), ctx.Err())
+}
+
+func (reconciler *Reconciler) processClaimedJobs(ctx context.Context, jobs []reconciliationJob) []error {
+	errorChannel := make(chan error, len(jobs))
+	var workers sync.WaitGroup
+	for _, job := range jobs {
+		workers.Go(func() {
+			if err := reconciler.processJob(ctx, job); err != nil {
+				errorChannel <- err
+			}
+		})
+	}
 	workers.Wait()
 	close(errorChannel)
 
@@ -325,18 +311,23 @@ sendJobs:
 	for processErr := range errorChannel {
 		processErrors = append(processErrors, processErr)
 	}
-	return len(jobs), errors.Join(processErrors...)
+	return processErrors
 }
 
-func (reconciler *Reconciler) claimJobs(ctx context.Context) ([]reconciliationJob, int, error) {
+func (reconciler *Reconciler) claimJobs(ctx context.Context, limit int, sweepDead bool) ([]reconciliationJob, int, error) {
 	tx, err := reconciler.db.Pool().Begin(ctx)
 	if err != nil {
 		return nil, 0, err
 	}
-	defer tx.Rollback(ctx)
+	defer func() {
+		rollbackCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), 5*time.Second)
+		defer cancel()
+		_ = tx.Rollback(rollbackCtx)
+	}()
 
 	var deadCount int
-	err = tx.QueryRow(ctx, `
+	if sweepDead {
+		err = tx.QueryRow(ctx, `
 		with dead_jobs as (
 			update private.asaas_reconciliation_jobs job
 			set status = 'dead',
@@ -384,9 +375,10 @@ func (reconciler *Reconciler) claimJobs(ctx context.Context) ([]reconciliationJo
 			returning 1
 		)
 		select count(*)::integer from alerts
-	`, int64(jobLease/time.Second)).Scan(&deadCount)
-	if err != nil {
-		return nil, 0, err
+		`, int64(jobLease/time.Second)).Scan(&deadCount)
+		if err != nil {
+			return nil, 0, err
+		}
 	}
 
 	rows, err := tx.Query(ctx, `
@@ -396,6 +388,7 @@ func (reconciler *Reconciler) claimJobs(ctx context.Context) ([]reconciliationJo
 			join public.organizations organization_row
 			  on organization_row.id = job.organization_id
 			 and organization_row.is_active = true
+			 and organization_row.asaas_subscription_id = job.provider_subscription_id
 			where job.attempts < job.max_attempts
 			  and not exists (
 			    select 1
@@ -432,14 +425,15 @@ func (reconciler *Reconciler) claimJobs(ctx context.Context) ([]reconciliationJo
 		  job.provider_subscription_id,
 		  job.attempts,
 		  job.max_attempts,
-		  job.locked_by
-	`, reconciler.workerID, int64(jobLease/time.Second), reconciler.config.BatchSize)
+		  job.locked_by,
+		  greatest(0, extract(epoch from (clock_timestamp() - job.next_attempt_at)) * 1000)::bigint
+	`, rand.Text(), int64(jobLease/time.Second), limit)
 	if err != nil {
 		return nil, 0, err
 	}
 	defer rows.Close()
 
-	jobs := make([]reconciliationJob, 0, reconciler.config.BatchSize)
+	jobs := make([]reconciliationJob, 0, limit)
 	for rows.Next() {
 		var job reconciliationJob
 		if err := rows.Scan(
@@ -448,6 +442,7 @@ func (reconciler *Reconciler) claimJobs(ctx context.Context) ([]reconciliationJo
 			&job.Attempts,
 			&job.MaxAttempts,
 			&job.WorkerID,
+			&job.WaitMilliseconds,
 		); err != nil {
 			return nil, 0, err
 		}
@@ -469,11 +464,12 @@ func (reconciler *Reconciler) processJob(ctx context.Context, job reconciliation
 	jobCtx, cancel := context.WithTimeout(ctx, jobTimeout)
 	defer cancel()
 
-	authorized, err := reconciler.reconciliationJobProviderMutationAuthorized(jobCtx, job)
+	authorized, err := reconciler.reconciliationJobProviderMutationAuthorized(jobCtx, job, "", jobTimeout)
 	if err != nil {
 		return reconciler.handleJobFailure(ctx, job, err)
 	}
 	if !authorized {
+		reconciler.leaseLost.Add(1)
 		if err := reconciler.releaseStaleJob(ctx, job); err != nil {
 			return err
 		}
@@ -486,46 +482,22 @@ func (reconciler *Reconciler) processJob(ctx context.Context, job reconciliation
 	}
 	if err := reconciler.ensureCustomerNotificationsDisabled(
 		jobCtx,
-		job.OrganizationID,
+		job,
 		snapshot.CustomerID,
 	); err != nil {
+		if errors.Is(err, errReconciliationLeaseLost) {
+			reconciler.leaseLost.Add(1)
+		}
 		return reconciler.handleJobFailure(ctx, job, err)
 	}
 
-	var rawResult string
-	err = reconciler.db.Pool().QueryRow(jobCtx, `
-		select private.apply_asaas_billing_snapshot_with_payment(
-		  $1::uuid,
-		  nullif($2, ''),
-		  nullif($3, ''),
-		  nullif($4, ''),
-		  nullif($5, ''),
-		  nullif($6, ''),
-		  $7::numeric,
-		  nullif($8, '')::date,
-		  nullif($9, '')::date,
-		  $10::timestamptz,
-		  'go_periodic_reconciliation'
-		)::text
-	`,
-		job.OrganizationID,
-		snapshot.CustomerID,
-		snapshot.SubscriptionID,
-		snapshot.SubscriptionStatus,
-		snapshot.PaymentID,
-		snapshot.PaymentStatus,
-		snapshot.PaymentAmount,
-		snapshot.PaymentDueDate,
-		snapshot.NextDueDate,
-		snapshot.ObservedAt,
-	).Scan(&rawResult)
+	result, err := reconciler.applyOwnedSnapshot(jobCtx, job, snapshot)
+	if errors.Is(err, errReconciliationLeaseLost) {
+		reconciler.leaseLost.Add(1)
+		return nil
+	}
 	if err != nil {
 		return reconciler.handleJobFailure(ctx, job, err)
-	}
-
-	var result applyResult
-	if err := json.Unmarshal([]byte(rawResult), &result); err != nil {
-		return reconciler.handleJobFailure(ctx, job, fmt.Errorf("decode billing apply result: %w", err))
 	}
 
 	switch result.Outcome {
@@ -559,6 +531,8 @@ func (reconciler *Reconciler) processJob(ctx context.Context, job reconciliation
 func (reconciler *Reconciler) reconciliationJobProviderMutationAuthorized(
 	ctx context.Context,
 	job reconciliationJob,
+	customerID string,
+	remainingBudget time.Duration,
 ) (bool, error) {
 	var authorized bool
 	err := reconciler.db.Pool().QueryRow(ctx, `
@@ -572,7 +546,10 @@ func (reconciler *Reconciler) reconciliationJobProviderMutationAuthorized(
 			  and job.provider_subscription_id = $2
 			  and job.status = 'processing'
 			  and job.locked_by = $3
-			  and job.locked_at >= now() - ($4::bigint * interval '1 second')
+			  and job.locked_at >= clock_timestamp() - ($4::bigint * interval '1 millisecond')
+			  and job.attempts = $5
+			  and organization_row.asaas_subscription_id = job.provider_subscription_id
+			  and ($6::text = '' or organization_row.asaas_customer_id = $6)
 			  and not exists (
 			    select 1
 			    from private.billing_organization_asaas_cleanup_claims cleanup
@@ -584,12 +561,89 @@ func (reconciler *Reconciler) reconciliationJobProviderMutationAuthorized(
 		job.OrganizationID,
 		job.ProviderSubscriptionID,
 		job.WorkerID,
-		int64(jobLease/time.Second),
+		(jobLease - remainingBudget).Milliseconds(),
+		job.Attempts,
+		customerID,
 	).Scan(&authorized)
 	if err != nil {
 		return false, fmt.Errorf("authorize Asaas reconciliation provider mutation: %w", err)
 	}
 	return authorized, nil
+}
+
+func (reconciler *Reconciler) applyOwnedSnapshot(ctx context.Context, job reconciliationJob, snapshot providerSnapshot) (applyResult, error) {
+	tx, err := reconciler.db.Pool().Begin(ctx)
+	if err != nil {
+		return applyResult{}, err
+	}
+	defer func() {
+		rollbackCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), 5*time.Second)
+		defer cancel()
+		_ = tx.Rollback(rollbackCtx)
+	}()
+
+	// Use the payment/subscription advisory lock order of the billing RPC.
+	// Serialize the organization and claim only for the local commit.
+	if _, err := tx.Exec(ctx, `select private.lock_asaas_billing_resources($1, $2)`, snapshot.PaymentID, snapshot.SubscriptionID); err != nil {
+		return applyResult{}, err
+	}
+	var marker int
+	err = tx.QueryRow(ctx, `
+		select 1
+		from public.organizations organization_row
+		where organization_row.id = $1::uuid
+		  and organization_row.is_active = true
+		  and organization_row.asaas_subscription_id = $2
+		  and organization_row.asaas_customer_id = $3
+		  and not exists (
+		    select 1
+		    from private.billing_organization_asaas_cleanup_claims cleanup
+		    where cleanup.organization_id = organization_row.id
+		      and cleanup.completed_at is null
+		  )
+		for update of organization_row
+	`, job.OrganizationID, job.ProviderSubscriptionID, snapshot.CustomerID).Scan(&marker)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return applyResult{}, errReconciliationLeaseLost
+	}
+	if err != nil {
+		return applyResult{}, err
+	}
+
+	var rawResult string
+	err = tx.QueryRow(ctx, `
+		with owned as materialized (
+			select 1
+			from private.asaas_reconciliation_jobs job
+			where job.organization_id = $1::uuid
+			  and job.provider_subscription_id = $3
+			  and job.status = 'processing'
+			  and job.locked_by = $11
+			  and job.attempts = $12
+			  and job.locked_at >= clock_timestamp() - ($13::bigint * interval '1 second')
+			for update of job
+		)
+		select private.apply_asaas_billing_snapshot_with_payment(
+		  $1::uuid, nullif($2, ''), nullif($3, ''), nullif($4, ''),
+		  nullif($5, ''), nullif($6, ''), $7::numeric, nullif($8, '')::date,
+		  nullif($9, '')::date, $10::timestamptz, 'go_periodic_reconciliation'
+		)::text
+		from owned
+	`, job.OrganizationID, snapshot.CustomerID, snapshot.SubscriptionID,
+		snapshot.SubscriptionStatus, snapshot.PaymentID, snapshot.PaymentStatus,
+		snapshot.PaymentAmount, snapshot.PaymentDueDate, snapshot.NextDueDate, snapshot.ObservedAt,
+		job.WorkerID, job.Attempts, int64(jobLease/time.Second)).Scan(&rawResult)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return applyResult{}, errReconciliationLeaseLost
+	}
+	if err != nil {
+		return applyResult{}, err
+	}
+	var result applyResult
+	if err := json.Unmarshal([]byte(rawResult), &result); err != nil {
+		return applyResult{}, fmt.Errorf("decode billing apply result: %w", err)
+	}
+	return result, tx.Commit(ctx)
 }
 
 func (reconciler *Reconciler) fetchSnapshot(ctx context.Context, subscriptionID string) (providerSnapshot, error) {
@@ -684,7 +738,7 @@ func (reconciler *Reconciler) getJSON(ctx context.Context, path string, destinat
 
 func (reconciler *Reconciler) ensureCustomerNotificationsDisabled(
 	ctx context.Context,
-	organizationID string,
+	job reconciliationJob,
 	customerID string,
 ) error {
 	customerID = strings.TrimSpace(customerID)
@@ -703,13 +757,21 @@ func (reconciler *Reconciler) ensureCustomerNotificationsDisabled(
 		  and subscription.metadata->>'asaas_notifications_disabled_customer_id' = $2
 		order by subscription.updated_at desc, subscription.id desc
 		limit 1
-	`, organizationID, customerID).Scan(&lastConfirmedAt)
+	`, job.OrganizationID, customerID).Scan(&lastConfirmedAt)
 	if err != nil && !errors.Is(err, pgx.ErrNoRows) {
 		return fmt.Errorf("read Asaas notification suppression state: %w", err)
 	}
 	confirmedAt := time.Now().UTC()
 	if err == nil && notificationSuppressionConfirmationIsFresh(lastConfirmedAt, confirmedAt) {
 		return nil
+	}
+
+	authorized, err := reconciler.reconciliationJobProviderMutationAuthorized(ctx, job, customerID, reconciler.config.RequestTimeout)
+	if err != nil {
+		return err
+	}
+	if !authorized {
+		return errReconciliationLeaseLost
 	}
 
 	var confirmation providerCustomerNotificationConfirmation
@@ -740,12 +802,35 @@ func (reconciler *Reconciler) ensureCustomerNotificationsDisabled(
 		),
 		updated_at = now()
 		where organization_id = $1::uuid
-	`, organizationID, customerID, confirmedAt.Format(time.RFC3339Nano))
+		  and provider_customer_id = $2
+		  and provider_subscription_id = $4
+		  and exists (
+		    select 1
+		    from private.asaas_reconciliation_jobs job
+		    join public.organizations organization_row on organization_row.id = job.organization_id
+		    where job.organization_id = $1::uuid
+		      and job.status = 'processing'
+		      and job.provider_subscription_id = $4
+		      and job.locked_by = $5
+		      and job.attempts = $6
+		      and job.locked_at >= clock_timestamp() - ($7::bigint * interval '1 second')
+		      and organization_row.is_active = true
+		      and organization_row.asaas_customer_id = $2
+		      and organization_row.asaas_subscription_id = $4
+		      and not exists (
+		        select 1
+		        from private.billing_organization_asaas_cleanup_claims cleanup
+		        where cleanup.organization_id = job.organization_id
+		          and cleanup.completed_at is null
+		      )
+		  )
+	`, job.OrganizationID, customerID, confirmedAt.Format(time.RFC3339Nano),
+		job.ProviderSubscriptionID, job.WorkerID, job.Attempts, int64(jobLease/time.Second))
 	if err != nil {
 		return fmt.Errorf("persist Asaas notification suppression state: %w", err)
 	}
 	if result.RowsAffected() == 0 {
-		return errors.New("subscription was not found while persisting Asaas notification suppression")
+		return errReconciliationLeaseLost
 	}
 	return nil
 }
@@ -963,10 +1048,7 @@ func (reconciler *Reconciler) failJob(
 	job reconciliationJob,
 	jobErr error,
 ) (bool, error) {
-	errorMessage := strings.TrimSpace(jobErr.Error())
-	if len(errorMessage) > 2000 {
-		errorMessage = errorMessage[:2000]
-	}
+	errorMessage := reconciliationFailureClass(jobErr)
 	backoff := reconciliationBackoff(job.Attempts)
 
 	var status string
@@ -988,6 +1070,9 @@ func (reconciler *Reconciler) failJob(
 			where job.organization_id = $1::uuid
 			  and job.status = 'processing'
 			  and job.locked_by = $2
+			  and job.attempts = $5
+			  and job.provider_subscription_id = $6
+			  and job.locked_at >= clock_timestamp() - ($7::bigint * interval '1 second')
 			returning job.organization_id, job.status, job.attempts, job.last_error
 		),
 		alert as (
@@ -1023,7 +1108,8 @@ func (reconciler *Reconciler) failJob(
 		)
 		select failed.status
 		from failed
-	`, job.OrganizationID, job.WorkerID, errorMessage, int64(backoff/time.Second)).Scan(&status)
+	`, job.OrganizationID, job.WorkerID, errorMessage, int64(backoff/time.Second),
+		job.Attempts, job.ProviderSubscriptionID, int64(jobLease/time.Second)).Scan(&status)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return false, nil
 	}
@@ -1048,7 +1134,11 @@ func (reconciler *Reconciler) releaseStaleJob(ctx context.Context, job reconcili
 		where organization_id = $1::uuid
 		  and status = 'processing'
 		  and locked_by = $2
-	`, job.OrganizationID, job.WorkerID, int64(reconciler.config.Interval/time.Second))
+		  and attempts = $4
+		  and provider_subscription_id = $5
+		  and locked_at >= clock_timestamp() - ($6::bigint * interval '1 second')
+	`, job.OrganizationID, job.WorkerID, int64(reconciler.config.Interval/time.Second),
+		job.Attempts, job.ProviderSubscriptionID, int64(jobLease/time.Second))
 	return err
 }
 
@@ -1059,16 +1149,4 @@ func reconciliationBackoff(attempt int) time.Duration {
 	exponent := min(attempt-1, 6)
 	delay := 5 * time.Minute * time.Duration(1<<exponent)
 	return min(delay, 6*time.Hour)
-}
-
-func reconciliationWorkerID() string {
-	hostname, _ := os.Hostname()
-	return strings.Join(
-		[]string{
-			strings.TrimSpace(hostname),
-			strconv.Itoa(os.Getpid()),
-			strconv.FormatInt(time.Now().UnixNano(), 36),
-		},
-		":",
-	)
 }

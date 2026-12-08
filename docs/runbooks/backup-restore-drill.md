@@ -16,6 +16,14 @@ A duração medida vai da criação do ambiente de destino até a conclusão das
 
 ## Validação do backup real
 
+O ensaio sintético de 1/12/2026 registrou 8,863 s para a cópia e
+67,512 s para a restauração com verificação. Duas contas fizeram login.
+O lead, o trabalho pendente, o evento de Realtime, o gatilho e o hash
+do arquivo conferiram. O marcador escrito depois do backup ficou fora
+da restauração. A verificação do Storage cobriu bytes e RLS dos
+metadados, com HTTP do Storage e restauração com WAL pendentes para
+o ensaio de dados reais autorizado.
+
 1. Identifique o cluster, volume do banco e backend do Storage ativos pelos inventários do ambiente. Confirme um destino externo acessível em caso de perda do host de produção. Registre os identificadores e horários das cópias sem registrar valores de segredos. A confirmação inclui cobertura e retenção do banco, versão e integridade dos objetos e disponibilidade da configuração protegida necessária à recuperação.
 2. Escolha um ponto consistente entre o banco e o Storage. Para recuperação até um instante específico, prove também a cobertura do backup base e do arquivo WAL até o ponto selecionado. Registre o horário de referência e o instante recuperado. Uma exportação do schema ou um snapshot de um volume isolado cobre apenas parte do sistema.
 3. Restaure somente em destino aprovado que bloqueie saídas para provedores e aceite os dados segundo o controle de acesso do ambiente. Prepare as credenciais no destino por meio do armazenamento seguro. Trave recebimento, e-mail, WhatsApp, cobrança, cron e workers com efeito externo antes de iniciar os serviços recuperados. Mantenha os originais ativos e referenciados separadamente.

@@ -64,6 +64,9 @@ func TestPublicSnapshotQueriesCompileAgainstDatabase(t *testing.T) {
 	if _, _, err := repo.listPublicProperties(ctx, organizationID, url.Values{}, "exclusive", 1, 20); err != nil {
 		t.Fatalf("list exclusive snapshot properties: %v", err)
 	}
+	if _, _, err := repo.listPublicProperties(ctx, organizationID, url.Values{}, "latest", 1, 20); err != nil {
+		t.Fatalf("list latest snapshot properties: %v", err)
+	}
 	if _, err := repo.listPublicPropertyFilterOptions(ctx, organizationID, "", ""); err != nil {
 		t.Fatalf("list public filter options: %v", err)
 	}

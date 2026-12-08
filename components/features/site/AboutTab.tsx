@@ -49,7 +49,7 @@ export function AboutTab<TFormData extends AboutFormFields>({ formData, setFormD
 
   const addStat = () => {
     if (formData.about_stats.length >= 6) return;
-    setFormData({ ...formData, about_stats: [...formData.about_stats, { value: '0', label: 'Novo' }] });
+    setFormData({ ...formData, about_stats: [...formData.about_stats, { value: '', label: '' }] });
   };
 
   const removeStat = (index: number) => {
@@ -169,8 +169,8 @@ export function AboutTab<TFormData extends AboutFormFields>({ formData, setFormD
                       disabled={!isAdmin}
                     />
                   </div>
-                  {isAdmin && formData.about_stats.length > 1 && (
-                    <Button variant="ghost" size="icon" onClick={() => removeStat(index)} className="shrink-0 text-destructive hover:text-destructive">
+                  {isAdmin && (
+                    <Button type="button" aria-label={`Remover estatística ${index + 1}`} variant="ghost" size="icon" onClick={() => removeStat(index)} className="shrink-0 text-destructive hover:text-destructive">
                       <Trash2 className="w-4 h-4" />
                     </Button>
                   )}

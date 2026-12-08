@@ -9,8 +9,8 @@ import type { MarketingModel } from "./marketing-model";
 import type { MarketingTabHrefs } from "./marketing-tabs";
 import { CreativeImage, EmptyNote, INK, KpiCard, KpiRow, NEUTRAL_SOFT, NEUTRAL_STRONG, PANEL_SOFT, Panel, ProviderBadge, SEGMENT_COLORS, SegmentedBar } from "./marketing-ui";
 
-const TH = "whitespace-nowrap px-2 pb-2 text-right text-[12px] font-light text-[var(--app-text-secondary)]";
-const TD = "whitespace-nowrap px-2 py-2.5 text-right text-[12px] font-light tabular-nums text-[var(--app-text-primary)]";
+const TH = "whitespace-nowrap px-1.5 py-1.5 text-right text-[12px] font-light text-[var(--app-text-secondary)]";
+const TD = "whitespace-nowrap px-1.5 py-2 text-right text-[12px] font-light tabular-nums text-[var(--app-text-primary)]";
 const FILTERS = [
   { key: "all", label: "Todas" },
   { key: "active", label: "Ativas" },
@@ -23,27 +23,30 @@ type TreeRow = {
   clicks: number | null;
   ctr: number | null;
   cpc: number | null;
-  leads_count: number;
   qualified_count: number;
   sales_count: number | null;
   currency: string | null;
+  cpl: number | null;
+  cpql?: number | null;
   cpm?: number | null;
 };
 
 function MetricCells({ row, leads }: { row: TreeRow; leads: number }) {
   const cpm = row.cpm ?? (row.spend !== null && row.impressions ? (row.spend / row.impressions) * 1000 : null);
+  // Ad sets and ads can omit CPQL. Calculate it only when the API permits CRM costs in this scope.
+  const cpql = row.cpql === undefined && typeof row.cpl === "number" ? ratio(row.spend, row.qualified_count) : row.cpql;
   return (
     <>
-      <td className={TD}>{formatMoney(row.spend, row.currency, 0)}</td>
+      <td className={TD}>{formatMoney(row.spend, row.currency)}</td>
       <td className={TD}>{formatCompact(row.impressions)}</td>
       <td className={TD}>{formatCount(row.clicks)}</td>
       <td className={TD}>{formatPercent(row.ctr)}</td>
       <td className={TD}>{formatMoney(row.cpc, row.currency)}</td>
       <td className={TD}>{formatMoney(cpm, row.currency)}</td>
-      <td className={TD}>{formatCount(leads)}</td>
-      <td className={TD}>{formatMoney(ratio(row.spend, leads), row.currency)}</td>
+      <td className={cn(TD, PANEL_SOFT)}>{formatCount(leads)}</td>
+      <td className={cn(TD, PANEL_SOFT)}>{formatMoney(row.cpl, row.currency)}</td>
       <td className={TD}>{formatCount(row.qualified_count)}</td>
-      <td className={TD}>{formatMoney(ratio(row.spend, row.qualified_count), row.currency)}</td>
+      <td className={TD}>{formatMoney(cpql, row.currency)}</td>
       <td className={TD}>{formatCount(row.sales_count)}</td>
     </>
   );
@@ -151,7 +154,7 @@ export function MarketingCampaignsTab({ model, tabHrefs }: { model: MarketingMod
   const totalSpend = summary.totalSpend ?? 0;
   const leads = summary.crmAttributedLeads;
   const costRows = campaigns
-    .map((campaign) => ({ campaign, cost: ratio(campaign.spend, campaign.qualified_count) }))
+    .map((campaign) => ({ campaign, cost: campaign.cpql }))
     .filter((row) => row.cost !== null)
     .sort((a, b) => (a.cost ?? 0) - (b.cost ?? 0))
     .slice(0, 6);
@@ -161,12 +164,12 @@ export function MarketingCampaignsTab({ model, tabHrefs }: { model: MarketingMod
     <div className="space-y-3">
       <KpiRow>
         <KpiCard label="Campanhas ativas" value={`${model.campaignMetrics.activeCampaigns} de ${campaigns.length}`} note={`${formatCount(summary.totalAdsets)} conjuntos · ${formatCount(summary.totalAds)} anúncios`} />
-        <KpiCard label="Investimento" value={formatMoney(summary.totalSpend, currency, 0)} note={`CPM ${formatMoney(summary.cpm, currency)}`} href={tabHrefs.overview} />
+        <KpiCard label="Investimento" value={formatMoney(summary.totalSpend, currency)} note={`CPM ${formatMoney(summary.cpm, currency)}`} href={tabHrefs.overview} />
         <KpiCard label="Cliques no link" value={formatCount(summary.totalLinkClicks)} note={`CTR ${formatPercent(summary.ctr)} · CPC ${formatMoney(summary.cpc, currency)}`} />
         <KpiCard label="Custo por qualificado" value={formatMoney(summary.cpql, currency)} note={`${formatCount(summary.totalQualified)} qualificados`} href={tabHrefs.acquisition} />
       </KpiRow>
       <div className="grid gap-3 lg:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)]">
-        <Panel title="Para onde foi a verba" aside={`${formatMoney(totalSpend, currency, 0)} em ${campaigns.length} campanhas`}>
+        <Panel title="Para onde foi a verba" aside={`${formatMoney(summary.totalSpend, currency)} em ${campaigns.length} campanhas`}>
           <SegmentedBar items={campaigns.slice(0, 6).map((campaign, index) => ({ key: campaign.campaign_id, value: campaign.spend ?? 0, className: SEGMENT_COLORS[index] }))} />
           <ul className="mt-3 space-y-2">
             {campaigns.slice(0, 6).map((campaign, index) => (
@@ -177,14 +180,14 @@ export function MarketingCampaignsTab({ model, tabHrefs }: { model: MarketingMod
                 </span>
                 <span className="text-right tabular-nums text-[var(--app-text-secondary)]">{formatPercent(percentOf(campaign.spend, totalSpend))}</span>
                 <span className="text-right tabular-nums text-[var(--app-text-secondary)]">{formatPercent(percentOf(campaign.crm_attributed_leads, leads))}</span>
-                <span className="text-right tabular-nums text-[var(--app-text-primary)]">{formatMoney(campaign.spend, campaign.currency, 0)}</span>
+                <span className="text-right tabular-nums text-[var(--app-text-primary)]">{formatMoney(campaign.spend, campaign.currency)}</span>
               </li>
             ))}
           </ul>
           <p className="mt-3 text-[10px] font-light text-[var(--app-text-tertiary)]">Colunas: parte da verba, parte dos leads e investimento.</p>
         </Panel>
         <Panel title="Custo por qualificado" aside={`Média ${formatMoney(summary.cpql, currency)}`}>
-          {costRows.length === 0 ? <EmptyNote>Nenhuma campanha com qualificados no período.</EmptyNote> : null}
+          {costRows.length === 0 ? <EmptyNote>Custo por qualificado indisponível neste recorte.</EmptyNote> : null}
           <ul className="space-y-3">
             {costRows.map(({ campaign, cost }, index) => (
               <li key={campaign.campaign_id}>
@@ -223,12 +226,12 @@ export function MarketingCampaignsTab({ model, tabHrefs }: { model: MarketingMod
           <EmptyNote>Nenhuma campanha neste filtro.</EmptyNote>
         ) : (
           <div className="overflow-x-auto">
-            <table className="w-full min-w-[1040px] border-collapse">
+            <table className="w-full min-w-[960px] border-collapse">
               <thead>
                 <tr className="border-b border-[var(--app-border)]">
                   <th className={cn(TH, "pl-0 text-left")}>Nome</th>
                   {["Investido", "Impressões", "Cliques", "CTR", "CPC", "CPM", "Leads", "CPL real", "Qualificados", "Custo por qualif.", "Vendas no período"].map((label) => (
-                    <th key={label} className={TH}>{label}</th>
+                    <th key={label} className={cn(TH, (label === "Leads" || label === "CPL real") && PANEL_SOFT)}>{label}</th>
                   ))}
                 </tr>
               </thead>
@@ -238,7 +241,7 @@ export function MarketingCampaignsTab({ model, tabHrefs }: { model: MarketingMod
                   <td className={cn(TD, "pl-0 text-left")}>Total</td>
                   <MetricCells
                     leads={leads}
-                    row={{ spend: summary.totalSpend, impressions: summary.totalImpressions, clicks: summary.totalClicks, ctr: summary.ctr, cpc: summary.cpc, cpm: summary.cpm, leads_count: leads, qualified_count: summary.totalQualified, sales_count: summary.crmAttributedSales, currency }}
+                    row={{ spend: summary.totalSpend, impressions: summary.totalImpressions, clicks: summary.totalClicks, ctr: summary.ctr, cpc: summary.cpc, cpm: summary.cpm, cpl: summary.avgCpl, cpql: summary.cpql, qualified_count: summary.totalQualified, sales_count: summary.crmAttributedSales, currency }}
                   />
                 </tr>
               </tfoot>

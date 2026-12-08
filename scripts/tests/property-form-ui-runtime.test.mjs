@@ -38,6 +38,7 @@ import { PropertyFormDialog } from "@/components/features/properties/property-fo
 import { PropertyFormAside } from "@/components/features/properties/property-form/PropertyFormAside";
 import { PropertyFormSectionsProvider } from "@/components/features/properties/property-form/PropertyFormSectionsContext";
 import { initialFormData } from "@/components/features/properties/property-form/property-form-model";
+import { getPortfolioLocks } from "@/components/features/properties/property-form/property-form-portfolio";
 import { getStagedPropertyPhoto } from "@/lib/property-media-draft";
 import { FormWizardLayout } from "@/components/shared/forms/FormWizardLayout";
 import { FORM_WIZARD_PRIMARY_BUTTON_CLASS_NAME, FORM_WIZARD_SECONDARY_BUTTON_CLASS_NAME } from "@/config/form-wizard";
@@ -59,7 +60,7 @@ function Fixture() {
     property: null, propertyId: null, isEditing: false, isSaving: busy, router: {push:noop}, activeOrganizationId: "synthetic-org",
     canManagePropertyCatalogs: true, canAssignProperty: true, canEditOwnerDetails: true, applyOwner: noop, handleCreateOwner: noop, createPropertyOwner: mutation,
     displayedPurposeOptions: ["Residencial", "Comercial"], displayedDealOptions: ["Venda", "Locação", "Venda e Locação"], statusOptions: [{ value:"ativo",label:"Ativo" }], propertyTypes: ["Apartamento", "Casa"],
-    newPurposeName:"", setNewPurposeName:noop, newTypeName:"", setNewTypeName:noop, showAddPurpose:false,setShowAddPurpose:noop,showAddType:false,setShowAddType:noop,handleAddPurpose:noop,handleAddPropertyType:noop,handleDealTypeChange:value=>setFormData(current=>({...current,tipo_de_negocio:value})),createPropertyType:mutation,
+    newPurposeName:"", setNewPurposeName:noop, newTypeName:"", setNewTypeName:noop, showAddPurpose:false,setShowAddPurpose:noop,showAddType:false,setShowAddType:noop,handleAddPurpose:noop,handleAddPropertyType:noop,handleDealTypeChange:value=>setFormData(current=>({...current,tipo_de_negocio:value})),handlePortfolioTypeChange:noop,portfolioLocks:getPortfolioLocks({storedType:null,storedKind:null,canManage:true,canEditOwnerDetails:true}),createPropertyType:mutation,
     cities:[],neighborhoods:[],condominiums:[],applyCity:noop,applyNeighborhood:noop,applyCondominium:noop,lookupCep:noop,isCepLoading:false,
     newCityName:"",setNewCityName:noop,newCityUf:"SC",setNewCityUf:noop,newNeighborhoodName:"",setNewNeighborhoodName:noop,newCondominiumName:"",setNewCondominiumName:noop,newCondominiumFee:"",setNewCondominiumFee:noop,newCondominiumPhoto:"",setNewCondominiumPhoto:noop,newCondominiumHasConcierge:false,setNewCondominiumHasConcierge:noop,newCondominiumConciergeType:"",setNewCondominiumConciergeType:noop,
     showAddCity:false,setShowAddCity:noop,showAddNeighborhood:false,setShowAddNeighborhood:noop,showAddCondominium:false,setShowAddCondominium:noop,handleCreateCity:noop,handleCreateNeighborhood:noop,handleCreateCondominium:noop,createCity:mutation,createNeighborhood:mutation,createCondominium:mutation,

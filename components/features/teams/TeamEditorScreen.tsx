@@ -13,25 +13,36 @@ import {
   Copy,
   CopyCheck,
   Crown,
+  IdCard,
   Loader2,
   RefreshCw,
   Save,
+  Search,
   ShieldX,
   UserPlus,
   Users,
+  X,
 } from "lucide-react";
 import { toast } from "sonner";
 
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { FormWizardLayout } from "@/components/shared/forms/FormWizardLayout";
-import { FormWizardDiscardDialog } from "@/components/shared/forms/FormWizardDiscardDialog";
+import { EditorWorkspace } from "@/components/shared/forms/EditorWorkspace";
 import {
-  FORM_WIZARD_DIALOG_CLASS_NAME,
-  FORM_WIZARD_PRIMARY_BUTTON_CLASS_NAME,
-  FORM_WIZARD_SECONDARY_BUTTON_CLASS_NAME,
-} from "@/config/form-wizard";
+  EDITOR_CAPTION_CLASS_NAME,
+  EDITOR_FIELD_LABEL_CLASS_NAME,
+  EDITOR_HINT_CLASS_NAME,
+  EDITOR_INPUT_CLASS_NAME,
+  EDITOR_PRIMARY_BUTTON_CLASS_NAME,
+  EDITOR_ROW_CLASS_NAME,
+  EDITOR_SECONDARY_BUTTON_CLASS_NAME,
+  EditorSection,
+  EditorSummaryTile,
+  editorChipClassName,
+} from "@/components/shared/forms/EditorSection";
+import { FormWizardDiscardDialog } from "@/components/shared/forms/FormWizardDiscardDialog";
+import { EDITOR_WORKSPACE_DIALOG_CLASS_NAME } from "@/config/form-wizard";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import {
@@ -66,6 +77,7 @@ import {
 import { VimobAPIError } from "@/lib/api/vimob-client";
 import { createUUID } from "@/lib/client-id";
 import { getInitials } from "@/lib/user-display";
+import { normalizeSearchText } from "@/lib/search-text";
 import { cn } from "@/lib/utils";
 import { getVisibleTeamMemberIds, sameTeamMemberIds } from "@/lib/teams/team-editor-snapshot";
 import { clearTeamCreateIntent, readTeamCreateIntent, saveTeamCreateIntent, teamCreateIntentKey, teamCreationErrorConfirmsNoResult, type StoredTeamCreateIntent, type TeamCreateIntent } from "@/lib/teams/team-create-intent";
@@ -99,15 +111,28 @@ interface MemberSelection {
 type ScheduleWarning = AvailabilityWeekReviewReason;
 
 const MANAGEMENT_TEAMS_URL = "/crm/management?tab=teams";
-const TEAM_EDITOR_PANEL_HEIGHT_CLASS = "h-[min(600px,62dvh)] min-h-[360px]";
 const TEAM_EDITOR_LOADING_PANEL_HEIGHT_CLASS = "h-[600px]";
 const TEAM_EDITOR_STEPS = [
-  { id: "identity", label: "Identificação", icon: Camera },
-  { id: "members", label: "Membros e liderança", icon: Users },
-  { id: "schedule", label: "Escala de atendimento", icon: Clock3 },
-  { id: "review", label: "Revisão", icon: Check },
+  { id: "identity", label: "Identificação", description: "Nome, logo e situação" },
+  { id: "members", label: "Membros e liderança", description: "Quem atende e quem lidera" },
+  { id: "schedule", label: "Escala de atendimento", description: "Dias e horários de cada um" },
+  { id: "review", label: "Revisão", description: "Conferir e salvar" },
 ];
-type TeamEditorStep = "identity" | "members" | "schedule" | "review";
+type TeamEditorStep = "identity" | "members" | "schedule" | "review" | "history";
+type TeamSchedulePresetId = "business" | "always" | "weekend";
+/** Quick fills for one member's week; each keeps at least one active day. */
+const TEAM_SCHEDULE_PRESETS: { id: TeamSchedulePresetId; label: string }[] = [
+  { id: "business", label: "Comercial" },
+  { id: "always", label: "Plantão 24h" },
+  { id: "weekend", label: "Fim de semana" },
+];
+function buildSchedulePresetWeek(preset: TeamSchedulePresetId): DaySchedule[] {
+  return Array.from({ length: 7 }, (_, day) => {
+    if (preset === "always") return { day_of_week: day, is_active: true, is_all_day: true, start_time: "08:00", end_time: "18:00" };
+    if (preset === "weekend") return { day_of_week: day, is_active: day === 0 || day === 6, is_all_day: false, start_time: "09:00", end_time: "17:00" };
+    return { day_of_week: day, is_active: day >= 1, is_all_day: false, start_time: "08:00", end_time: day === 6 ? "12:00" : "18:00" };
+  });
+}
 
 function clearConfirmedCreation(attempt: TeamCreateIntent) {
   try { clearTeamCreateIntent(window.sessionStorage, attempt.organizationId, attempt.userId); } catch { /* A confirmed response must not become an error because storage was disabled. */ }
@@ -215,6 +240,7 @@ export default function TeamEditorScreen(props: TeamEditorScreenProps) {
     string | null
   >(null);
   const [activeStep, setActiveStep] = useState<TeamEditorStep>("identity");
+  const [memberQuery, setMemberQuery] = useState("");
   const [discardOpen, setDiscardOpen] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isReloading, setIsReloading] = useState(false);
@@ -499,7 +525,7 @@ export default function TeamEditorScreen(props: TeamEditorScreenProps) {
       setRecoverableCreation(null);
     } catch { toast.error("O armazenamento da sessão continua indisponível."); }
   };
-  const activeStepIndex = TEAM_EDITOR_STEPS.findIndex((step) => step.id === activeStep);
+  const activeStepIndex = activeStep === "history" ? TEAM_EDITOR_STEPS.length : TEAM_EDITOR_STEPS.findIndex((step) => step.id === activeStep);
   const advanceStep = () => {
     if (activeStep === "identity" && !name.trim()) {
       toast.error("Preencha o nome da equipe.");
@@ -588,6 +614,10 @@ export default function TeamEditorScreen(props: TeamEditorScreenProps) {
       });
       return next;
     });
+  };
+
+  const applySchedulePreset = (userId: string, preset: TeamSchedulePresetId) => {
+    setWeeksByUserId((current) => ({ ...current, [userId]: buildSchedulePresetWeek(preset) }));
   };
 
   const confirmScheduleWarning = (userId: string, checked: boolean) => {
@@ -889,27 +919,90 @@ export default function TeamEditorScreen(props: TeamEditorScreenProps) {
     );
   }
 
+  const previewMembers = selectedMembers.flatMap((member) => {
+    const user = activeUsers.find((candidate) => candidate.id === member.userId);
+    return user ? [{
+      id: user.id,
+      name: user.name || "Usuário",
+      avatarUrl: user.avatar_url,
+      isLeader: member.isLeader,
+      week: weeksByUserId[member.userId] || [],
+    }] : [];
+  });
   const draftPreview = (
     <TeamCreationPreview
       name={name}
       logoUrl={logoPreview || logoUrl}
-      members={selectedMembers.flatMap((member) => {
-        const user = activeUsers.find((candidate) => candidate.id === member.userId);
-        return user ? [{
-          id: user.id,
-          name: user.name || "Usuário",
-          avatarUrl: user.avatar_url,
-          isLeader: member.isLeader,
-          week: weeksByUserId[member.userId] || [],
-        }] : [];
-      })}
+      members={previewMembers}
     />
   );
+  const leaderCount = selectedMembers.filter((member) => member.isLeader).length;
+  const memberSummary = selectedMembers.length === 0
+    ? "Sem membros"
+    : `${selectedMembers.length} ${selectedMembers.length === 1 ? "membro" : "membros"} · ${leaderCount === 0 ? "sem líder" : `${leaderCount} ${leaderCount === 1 ? "líder" : "líderes"}`}`;
+  const presenceLabelFor = (userId: string) => {
+    const presence = presenceByUserId.get(userId);
+    return !presenceQuery.canViewPresence
+      ? null
+      : presenceQuery.isPending
+        ? "Carregando presença"
+        : presenceQuery.isError
+          ? "Presença indisponível"
+          : presence?.presence_status === "online"
+            ? "Online agora"
+            : presence?.presence_status === "idle"
+              ? "Ausente"
+              : presence
+                ? "Offline"
+                : "Sem dados de presença";
+  };
+  const scheduleLabelFor = (userId: string) =>
+    warningByUserId[userId] || !isValidAvailabilityWeek(weeksByUserId[userId] || [])
+      ? "Revisar escala"
+      : "Escala pronta";
+  const normalizedMemberQuery = normalizeSearchText(memberQuery);
+  const teamUsers = activeUsers.filter((user) => selectedUserIds.has(user.id));
+  const availableUsers = activeUsers.filter((user) =>
+    !selectedUserIds.has(user.id) &&
+    (!normalizedMemberQuery || normalizeSearchText(user.name || "").includes(normalizedMemberQuery)),
+  );
+  const statusText = isSubmitting
+    ? isEditing
+      ? "Salvando alterações..."
+      : "Criando equipe..."
+    : hasRevisionConflict
+      ? "A equipe mudou. Carregue a versão atual antes de salvar."
+    : canSubmit
+      ? "Tudo pronto para salvar."
+      : isEditing && !hasUnsavedChanges
+        ? "Nenhuma alteração para salvar."
+        : unresolvedWarnings.length > 0
+          ? "Revise e confirme as escalas sinalizadas."
+          : "Preencha o nome e mantenha uma escala válida para cada membro.";
+  const editorSteps = [
+    ...TEAM_EDITOR_STEPS.map((step) => ({
+      ...step,
+      done: step.id === "identity"
+        ? Boolean(name.trim())
+        : step.id === "members"
+          ? selectedMembers.length > 0
+          : step.id === "schedule"
+            ? selectedMembers.length > 0 && allWeeksValid && unresolvedWarnings.length === 0
+            : false,
+    })),
+    ...(isEditing && team ? [{ id: "history", label: "Histórico", description: "O que mudou na equipe", done: false }] : []),
+  ];
+  const showSave = activeStep === "review" || activeStep === "history";
+  const statusBadge = isEditing ? (
+    <span className={cn("inline-flex h-5 shrink-0 items-center rounded-full px-2 text-[10px] font-normal", isActive ? "bg-emerald-500/10 text-emerald-700 dark:text-emerald-300" : "bg-[var(--app-surface-soft)] text-[var(--app-text-secondary)]")}>
+      {isActive ? "Ativa" : "Inativa"}
+    </span>
+  ) : null;
 
   return (
-    <TeamEditorDialog title={title} onClose={closeEditor} busy={isSubmitting || isReloading} discardDialog={discardDialog}>
-      <FormWizardLayout
-        steps={TEAM_EDITOR_STEPS.map((step) => ({
+    <TeamEditorDialog title={title} onClose={closeEditor} busy={isSubmitting || isReloading} discardDialog={discardDialog} workspace>
+      <EditorWorkspace
+        steps={editorSteps.map((step) => ({
           ...step,
           disabled: isSubmitting || isReloading,
           buttonId: `${wizardId}-${step.id}-tab`,
@@ -918,46 +1011,42 @@ export default function TeamEditorScreen(props: TeamEditorScreenProps) {
         }))}
         activeStep={activeStep}
         onStepChange={(step) => {
-          if (!isSubmitting && !isReloading && TEAM_EDITOR_STEPS.some((entry) => entry.id === step)) {
+          if (!isSubmitting && !isReloading && editorSteps.some((entry) => entry.id === step)) {
             setActiveStep(step as TeamEditorStep);
           }
         }}
-        aside={isEditing && team ? <TeamChangeHistory teamId={team.id} /> : draftPreview}
-        asideTitle={isEditing ? undefined : "Prévia da equipe"}
-        asideContentClassName={isEditing ? "flex min-h-[360px] flex-col" : undefined}
-        footer={(
-        <div className="flex min-w-0 flex-col gap-2 sm:flex-row sm:items-center sm:justify-end">
-          <p
-            className="px-1 text-[10px] text-[var(--app-text-tertiary)]"
-            aria-live="polite"
-          >
-            {isSubmitting
-              ? isEditing
-                ? "Salvando alterações..."
-                : "Criando equipe..."
-              : hasRevisionConflict
-                ? "A equipe mudou. Carregue a versão atual antes de salvar."
-              : canSubmit
-                ? "Tudo pronto para salvar."
-                : isEditing && !hasUnsavedChanges
-                  ? "Nenhuma alteração para salvar."
-                  : unresolvedWarnings.length > 0
-                    ? "Revise e confirme as escalas sinalizadas."
-                    : "Preencha o nome e mantenha uma escala válida para cada membro."}
-          </p>
-          <div className="flex w-full items-center justify-end gap-2 sm:w-auto">
+        title={<DialogTitle>{title}</DialogTitle>}
+        breadcrumb={isEditing && team?.name ? `Gestão › Equipes › ${team.name}` : "Gestão › Equipes"}
+        leading={(
+          <Avatar className="h-9 w-9 shrink-0 rounded-[8px]">
+            <AvatarImage src={logoPreview || logoUrl || undefined} />
+            <AvatarFallback className="rounded-[8px] bg-primary/50 text-[12px] font-light text-white">
+              {getInitials(name || "Equipe", { fallback: "?" })}
+            </AvatarFallback>
+          </Avatar>
+        )}
+        titleBadge={statusBadge}
+        overview={isEditing && team ? (
+          <TeamOperationalOverview team={team} availability={availabilityQuery.data || []} activeUserIds={usersQuery.isSuccess ? activeUserIds : undefined} />
+        ) : undefined}
+        aside={draftPreview}
+        asideTitle="Prévia da equipe"
+        asideBadge={statusBadge}
+        status={{ text: statusText, tone: canSubmit ? "ready" : "pending" }}
+        footerActions={(
+          <>
             <Button
               type="button"
-              className={FORM_WIZARD_SECONDARY_BUTTON_CLASS_NAME}
+              className={EDITOR_SECONDARY_BUTTON_CLASS_NAME}
               onClick={activeStepIndex > 0
-                ? () => setActiveStep(TEAM_EDITOR_STEPS[activeStepIndex - 1].id as TeamEditorStep)
+                ? () => setActiveStep(editorSteps[activeStepIndex - 1].id as TeamEditorStep)
                 : closeEditor}
               disabled={isSubmitting || isReloading}
             >
               {activeStepIndex > 0 ? <><ArrowLeft className="mr-1.5 h-3.5 w-3.5" /> Voltar</> : "Cancelar"}
             </Button>
-            {activeStep !== "review" ? (
-              <Button type="button" onClick={advanceStep} disabled={isSubmitting || isReloading} className={FORM_WIZARD_PRIMARY_BUTTON_CLASS_NAME}>
+            {!showSave ? (
+              <Button type="button" onClick={advanceStep} disabled={isSubmitting || isReloading} className={EDITOR_PRIMARY_BUTTON_CLASS_NAME}>
                 Avançar <ArrowRight className="ml-1.5 h-3.5 w-3.5" />
               </Button>
             ) : (
@@ -967,7 +1056,7 @@ export default function TeamEditorScreen(props: TeamEditorScreenProps) {
               onClick={handleSubmit}
               disabled={!canSubmit}
               aria-busy={isSubmitting}
-              className={FORM_WIZARD_PRIMARY_BUTTON_CLASS_NAME}
+              className={EDITOR_PRIMARY_BUTTON_CLASS_NAME}
             >
               {isSubmitting ? (
                 <Loader2 className="mr-2 h-4 w-4 animate-spin" />
@@ -985,8 +1074,7 @@ export default function TeamEditorScreen(props: TeamEditorScreenProps) {
                   : "Criar equipe"}
             </Button>
             )}
-          </div>
-        </div>
+          </>
         )}
       >
         <div
@@ -995,7 +1083,7 @@ export default function TeamEditorScreen(props: TeamEditorScreenProps) {
           role="tabpanel"
           aria-labelledby={`${wizardId}-${activeStep}-tab`}
           tabIndex={0}
-          className="space-y-4 text-[12px] font-light focus-visible:outline-none"
+          className="flex min-h-full flex-col gap-3.5 text-[12px] font-light focus-visible:outline-none"
         >
           {pendingCreation && !isEditing && !isSubmitting && (
             <p role="status" className="rounded-[8px] bg-amber-500/10 p-3 text-[11px] text-amber-700 dark:text-amber-300">
@@ -1010,19 +1098,11 @@ export default function TeamEditorScreen(props: TeamEditorScreenProps) {
                   ? "Não foi possível conferir as tentativas salvas neste navegador. Libere o armazenamento da sessão e atualize a página antes de criar outra equipe."
                   : "A tentativa anterior expirou ou não pôde ser recuperada. Confira o resultado na lista de equipes antes de continuar."}</p>
               <div className="flex flex-wrap gap-2">
-                {recoverableCreation.status === "ready" && <Button type="button" onClick={restoreCreationAttempt} className={FORM_WIZARD_SECONDARY_BUTTON_CLASS_NAME}>Recuperar tentativa</Button>}
-                <Button type="button" asChild className={FORM_WIZARD_SECONDARY_BUTTON_CLASS_NAME}><Link href={MANAGEMENT_TEAMS_URL}>Ver equipes</Link></Button>
-                {recoverableCreation.status === "review_required" && canManageAllTeams && <Button type="button" onClick={acknowledgeExpiredCreation} className={FORM_WIZARD_SECONDARY_BUTTON_CLASS_NAME}>Conferi a lista e quero iniciar uma nova criação</Button>}
+                {recoverableCreation.status === "ready" && <Button type="button" onClick={restoreCreationAttempt} className={EDITOR_SECONDARY_BUTTON_CLASS_NAME}>Recuperar tentativa</Button>}
+                <Button type="button" asChild className={EDITOR_SECONDARY_BUTTON_CLASS_NAME}><Link href={MANAGEMENT_TEAMS_URL}>Ver equipes</Link></Button>
+                {recoverableCreation.status === "review_required" && canManageAllTeams && <Button type="button" onClick={acknowledgeExpiredCreation} className={EDITOR_SECONDARY_BUTTON_CLASS_NAME}>Conferi a lista e quero iniciar uma nova criação</Button>}
               </div>
             </div>
-          )}
-          {isEditing && team && (
-            <details className="rounded-[8px] bg-[var(--app-surface-soft)] p-3">
-              <summary className="cursor-pointer text-[12px] font-normal">Indicadores da equipe</summary>
-              <div className="mt-3">
-                <TeamOperationalOverview team={team} availability={availabilityQuery.data || []} activeUserIds={usersQuery.isSuccess ? activeUserIds : undefined} />
-              </div>
-            </details>
           )}
         {hasStaleEditorData && (
           <div
@@ -1073,32 +1153,37 @@ export default function TeamEditorScreen(props: TeamEditorScreenProps) {
             </Button>
           </div>
         )}
-          <fieldset disabled={isSubmitting || isReloading || pendingCreation || Boolean(recoverableCreation) || (!isEditing && !canManageAllTeams)} className="min-w-0 space-y-4 border-0 p-0">
+          <fieldset disabled={isSubmitting || isReloading || pendingCreation || Boolean(recoverableCreation) || (!isEditing && !canManageAllTeams)} className="flex min-w-0 flex-1 flex-col gap-3.5 border-0 p-0 [&>section:last-child]:flex-1">
           {activeStep === "identity" && (
-        <section
-          data-tour="management-team-identity"
-          className="shrink-0 rounded-[8px] bg-[var(--app-surface-solid)] p-2.5 sm:p-3"
+        <EditorSection
+          tourId="management-team-identity"
+          icon={IdCard}
+          title="Identificação"
+          description="Nome, logo e se a equipe recebe leads"
         >
-          <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
-            <button
-              type="button"
-              className="group relative h-10 w-10 shrink-0 overflow-hidden rounded-[6px] bg-primary/50 text-white transition-colors enabled:hover:bg-primary disabled:cursor-default"
-              onClick={() => fileInputRef.current?.click()}
-              disabled={!canManageAllTeams}
-              aria-label="Alterar logo da equipe"
-            >
-              <Avatar className="h-full w-full rounded-[6px]">
-                <AvatarImage src={logoPreview || logoUrl || undefined} />
-                <AvatarFallback className="rounded-[6px] bg-primary/50 text-[12px] font-light text-white">
-                  {getInitials(name || "Equipe", { fallback: "?" })}
-                </AvatarFallback>
-              </Avatar>
-              {canManageAllTeams && (
-                <span className="absolute inset-0 grid place-items-center bg-primary/80 opacity-0 transition-opacity group-hover:opacity-100">
-                  <Camera className="h-4 w-4" />
-                </span>
-              )}
-            </button>
+          <div className="flex flex-col gap-4 sm:flex-row sm:items-start">
+            <div className="flex shrink-0 flex-col items-center gap-2">
+              <button
+                type="button"
+                className="group relative h-[72px] w-[72px] shrink-0 overflow-hidden rounded-[12px] bg-primary/50 text-white transition-colors enabled:hover:bg-primary disabled:cursor-default"
+                onClick={() => fileInputRef.current?.click()}
+                disabled={!canManageAllTeams}
+                aria-label="Alterar logo da equipe"
+              >
+                <Avatar className="h-full w-full rounded-[12px]">
+                  <AvatarImage src={logoPreview || logoUrl || undefined} />
+                  <AvatarFallback className="rounded-[12px] bg-primary/50 text-[20px] font-light text-white">
+                    {getInitials(name || "Equipe", { fallback: "?" })}
+                  </AvatarFallback>
+                </Avatar>
+                {canManageAllTeams && (
+                  <span className="absolute inset-0 grid place-items-center bg-primary/80 opacity-0 transition-opacity group-hover:opacity-100">
+                    <Camera className="h-4 w-4" />
+                  </span>
+                )}
+              </button>
+              {canManageAllTeams && <span className="text-[10px] text-[var(--app-text-tertiary)]">Toque para trocar</span>}
+            </div>
             <input
               ref={fileInputRef}
               type="file"
@@ -1106,226 +1191,246 @@ export default function TeamEditorScreen(props: TeamEditorScreenProps) {
               className="hidden"
               onChange={(event) => setLogoFile(event.target.files?.[0] || null)}
             />
-            <div className="min-w-0 flex-1">
-              <Label htmlFor="team-name" className="sr-only">
-                Nome da equipe
-              </Label>
-              <Input
-                id="team-name"
-                value={name}
-                onChange={(event) => setName(event.target.value)}
-                disabled={!canManageAllTeams}
-                maxLength={120}
-                placeholder="Ex.: Equipe Comercial"
-                className="h-9 rounded-[6px] border-0 bg-[var(--app-surface-soft)] text-[12px] font-light shadow-none focus-visible:ring-1 focus-visible:ring-primary/30"
-              />
-            </div>
-            {isEditing && canManageAllTeams && (
-              <div className="flex h-9 min-w-[140px] items-center justify-between rounded-[6px] bg-[var(--app-surface-soft)] px-2.5">
-                <p className="text-[11px] text-[var(--app-text-primary)]">
-                  Equipe ativa
-                </p>
-                <Switch
-                  checked={isActive}
-                  onCheckedChange={setIsActive}
-                  aria-label="Equipe ativa"
+            <div className="flex min-w-0 flex-1 flex-col gap-3">
+              <div className="flex flex-col gap-1.5">
+                <Label htmlFor="team-name" className={EDITOR_FIELD_LABEL_CLASS_NAME}>
+                  Nome da equipe <span className="text-primary">*</span>
+                </Label>
+                <Input
+                  id="team-name"
+                  value={name}
+                  onChange={(event) => setName(event.target.value)}
+                  disabled={!canManageAllTeams}
+                  maxLength={120}
+                  placeholder="Ex.: Equipe Comercial"
+                  className={EDITOR_INPUT_CLASS_NAME}
                 />
               </div>
-            )}
+              {isEditing && canManageAllTeams && (
+                <div className={cn(EDITOR_ROW_CLASS_NAME, "justify-between")}>
+                  <div className="min-w-0">
+                    <p className="text-[12px] text-[var(--app-text-primary)]">Equipe ativa</p>
+                    <p className={EDITOR_HINT_CLASS_NAME}>Desativada, não recebe leads de nenhuma fila</p>
+                  </div>
+                  <Switch
+                    checked={isActive}
+                    onCheckedChange={setIsActive}
+                    aria-label="Equipe ativa"
+                  />
+                </div>
+              )}
+            </div>
           </div>
-        </section>
+        </EditorSection>
           )}
           {activeStep === "members" && (
-          <section
-            data-tour="management-team-members"
+          <EditorSection
+            tourId="management-team-members"
             data-team-panel="members"
-            className={cn(
-              TEAM_EDITOR_PANEL_HEIGHT_CLASS,
-              "flex min-w-0 flex-col overflow-hidden rounded-[8px] bg-[var(--app-surface-solid)] p-2 sm:p-3",
-            )}
-          >
-            <div className="flex items-center justify-between gap-2 px-1 pb-2">
-              <div className="flex items-center gap-2">
-                <span className="grid h-8 w-8 place-items-center rounded-[6px] bg-primary/50 text-white">
-                  <Users className="h-4 w-4" />
-                </span>
-                <h2 className="text-[13px] font-normal">Membros</h2>
-              </div>
+            icon={Users}
+            title="Membros e liderança"
+            description={memberSummary}
+            actions={(
               <span
-                className="shrink-0 rounded-[5px] bg-[var(--app-surface-soft)] px-2 py-1 text-[10px] text-[var(--app-text-secondary)]"
+                className="shrink-0 rounded-full bg-[var(--app-surface-solid)] px-2 py-0.5 text-[10px] text-[var(--app-text-secondary)]"
                 aria-label={`${selectedMembers.length} membros selecionados`}
               >
                 {selectedMembers.length}
               </span>
-            </div>
-
-            <div
-              data-team-members-scroll
-              className="scrollbar-thin -mr-2 min-h-0 flex-1 space-y-1 overflow-y-auto [scrollbar-gutter:stable] focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-primary/30"
-              role="region"
-              aria-label="Lista rolável de membros"
-              tabIndex={0}
-            >
-              {activeUsers.map((user) => {
-                const selection = selectedMembers.find(
-                  (member) => member.userId === user.id,
-                );
-                const savedMember = savedMemberByUserId.get(user.id);
-                const lockedLeader =
-                  !canManageAllTeams && savedMember?.is_leader;
-                const isFocused = activeScheduleUser?.id === user.id;
-                const presence = presenceByUserId.get(user.id);
-                const presenceLabel = !presenceQuery.canViewPresence
-                  ? null
-                  : presenceQuery.isPending
-                    ? "Carregando presença"
-                    : presenceQuery.isError
-                      ? "Presença indisponível"
-                      : presence?.presence_status === "online"
-                        ? "Online agora"
-                        : presence?.presence_status === "idle"
-                          ? "Ausente"
-                          : presence
-                            ? "Offline"
-                            : "Sem dados de presença";
-                const scheduleLabel = !selection
-                  ? "Fora da equipe"
-                  : warningByUserId[user.id] ||
-                      !isValidAvailabilityWeek(weeksByUserId[user.id] || [])
-                    ? "Revisar escala"
-                    : "Escala pronta";
-                return (
-                  <div
-                    key={user.id}
-                    className={cn(
-                      "flex min-w-0 items-center gap-2 rounded-[6px] p-2 transition-colors",
-                      isFocused
-                        ? "bg-primary/5 ring-1 ring-inset ring-primary/25"
-                        : selection
-                          ? "bg-[var(--app-surface-hover)]"
-                          : "bg-[var(--app-surface-soft)] hover:bg-[var(--app-surface-hover)]",
-                    )}
-                  >
-                    <Switch
-                      checked={Boolean(selection)}
-                      onCheckedChange={() => toggleMember(user.id)}
-                      disabled={lockedLeader}
-                      aria-label={`${selection ? "Remover" : "Adicionar"} ${user.name || "usuário"}`}
-                    />
-                    <button
-                      type="button"
-                      className="group/schedule flex min-w-0 flex-1 items-center gap-2 rounded-[5px] px-1.5 py-1 text-left transition-colors hover:bg-[var(--app-surface-solid)] focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-primary/30"
-                      onClick={() => {
-                        setActiveScheduleUserId(user.id);
-                        setActiveStep("schedule");
-                      }}
-                      aria-pressed={isFocused}
-                      aria-label={`Ver escala de ${user.name || "usuário"}`}
-                    >
-                      <span className="relative shrink-0">
-                        <Avatar className="h-8 w-8 rounded-[6px]">
-                          <AvatarImage src={user.avatar_url || undefined} />
-                          <AvatarFallback className="rounded-[6px] bg-primary/50 text-[10px] font-light text-white">
-                            {getInitials(user.name, { fallback: "?" })}
-                          </AvatarFallback>
-                        </Avatar>
-                        {presenceQuery.canViewPresence && presence && (
-                          <span
-                            className={cn(
-                              "absolute -bottom-0.5 -right-0.5 h-2.5 w-2.5 rounded-full border-2 border-[var(--app-surface-solid)]",
-                              presence.presence_status === "online"
-                                ? "bg-success"
-                                : presence.presence_status === "idle"
-                                  ? "bg-warning"
-                                  : "bg-[var(--app-text-tertiary)]",
-                            )}
-                            aria-hidden="true"
-                          />
-                        )}
-                      </span>
-                      <span className="min-w-0 flex-1">
-                        <span className="block truncate text-[12px] text-[var(--app-text-primary)]">
-                          {user.name || "Usuário"}
-                        </span>
-                        <span className="block truncate text-[10px] text-[var(--app-text-tertiary)]">
-                          {presenceLabel
-                            ? `${presenceLabel} · ${scheduleLabel}`
-                            : scheduleLabel}
-                        </span>
-                      </span>
-                      <span
-                        className={cn(
-                          "grid h-7 w-7 shrink-0 place-items-center rounded-[5px] transition-colors",
-                          isFocused
-                            ? "bg-primary text-white"
-                            : "bg-[var(--app-surface-solid)] text-[var(--app-text-tertiary)] group-hover/schedule:bg-primary/10 group-hover/schedule:text-primary",
-                        )}
-                        aria-hidden="true"
-                      >
-                        <Clock3 className="h-3.5 w-3.5" />
-                      </span>
-                    </button>
-                    {selection && (
-                      <button
-                        type="button"
-                        aria-label={`${selection.isLeader ? "Remover liderança de" : "Definir como líder"} ${user.name || "usuário"}`}
-                        onClick={() => toggleLeader(user.id)}
-                        disabled={!canManageAllTeams}
-                        className={cn(
-                          "grid h-8 w-8 shrink-0 place-items-center rounded-[6px] transition-colors",
-                          selection.isLeader
-                            ? "bg-primary/50 text-white enabled:hover:bg-primary"
-                            : "bg-[var(--app-surface-solid)] text-[var(--app-text-tertiary)] enabled:hover:bg-[var(--app-surface-hover)]",
-                        )}
-                      >
-                        <Crown className="h-3.5 w-3.5" />
-                      </button>
-                    )}
-                  </div>
-                );
-              })}
-            </div>
-          </section>
-          )}
-          {activeStep === "schedule" && (
-          <section
-            data-tour="management-team-schedule"
-            data-team-panel="schedule"
-            className={cn(
-              TEAM_EDITOR_PANEL_HEIGHT_CLASS,
-              "flex min-w-0 flex-col overflow-hidden rounded-[8px] bg-[var(--app-surface-solid)] p-2 sm:p-3",
             )}
           >
-            {activeScheduleUser && activeScheduleSelection && activeWeek ? (
-              <div className="flex min-h-0 flex-1 flex-col gap-3">
-                <div className="flex shrink-0 items-center justify-between gap-2 px-1">
-                  <div className="flex min-w-0 items-center gap-2">
-                    <span className="grid h-8 w-8 shrink-0 place-items-center rounded-[6px] bg-primary/50 text-white">
-                      <Clock3 className="h-4 w-4" />
-                    </span>
-                    <h2 className="shrink-0 text-[13px] font-normal">
-                      Escala de atendimento
-                    </h2>
-                    <span
-                      className="max-w-[140px] truncate rounded-[5px] bg-[var(--app-surface-soft)] px-2 py-1 text-[10px] text-[var(--app-text-secondary)]"
-                      title={activeScheduleUser.name || activeScheduleUser.email}
-                    >
-                      {activeScheduleUser.name || activeScheduleUser.email}
-                    </span>
-                  </div>
-                  {selectedMembers.length > 1 && (
-                    <button
-                      type="button"
-                      onClick={() =>
-                        applyScheduleToAllMembers(activeScheduleUser.id)
-                      }
-                      className="flex shrink-0 items-center gap-1.5 rounded-[5px] bg-[var(--app-surface-soft)] px-2 py-1 text-[10px] text-[var(--app-text-secondary)] transition-colors hover:bg-[var(--app-surface-hover)] hover:text-[var(--app-text-primary)]"
-                      title="Aplicar esta escala a todos os membros da equipe"
-                    >
-                      <CopyCheck className="h-3 w-3" />
-                      Aplicar a todos
-                    </button>
+            <div className="grid min-h-0 min-w-0 flex-1 gap-4 lg:grid-cols-2">
+              <div className="flex min-w-0 flex-col gap-1.5">
+                <p className={EDITOR_CAPTION_CLASS_NAME}>Na equipe</p>
+                <div
+                  data-team-members-scroll
+                  className="scrollbar-thin flex max-h-[min(480px,52dvh)] min-h-0 flex-col gap-1.5 overflow-y-auto focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-primary/30"
+                  role="region"
+                  aria-label="Lista rolável de membros"
+                  tabIndex={0}
+                >
+                  {teamUsers.length === 0 && (
+                    <p className="flex min-h-[88px] items-center justify-center rounded-[6px] px-4 text-center text-[11px] text-[var(--app-text-tertiary)] shadow-[inset_0_0_0_1px_var(--app-border-strong)]">
+                      Nenhum membro ainda. Adicione pela lista ao lado.
+                    </p>
                   )}
+                  {teamUsers.map((user) => {
+                    const selection = selectedMembers.find((member) => member.userId === user.id);
+                    const lockedLeader = !canManageAllTeams && savedMemberByUserId.get(user.id)?.is_leader;
+                    const presence = presenceByUserId.get(user.id);
+                    const presenceLabel = presenceLabelFor(user.id);
+                    const scheduleLabel = scheduleLabelFor(user.id);
+                    return (
+                      <div key={user.id} className={EDITOR_ROW_CLASS_NAME}>
+                        <span className="relative shrink-0">
+                          <Avatar className={cn("h-7 w-7", selection?.isLeader && "ring-2 ring-primary/60 ring-offset-1 ring-offset-[var(--app-surface-solid)]")}>
+                            <AvatarImage src={user.avatar_url || undefined} />
+                            <AvatarFallback className="bg-primary/50 text-[10px] font-light text-white">
+                              {getInitials(user.name, { fallback: "?" })}
+                            </AvatarFallback>
+                          </Avatar>
+                          {presenceQuery.canViewPresence && presence && (
+                            <span
+                              className={cn(
+                                "absolute -bottom-0.5 -right-0.5 h-2.5 w-2.5 rounded-full border-2 border-[var(--app-surface-solid)]",
+                                presence.presence_status === "online"
+                                  ? "bg-success"
+                                  : presence.presence_status === "idle"
+                                    ? "bg-warning"
+                                    : "bg-[var(--app-text-tertiary)]",
+                              )}
+                              aria-hidden="true"
+                            />
+                          )}
+                        </span>
+                        <button
+                          type="button"
+                          className="min-w-0 flex-1 rounded-[5px] text-left focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-primary/30"
+                          onClick={() => {
+                            setActiveScheduleUserId(user.id);
+                            setActiveStep("schedule");
+                          }}
+                          aria-pressed={activeScheduleUser?.id === user.id}
+                          aria-label={`Ver escala de ${user.name || "usuário"}`}
+                        >
+                          <span className="block truncate text-[12px] text-[var(--app-text-primary)]">{user.name || "Usuário"}</span>
+                          <span className="block truncate text-[11px] text-[var(--app-text-tertiary)]">
+                            {presenceLabel ? `${presenceLabel} · ${scheduleLabel}` : scheduleLabel}
+                          </span>
+                        </button>
+                        <button
+                          type="button"
+                          aria-pressed={Boolean(selection?.isLeader)}
+                          aria-label={`${selection?.isLeader ? "Remover liderança de" : "Definir como líder"} ${user.name || "usuário"}`}
+                          onClick={() => toggleLeader(user.id)}
+                          disabled={!canManageAllTeams}
+                          className={editorChipClassName(Boolean(selection?.isLeader))}
+                        >
+                          <Crown className="h-3 w-3" aria-hidden="true" /> Líder
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => toggleMember(user.id)}
+                          disabled={lockedLeader}
+                          aria-label={`Remover ${user.name || "usuário"}`}
+                          className="grid h-7 w-7 shrink-0 place-items-center rounded-[6px] text-[var(--app-text-tertiary)] transition-colors hover:bg-destructive/10 hover:text-destructive disabled:pointer-events-none disabled:opacity-40"
+                        >
+                          <X className="h-3.5 w-3.5" aria-hidden="true" />
+                        </button>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+              <div className="flex min-w-0 flex-col gap-1.5">
+                <p className={EDITOR_CAPTION_CLASS_NAME}>Adicionar pessoas</p>
+                <label className="relative block">
+                  <span className="sr-only">Buscar usuário por nome</span>
+                  <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[var(--app-text-tertiary)]" aria-hidden="true" />
+                  <Input
+                    value={memberQuery}
+                    onChange={(event) => setMemberQuery(event.target.value)}
+                    placeholder="Buscar por nome"
+                    className={cn(EDITOR_INPUT_CLASS_NAME, "pl-8")}
+                  />
+                </label>
+                <div className="scrollbar-thin flex max-h-[min(440px,48dvh)] min-h-0 flex-col gap-1.5 overflow-y-auto">
+                  {availableUsers.map((user) => (
+                    <div key={user.id} className={EDITOR_ROW_CLASS_NAME}>
+                      <Avatar className="h-7 w-7 shrink-0">
+                        <AvatarImage src={user.avatar_url || undefined} />
+                        <AvatarFallback className="bg-primary/50 text-[10px] font-light text-white">
+                          {getInitials(user.name, { fallback: "?" })}
+                        </AvatarFallback>
+                      </Avatar>
+                      <span className="min-w-0 flex-1">
+                        <span className="block truncate text-[12px]">{user.name || "Usuário"}</span>
+                        <span className="block truncate text-[11px] text-[var(--app-text-tertiary)]">{presenceLabelFor(user.id) || "Fora da equipe"}</span>
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => toggleMember(user.id)}
+                        aria-label={`Adicionar ${user.name || "usuário"}`}
+                        className={cn(editorChipClassName(false), "bg-[var(--app-surface-soft)]")}
+                      >
+                        <UserPlus className="h-3 w-3" aria-hidden="true" /> Adicionar
+                      </button>
+                    </div>
+                  ))}
+                  {availableUsers.length === 0 && (
+                    <p className="px-1 py-2 text-[11px] text-[var(--app-text-tertiary)]">
+                      {normalizedMemberQuery ? "Ninguém encontrado com esse nome." : "Todos os usuários ativos já estão na equipe."}
+                    </p>
+                  )}
+                </div>
+              </div>
+            </div>
+            <p className={EDITOR_HINT_CLASS_NAME}>O líder vê os leads de toda a equipe e recebe os avisos de atraso junto com o gestor.</p>
+          </EditorSection>
+          )}
+          {activeStep === "schedule" && (
+          <EditorSection
+            tourId="management-team-schedule"
+            data-team-panel="schedule"
+            icon={Clock3}
+            title="Escala de atendimento"
+            description="Dias e horários em que cada membro recebe leads"
+            actions={activeScheduleUser && activeScheduleSelection && selectedMembers.length > 1 ? (
+              <button
+                type="button"
+                onClick={() => applyScheduleToAllMembers(activeScheduleUser.id)}
+                className={cn(editorChipClassName(false), "gap-1.5")}
+                title="Aplicar esta escala a todos os membros da equipe"
+              >
+                <CopyCheck className="h-3 w-3" />
+                Aplicar a todos
+              </button>
+            ) : undefined}
+          >
+            {selectedScheduleUsers.length > 0 && (
+              <div className="flex gap-1.5 overflow-x-auto pb-0.5" role="group" aria-label="Escolher membro">
+                {selectedScheduleUsers.map((user) => {
+                  const selected = user.id === activeScheduleUser?.id;
+                  return (
+                    <button
+                      key={user.id}
+                      type="button"
+                      aria-pressed={selected}
+                      onClick={() => setActiveScheduleUserId(user.id)}
+                      className={cn(editorChipClassName(selected), "shrink-0 pl-1")}
+                    >
+                      <Avatar className="h-5 w-5">
+                        <AvatarImage src={user.avatar_url || undefined} />
+                        <AvatarFallback className={cn("text-[8px] font-normal text-white", selected ? "bg-white/25" : "bg-primary/50")}>
+                          {getInitials(user.name, { fallback: "?" })}
+                        </AvatarFallback>
+                      </Avatar>
+                      {(user.name || "Usuário").split(" ")[0]}
+                      {(warningByUserId[user.id] || !isValidAvailabilityWeek(weeksByUserId[user.id] || [])) && <AlertTriangle className="h-3 w-3" aria-label="Revisar escala" />}
+                    </button>
+                  );
+                })}
+              </div>
+            )}
+            {activeScheduleUser && activeScheduleSelection && activeWeek ? (
+              <div className="flex min-h-0 flex-1 flex-col gap-2.5">
+                <div className={cn(EDITOR_ROW_CLASS_NAME, "flex-wrap gap-y-2")}>
+                  <span className="min-w-0 flex-1 basis-[180px]">
+                    <span className="block text-[12px]">Modelo rápido</span>
+                    <span className={EDITOR_HINT_CLASS_NAME}>Preenche a semana de {activeScheduleUser.name}</span>
+                  </span>
+                  <div className="flex flex-wrap gap-1.5">
+                    {TEAM_SCHEDULE_PRESETS.map((preset) => (
+                      <button
+                        key={preset.id}
+                        type="button"
+                        onClick={() => applySchedulePreset(activeScheduleUser.id, preset.id)}
+                        className={cn(editorChipClassName(false), "bg-[var(--app-surface-soft)]")}
+                      >
+                        {preset.label}
+                      </button>
+                    ))}
+                  </div>
                 </div>
 
                 {warningByUserId[activeScheduleUser.id] && (
@@ -1355,153 +1460,121 @@ export default function TeamEditorScreen(props: TeamEditorScreenProps) {
 
                 <div
                   data-team-schedule-scroll
-                  className="scrollbar-thin -mr-2 min-h-0 flex-1 space-y-1.5 overflow-y-auto [scrollbar-gutter:stable] focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-primary/30"
+                  className="scrollbar-thin flex min-h-0 flex-col gap-1.5 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-primary/30"
                   role="region"
-                  aria-label={`Escala semanal de ${activeScheduleUser.name || activeScheduleUser.email}`}
+                  aria-label={`Escala semanal de ${activeScheduleUser.name}`}
                   tabIndex={0}
                 >
                   {activeWeek.map((day) => (
                     <div
                       key={day.day_of_week}
                       className={cn(
-                        "grid min-w-0 items-center gap-2 rounded-[6px] p-2 transition-colors sm:grid-cols-[132px_minmax(0,1fr)_28px] sm:items-center",
-                        day.is_active
-                          ? "bg-[var(--app-surface-hover)]"
-                          : "bg-[var(--app-surface-soft)] text-[var(--app-text-tertiary)]",
+                        "flex min-h-10 min-w-0 flex-nowrap items-center gap-2 rounded-[6px] bg-[var(--app-surface-solid)] px-3 py-1.5 xl:gap-2.5",
+                        !day.is_active && "text-[var(--app-text-tertiary)]",
                       )}
                     >
-                      <div className="flex items-center gap-2">
-                        <Switch
-                          checked={day.is_active}
-                          aria-label={`Ativar ${DAYS_OF_WEEK[day.day_of_week]}`}
-                          onCheckedChange={(checked) =>
-                            updateSchedule(
-                              activeScheduleUser.id,
-                              day.day_of_week,
-                              {
-                                is_active: checked,
-                              },
-                            )
-                          }
-                        />
-                        <span className="text-[11px]">
-                          {DAYS_OF_WEEK[day.day_of_week]}
-                        </span>
-                      </div>
+                      <Switch
+                        checked={day.is_active}
+                        aria-label={`Ativar ${DAYS_OF_WEEK[day.day_of_week]}`}
+                        onCheckedChange={(checked) =>
+                          updateSchedule(activeScheduleUser.id, day.day_of_week, { is_active: checked })
+                        }
+                        className="h-4 w-7 [&>span]:h-3 [&>span]:w-3 [&>span]:data-[state=checked]:translate-x-3"
+                      />
+                      <span className="w-9 shrink-0 truncate text-[12px] xl:w-[92px]" title={DAYS_OF_WEEK[day.day_of_week]}>
+                        <span className="xl:hidden">{DAYS_OF_WEEK[day.day_of_week].slice(0, 3)}</span>
+                        <span className="hidden xl:inline">{DAYS_OF_WEEK[day.day_of_week]}</span>
+                      </span>
                       {day.is_active ? (
-                        <div className="flex min-w-0 flex-col gap-2 sm:flex-row sm:items-center">
-                          <label className="flex shrink-0 items-center gap-1.5 text-[10px] text-[var(--app-text-tertiary)]">
+                        <>
+                          <label className="flex shrink-0 items-center gap-1.5 text-[11px] text-[var(--app-text-secondary)]" title="Dia inteiro (24h)">
                             <Switch
                               checked={day.is_all_day}
                               aria-label={`Atender 24h em ${DAYS_OF_WEEK[day.day_of_week]}`}
                               onCheckedChange={(checked) =>
-                                updateSchedule(
-                                  activeScheduleUser.id,
-                                  day.day_of_week,
-                                  {
-                                    is_all_day: checked,
-                                  },
-                                )
+                                updateSchedule(activeScheduleUser.id, day.day_of_week, { is_all_day: checked })
                               }
-                              className="scale-75"
+                              className="h-4 w-7 [&>span]:h-3 [&>span]:w-3 [&>span]:data-[state=checked]:translate-x-3"
                             />
-                            24h
+                            <span className="hidden xl:inline">24h</span>
                           </label>
                           {day.is_all_day ? (
-                            <span className="flex h-8 flex-1 items-center justify-center rounded-[6px] bg-[var(--app-surface-solid)] text-[10px] text-[var(--app-text-secondary)]">
-                              Dia inteiro
+                            <span className="min-w-0 flex-1 truncate text-right text-[11px] text-[var(--app-text-secondary)]">
+                              Recebe o dia inteiro
                             </span>
                           ) : (
-                            <div className="flex min-w-0 flex-1 items-center gap-1.5">
+                            <div className="flex min-w-0 flex-1 items-center justify-end gap-1.5">
                               <TimeSelect
                                 value={day.start_time}
                                 label={`Início de ${DAYS_OF_WEEK[day.day_of_week]}`}
                                 onChange={(value) =>
-                                  updateSchedule(
-                                    activeScheduleUser.id,
-                                    day.day_of_week,
-                                    {
-                                      start_time: value,
-                                    },
-                                  )
+                                  updateSchedule(activeScheduleUser.id, day.day_of_week, { start_time: value })
                                 }
                               />
-                              <span className="text-[10px] text-[var(--app-text-tertiary)]">
-                                até
-                              </span>
+                              <span className="shrink-0 text-[11px] text-[var(--app-text-tertiary)]">até</span>
                               <TimeSelect
                                 value={day.end_time}
                                 label={`Fim de ${DAYS_OF_WEEK[day.day_of_week]}`}
                                 onChange={(value) =>
-                                  updateSchedule(
-                                    activeScheduleUser.id,
-                                    day.day_of_week,
-                                    {
-                                      end_time: value,
-                                    },
-                                  )
+                                  updateSchedule(activeScheduleUser.id, day.day_of_week, { end_time: value })
                                 }
                               />
                             </div>
                           )}
-                        </div>
+                          <button
+                            type="button"
+                            onClick={() => applyScheduleToAllDays(activeScheduleUser.id, day.day_of_week)}
+                            className="grid h-7 w-7 shrink-0 place-items-center rounded-[6px] text-[var(--app-text-tertiary)] transition-colors hover:bg-[var(--app-surface-soft)] hover:text-[var(--app-text-primary)]"
+                            title={`Aplicar horário de ${DAYS_OF_WEEK[day.day_of_week]} a todos os dias ativos`}
+                            aria-label={`Aplicar horário de ${DAYS_OF_WEEK[day.day_of_week]} a todos os dias ativos`}
+                          >
+                            <Copy className="h-3.5 w-3.5" />
+                          </button>
+                        </>
                       ) : (
-                        <span className="text-[10px]">
+                        <span className="min-w-0 flex-1 truncate text-right text-[11px]">
                           Não recebe leads neste dia
                         </span>
                       )}
-                      {day.is_active ? (
-                        <button
-                          type="button"
-                          onClick={() =>
-                            applyScheduleToAllDays(
-                              activeScheduleUser.id,
-                              day.day_of_week,
-                            )
-                          }
-                          className="grid h-7 w-7 shrink-0 place-items-center justify-self-end rounded-[6px] text-[var(--app-text-tertiary)] transition-colors hover:bg-[var(--app-surface-solid)] hover:text-[var(--app-text-primary)]"
-                          title={`Aplicar horário de ${DAYS_OF_WEEK[day.day_of_week]} a todos os dias ativos`}
-                          aria-label={`Aplicar horário de ${DAYS_OF_WEEK[day.day_of_week]} a todos os dias ativos`}
-                        >
-                          <Copy className="h-3.5 w-3.5" />
-                        </button>
-                      ) : null}
                     </div>
                   ))}
                 </div>
+                <p className={EDITOR_HINT_CLASS_NAME}>Use o ícone de copiar em um dia para repetir o mesmo horário nos outros dias ativos.</p>
               </div>
             ) : (
-              <div className="flex min-h-0 flex-1 flex-col items-center justify-center px-5 text-center">
-                <span className="mb-3 grid h-10 w-10 place-items-center rounded-[6px] bg-[var(--app-surface-soft)] text-[var(--app-text-tertiary)]">
+              <div className="flex min-h-[220px] flex-1 flex-col items-center justify-center px-5 text-center">
+                <span className="mb-3 grid h-10 w-10 place-items-center rounded-[8px] bg-primary/50 text-white">
                   <UserPlus className="h-5 w-5" />
                 </span>
-                <h2 className="text-[13px] font-normal">
+                <h3 className="text-[13px] font-normal">
                   {activeScheduleUser
                     ? `${activeScheduleUser.name || "Usuário"} está fora da equipe`
-                    : "Selecione um membro"}
-                </h2>
+                    : "Adicione membros para montar a escala"}
+                </h3>
                 <p className="mt-1 max-w-sm text-[11px] leading-4 text-[var(--app-text-tertiary)]">
                   {activeScheduleUser
-                    ? "A pessoa continua visível na lista. Ative o vínculo para configurar e salvar a escala."
-                    : "Clique em uma pessoa na lista para abrir a escala correspondente."}
+                    ? "Ative o vínculo para configurar e salvar a escala."
+                    : "Cada membro recebe leads apenas nos dias e horários da escala dele."}
                 </p>
-                {activeScheduleUser && (
-                  <Button
-                    type="button"
-                    onClick={() => toggleMember(activeScheduleUser.id)}
-                    className="mt-3 h-8 rounded-[6px] bg-primary/50 px-3 text-[11px] font-light text-white shadow-none hover:bg-primary"
-                  >
-                    Adicionar à equipe
-                  </Button>
-                )}
+                <Button
+                  type="button"
+                  onClick={() => activeScheduleUser ? toggleMember(activeScheduleUser.id) : setActiveStep("members")}
+                  className={cn(EDITOR_SECONDARY_BUTTON_CLASS_NAME, "mt-3 bg-[var(--app-surface-solid)]")}
+                >
+                  {activeScheduleUser ? "Adicionar à equipe" : "Adicionar membros"}
+                </Button>
               </div>
             )}
-          </section>
+          </EditorSection>
           )}
           {activeStep === "review" && (
-            <section className="space-y-4">
-              <h2 className="text-[14px] font-normal">Revise a equipe</h2>
-              {draftPreview}
+            <EditorSection icon={Check} title="Revisão" description={isEditing ? "Confira antes de salvar" : "Confira antes de criar"}>
+              {!name.trim() && (
+                <p role="alert" className="rounded-[6px] bg-primary/10 px-3 py-2 text-[11px] text-[var(--app-text-primary)]">Preencha o nome da equipe.</p>
+              )}
+              {selectedMembers.length > 0 && leaderCount === 0 && (
+                <p className="rounded-[6px] bg-primary/10 px-3 py-2 text-[11px] text-[var(--app-text-primary)]">Equipe sem líder: os avisos de atraso vão só para o gestor.</p>
+              )}
               {!allWeeksValid && selectedMembers.length > 0 && (
                 <p role="alert" className="rounded-[6px] bg-destructive/10 px-3 py-2 text-[11px] text-destructive">
                   Há uma escala inválida. Mantenha ao menos um dia ativo, confira os sete dias e use horários inicial e final diferentes.
@@ -1510,36 +1583,47 @@ export default function TeamEditorScreen(props: TeamEditorScreenProps) {
               {unresolvedWarnings.length > 0 && (
                 <p role="alert" className="text-[11px] text-[var(--app-text-secondary)]">Revise e confirme as escalas sinalizadas antes de salvar.</p>
               )}
-            </section>
+              <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
+                <EditorSummaryTile label="Nome">{name.trim() || "—"}</EditorSummaryTile>
+                <EditorSummaryTile label="Situação">{isActive ? "Ativa" : "Inativa"}</EditorSummaryTile>
+                <EditorSummaryTile label="Membros">{memberSummary}</EditorSummaryTile>
+              </div>
+              {draftPreview}
+            </EditorSection>
           )}
+          {activeStep === "history" && isEditing && team && <TeamChangeHistory teamId={team.id} />}
           </fieldset>
         </div>
-      </FormWizardLayout>
+      </EditorWorkspace>
     </TeamEditorDialog>
   );
 }
 
-function TeamEditorDialog({ title, onClose, busy, children, discardDialog }: {
+function TeamEditorDialog({ title, onClose, busy, children, discardDialog, workspace = false }: {
   title: string;
   onClose: () => void;
   busy: boolean;
   children: ReactNode;
   discardDialog: ReactNode;
+  /** The ready editor renders its own header inside EditorWorkspace. */
+  workspace?: boolean;
 }) {
   return (
     <AppLayout title={title} disableMainScroll>
       <Dialog open onOpenChange={(open) => { if (!open && !busy) onClose(); }}>
         <DialogContent
           data-management-editor
-          className={FORM_WIZARD_DIALOG_CLASS_NAME}
+          className={EDITOR_WORKSPACE_DIALOG_CLASS_NAME}
           aria-describedby={undefined}
           onEscapeKeyDown={(event) => { if (busy) event.preventDefault(); }}
           onInteractOutside={(event) => event.preventDefault()}
         >
-          <DialogHeader className="shrink-0 border-b border-[var(--app-border)] px-5 py-4 text-left">
-            <DialogTitle className="pr-8 text-[15px] font-normal">{title}</DialogTitle>
-          </DialogHeader>
-          {children}
+          {!workspace && (
+            <DialogHeader className="shrink-0 px-4 pb-3 pt-5 pr-14 text-left lg:px-7">
+              <DialogTitle className="text-[14px] font-normal">{title}</DialogTitle>
+            </DialogHeader>
+          )}
+          {workspace ? children : <div className="app-scrollbar min-h-0 flex-1 overflow-y-auto px-4 pb-6 lg:px-7">{children}</div>}
           {discardDialog}
         </DialogContent>
       </Dialog>
@@ -1560,7 +1644,7 @@ function TimeSelect({
     <Select value={isAvailabilityClock(value) ? value : undefined} onValueChange={onChange}>
       <SelectTrigger
         aria-label={label}
-        className="h-8 min-w-0 flex-1 rounded-[6px] border-0 bg-[var(--app-surface-solid)] px-2 text-[11px] font-light shadow-none"
+        className="h-8 w-[84px] min-w-[66px] shrink rounded-[6px] border-0 bg-[var(--app-surface-soft)] px-2 text-[11px] font-light shadow-none"
       >
         <SelectValue placeholder="Revisar horário" />
       </SelectTrigger>

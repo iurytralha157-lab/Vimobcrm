@@ -8,6 +8,7 @@ const CONTACTS_STALE_TIME_MS = 1000 * 60 * 10;
 const CONTACTS_CACHE_TIME_MS = 1000 * 60 * 60;
 
 export interface ContactListFilters {
+  exportProjection?: 'identity';
   search?: string;
   teamId?: string;
   pipelineId?: string;
@@ -24,6 +25,10 @@ export interface ContactListFilters {
   adSetId?: string;
   adId?: string;
   dealStatus?: 'open' | 'won' | 'lost';
+  propertyId?: string;
+  propertyDealType?: 'venda' | 'locacao';
+  propertyPortfolioType?: 'ready' | 'launch' | 'third_party';
+  propertyTypeName?: string;
   createdFrom?: string;
   createdTo?: string;
   sortBy?: 'created_at' | 'name' | 'last_interaction_at' | 'stage';

@@ -23,6 +23,10 @@ func RequireActiveSession(checker ActiveSessionChecker, next http.Handler) http.
 			WriteError(w, r, http.StatusUnauthorized, "session_missing", "An active session is required.")
 			return
 		}
+		if user.JWTExpired(time.Now()) {
+			WriteError(w, r, http.StatusUnauthorized, "session_expired", "The session has expired.")
+			return
+		}
 		if checker == nil {
 			WriteError(w, r, http.StatusServiceUnavailable, "session_check_unavailable", "Session validation is unavailable.")
 			return
@@ -31,6 +35,10 @@ func RequireActiveSession(checker ActiveSessionChecker, next http.Handler) http.
 		checkCtx, cancel := context.WithTimeout(r.Context(), 3*time.Second)
 		active, err := checker.IsActive(checkCtx, user.ID, user.SessionID)
 		cancel()
+		if user.JWTExpired(time.Now()) {
+			WriteError(w, r, http.StatusUnauthorized, "session_expired", "The session has expired.")
+			return
+		}
 		if err != nil {
 			WriteError(w, r, http.StatusServiceUnavailable, "session_check_unavailable", "Session validation is unavailable.")
 			return

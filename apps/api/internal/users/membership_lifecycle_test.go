@@ -13,27 +13,33 @@ import (
 	"github.com/vimob-crm/vimob-crm/apps/api/internal/tenant"
 )
 
-func TestMembershipStatusOnlyUpdate(t *testing.T) {
-	active := true
-	name := "Nome alterado"
-
-	tests := []struct {
-		name  string
-		input UpdateUserInput
-		want  bool
-	}{
-		{name: "status only", input: UpdateUserInput{IsActive: &active}, want: true},
-		{name: "status and profile", input: UpdateUserInput{IsActive: &active, Name: &name}, want: false},
-		{name: "profile only", input: UpdateUserInput{Name: &name}, want: false},
-		{name: "empty", input: UpdateUserInput{}, want: false},
+func TestMembershipUpdateRejectsLegacyProfileFieldsBeforeWriting(t *testing.T) {
+	for _, payload := range []string{
+		`{"updates":{"name":"Synthetic profile","is_active":false}}`,
+		`{"updates":{"avatar_url":null,"role":"manager"}}`,
+		`{"updates":{"whatsapp":null}}`,
+	} {
+		request := httptest.NewRequest(http.MethodPatch, "/v1/users/member", strings.NewReader(payload))
+		request = request.WithContext(tenant.ContextWithTenant(request.Context(), tenant.Context{
+			OrganizationID: "20000000-0000-4000-8000-000000000002",
+			MemberRole:     "admin",
+		}))
+		recorder := httptest.NewRecorder()
+		Handler{}.UpdateOrganizationUser(recorder, request)
+		if recorder.Code != http.StatusForbidden || !strings.Contains(recorder.Body.String(), "global_profile_fields_forbidden") {
+			t.Fatalf("membership PATCH = %d %s, want typed 403", recorder.Code, recorder.Body)
+		}
 	}
+}
 
-	for _, test := range tests {
-		t.Run(test.name, func(t *testing.T) {
-			if got := isMembershipStatusOnlyUpdate(test.input); got != test.want {
-				t.Fatalf("isMembershipStatusOnlyUpdate() = %v, want %v", got, test.want)
-			}
-		})
+func TestMembershipUpdatePreservesExplicitFalse(t *testing.T) {
+	inactive := false
+	input, err := normalizeUpdateUserInput(UpdateUserRequest{Updates: UpdateUserPayload{IsActive: &inactive}})
+	if err != nil || input.Role != nil || input.IsActive == nil || *input.IsActive {
+		t.Fatalf("normalize explicit false: %#v, %v", input, err)
+	}
+	if _, err := normalizeUpdateUserInput(UpdateUserRequest{}); !errors.Is(err, ErrInvalidInput) {
+		t.Fatalf("empty PATCH = %v, want ErrInvalidInput", err)
 	}
 }
 

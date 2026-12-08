@@ -58,14 +58,10 @@ func TestStageUpdateRevisionPostgres(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	t.Run("stale name and qualification cannot undo another manager", func(t *testing.T) {
+	t.Run("qualification is independent across stages and stale updates still conflict", func(t *testing.T) {
 		reset()
 		if _, err := repo.UpdateStage(ctx, actor, stageArchiveFixtureID(202), updateStageInput{ExpectedUpdatedAt: &base, IsQualified: newPatchBool(true)}); err != nil {
 			t.Fatal(err)
-		}
-		name := "Stale overwrite"
-		if _, err := repo.UpdateStage(ctx, actor, stageArchiveFixtureID(201), updateStageInput{ExpectedUpdatedAt: &base, Name: patchString{Set: true, Value: &name}, IsQualified: newPatchBool(true)}); !errors.Is(err, ErrStagesChanged) {
-			t.Fatalf("stale manager should conflict: %v", err)
 		}
 		var nameA string
 		var qualifiedA, qualifiedB bool
@@ -73,13 +69,20 @@ func TestStageUpdateRevisionPostgres(t *testing.T) {
 		if err := conn.QueryRow(ctx, `select a.name,a.is_qualified,b.is_qualified,a.updated_at from public.stages a join public.stages b on b.id=$2 where a.id=$1`, stageArchiveFixtureID(201), stageArchiveFixtureID(202)).Scan(&nameA, &qualifiedA, &qualifiedB, &revisionA); err != nil {
 			t.Fatal(err)
 		}
-		if nameA != "Original" || qualifiedA || !qualifiedB {
-			t.Fatalf("stale edit mutated qualification/name: %s %t %t", nameA, qualifiedA, qualifiedB)
+		if nameA != "Original" || !qualifiedA || !qualifiedB || !revisionA.Equal(base) {
+			t.Fatalf("qualifying a sibling changed the previously qualified stage: %s %t %t %s", nameA, qualifiedA, qualifiedB, revisionA)
 		}
-		name = "Fresh rename"
-		updated, err := repo.UpdateStage(ctx, actor, stageArchiveFixtureID(201), updateStageInput{ExpectedUpdatedAt: &revisionA, Name: patchString{Set: true, Value: &name}})
-		if err != nil || updated.Name != name || updated.IsQualified || updated.Color != "#123456" {
+		name := "Fresh rename"
+		updated, err := repo.UpdateStage(ctx, actor, stageArchiveFixtureID(201), updateStageInput{ExpectedUpdatedAt: &base, Name: patchString{Set: true, Value: &name}})
+		if err != nil || updated.Name != name || !updated.IsQualified || updated.Color != "#123456" {
 			t.Fatalf("fresh dirty-only patch failed: %+v %v", updated, err)
+		}
+		if _, err := repo.UpdateStage(ctx, actor, stageArchiveFixtureID(201), updateStageInput{ExpectedUpdatedAt: &base, IsQualified: newPatchBool(false)}); !errors.Is(err, ErrStagesChanged) {
+			t.Fatalf("stale change to the same stage should conflict: %v", err)
+		}
+		updated, err = repo.GetStage(ctx, actor, stageArchiveFixtureID(201))
+		if err != nil || updated.Name != name || !updated.IsQualified {
+			t.Fatalf("stale update changed the saved stage: %+v %v", updated, err)
 		}
 	})
 	t.Run("one microsecond and foreign tenant are rejected", func(t *testing.T) {

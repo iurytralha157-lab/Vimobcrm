@@ -57,6 +57,7 @@ func TestSensitiveManagementRoutesRejectRevokedSessionBeforeTenantLookup(t *test
 		{http.MethodPost, "/v1/invitations/30000000-0000-0000-0000-000000000001/resend"},
 		{http.MethodDelete, "/v1/invitations/30000000-0000-0000-0000-000000000001"},
 		{http.MethodGet, "/v1/users"},
+		{http.MethodPost, "/v1/users/import-assignees/resolve"},
 		{http.MethodGet, "/v1/user-summaries"},
 		{http.MethodPost, "/v1/users"},
 		{http.MethodPatch, "/v1/users/30000000-0000-0000-0000-000000000001"},

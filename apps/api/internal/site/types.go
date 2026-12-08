@@ -6,13 +6,17 @@ import (
 )
 
 var (
-	ErrInvalidInput         = errors.New("invalid site input")
-	ErrSiteNotFound         = errors.New("site not found")
-	ErrMenuItemNotFound     = errors.New("site menu item not found")
-	ErrSearchFilterNotFound = errors.New("site search filter not found")
-	ErrStorageNotConfigured = errors.New("site storage is not configured")
-	ErrStorageOperation     = errors.New("site storage operation failed")
-	ErrPublicRateLimited    = errors.New("public site submission rate limited")
+	ErrInvalidInput                   = errors.New("invalid site input")
+	ErrSiteNotFound                   = errors.New("site not found")
+	ErrSitePublicationAddressRequired = errors.New("site publication requires a slug or verified domain")
+	ErrSiteSlugInUse                  = errors.New("site slug is in use")
+	ErrSiteDomainInUse                = errors.New("site domain is in use")
+	ErrDomainChallengeChanged         = errors.New("site domain challenge changed")
+	ErrMenuItemNotFound               = errors.New("site menu item not found")
+	ErrSearchFilterNotFound           = errors.New("site search filter not found")
+	ErrStorageNotConfigured           = errors.New("site storage is not configured")
+	ErrStorageOperation               = errors.New("site storage operation failed")
+	ErrPublicRateLimited              = errors.New("public site submission rate limited")
 )
 
 type Envelope[T any] struct {

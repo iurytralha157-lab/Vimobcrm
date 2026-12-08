@@ -1,5 +1,5 @@
 import type { NavigationAccessItem } from "../lib/access/navigation";
-import { DEFAULT_AUTHENTICATED_ROUTE } from "./constants";
+import { DEFAULT_AUTHENTICATED_ROUTE, FEATURES } from "./constants";
 
 export type NavigationIconKey =
   | "activity"
@@ -168,29 +168,21 @@ export const APP_NAVIGATION_ITEMS: readonly AppNavigationItem[] = [
         anyPermissions: ["property_view", "property_manage"],
       },
       {
-        icon: "building",
-        labelKey: "propertiesReady",
-        path: "/properties/ready",
-        anyPermissions: ["property_view", "property_manage"],
-      },
-      {
-        icon: "building",
-        labelKey: "propertiesDevelopments",
-        path: "/properties/launches",
-        anyPermissions: ["property_view", "property_manage"],
-      },
-      {
-        icon: "home",
-        labelKey: "propertiesRentals",
-        path: "/properties/rentals",
-        anyPermissions: ["property_view", "property_manage"],
-      },
-      {
         icon: "users",
-        labelKey: "propertiesThirdParty",
-        path: "/properties/third-party",
+        labelKey: "propertiesSearch",
+        path: "/properties/search",
         anyPermissions: ["property_view", "property_manage"],
       },
+      ...(FEATURES.ENABLE_PROPERTY_MAP
+        ? [
+            {
+              icon: "mapPin" as const,
+              labelKey: "propertiesMap" as const,
+              path: "/properties/map",
+              anyPermissions: ["property_view", "property_manage"],
+            },
+          ]
+        : []),
       {
         icon: "building",
         labelKey: "propertiesCondos",

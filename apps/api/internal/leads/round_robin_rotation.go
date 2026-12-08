@@ -7,7 +7,7 @@ import (
 	"github.com/jackc/pgx/v5"
 )
 
-// The database owns the per-lead rotation and locks the lead before its state.
+// The database keeps the lead's visit history and the queue's redistribution order.
 // A preview never consumes the next recipient: only a committed assignment does.
 func (repo Repository) selectRoundRobinMemberForRedistribution(
 	ctx context.Context,
@@ -33,8 +33,8 @@ func (repo Repository) selectRoundRobinMemberForRedistribution(
 
 // Prefer the lead's most recent confirmed queue, then its immutable intake
 // queue. A known inactive/empty queue must not silently route to another queue.
-// The caller already holds the lead lock; no queue lock is needed to balance
-// redistribution, which no longer consumes the initial weighted ticket.
+// The caller already holds the lead lock. The database serializes recipient
+// selection on the queue's redistribution cursor, separate from initial tickets.
 func (repo Repository) selectRoundRobinMember(
 	ctx context.Context,
 	queryer leadTeamQueryer,

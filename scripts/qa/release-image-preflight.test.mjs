@@ -129,6 +129,9 @@ test('CLI parser fails closed on missing, duplicate or unknown arguments', () =>
     '--web-image', web,
     '--api-image', api,
     '--bridge-image', api,
+    '--environment', 'staging',
+    '--release-contract', 'approved.json',
+    '--release-observations', 'observed.json',
   ];
   assert.deepEqual(parseArguments(required)['expected-sha'], sha);
   assert.throws(() => parseArguments(required.slice(0, -2)), /Missing required option/);

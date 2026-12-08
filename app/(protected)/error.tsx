@@ -5,7 +5,6 @@ import { AlertCircle, RefreshCcw } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { reportErrorEvent } from "@/lib/api/telemetry";
-import { getTechnicalErrorMessage } from "@/lib/api/vimob-error";
 
 export default function ProtectedError({
   error,
@@ -15,24 +14,12 @@ export default function ProtectedError({
   retry: () => void;
 }) {
   useEffect(() => {
-    console.error("[app/(protected)/error]", error);
     void reportErrorEvent({
       source: "frontend",
       severity: "error",
       category: "react_error_boundary",
-      message: getTechnicalErrorMessage(error, "Protected application error boundary triggered"),
-      stack: error.stack,
+      message: "Application error boundary",
       component: "app/(protected)/error",
-      fingerprint: error.digest || undefined,
-      url: window.location.href,
-      userAgent: navigator.userAgent,
-      browserContext: {
-        pathname: window.location.pathname,
-        search: window.location.search,
-      },
-      metadata: {
-        digest: error.digest,
-      },
     }).catch(() => undefined);
   }, [error]);
 

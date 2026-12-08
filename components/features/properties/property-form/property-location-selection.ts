@@ -42,7 +42,7 @@ export function selectLocationCondominium(previous: PropertyFormData, condominiu
 
 export function setManualLocationField(
   previous: PropertyFormData,
-  field: 'cep' | 'uf' | 'cidade' | 'bairro' | 'city_id' | 'neighborhood_id',
+  field: 'cep' | 'uf' | 'cidade' | 'bairro' | 'endereco' | 'city_id' | 'neighborhood_id',
   value: string,
 ): PropertyFormData {
   if (field === 'cep') {
@@ -75,6 +75,9 @@ export function setManualLocationField(
     return previous.bairro.trim().toLocaleLowerCase('pt-BR') === value.trim().toLocaleLowerCase('pt-BR')
       ? { ...previous, bairro: value }
       : { ...previous, bairro: value, neighborhood_id: '', condominium_id: '' }
+  }
+  if (field === 'endereco') {
+    return { ...previous, endereco: value, condominium_id: previous.endereco.trim() === value.trim() ? previous.condominium_id : '' }
   }
   if (field === 'city_id') {
     return { ...previous, city_id: value, neighborhood_id: '', condominium_id: '' }

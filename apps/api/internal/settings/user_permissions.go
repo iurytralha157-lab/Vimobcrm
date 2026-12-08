@@ -268,9 +268,9 @@ func (repo Repository) getUserPermissionOverrides(ctx context.Context, organizat
 		if err := rows.Scan(&key, &allowed); err != nil {
 			return nil, err
 		}
-		overrides[permissions.CanonicalKey(key)] = allowed
+		overrides[key] = allowed
 	}
-	return overrides, rows.Err()
+	return permissions.CanonicalOverrides(overrides), rows.Err()
 }
 
 // A permission edit computed before a removal/reinvitation must not write into

@@ -96,6 +96,7 @@ import { useLeadVisibility } from '@/hooks/use-lead-visibility';
 import { useSelectedPipelineLeadAccess } from '@/hooks/pipelines';
 import { matchesVerifiedLeadReadScope } from '@/lib/lead-read-snapshot';
 import { useUserPermissions } from '@/hooks/use-user-permissions';
+import { usePropertyTypes } from '@/hooks/use-property-types';
 import { useOrganizationModules } from '@/hooks/use-organization-modules';
 import { PIPELINE_STAGE_COLOR_FALLBACK } from '@/config/pipeline-stage-colors';
 
@@ -134,9 +135,14 @@ export default function Pipelines() {
   const canOperateWhatsApp = hasWhatsAppModule && hasPermission('whatsapp_operate');
   const canViewWhatsApp =
     hasWhatsAppModule && (hasPermission('whatsapp_view') || canOperateWhatsApp);
+  const canFilterByProperty =
+    hasModule('properties') &&
+    (hasPermission('property_view') || hasPermission('property_manage'));
+  const { data: propertyTypeOptions = [] } = usePropertyTypes({
+    enabled: canFilterByProperty && shouldLoadFilterOptions,
+  });
   const [selectedLead, setSelectedLead] = useState<PipelineLead | null>(null);
   const [selectedLeadAccessVersion, setSelectedLeadAccessVersion] = useState(0);
-  const [editingLead, setEditingLead] = useState<PipelineLead | null>(null);
   const [lostReasonLead, setLostReasonLead] = useState<PipelineLead | null>(null);
   const [pendingLostMove, setPendingLostMove] = useState<{ result: DropResult; snapshot: PipelineMoveSnapshot } | null>(null);
   const [lostReasonPending, setLostReasonPending] = useState(false);
@@ -163,6 +169,14 @@ export default function Pipelines() {
     setTagIds: setFilterTags,
     dealStatus: filterDealStatus,
     setDealStatus: setFilterDealStatus,
+    propertyId: filterPropertyId,
+    setPropertyId: setFilterPropertyId,
+    propertyDealType: filterPropertyDealType,
+    setPropertyDealType: setFilterPropertyDealType,
+    propertyPortfolioType: filterPropertyPortfolioType,
+    setPropertyPortfolioType: setFilterPropertyPortfolioType,
+    propertyTypeName: filterPropertyTypeName,
+    setPropertyTypeName: setFilterPropertyTypeName,
     pageId: filterPage,
     setPageId: setFilterPage,
     campaignId: filterCampaign,
@@ -308,7 +322,6 @@ export default function Pipelines() {
       if (cancelled) return;
       setLocalPipelineId(null);
       setSelectedLead(null);
-      setEditingLead(null);
       setLostReasonLead(null);
       setPendingLostMove(null);
       setLostReasonPending(false);
@@ -419,7 +432,6 @@ export default function Pipelines() {
     queueMicrotask(() => {
       if (!active) return;
       setSelectedLead(null);
-      setEditingLead(null);
       setLostReasonLead(null);
       setPendingLostMove(null);
     });
@@ -479,6 +491,10 @@ export default function Pipelines() {
     filterSource: filterSource && filterSource !== 'all' ? filterSource : undefined,
     unassigned: isUnassignedFilter,
     teamId: sharedFilters.teamId || undefined,
+    propertyId: canFilterByProperty ? filterPropertyId || undefined : undefined,
+    propertyDealType: canFilterByProperty ? filterPropertyDealType || undefined : undefined,
+    propertyPortfolioType: canFilterByProperty ? filterPropertyPortfolioType || undefined : undefined,
+    propertyTypeName: canFilterByProperty ? filterPropertyTypeName || undefined : undefined,
     visibilityScopeKey,
   }), [
     pipelineDateRange,
@@ -493,6 +509,11 @@ export default function Pipelines() {
     filterSource,
     isUnassignedFilter,
     sharedFilters.teamId,
+    canFilterByProperty,
+    filterPropertyId,
+    filterPropertyDealType,
+    filterPropertyPortfolioType,
+    filterPropertyTypeName,
     visibilityScopeKey,
   ]);
   const pipelineBoardQueryKey = useMemo(
@@ -634,7 +655,6 @@ export default function Pipelines() {
     queueMicrotask(() => {
       if (!active) return;
       setSelectedLead(null);
-      setEditingLead(null);
       setLostReasonLead(null);
       setPendingLostMove(null);
     });
@@ -757,10 +777,7 @@ export default function Pipelines() {
         organizationId: activeOrganizationId,
         leadId: selectedLeadId,
         status,
-        closeDetail: () => {
-          setSelectedLead(null);
-          setEditingLead(null);
-        },
+        closeDetail: () => setSelectedLead(null),
       });
       toast.warning(unavailable
         ? 'Este lead não está mais disponível para você.'
@@ -787,6 +804,8 @@ export default function Pipelines() {
   );
   const isMobile = useIsMobile();
   const currentPipeline = pipelines.find(p => p.id === selectedPipelineId);
+  const selectedLeadForDialog = authorizedSelectedLead || retainedSelectedLead;
+  const selectedLeadPipelineName = pipelines.find((pipeline) => pipeline.id === selectedLeadForDialog?.pipeline_id)?.name ?? null;
   const isLoading =
     pipelinesLoading ||
     baseStagesLoading ||
@@ -833,27 +852,6 @@ export default function Pipelines() {
     setSelectedLeadAccessVersion((current) => current + 1);
     setSelectedLead(lead as PipelineLead);
   }, []);
-
-  // Previous/next lead in the open lead's column, in board order. Opening one reuses
-  // handleOpenLead, so it goes through the same access read as clicking its card.
-  const selectedLeadId = selectedLead?.id ?? null;
-  const findSelectedLeadNavigation = () => {
-    if (!selectedLeadId) return undefined;
-    for (const stage of stages) {
-      const index = stage.leads.findIndex((lead) => lead.id === selectedLeadId);
-      if (index < 0) continue;
-      const previous = stage.leads[index - 1], next = stage.leads[index + 1];
-      return {
-        position: index + 1,
-        total: Math.max(stage.total_lead_count ?? 0, stage.leads.length),
-        stageName: stage.name,
-        onPrevious: previous ? () => handleOpenLead(previous) : undefined,
-        onNext: next ? () => handleOpenLead(next) : undefined,
-      };
-    }
-    return undefined;
-  };
-  const selectedLeadNavigation = findSelectedLeadNavigation();
 
   const handleAssignLeadNow = useCallback((leadId: string) => {
     const lead = findPipelineLeadLocation<PipelineLead, StageWithLeads>(stages, leadId)?.lead;
@@ -1706,6 +1704,16 @@ export default function Pipelines() {
           onTagsChange={setFilterTags}
           dealStatus={filterDealStatus}
           onDealStatusChange={setFilterDealStatus}
+          showPropertyFilters={canFilterByProperty}
+          propertyId={filterPropertyId}
+          onPropertyChange={setFilterPropertyId}
+          propertyDealType={filterPropertyDealType}
+          onPropertyDealTypeChange={setFilterPropertyDealType}
+          propertyPortfolioType={filterPropertyPortfolioType}
+          onPropertyPortfolioTypeChange={setFilterPropertyPortfolioType}
+          propertyTypeName={filterPropertyTypeName}
+          onPropertyTypeNameChange={setFilterPropertyTypeName}
+          propertyTypes={propertyTypeOptions}
           searchQuery={searchQuery}
           onSearchChange={setSearchQuery}
           onClearFilters={clearFilters}
@@ -1784,14 +1792,13 @@ export default function Pipelines() {
 
 
         <PipelineDialogs
-          selectedLead={authorizedSelectedLead || retainedSelectedLead}
+          selectedLead={selectedLeadForDialog}
           selectedLeadLoading={Boolean(selectedLead && !authorizedSelectedLead && !isPipelineLeadAccessDenied(selectedLeadAccessStatus) && !leadVisibilityError && !boardAccessRevoked)}
           verifiedLeadRead={verifiedLeadRead}
           selectedLeadAccessPending={selectedLeadAccess.isFetching}
-          selectedLeadNavigation={selectedLeadNavigation}
+          selectedLeadPipelineContext={{ pipelineName: selectedLeadPipelineName }}
           selectedLeadAccessBlocked={selectedLeadAccessBlocked}
           onRetrySelectedLeadAccess={() => { void selectedLeadAccess.refetch(); }}
-          editingLead={authorizedSelectedLead || retainedSelectedLead ? editingLead : null}
           lostReasonLead={leadVisibilityError || boardAccessRevoked ? null : lostReasonLead}
           lostReasonPending={lostReasonPending}
           stages={stages}
@@ -1811,30 +1818,7 @@ export default function Pipelines() {
           attentionSettingsOpen={attentionSettingsOpen}
           stagesEditorOpen={stagesEditorOpen}
           currentPipelineName={currentPipeline?.name || ''}
-          onCloseSelectedLead={() => { setSelectedLead(null); setEditingLead(null); }}
-          onEditSelectedLead={(leadToEdit) => {
-            setEditingLead({
-              ...selectedLead,
-              ...leadToEdit,
-              assignee: selectedLead?.assignee,
-              stage: selectedLead?.stage,
-              tags: selectedLead?.tags,
-            } as PipelineLead);
-          }}
-          onCloseEditingLead={() => setEditingLead(null)}
-          onEditingLeadSaved={(updatedLead) => {
-            setSelectedLead((current) =>
-              current?.id === updatedLead.id
-                ? {
-                    ...current,
-                    ...updatedLead,
-                    tags: current.tags,
-                    assignee: current.assignee,
-                    stage: current.stage,
-                  }
-                : current,
-            );
-          }}
+          onCloseSelectedLead={() => setSelectedLead(null)}
           onSettingsStageClose={() => setSettingsStage(null)}
           onSettingsStageUpdate={() => {
             setSettingsStage(null);

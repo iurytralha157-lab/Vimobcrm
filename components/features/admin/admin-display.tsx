@@ -219,11 +219,11 @@ export function StatusBadge({
     <Badge
       variant="outline"
       className={cn(
-        "rounded-[6px] border-0 px-2.5 py-1 font-medium transition-colors",
-        tone === "active" && "bg-primary text-primary-foreground hover:bg-primary",
-        tone === "warning" && "bg-amber-500 text-white hover:bg-amber-500",
+        "rounded-[6px] border-0 px-2 py-0.5 text-[11px] font-light transition-colors",
+        tone === "active" && "bg-emerald-500/15 text-emerald-700 hover:bg-emerald-500/15 dark:text-emerald-400",
+        tone === "warning" && "bg-amber-500/15 text-amber-700 hover:bg-amber-500/15 dark:text-amber-400",
         tone === "muted" && "bg-[var(--app-surface-soft)] text-muted-foreground hover:bg-[var(--app-surface-soft)]",
-        tone === "soft" && "bg-primary/12 text-primary hover:bg-primary/12",
+        tone === "soft" && "bg-primary/10 text-primary hover:bg-primary/10",
       )}
     >
       {formatStatusValue(value, activeLabel)}
@@ -258,7 +258,7 @@ export function MiniInfo({ label, value }: { label: string; value: string }) {
   return (
     <div className="rounded-[8px] bg-[var(--app-surface-soft)] p-3">
       <p className="text-[10px] font-light text-muted-foreground">{label}</p>
-      <p className="mt-1 truncate text-sm font-medium">{value}</p>
+      <p className="mt-1 truncate text-[13px] font-normal">{value}</p>
     </div>
   );
 }
@@ -267,7 +267,7 @@ export function PlanInfoTile({ label, value }: { label: string; value: string })
   return (
     <div className="rounded-[8px] bg-[var(--app-surface-soft)] px-2.5 py-2">
       <p className="text-[10px] font-light text-muted-foreground">{label}</p>
-      <p className="mt-0.5 truncate text-sm font-medium">{value}</p>
+      <p className="mt-0.5 truncate text-[13px] font-normal">{value}</p>
     </div>
   );
 }
@@ -293,8 +293,8 @@ export function GenericRowsPreview({
     <div className="app-card overflow-hidden">
       <div className="flex items-center justify-between gap-3 border-b border-[var(--app-border)] p-4">
         <div>
-          <h2 className="text-base font-medium">{title}</h2>
-          <p className="text-sm text-muted-foreground">{formatRecordsCount(rows.length)}</p>
+          <h2 className="text-[13px] font-normal">{title}</h2>
+          <p className="text-[12px] font-light text-muted-foreground">{formatRecordsCount(rows.length)}</p>
         </div>
       </div>
       <div className="divide-y divide-[var(--app-border)]">

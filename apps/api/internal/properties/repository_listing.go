@@ -136,7 +136,9 @@ func (repo Repository) List(ctx context.Context, tenantContext tenant.Context, f
 				'vagas', p.vagas,
 				'area_util', p.area_util,
 				'area_total', p.area_total,
-				'mobilia', p.mobilia
+				'mobilia', p.mobilia,
+				'latitude', p.latitude,
+				'longitude', p.longitude
 			)
 			|| jsonb_build_object(
 				'preco', p.preco,

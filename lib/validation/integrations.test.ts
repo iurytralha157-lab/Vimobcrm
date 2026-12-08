@@ -1219,42 +1219,32 @@ test("tela Meta preserva autoria, métricas e linhas compactas na lista", () => 
     "utf8",
   );
 
-  assert.match(
-    source,
-    /<MetaConversionFeedbackPanel\s+key=\{organizationId\}[\s\S]*?moduleEnabled=\{hasMarketingModule\}[\s\S]*?\/>\s*<div className="app-toolbar[\s\S]*?<Table className="crm-management-table/,
-  );
+  const conversionPanelIndex = source.indexOf("<MetaConversionFeedbackPanel");
+  const tableToolbarIndex = source.indexOf('className="flex shrink-0 flex-col gap-2 lg:flex-row lg:items-center"');
+  const configuredFormsTableIndex = source.indexOf('<Table className="min-w-[1120px]');
+  assert.ok(conversionPanelIndex >= 0 && conversionPanelIndex < tableToolbarIndex);
+  assert.ok(tableToolbarIndex < configuredFormsTableIndex);
   assert.match(screenSource, /: canManageMeta \? \(\s*<MetaIntegrationSettings \/>/);
   assert.doesNotMatch(source, /MetaWebhookHealthBanner/);
+  assert.match(source, /<Table className="min-w-\[1120px\] table-fixed/);
+  assert.match(source, /<TableHeader className="sticky top-0 z-10/);
   assert.match(
     source,
-    /aria-label={`Criado por \$\{config\.created_by_name\}`}/,
+    /<TableHead className=\{headCellClass\}>Status<\/TableHead>[\s\S]*<TableHead className=\{headCellClass\}>Formulário<\/TableHead>[\s\S]*<TableHead className=\{headCellClass\}>Página<\/TableHead>[\s\S]*<TableHead className=\{headCellClass\}>Quem recebe<\/TableHead>[\s\S]*<TableHead className=\{headCellClass\}>Finalidade<\/TableHead>[\s\S]*<TableHead className=\{headCellClass\}>Leads<\/TableHead>[\s\S]*<TableHead className=\{headCellClass\}>Criado por<\/TableHead>[\s\S]*<TableHead className=\{headCellClass\}>Configurado em<\/TableHead>[\s\S]*<span className="sr-only">Ações<\/span>/,
   );
-  assert.match(source, /crm-management-sticky-header sticky top-0 z-10/);
-  assert.doesNotMatch(source, /crm-management-table min-h-full/);
-  assert.match(
-    source,
-    /<TableHead>Status<\/TableHead>[\s\S]*<TableHead>Conta Facebook<\/TableHead>[\s\S]*<TableHead>Página Facebook<\/TableHead>[\s\S]*<TableHead>Nome do formulário<\/TableHead>[\s\S]*<TableHead>Leads<\/TableHead>[\s\S]*<TableHead>Criado por<\/TableHead>[\s\S]*<TableHead>Data de configuração<\/TableHead>[\s\S]*<TableHead className="text-right">Ações<\/TableHead>/,
-  );
-  assert.match(source, /colSpan=\{8\}/);
+  assert.match(source, /colSpan=\{9\}/);
   assert.match(source, /config\.leads_received \?\? 0/);
   assert.match(
     source,
-    /src=\{config\.created_by_avatar_url \|\| undefined\}/,
+    /<MetaPersonAvatar name=\{config\.created_by_name\} src=\{config\.created_by_avatar_url\} className="h-7 w-7" \/>/,
   );
   assert.match(
     source,
-    /AvatarFallback className="bg-primary text-\[9px\] font-medium text-primary-foreground"/,
+    /AvatarFallback className="bg-\[var\(--app-surface-hover\)\] text-\[11px\] text-\[var\(--app-text-secondary\)\]"/,
   );
-  assert.match(source, /max-w-\[1500px\]/);
-  assert.match(
-    source,
-    /lg:grid-cols-\[minmax\(220px,260px\)_minmax\(0,1fr\)\]/,
-  );
-  assert.match(
-    source,
-    /lg:grid-cols-\[minmax\(280px,0\.8fr\)_minmax\(360px,1\.4fr\)\]/,
-  );
-  assert.match(source, /sm:max-w-sm lg:w-\[360px\] lg:flex-none/);
+  assert.match(source, /grid shrink-0 grid-cols-2 gap-2\.5 lg:grid-cols-4/);
+  assert.match(source, /lg:grid-cols-\[290px_minmax\(0,1fr\)\]/);
+  assert.match(source, /sm:max-w-3xl/);
   assert.match(source, /min-h-0 flex-1 overflow-hidden/);
   assert.match(source, /\[&>div\]:h-full \[&>div\]:overflow-auto/);
   assert.match(screenSource, /borderless disableMainScroll/);
@@ -1304,7 +1294,7 @@ test("editor Meta preserva a configuração existente e bloqueia salvamento dupl
     "utf8",
   );
 
-  assert.match(source, /if \(saveInFlightRef\.current\) return;/);
+  assert.match(source, /if \(saveInFlightRef\.current \|\| personMissing\) return;/);
   assert.match(source, /\.\.\.\(config\?\.default_values \|\| \{\}\)/);
   assert.match(source, /source: config\?\.source \|\| null/);
   assert.match(source, /sourceDetails: config\?\.source_details \|\| null/);

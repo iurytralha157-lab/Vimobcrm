@@ -138,7 +138,7 @@ async function cleanupTemporaryTeam(
   expect.soft(response.ok(), await response.text()).toBeTruthy();
 }
 
-type TeamWizardStep = "identity" | "members" | "schedule" | "review";
+type TeamWizardStep = "identity" | "members" | "schedule" | "review" | "history";
 
 function teamEditorDialog(page: Page) {
   return page.getByRole("dialog", { name: /^(Nova|Editar) equipe$/ });
@@ -186,16 +186,19 @@ async function expectDesktopWizardLayout(page: Page) {
       overflowY: element.scrollHeight - element.clientHeight,
     };
   });
-  expect(geometry.modalLeft).toBeGreaterThanOrEqual(11);
-  expect(geometry.modalTop).toBeGreaterThanOrEqual(11);
-  expect(geometry.modalRight).toBeLessThanOrEqual(geometry.viewportWidth - 11);
-  expect(geometry.modalBottom).toBeLessThanOrEqual(geometry.viewportHeight - 11);
+  // The editor is a full-screen workspace: steps | form | preview.
+  expect(geometry.modalLeft).toBeGreaterThanOrEqual(0);
+  expect(geometry.modalTop).toBeGreaterThanOrEqual(0);
+  expect(geometry.modalRight).toBeLessThanOrEqual(geometry.viewportWidth + 1);
+  expect(geometry.modalBottom).toBeLessThanOrEqual(geometry.viewportHeight + 1);
   expect(geometry.contentWidth).toBeGreaterThan(geometry.asideWidth);
   expect(geometry.contentWidth).toBeGreaterThan(geometry.navWidth);
-  expect(geometry.asideWidth).toBeGreaterThanOrEqual(260);
-  expect(geometry.asideWidth).toBeLessThanOrEqual(310);
-  expect(Math.abs(geometry.navRight - geometry.contentLeft)).toBeLessThanOrEqual(2);
-  expect(Math.abs(geometry.contentRight - geometry.asideLeft)).toBeLessThanOrEqual(2);
+  expect(geometry.asideWidth).toBeGreaterThanOrEqual(280);
+  expect(geometry.asideWidth).toBeLessThanOrEqual(360);
+  expect(geometry.contentLeft - geometry.navRight).toBeGreaterThanOrEqual(0);
+  expect(geometry.contentLeft - geometry.navRight).toBeLessThanOrEqual(24);
+  expect(geometry.asideLeft - geometry.contentRight).toBeGreaterThanOrEqual(0);
+  expect(geometry.asideLeft - geometry.contentRight).toBeLessThanOrEqual(24);
   expect(geometry.contentBottom).toBeLessThanOrEqual(geometry.footerTop + 1);
   expect(geometry.overflowX).toBeLessThanOrEqual(1);
   expect(geometry.overflowY).toBeLessThanOrEqual(1);
@@ -203,10 +206,13 @@ async function expectDesktopWizardLayout(page: Page) {
   for (const step of ["members", "schedule"] as const) {
     await openTeamStep(page, step);
     await expect(dialog.locator('[data-team-panel="' + step + '"]')).toBeVisible();
-    await expect(dialog.locator('[data-team-panel="history"]')).toBeVisible();
+    // History is its own step after the review, never beside another panel.
+    await expect(dialog.locator('[data-team-panel="history"]')).toHaveCount(0);
     await expect(dialog.locator('[data-team-panel="' + (step === "members" ? "schedule" : "members") + '"]')).toHaveCount(0);
+    // Members are split into "Na equipe" and "Adicionar pessoas" columns.
+    if (step === "members") continue;
     const insets = await dialog.locator('[data-team-panel="' + step + '"]').evaluate((panel, currentStep) => {
-      const item = panel.querySelector(currentStep === "members" ? "[data-team-members-scroll] > div" : "[data-team-schedule-scroll] > div");
+      const item = panel.querySelector("[data-team-schedule-scroll] > div");
       if (!item) throw new Error('Missing ' + currentStep + ' panel content.');
       const panelBox = panel.getBoundingClientRect();
       const itemBox = item.getBoundingClientRect();
@@ -427,7 +433,7 @@ test.describe.serial("editor de equipes e horários por etapas", () => {
       await page.locator("#team-name").fill(temporaryName);
       await openTeamStep(page, "members");
       await page
-        .getByRole("switch", { name: `Adicionar ${E2E_USERS.user.name}` })
+        .getByRole("button", { name: `Adicionar ${E2E_USERS.user.name}`, exact: true })
         .click();
       await openTeamStep(page, "schedule");
       await expect(
@@ -487,7 +493,6 @@ test.describe.serial("editor de equipes e horários por etapas", () => {
       const indicators = page.getByRole("region", {
         name: "Indicadores da equipe",
       });
-      await page.locator("summary").filter({ hasText: "Indicadores da equipe" }).click();
       await expect(indicators).toBeVisible();
       await expect(indicators.getByText(/^Membros$/i)).toBeVisible();
       await expect(indicators.getByText(/^Online agora$/i)).toBeVisible();
@@ -501,6 +506,7 @@ test.describe.serial("editor de equipes e horários por etapas", () => {
         "aria-label",
         /Distribuições: 0\. Histórico completo desta equipe\./,
       );
+      await openTeamStep(page, "history");
       await expect(
         page.getByRole("heading", { name: "Histórico de alterações" }),
       ).toBeVisible();
@@ -528,17 +534,17 @@ test.describe.serial("editor de equipes e horários por etapas", () => {
       await expect(
         page.getByText("Clique em outro membro para trocar", { exact: true }),
       ).toHaveCount(0);
-      await expectDesktopWizardLayout(page);
       await expect(page.locator("[data-team-history-scroll]")).toHaveCSS(
         "overflow-y",
         "auto",
       );
+      await expectDesktopWizardLayout(page);
       await openTeamStep(page, "identity");
       await expect(page.locator("#team-name")).toHaveValue(temporaryName);
 
-      await openMemberSchedule(page, E2E_USERS.admin.name);
+      await openTeamStep(page, "members");
       await expect(
-        page.getByText(`${E2E_USERS.admin.name} está fora da equipe`),
+        page.getByRole("button", { name: `Adicionar ${E2E_USERS.admin.name}`, exact: true }),
       ).toBeVisible();
       await openMemberSchedule(page, E2E_USERS.user.name);
       await openTeamStep(page, "members");

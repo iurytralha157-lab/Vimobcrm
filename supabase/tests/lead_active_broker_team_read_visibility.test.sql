@@ -182,11 +182,13 @@ select ok(
   'the existing restrictive membership guard remains installed'
 );
 select ok(
-  has_table_privilege('authenticated', 'public.leads', 'SELECT')
+  has_column_privilege('authenticated', 'public.leads', 'id', 'SELECT')
+    and not has_table_privilege('authenticated', 'public.leads', 'SELECT')
+    and not has_column_privilege('authenticated', 'public.leads', 'metadata', 'SELECT')
     and not has_table_privilege('authenticated', 'public.leads', 'INSERT')
     and not has_table_privilege('authenticated', 'public.leads', 'UPDATE')
     and not has_table_privilege('authenticated', 'public.leads', 'DELETE'),
-  'client lead grants remain read-only'
+  'client lead grants allow typed reads and deny unprojected metadata and writes'
 );
 select is(
   (

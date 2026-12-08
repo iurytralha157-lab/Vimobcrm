@@ -26,6 +26,13 @@ test('preserva o papel de gestor na atualizacao', () => {
   assert.equal(updateUserInputSchema.safeParse({ id: ID, role: 'manager' }).success, true)
 })
 
+test('preserva status falso e rejeita campos de perfil global no vínculo', () => {
+  assert.deepEqual(updateUserInputSchema.parse({ id: ID, is_active: false }), { id: ID, is_active: false })
+  for (const field of ['name', 'avatar_url', 'whatsapp']) {
+    assert.equal(updateUserInputSchema.safeParse({ id: ID, role: 'manager', [field]: null }).success, false)
+  }
+})
+
 test('rejeita atualizacao vazia e transferencia invalida', () => {
   assert.equal(updateUserInputSchema.safeParse({ id: ID }).success, false)
   assert.equal(deleteUserInputSchema.safeParse({ userId: ID, transferLeadsToUserId: 'invalido' }).success, false)

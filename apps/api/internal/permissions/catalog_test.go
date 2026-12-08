@@ -39,6 +39,24 @@ func TestAdminAlwaysResolvesWildcard(t *testing.T) {
 	}
 }
 
+func TestResolveDeniesConflictingLegacyOverridesAndKeepsIndependentGrants(t *testing.T) {
+	for index := 0; index < 128; index++ {
+		resolved := Resolve("user", false, nil, map[string]bool{
+			UsersManage:         false,
+			" SETTINGS_USERS ":  true,
+			TeamView:            false,
+			"settings_teams":    true,
+			"property_view_all": true,
+		})
+		if Has(resolved, UsersManage) || Has(resolved, "settings_users") || Has(resolved, TeamView) {
+			t.Fatalf("a conflicting alias or a permission implication restored an explicit deny: %v", resolved)
+		}
+		if !Has(resolved, TeamManage) || !Has(resolved, PropertyView) {
+			t.Fatalf("unrelated valid permissions were dropped: %v", resolved)
+		}
+	}
+}
+
 func TestResolveAddsReadPermissionForManagementGrants(t *testing.T) {
 	resolved := Resolve("user", false, nil, map[string]bool{
 		AutomationsManage: true,

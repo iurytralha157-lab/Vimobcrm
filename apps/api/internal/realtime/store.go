@@ -32,10 +32,27 @@ func NewPostgresStore(db *dbpkg.Postgres) *PostgresStore {
 
 // TryLockEventCursor takes the same transaction lock as the INSERT trigger.
 // A transaction holding domain rows can roll back instead of waiting on a writer that needs them.
-func TryLockEventCursor(ctx context.Context, tx pgx.Tx) (bool, error) {
+func TryLockEventCursor(ctx context.Context, tx pgx.Tx, command CursorCommand) (bool, error) {
+	started := time.Now()
 	var acquired bool
 	err := tx.QueryRow(ctx, `select pg_catalog.pg_try_advisory_xact_lock(
 		pg_catalog.hashtextextended('vimob.private.realtime_events.cursor', 0))`).Scan(&acquired)
+	var metrics *cursorAttemptMetrics
+	switch command {
+	case CursorLeadMutation:
+		metrics = &leadMutationCursor
+	case CursorMetaIntake:
+		metrics = &metaIntakeCursor
+	}
+	if metrics != nil {
+		metrics.elapsedMicroseconds.Add(uint64(time.Since(started).Microseconds()))
+		if err != nil {
+			metrics.errors.Add(1)
+		} else if !acquired {
+			metrics.busy.Add(1)
+		}
+		metrics.attempts.Add(1)
+	}
 	return acquired, err
 }
 

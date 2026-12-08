@@ -94,11 +94,13 @@ func (repo Repository) FinishWebhookEvent(ctx context.Context, claim webhookEven
 
 	updated, err := repo.db.Pool().Exec(ctx, `
 		update public.meta_webhook_events
-		set organization_id = coalesce($2::uuid, organization_id),
-		    status = $3,
-		    error_message = $4,
-		    last_error = $4,
-		    processed_at = case when $3 = 'deferred' then null else now() end,
+		set organization_id = case when payload ? 'vimob_item_outcomes' then null else coalesce($2::uuid, organization_id) end,
+		    status = case when $3 = 'failed' and $5::boolean and payload ? 'vimob_item_outcomes'
+		                  and coalesce(attempts, 0) < 29 then 'deferred' else $3 end,
+		    error_message = case when payload ? 'vimob_item_outcomes' then 'temporary_failure' else $4 end,
+		    last_error = case when payload ? 'vimob_item_outcomes' then 'temporary_failure' else $4 end,
+		    processed_at = case when $3 = 'deferred' or ($3 = 'failed' and $5::boolean
+		      and payload ? 'vimob_item_outcomes' and coalesce(attempts, 0) < 29) then null else now() end,
 		    attempts = coalesce(attempts, 0) + 1,
 		    next_retry_at = case
 		      when $3 = 'deferred'
@@ -112,6 +114,11 @@ func (repo Repository) FinishWebhookEvent(ctx context.Context, claim webhookEven
 		          when 5 then interval '30 minutes'
 		          else interval '6 hours'
 		        end
+		      when $3 = 'failed'
+		       and $5::boolean
+		       and payload ? 'vimob_item_outcomes'
+		       and coalesce(attempts, 0) < 29
+		        then now() + interval '2 minutes'
 		      when $3 = 'failed'
 		       and $5::boolean
 		       and coalesce(attempts, 0) + 1 < 5
@@ -166,7 +173,7 @@ const claimPendingWebhookEventsQuery = `
 		    status = 'received'
 		    or (
 		      status = 'deferred'
-		      and coalesce(attempts, 0) < 29
+		      and (coalesce(attempts, 0) < 29 or payload ? 'vimob_item_outcomes')
 		      and coalesce(next_retry_at, received_at, created_at, now()) <= now()
 		    )
 		    or (
@@ -189,7 +196,8 @@ const claimPendingWebhookEventsQuery = `
 	    next_retry_at = clock_timestamp() + ($1::int * interval '1 second')
 	from picked
 	where event.id = picked.id
-	returning event.id::text, event.next_retry_at, coalesce(event.raw_payload, '{}'::jsonb)
+returning event.id::text, event.next_retry_at, coalesce(event.raw_payload, '{}'::jsonb),
+          coalesce(event.received_at, event.created_at, now()), event.payload->'vimob_item_outcomes'
 `
 
 func (repo Repository) ClaimPendingWebhookEvent(ctx context.Context, lease time.Duration) (*webhookEventJob, error) {
@@ -200,7 +208,9 @@ func (repo Repository) ClaimPendingWebhookEvent(ctx context.Context, lease time.
 
 	var job webhookEventJob
 	var payload []byte
-	err := repo.db.Pool().QueryRow(ctx, claimPendingWebhookEventsQuery, leaseSeconds).Scan(&job.Claim.ID, &job.Claim.ExpiresAt, &payload)
+	var outcomes []byte
+	err := repo.db.Pool().QueryRow(ctx, claimPendingWebhookEventsQuery, leaseSeconds).
+		Scan(&job.Claim.ID, &job.Claim.ExpiresAt, &payload, &job.ReceivedAt, &outcomes)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return nil, nil
 	}
@@ -210,6 +220,11 @@ func (repo Repository) ClaimPendingWebhookEvent(ctx context.Context, lease time.
 	if err := json.Unmarshal(payload, &job.Payload); err != nil || job.Payload == nil {
 		job.Payload = map[string]any{}
 	}
+	if len(outcomes) > 0 {
+		if err := json.Unmarshal(outcomes, &job.Outcomes); err != nil {
+			job.invalidCheckpoints = true
+		}
+	}
 	return &job, nil
 }
 
@@ -218,25 +233,66 @@ func (repo Repository) ProcessWebhookPayload(ctx context.Context, job webhookEve
 		return WebhookResponse{}, errWebhookClaimLost
 	}
 	ctx = context.WithValue(ctx, webhookEventClaimContextKey{}, job.Claim)
+	if job.invalidCheckpoints {
+		err := repo.finishWebhookItems(ctx, job.Claim, webhookReceiptOutcome{Status: "failed", Reason: "invalid_item_checkpoints"})
+		return WebhookResponse{OK: err == nil, EventID: job.Claim.ID, Warnings: []string{"invalid_item_checkpoints"}}, err
+	}
 
 	changes := extractLeadgenChanges(job.Payload)
 	messagingEvents := extractMessagingEvents(job.Payload)
+	if job.ReceivedAt.IsZero() {
+		job.ReceivedAt = time.Now().UTC()
+	}
+	outcomes := make([]webhookItemOutcome, 0, len(changes)+len(messagingEvents))
 	results := make([]LeadgenResult, 0, len(changes))
-	for _, change := range changes {
-		results = append(results, repo.processLeadgenChange(ctx, job.Payload, change))
+	for index, change := range changes {
+		key := webhookItemKey("lead", index)
+		outcome, err := repo.processWebhookItem(ctx, job, key, func(itemCtx context.Context, previous webhookItemOutcome, now time.Time) webhookItemOutcome {
+			result := repo.processLeadgenChange(itemCtx, change)
+			outcome := settleWebhookItem(previous, result.Status, result.itemReason, result.OrganizationID, job.ReceivedAt, now)
+			outcome.LeadID, outcome.Reentry = result.LeadID, result.Reentry
+			return outcome
+		})
+		if err != nil {
+			return WebhookResponse{}, err
+		}
+		outcomes = append(outcomes, outcome)
+		results = append(results, LeadgenResult{
+			Status: job.itemResponseStatus(key, outcome), Error: outcome.Reason, OrganizationID: outcome.Organization,
+			PageID: change.PageID, FormID: change.FormID, LeadgenID: change.LeadgenID,
+			LeadID: outcome.LeadID, Reentry: outcome.Reentry,
+			DetailsPending: outcome.DueAt != nil && (outcome.Reason == itemReasonProvider || outcome.Reason == itemReasonMapping),
+			durableSignal:  true,
+		})
 	}
 	messagingResults := make([]MessagingResult, 0, len(messagingEvents))
-	for _, event := range messagingEvents {
-		messagingResults = append(messagingResults, repo.processMessagingEvent(ctx, event))
+	for index, event := range messagingEvents {
+		key := webhookItemKey("message", index)
+		outcome, err := repo.processWebhookItem(ctx, job, key, func(itemCtx context.Context, previous webhookItemOutcome, now time.Time) webhookItemOutcome {
+			result := repo.processMessagingEvent(itemCtx, event)
+			outcome := settleWebhookItem(previous, result.Status, result.itemReason, result.OrganizationID, job.ReceivedAt, now)
+			outcome.ConversationID, outcome.MessageID = result.ConversationID, result.MessageID
+			return outcome
+		})
+		if err != nil {
+			return WebhookResponse{}, err
+		}
+		outcomes = append(outcomes, outcome)
+		messagingResults = append(messagingResults, MessagingResult{
+			Status: job.itemResponseStatus(key, outcome), Error: outcome.Reason, OrganizationID: outcome.Organization,
+			PageID: event.EntryID, Platform: event.Platform, ExternalMessageID: event.ExternalMessageID,
+			ConversationID: outcome.ConversationID, MessageID: outcome.MessageID,
+		})
 	}
 
-	status, organizationID, errorMessage, processed := aggregateWebhookResults(results, messagingResults)
+	receipt := summarizeWebhookItems(outcomes)
+	_, _, _, processed := aggregateWebhookResults(results, messagingResults)
 	var warnings []string
 	if len(changes) == 0 && len(messagingEvents) == 0 {
-		errorMessage = "No supported Meta changes found"
+		receipt.Reason = "no_supported_changes"
 		warnings = []string{"no_supported_changes"}
 	}
-	if err := repo.FinishWebhookEvent(ctx, job.Claim, organizationID, status, errorMessage); err != nil {
+	if err := repo.finishWebhookItems(ctx, job.Claim, receipt); err != nil {
 		return WebhookResponse{}, err
 	}
 

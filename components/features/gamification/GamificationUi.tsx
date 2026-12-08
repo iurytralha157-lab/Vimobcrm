@@ -121,7 +121,7 @@ export function ConfigTab({
       data-responsive-tab
       aria-label={label}
       title={label}
-      className="h-8 shrink-0 gap-1.5 rounded-[6px] border-0 px-3 text-xs font-medium text-muted-foreground shadow-none transition-colors data-[state=active]:bg-[var(--app-surface-solid)] data-[state=active]:text-foreground data-[state=active]:shadow-none"
+      className="h-8 shrink-0 gap-1.5 rounded-[6px] border-0 px-3 text-xs font-light text-muted-foreground shadow-none transition-colors data-[state=active]:bg-[var(--app-surface-solid)] data-[state=active]:text-foreground data-[state=active]:shadow-none"
     >
       <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
       <span className="app-responsive-tab-label">{label}</span>
@@ -190,7 +190,7 @@ export function PanelTitle({
     <div className="flex items-center justify-between gap-3">
       <div>
         <p className="text-[10px] font-normal text-primary">{eyebrow}</p>
-        <h2 className="mt-1 text-lg font-medium">{title}</h2>
+        <h2 className="mt-1 text-[16px] font-normal">{title}</h2>
       </div>
       {showIcon && <Icon className="h-5 w-5 shrink-0 text-primary" />}
     </div>
@@ -227,7 +227,7 @@ export function EmptyPanel({
       )}
     >
       <Trophy className="mb-3 h-8 w-8 opacity-35" />
-      <p className="text-sm font-medium">{title}</p>
+      <p className="text-[13px] font-normal">{title}</p>
     </div>
   );
 }

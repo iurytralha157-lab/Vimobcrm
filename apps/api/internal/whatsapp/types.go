@@ -69,25 +69,41 @@ func redactWhatsAppSessionSettings(settings map[string]any) map[string]any {
 	}
 	safe := make(map[string]any, len(settings))
 	for key, value := range settings {
-		normalized := strings.ToLower(strings.TrimSpace(key))
-		if normalized == "token" ||
-			strings.Contains(normalized, "webhook_url") ||
+		// Providers use snake_case, camelCase and header-style names.
+		normalized := strings.Map(func(r rune) rune {
+			if r == '_' || r == '-' || r == ' ' {
+				return -1
+			}
+			return r
+		}, strings.ToLower(strings.TrimSpace(key)))
+		if strings.Contains(normalized, "webhookurl") ||
 			strings.Contains(normalized, "token") ||
 			strings.Contains(normalized, "secret") ||
 			strings.Contains(normalized, "password") ||
-			strings.Contains(normalized, "api_key") ||
 			strings.Contains(normalized, "apikey") ||
-			strings.Contains(normalized, "qr_code") {
+			strings.Contains(normalized, "credential") ||
+			strings.Contains(normalized, "qrcode") ||
+			normalized == "authorization" {
 			continue
 		}
-		switch typed := value.(type) {
-		case map[string]any:
-			safe[key] = redactWhatsAppSessionSettings(typed)
-		default:
-			safe[key] = value
-		}
+		safe[key] = redactWhatsAppSessionValue(value)
 	}
 	return safe
+}
+
+func redactWhatsAppSessionValue(value any) any {
+	switch typed := value.(type) {
+	case map[string]any:
+		return redactWhatsAppSessionSettings(typed)
+	case []any:
+		safe := make([]any, len(typed))
+		for index, item := range typed {
+			safe[index] = redactWhatsAppSessionValue(item)
+		}
+		return safe
+	default:
+		return value
+	}
 }
 
 type OwnerRef struct {

@@ -323,7 +323,7 @@ function AudiencePicker({
 
         <ScrollArea className="mt-2 h-44">
           {isLoading ? (
-            <div className="flex h-full items-center justify-center text-sm text-muted-foreground" role="status" aria-live="polite">
+            <div className="flex h-full items-center justify-center text-[12px] font-light text-muted-foreground" role="status" aria-live="polite">
               <Loader2 className="mr-2 h-4 w-4 animate-spin" />
               Carregando público...
             </div>
@@ -343,7 +343,7 @@ function AudiencePicker({
               </Button>
             </div>
           ) : filteredOptions.length === 0 ? (
-            <div className="flex h-full items-center justify-center px-4 text-center text-sm text-muted-foreground">
+            <div className="flex h-full items-center justify-center px-4 text-center text-[12px] font-light text-muted-foreground">
               Nenhum resultado encontrado.
             </div>
           ) : (
@@ -372,7 +372,7 @@ function AudiencePicker({
                       {checked ? <Check className="h-3.5 w-3.5" /> : null}
                     </span>
                     <span className="min-w-0">
-                      <span className="block truncate text-sm font-medium">{option.name}</span>
+                      <span className="block truncate text-[13px] font-normal">{option.name}</span>
                       {option.detail ? (
                         <span className="block truncate text-xs text-muted-foreground">{option.detail}</span>
                       ) : null}
@@ -769,12 +769,12 @@ export function HomePublicationsContent() {
       {publicationsQuery.isLoading ? (
         <div className="app-card flex min-h-64 items-center justify-center" role="status" aria-live="polite">
           <Loader2 className="mr-2 h-5 w-5 animate-spin text-primary" />
-          <span className="text-sm text-muted-foreground">Carregando rascunhos...</span>
+          <span className="text-[12px] font-light text-muted-foreground">Carregando rascunhos...</span>
         </div>
       ) : publicationsQuery.error ? (
         <div className="app-card p-6 text-center" role="alert">
           <p className="text-sm font-normal">Não foi possível carregar os rascunhos.</p>
-          <p className="mt-1 text-sm text-muted-foreground">
+          <p className="mt-1 text-[12px] font-light text-muted-foreground">
             {publicationsQuery.error instanceof Error ? publicationsQuery.error.message : 'Tente novamente.'}
           </p>
           <Button

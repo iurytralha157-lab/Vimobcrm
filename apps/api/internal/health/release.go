@@ -9,7 +9,7 @@ const releaseHeader = "X-Vimob-Release-Sha"
 // fail-closed so local builds and malformed values never expose arbitrary data.
 var releaseSHA = unversionedRelease
 
-func currentRelease() string {
+func ReleaseSHA() string {
 	return normalizeReleaseSHA(releaseSHA)
 }
 

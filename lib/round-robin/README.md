@@ -1,6 +1,6 @@
 # Horário da fila e bolsão privado
 
-`operating-schedule.ts` cria somente um rascunho: nenhum fuso, dia ou horário é escolhido automaticamente. O editor exige uma escala explícita para filas novas. Filas existentes sem `settings.operating_schedule` continuam legadas até uma alteração explícita. Uma semana inteira fechada é válida após definir o fuso; a captura continua ativa e os leads aguardam no bolsão.
+`operating-schedule.ts` cria o rascunho quando a pessoa escolhe **Definir horário da fila**. Filas novas e existentes sem `settings.operating_schedule` continuam usando o funcionamento padrão até essa escolha. Fuso, dias e horários são definidos explicitamente. Uma semana inteira fechada é válida após definir o fuso. A captura continua ativa e os leads aguardam no bolsão.
 
 O contrato de `operating_schedule` v1 é validado em `lib/validation/queue-runtime.ts`: fuso IANA, sete dias únicos de 0 a 6, horários `HH:MM`, dia inteiro com horários nulos e turnos que podem atravessar a meia-noite. A disponibilidade efetiva, o fechamento/reabertura e as permissões são decisões do servidor. `settings.pool_notifications.enabled` é opt-in, desligado no rascunho novo e preservado sem valor nas filas legadas. O editor não envia mensagens.
 

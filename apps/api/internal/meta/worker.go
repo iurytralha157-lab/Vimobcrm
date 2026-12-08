@@ -23,12 +23,18 @@ type conversionFeedbackProcessor interface {
 	ProcessConversionFeedback(context.Context, int, time.Duration) error
 }
 
-func (handler Handler) StartWebhookWorker(ctx context.Context, logger *slog.Logger) {
+type webhookClaimReleaser interface {
+	ReleaseWebhookEvent(context.Context, webhookEventClaim) error
+}
+
+func (handler Handler) StartWebhookWorker(ctx context.Context, logger *slog.Logger) <-chan struct{} {
 	if logger == nil {
 		logger = slog.Default()
 	}
 
+	done := make(chan struct{})
 	go func() {
+		defer close(done)
 		timer := time.NewTimer(10 * time.Second)
 		defer timer.Stop()
 
@@ -43,31 +49,41 @@ func (handler Handler) StartWebhookWorker(ctx context.Context, logger *slog.Logg
 				err = handler.ProcessPendingWebhookEvents(ctx)
 				timer.Reset(metaWebhookWorkerInterval)
 			}
-			if err != nil && ctx.Err() == nil {
+			if err != nil {
+				if errors.Is(err, errWebhookReleaseFailed) {
+					logger.Error("meta webhook worker stalled", "phase", "shutdown_claim_release")
+					continue
+				}
+				if ctx.Err() != nil {
+					return
+				}
 				if errors.Is(err, errMetaWebhookSubscriptionReconcile) {
-					logger.Warn("meta webhook subscription reconciliation incomplete", "error", err)
+					logger.Warn("meta webhook worker stalled", "phase", "subscription_reconcile")
 				} else {
-					logger.Error("meta webhook worker failed", "error", err)
+					logger.Error("meta webhook worker stalled", "phase", "inbox")
 				}
 			}
 		}
 	}()
+	return done
 }
 
-func (handler Handler) StartConversionFeedbackWorker(ctx context.Context, logger *slog.Logger) {
+func (handler Handler) StartConversionFeedbackWorker(ctx context.Context, logger *slog.Logger) <-chan struct{} {
 	settings := handler.config.normalizedConversionFeedbackWorkerSettings()
 	if !settings.Enabled {
-		return
+		return nil
 	}
 	processor, ok := handler.repo.(conversionFeedbackProcessor)
 	if !ok {
-		return
+		return nil
 	}
 	if logger == nil {
 		logger = slog.Default()
 	}
 
+	done := make(chan struct{})
 	go func() {
+		defer close(done)
 		timer := time.NewTimer(settings.Interval)
 		defer timer.Stop()
 
@@ -77,12 +93,13 @@ func (handler Handler) StartConversionFeedbackWorker(ctx context.Context, logger
 				return
 			case <-timer.C:
 				if err := processor.ProcessConversionFeedback(ctx, settings.Batch, settings.Lease); err != nil && !errors.Is(err, context.Canceled) {
-					logger.Error("meta conversion feedback worker failed", "error", err)
+					logger.Error("meta conversion feedback worker stalled", "phase", "feedback_outbox")
 				}
 				timer.Reset(settings.Interval)
 			}
 		}
 	}()
+	return done
 }
 
 func (handler Handler) ProcessPendingWebhookEvents(ctx context.Context) error {
@@ -104,6 +121,9 @@ func (handler Handler) ProcessPendingWebhookEvents(ctx context.Context) error {
 
 func (handler Handler) processPendingWebhookQueue(ctx context.Context) error {
 	for i := 0; i < metaWebhookWorkerBatch; i++ {
+		if err := ctx.Err(); err != nil {
+			return err
+		}
 		// Reserve only when a processor is available. Rows waiting behind a
 		// slow provider call must not start their lease as part of a batch.
 		claimCtx, cancel := context.WithTimeout(ctx, metaWebhookDatabaseTimeout)
@@ -136,6 +156,18 @@ func (handler Handler) processWebhookJob(ctx context.Context, job webhookEventJo
 
 	finishCtx, cancelFinish := context.WithTimeout(context.WithoutCancel(ctx), metaWebhookDatabaseTimeout)
 	defer cancelFinish()
+	if ctx.Err() != nil {
+		// A shutdown is not a failed attempt. Leave ownership with the lease
+		// timeout if the database cannot durably release it before the drain.
+		releaser, ok := handler.repo.(webhookClaimReleaser)
+		if !ok {
+			return errWebhookReleaseFailed
+		}
+		if err := releaser.ReleaseWebhookEvent(finishCtx, job.Claim); err != nil && !errors.Is(err, errWebhookClaimLost) {
+			return errWebhookReleaseFailed
+		}
+		return nil
+	}
 	finishErr := handler.repo.FinishWebhookEvent(finishCtx, job.Claim, "", "failed", err.Error())
 	if finishErr != nil && !errors.Is(finishErr, errWebhookClaimLost) {
 		return fmt.Errorf("finish failed Meta webhook event: %w", finishErr)

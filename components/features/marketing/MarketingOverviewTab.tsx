@@ -5,20 +5,20 @@ import { cn } from "@/lib/utils";
 
 import { MarketingBestCreatives, MarketingCreativeSpotlight } from "./MarketingCreativeSpotlight";
 import { MarketingLeadsChart } from "./MarketingLeadsChart";
-import { campaignStatusLabel, formatCompact, formatCount, formatMoney, formatPercent, isActiveStatus, percentOf, ratio } from "./marketing-format";
+import { campaignStatusLabel, formatCompact, formatCount, formatMoney, formatPercent, isActiveStatus, percentOf } from "./marketing-format";
 import { allCreatives, rankPaidCreatives, type MarketingModel } from "./marketing-model";
 import type { MarketingTabHrefs } from "./marketing-tabs";
-import { EmptyNote, INK, KpiCard, KpiRow, NEUTRAL_SOFT, Panel, ProviderBadge, StatTile, StatusPill } from "./marketing-ui";
+import { EmptyNote, INK, KpiCard, KpiRow, NEUTRAL_SOFT, PANEL_SOFT, Panel, ProviderBadge, StatTile, StatusPill } from "./marketing-ui";
 
-const TH = "whitespace-nowrap px-2 pb-2 text-right text-[12px] font-light text-[var(--app-text-secondary)]";
-const TD = "whitespace-nowrap px-2 py-2.5 text-right text-[12px] font-light tabular-nums text-[var(--app-text-primary)]";
+const TH = "whitespace-nowrap px-1.5 py-1.5 text-right text-[12px] font-light text-[var(--app-text-secondary)]";
+const TD = "whitespace-nowrap px-1.5 py-2 text-right text-[12px] font-light tabular-nums text-[var(--app-text-primary)]";
 
 export function MarketingOverviewTab({ model, tabHrefs }: { model: MarketingModel; tabHrefs: MarketingTabHrefs }) {
   const data = model.insightsQuery.data!;
   const summary = data.summary;
   const currency = summary.currency;
   const leads = summary.crmAttributedLeads;
-  const realCpl = ratio(summary.totalSpend, leads);
+  const realCpl = summary.avgCpl;
   const daily = data.dailyData;
   const creatives = useMemo(() => allCreatives(model), [model]);
   const ranked = rankPaidCreatives(creatives);
@@ -30,9 +30,9 @@ export function MarketingOverviewTab({ model, tabHrefs }: { model: MarketingMode
     <div className="grid items-start gap-3 xl:grid-cols-[minmax(0,1fr)_300px]">
       <div className="min-w-0 space-y-3">
         <KpiRow>
-          <KpiCard label="Investimento" value={formatMoney(summary.totalSpend, currency, 0)} note={`CPM ${formatMoney(summary.cpm, currency)}`} href={tabHrefs.paid} spark={daily.map((row) => row.spend)} />
+          <KpiCard label="Investimento" value={formatMoney(summary.totalSpend, currency)} note={`CPM ${formatMoney(summary.cpm, currency)}`} href={tabHrefs.paid} spark={summary.totalSpend === null ? undefined : daily.map((row) => row.spend)} />
           <KpiCard label="Leads no CRM" value={formatCount(leads)} note={`${formatCount(summary.totalLinkClicks)} cliques no link`} href={tabHrefs.acquisition} spark={daily.map((row) => row.crmAttributedLeads)} />
-          <KpiCard label="CPL real" value={formatMoney(realCpl, currency)} note={`CTR ${formatPercent(summary.ctr)}`} href={tabHrefs.paid} spark={daily.map((row) => (row.crmAttributedLeads ? row.spend / row.crmAttributedLeads : 0))} />
+          <KpiCard label="CPL real" value={formatMoney(realCpl, currency)} note={`CTR ${formatPercent(summary.ctr)}`} href={tabHrefs.paid} spark={realCpl === null ? undefined : daily.map((row) => (row.crmAttributedLeads ? row.spend / row.crmAttributedLeads : 0))} />
           <KpiCard
             label="Vendas no CRM"
             value={formatCount(summary.crmSalesCount)}
@@ -49,8 +49,8 @@ export function MarketingOverviewTab({ model, tabHrefs }: { model: MarketingMode
           currency={currency}
           stats={
             <div className="grid grid-cols-2 gap-2 md:grid-cols-5">
-              <StatTile label="Meta e Google" value={formatCount(summary.reportedResults)} note="Informado pelas plataformas" />
-              <StatTile label="Chegaram no CRM" value={formatCount(leads)} note={`${formatCount(summary.captureGap)} não chegaram`} />
+              <StatTile label="Resultados da Meta" value={formatCount(summary.reportedResults)} note="Ações de lead e conversas" />
+              <StatTile label="Leads no CRM" value={formatCount(leads)} note={`Diferença a conferir (${formatCount(summary.captureGap)})`} />
               <StatTile label="Ganhos do funil" value={formatCount(summary.totalWon)} note={`${formatPercent(percentOf(summary.totalWon, leads))} dos leads`} highlight />
               <StatTile label="Ainda em aberto" value={formatCount(summary.totalOpen)} note={`${formatPercent(percentOf(summary.totalOpen, leads))} dos leads`} />
               <StatTile label="Perdidos" value={formatCount(summary.totalLost)} note={`${formatPercent(percentOf(summary.totalLost, leads))} dos leads`} />
@@ -73,8 +73,8 @@ export function MarketingOverviewTab({ model, tabHrefs }: { model: MarketingMode
             </div>
           </Panel>
           {[
-            { title: "Formulários", value: summary.metaReportedLeads, bar: "bg-primary" },
-            { title: "Conversas", value: summary.metaReportedConversations, bar: INK },
+            { title: "Leads reportados pela Meta", value: summary.metaReportedLeads, bar: "bg-primary", crmLabel: "Formulários confirmados no CRM", crmValue: summary.crmConfirmedFormLeads },
+            { title: "Conversas da Meta", value: summary.metaReportedConversations, bar: INK, crmLabel: "Leads de WhatsApp pago no CRM", crmValue: summary.crmPaidWhatsAppLeads },
           ].map((item) => (
             <Panel key={item.title} title={item.title}>
               <p className="text-[12px] font-light text-[var(--app-text-secondary)]">{formatCount(item.value)} resultados</p>
@@ -85,6 +85,12 @@ export function MarketingOverviewTab({ model, tabHrefs }: { model: MarketingMode
               <div className={cn("mt-1 h-1.5 overflow-hidden rounded-full", NEUTRAL_SOFT)} aria-hidden="true">
                 <span className={cn("block h-full rounded-full", item.bar)} style={{ width: `${percentOf(item.value, totalResults) ?? 0}%` }} />
               </div>
+              {item.crmValue !== undefined ? (
+                <p className="mt-3 flex justify-between gap-2 text-[12px] font-light text-[var(--app-text-secondary)]">
+                  <span>{item.crmLabel}</span>
+                  <span className="tabular-nums text-[var(--app-text-primary)]">{formatCount(item.crmValue)}</span>
+                </p>
+              ) : null}
             </Panel>
           ))}
         </div>
@@ -94,12 +100,12 @@ export function MarketingOverviewTab({ model, tabHrefs }: { model: MarketingMode
             <EmptyNote>Nenhuma campanha no período.</EmptyNote>
           ) : (
             <div className="overflow-x-auto">
-              <table className="w-full min-w-[780px] border-collapse">
+              <table className="w-full min-w-[740px] border-collapse">
                 <thead>
                   <tr className="border-b border-[var(--app-border)]">
                     <th className={cn(TH, "pl-0 text-left")}>Campanha</th>
                     {["Investido", "Impressões", "CPM", "CTR", "Leads", "CPL real", "Qualificados", "Custo por qualif.", "Vendas no período"].map((label) => (
-                      <th key={label} className={TH}>{label}</th>
+                      <th key={label} className={cn(TH, (label === "Leads" || label === "CPL real") && PANEL_SOFT)}>{label}</th>
                     ))}
                     <th className={cn(TH, "pr-0 text-left")}>Situação</th>
                   </tr>
@@ -113,12 +119,12 @@ export function MarketingOverviewTab({ model, tabHrefs }: { model: MarketingMode
                           <span className="truncate" title={campaign.campaign_name}>{campaign.campaign_name}</span>
                         </span>
                       </td>
-                      <td className={TD}>{formatMoney(campaign.spend, campaign.currency, 0)}</td>
+                      <td className={TD}>{formatMoney(campaign.spend, campaign.currency)}</td>
                       <td className={TD}>{formatCompact(campaign.impressions)}</td>
                       <td className={TD}>{formatMoney(campaign.cpm, campaign.currency)}</td>
                       <td className={TD}>{formatPercent(campaign.ctr)}</td>
-                      <td className={TD}>{formatCount(campaign.crm_attributed_leads)}</td>
-                      <td className={TD}>{formatMoney(ratio(campaign.spend, campaign.crm_attributed_leads), campaign.currency)}</td>
+                      <td className={cn(TD, PANEL_SOFT)}>{formatCount(campaign.crm_attributed_leads)}</td>
+                      <td className={cn(TD, PANEL_SOFT)}>{formatMoney(campaign.cpl, campaign.currency)}</td>
                       <td className={TD}>{formatCount(campaign.qualified_count)}</td>
                       <td className={TD}>{formatMoney(campaign.cpql, campaign.currency)}</td>
                       <td className={TD}>{formatCount(campaign.sales_count)}</td>
@@ -133,7 +139,7 @@ export function MarketingOverviewTab({ model, tabHrefs }: { model: MarketingMode
           )}
         </Panel>
       </div>
-      <aside className="min-w-0 space-y-3">
+      <aside className="grid min-w-0 items-start gap-3 md:grid-cols-2 xl:grid-cols-1">
         <MarketingCreativeSpotlight key={spotlight.slice(0, 6).map((creative) => creative.id).join(",")} creatives={spotlight} />
         <MarketingBestCreatives creatives={ranked} />
       </aside>
