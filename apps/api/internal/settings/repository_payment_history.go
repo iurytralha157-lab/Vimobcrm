@@ -17,7 +17,7 @@ const paymentHistoryProjection = `
 		'asaas_payment_id', p.asaas_payment_id,
 		'asaas_subscription_id', p.asaas_subscription_id,
 		'billing_intent_id', p.billing_intent_id,
-		'plan_id', coalesce(intent.plan_id, capability.plan_id),
+		'plan_id', coalesce(intent.pending_plan_id, capability.plan_id),
 		'plan_name', historical_plan.name,
 		'billing_type', p.billing_type,
 		'status', p.status,
@@ -65,7 +65,7 @@ const paymentHistoryFrom = `
 		on intent.id = p.billing_intent_id
 		and intent.organization_id = p.organization_id
 	left join public.admin_subscription_plans historical_plan
-		on historical_plan.id = coalesce(intent.plan_id, capability.plan_id)
+		on historical_plan.id = coalesce(intent.pending_plan_id, capability.plan_id)
 	left join public.billing_payment_receipts receipt
 		on receipt.payment_id = p.id
 		and receipt.organization_id = p.organization_id

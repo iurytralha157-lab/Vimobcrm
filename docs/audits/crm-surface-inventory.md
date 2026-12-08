@@ -1,7 +1,7 @@
 # Inventario canonico de superficies do CRM
 
 Gerado por `node scripts/audits/inventory-crm-surfaces.mjs --write`.
-O conteudo e deterministico para o digest `aaa48e1cacd8dda4292e854d3d5ded88b96ad132362f1eb182fb044ef9f1ca29`.
+O conteudo e deterministico para o digest `0e8afa318e9a75cce48ce4f4a88930590bcc4ba4d798b110c11e4b55d088c4d2`.
 
 ## Denominadores
 

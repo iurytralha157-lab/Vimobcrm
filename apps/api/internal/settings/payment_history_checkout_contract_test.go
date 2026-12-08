@@ -8,7 +8,7 @@ import (
 func TestPaymentHistoryOnlyExposesResolvableInternalCheckoutLinks(t *testing.T) {
 	required := []string{
 		"private.billing_payment_checkout_is_resolvable(p.id)",
-		"coalesce(intent.plan_id, capability.plan_id)",
+		"coalesce(intent.pending_plan_id, capability.plan_id)",
 		"p.bank_slip_registration_cancelled_due_date is not distinct from p.due_date",
 		"'DUNNING_REQUESTED'",
 		"'DUNNING_RECEIVED'",
