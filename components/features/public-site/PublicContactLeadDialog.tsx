@@ -2,6 +2,7 @@
 
 import type { CSSProperties, KeyboardEvent as ReactKeyboardEvent } from "react";
 import { useEffect, useId, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { X } from "lucide-react";
 
 import { trackEvent } from "@/hooks/useTracking";
@@ -34,6 +35,7 @@ export function PublicContactLeadDialog({
   variant = "button",
 }: Readonly<PublicContactLeadDialogProps>) {
   const [open, setOpen] = useState(false);
+  const [portalTarget, setPortalTarget] = useState<HTMLElement | null>(null);
   const titleId = useId();
   const descriptionId = useId();
   const triggerRef = useRef<HTMLButtonElement>(null);
@@ -58,6 +60,11 @@ export function PublicContactLeadDialog({
   }
 
   function openDialog() {
+    // The overlay is fixed to the viewport. A transformed or animated ancestor
+    // (a reveal section, a card) would otherwise become its containing block
+    // and clip the form, so it is rendered at the site root that owns the
+    // theme variables instead of next to the trigger.
+    setPortalTarget(findSiteThemeRoot(triggerRef.current));
     setOpen(true);
     void trackEvent({
       organizationId,
@@ -117,7 +124,7 @@ export function PublicContactLeadDialog({
         {variant !== "floating" ? <span>{triggerLabel}</span> : null}
       </button>
 
-      {open ? (
+      {open && portalTarget ? createPortal(
         <div
           className="fixed inset-0 z-[90] flex items-center justify-center bg-[var(--site-modal-overlay)] px-4 py-6"
           onMouseDown={(event) => {
@@ -167,10 +174,18 @@ export function PublicContactLeadDialog({
               />
             </div>
           </div>
-        </div>
+        </div>,
+        portalTarget,
       ) : null}
     </>
   );
+}
+
+function findSiteThemeRoot(trigger: HTMLElement | null): HTMLElement {
+  for (let node = trigger?.parentElement ?? null; node; node = node.parentElement) {
+    if (node.style.getPropertyValue("--site-modal-overlay")) return node;
+  }
+  return document.body;
 }
 
 function WhatsAppIcon({ className, style }: Readonly<{ className?: string; style?: CSSProperties }>) {

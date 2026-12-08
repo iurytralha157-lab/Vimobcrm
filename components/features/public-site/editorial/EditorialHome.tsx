@@ -198,13 +198,10 @@ export function EditorialHome({
         <div className="ed-kb" style={{ opacity: 0.45 }}><img src={heroImage} alt="" loading="lazy" decoding="async" /></div>
         <div className="ed-shade" />
         <div className="ed-wrap ed-split" style={{ position: "relative", zIndex: 2, paddingTop: 140, paddingBottom: 140, display: "grid", gridTemplateColumns: "1.2fr 1fr", gap: 60, alignItems: "center" }}>
-          <h2 className="ed-serif ed-h1 ed-rv" style={{ margin: 0, fontSize: 60, lineHeight: 1 }}>Vamos encontrar o <em>seu</em> próximo endereço?</h2>
-          <div className="ed-rv ed-form" style={{ background: "#fff", color: "var(--ed-ink)", borderRadius: 8, padding: 32 }}>
-            <div className="ed-serif" style={{ fontSize: 28 }}>A gente te liga.</div>
-            <p className="ed-muted" style={{ margin: "4px 0 18px", fontSize: 13 }}>Deixe seu contato para a equipe te ligar e ajudar a marcar uma visita.</p>
-            <PublicContactForm organizationId={site.organization_id} primaryColor={colors.accent} privacyHref={href("/politica-de-privacidade")} siteTitle={getSiteTitle(site)} />
+          <div className="ed-rv">
+            <h2 className="ed-serif ed-h1" style={{ margin: 0, fontSize: 60, lineHeight: 1 }}>Vamos encontrar o <em>seu</em> próximo endereço?</h2>
             {phoneHref || whatsAppHref || address ? (
-              <div style={{ marginTop: 20, paddingTop: 16, borderTop: "1px solid var(--ed-line)", fontSize: 13, lineHeight: 1.6, overflowWrap: "anywhere" }}>
+              <div style={{ marginTop: 28, maxWidth: 460, fontSize: 15, lineHeight: 1.6, overflowWrap: "anywhere" }}>
                 {phoneHref || whatsAppHref ? (
                   <p style={{ margin: 0 }}>
                     Prefere falar agora?{" "}
@@ -216,11 +213,16 @@ export function EditorialHome({
                 {address ? (
                   <p style={{ margin: phoneHref || whatsAppHref ? "8px 0 0" : 0 }}>
                     <strong>Visite nossa imobiliária</strong><br />
-                    <span className="ed-muted">{address}</span>
+                    <span className="ed-muted-d">{address}</span>
                   </p>
                 ) : null}
               </div>
             ) : null}
+          </div>
+          <div className="ed-rv ed-form" style={{ background: "#fff", color: "var(--ed-ink)", borderRadius: 8, padding: 32 }}>
+            <div className="ed-serif" style={{ fontSize: 28 }}>A gente te liga.</div>
+            <p className="ed-muted" style={{ margin: "4px 0 18px", fontSize: 13 }}>Deixe seu contato para a equipe te ligar e ajudar a marcar uma visita.</p>
+            <PublicContactForm organizationId={site.organization_id} primaryColor={colors.accent} privacyHref={href("/politica-de-privacidade")} siteTitle={getSiteTitle(site)} />
           </div>
         </div>
       </section>

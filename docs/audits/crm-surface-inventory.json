@@ -7,7 +7,7 @@
     "overlayDefinition": "cada raiz Dialog/AlertDialog/Sheet/DropdownMenu/Popover importada da primitiva UI, fora de components/ui",
     "routeDefinition": "cada app/**/page.tsx; grupos (x) e slots @x nao compoem a URL"
   },
-  "sourceDigestSha256": "0e8afa318e9a75cce48ce4f4a88930590bcc4ba4d798b110c11e4b55d088c4d2",
+  "sourceDigestSha256": "da59998d8ee1b6cd2b19b17f22ea4600caffcb68b289b0131bcb8601ff9462c9",
   "stableIdIndex": {
     "schemaVersion": 1,
     "algorithm": "sha256/80-bit",
@@ -28125,10 +28125,10 @@
           "tag": "Link"
         },
         {
-          "id": "cta:d4f9a668365a38f78741",
+          "id": "cta:cfc7c908d2e6dd5c4443",
           "column": 11,
           "file": "components/features/public-site/editorial/EditorialHome.tsx",
-          "line": 250,
+          "line": 252,
           "owner": "EditorialAboutTeaser",
           "routes": [
             "/",
@@ -28144,10 +28144,10 @@
           "tag": "Link"
         },
         {
-          "id": "cta:d27aeb64072174ae7ee1",
+          "id": "cta:efc21b0f6f44bef810fb",
           "column": 9,
           "file": "components/features/public-site/editorial/EditorialHome.tsx",
-          "line": 289,
+          "line": 291,
           "owner": "SectionHead",
           "routes": [
             "/",
@@ -28163,10 +28163,10 @@
           "tag": "Link"
         },
         {
-          "id": "cta:2592ef8e19effdb56b7f",
+          "id": "cta:d1a4854e389792532757",
           "column": 5,
           "file": "components/features/public-site/editorial/EditorialHome.tsx",
-          "line": 302,
+          "line": 304,
           "owner": "HelpCard",
           "routes": [
             "/",
@@ -28898,10 +28898,10 @@
           "tag": "button"
         },
         {
-          "id": "cta:9317336db5175e99e6ad",
+          "id": "cta:f2b485991af18706ac5e",
           "column": 7,
           "file": "components/features/public-site/PublicContactLeadDialog.tsx",
-          "line": 103,
+          "line": 110,
           "owner": "PublicContactLeadDialog",
           "routes": [
             "/",
@@ -28916,10 +28916,10 @@
           "tag": "button"
         },
         {
-          "id": "cta:a2564fe84d7bc2f39e89",
+          "id": "cta:3258f97e1d09cae7388b",
           "column": 15,
           "file": "components/features/public-site/PublicContactLeadDialog.tsx",
-          "line": 148,
+          "line": 155,
           "owner": "PublicContactLeadDialog",
           "routes": [
             "/",
@@ -52099,7 +52099,7 @@
         }
       ]
     },
-    "digestSha256": "0f7e30ac22e5c2690118dc996ed228e19082f5dbe16383687fa2a9f73eabd2b8"
+    "digestSha256": "03112f61dfc0ff46fbc689ff6c0abcf27f3f23f42c9be9a0a70b71e6dcf032bf"
   },
   "routes": [
     {

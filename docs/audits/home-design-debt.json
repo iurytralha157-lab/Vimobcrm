@@ -1,7 +1,7 @@
 {
   "schemaVersion": 2,
-  "sourceDigestSha256": "d69f3e131151decc404c2c58d7c79c1fd8784392d2a941c676b26ea2f040768c",
-  "surfaceInventoryDigestSha256": "0e8afa318e9a75cce48ce4f4a88930590bcc4ba4d798b110c11e4b55d088c4d2",
+  "sourceDigestSha256": "7c66758c0b855a18d32f54b71eec7a3d423adc23655111578328fadcabfb9f3c",
+  "surfaceInventoryDigestSha256": "da59998d8ee1b6cd2b19b17f22ea4600caffcb68b289b0131bcb8601ff9462c9",
   "scope": {
     "excluded": "components/ui, testes, stories e arquivos fora do grafo conservador do inventário de superfícies",
     "filesScanned": 715,
@@ -2044,7 +2044,7 @@
     },
     {
       "file": "components/features/public-site/editorial/EditorialHome.tsx",
-      "line": 202,
+      "line": 222,
       "match": "#fff",
       "priority": "P1",
       "rule": "hardcoded-color",
