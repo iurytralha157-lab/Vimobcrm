@@ -1,4 +1,5 @@
 import { createHash } from "node:crypto";
+import { getEditorialPurposes } from "@/lib/site/editorial-menu";
 import type { Metadata } from "next";
 import { headers } from "next/headers";
 import { notFound, redirect } from "next/navigation";
@@ -91,14 +92,17 @@ export async function renderPublicSiteRoute({
     return <PublicSiteMaintenance site={site} />;
   }
 
-  const [menuItems, searchFilters] = await Promise.all([
-    getPublicMenuItems(site.organization_id),
+  const editorial = isEditorialSite(site);
+  const [allMenuItems, searchFilters] = await Promise.all([
+    // O Editorial precisa saber quais itens do modelo foram desligados; os clássicos só usam os ativos.
+    getPublicMenuItems(site.organization_id, { includeInactive: editorial }),
     getPublicSearchFilters(site.organization_id),
   ]);
 
-  if (isEditorialSite(site)) {
-    return await renderEditorialRoute({ basePath, menuItems, route, site });
+  if (editorial) {
+    return await renderEditorialRoute({ basePath, menuItems: allMenuItems, route, site });
   }
+  const menuItems = allMenuItems.filter((item) => item.is_active !== false);
 
   if (route.kind === "home") {
     const data = await getPublicHomeData(site.organization_id);
@@ -196,12 +200,13 @@ async function renderEditorialRoute({
   site: PublicSiteConfig;
 }>) {
   const title = getSiteTitle(site);
+  const purposes = getEditorialPurposes(menuItems);
 
   if (route.kind === "home") {
     const data = await getPublicHomeData(site.organization_id);
     return (
       <EditorialShell basePath={basePath} isHome menuItems={menuItems} pageTitle={title} site={site}>
-        <EditorialHome basePath={basePath} data={data} site={site} />
+        <EditorialHome basePath={basePath} data={data} purposes={purposes} site={site} />
       </EditorialShell>
     );
   }
@@ -210,7 +215,7 @@ async function renderEditorialRoute({
     const data = await getPublicProperties(site.organization_id, normalizePropertiesQuery(route.query));
     return (
       <EditorialShell basePath={basePath} menuItems={menuItems} pageTitle={`Imóveis - ${title}`} site={site}>
-        <EditorialProperties basePath={basePath} data={data} query={route.query} site={site} />
+        <EditorialProperties basePath={basePath} data={data} purposes={purposes} query={route.query} site={site} />
       </EditorialShell>
     );
   }

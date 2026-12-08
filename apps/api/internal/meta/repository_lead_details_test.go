@@ -6,6 +6,7 @@ import (
 	"net/http/httptest"
 	"sync/atomic"
 	"testing"
+	"time"
 )
 
 func TestLeadDetailsFetchesGraphWhenWebhookFieldsHaveNoAnswers(t *testing.T) {
@@ -90,11 +91,10 @@ func TestLeadDetailsPreservesWebhookAnswersAndDummyClassification(t *testing.T) 
 	}
 }
 
-func TestLeadDetailsDoesNotWaitForOptionalGraphResources(t *testing.T) {
+func TestLeadDetailsKeepsProviderSnapshotWhenCreativeLookupFails(t *testing.T) {
 	var requests atomic.Int32
 	server := httptest.NewServer(http.HandlerFunc(func(writer http.ResponseWriter, request *http.Request) {
 		requests.Add(1)
-		t.Errorf("unexpected optional Graph request: %s", request.URL.Path)
 		writer.WriteHeader(http.StatusBadGateway)
 	}))
 	defer server.Close()
@@ -105,9 +105,16 @@ func TestLeadDetailsDoesNotWaitForOptionalGraphResources(t *testing.T) {
 		"creative_url": "https://example.invalid/fixture.png",
 		"field_data":   []any{map[string]any{"name": "full_name", "values": []any{"Fixture Contact"}}},
 	}}
+	startedAt := time.Now()
 	details, err := repo.leadDetails(context.Background(), change, metaIntegration{AccessToken: &token})
-	if err != nil || requests.Load() != 0 || details["ad_id"] != "fixture-ad" ||
+	if err != nil || details["ad_id"] != "fixture-ad" ||
 		details["creative_url"] != "https://example.invalid/fixture.png" {
-		t.Fatalf("intake did not keep the provider snapshot without optional network calls: %v", err)
+		t.Fatalf("intake did not keep the provider snapshot when the creative lookup failed: %v", err)
+	}
+	if requests.Load() == 0 {
+		t.Fatal("intake did not ask Meta for the creative of the ad")
+	}
+	if elapsed := time.Since(startedAt); elapsed > metaCreativeEnrichmentTimeout+2*time.Second {
+		t.Fatalf("creative lookup held the lead for %s", elapsed)
 	}
 }

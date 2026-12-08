@@ -305,7 +305,8 @@ func (handler Handler) PublicSiteData(w http.ResponseWriter, r *http.Request) {
 }
 
 func (handler Handler) ListPublicMenuItems(w http.ResponseWriter, r *http.Request) {
-	items, err := handler.repo.ListPublicMenuItems(r.Context(), r.URL.Query().Get("organization_id"))
+	query := r.URL.Query()
+	items, err := handler.repo.ListPublicMenuItems(r.Context(), query.Get("organization_id"), query.Get("include_inactive") == "true")
 	if err != nil {
 		writeSiteError(w, r, err)
 		return

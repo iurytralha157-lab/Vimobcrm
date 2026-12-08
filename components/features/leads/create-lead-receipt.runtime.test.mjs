@@ -150,6 +150,7 @@ test('actual import still reports malformed receipts as failures without countin
 
 function dialogFixture(saveResult, edit = false, changed = true, access = {}) {
   const uploads = [], saved = [], created = [], notices = [], states = [], closed = [], recoveries = [], updates = [], submissions = [];
+  const forms = [], draftSettledRef = { current: false };
   const session = { access_token: `header.${Buffer.from(JSON.stringify({ sub: 'synthetic-actor', session_id: 'synthetic-sid' })).toString('base64url')}.synthetic` };
   const submissionScope = createLeadImportScope();
   const submissionScopeKey = JSON.stringify([contactImportScopeKey(ORG_ID, 'synthetic-actor', getGlobalSignOutSessionId(session)), edit ? ID : null]);
@@ -176,11 +177,11 @@ function dialogFixture(saveResult, edit = false, changed = true, access = {}) {
     user: { id: 'synthetic-actor' },
     leadAttachmentsAPI: { upload: async (...args) => uploads.push(args) },
     toast: { warning: value => notices.push(value), success: value => notices.push(value), error: value => notices.push(value) },
-    draftKey: null, removeLeadDraft: () => {}, setPendingAttachments: () => {}, setDraftRestored: () => {}, setErrors: () => {},
+    draftKey: null, removeLeadDraft: () => {}, draftSettledRef, saveTimerRef: { current: null }, setFormData: value => forms.push(value), getEmptyFormData: () => ({ name: '' }), setPendingAttachments: () => {}, setDraftRestored: () => {}, setErrors: () => {},
     onSaved: lead => saved.push(lead), onCreated: leadId => created.push(leadId), onOpenChange: value => closed.push(value),
   };
   const submit = execute(`const ${submitDeclaration};`, dependencies, 'handleSubmit');
-  return { submit, uploads, saved, created, notices, states, closed, recoveries, updates, submissions, replaceSubmissionSession: () => {
+  return { submit, forms, draftSettledRef, uploads, saved, created, notices, states, closed, recoveries, updates, submissions, replaceSubmissionSession: () => {
     session.access_token = `header.${Buffer.from(JSON.stringify({ sub: 'synthetic-actor', session_id: 'replacement-sid' })).toString('base64url')}.synthetic`;
     submissionScope.activate(JSON.stringify([contactImportScopeKey(ORG_ID, 'synthetic-actor', getGlobalSignOutSessionId(session)), edit ? ID : null]));
   } };
@@ -211,6 +212,9 @@ test('actual dialog preserves full visible creation callback and attachment uplo
   assert.equal(f.uploads[0][0], ID);
   assert.deepEqual(f.saved, [lead]);
   assert.deepEqual(f.created, [ID]);
+  // Created lead: the draft is gone and the form is left blank for the next one.
+  assert.equal(f.draftSettledRef.current, true);
+  assert.deepEqual(f.forms, [{ name: '' }]);
 });
 
 test('actual dialog edit preserves existing Lead callback without emitting creation event', async () => {
@@ -252,6 +256,8 @@ test('dialog late creation after replacing submission SID cannot upload, publish
   pending.resolve({ id: ID, lead: { id: ID, can_operate: true }, leadVisible: true });
   await operation;
   assert.deepEqual(fixture.uploads, []); assert.deepEqual(fixture.created, []); assert.deepEqual(fixture.saved, []); assert.deepEqual(fixture.closed, []); assert.deepEqual(fixture.notices, []);
+  // The lead exists on the server, so its draft must not come back even though this submission was abandoned.
+  assert.equal(fixture.draftSettledRef.current, true);
 });
 
 test('actual backend event consumer preserves lead invalidation using only the limited receipt ID', () => {

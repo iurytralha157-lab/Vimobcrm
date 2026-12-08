@@ -49,6 +49,7 @@ export function EditorialFilters({
   neighborhoods,
   openAdvancedInitially = false,
   propertiesHref,
+  purposes = { rent: true, launch: true },
   types,
 }: Readonly<{
   cities: string[];
@@ -57,10 +58,14 @@ export function EditorialFilters({
   neighborhoods: string[];
   openAdvancedInitially?: boolean;
   propertiesHref: string;
+  purposes?: { rent: boolean; launch: boolean };
   types: string[];
 }>) {
   const router = useRouter();
   const [pending, startTransition] = useTransition();
+  // Uma finalidade desligada some dos botões, mas continua visível se o visitante já chegou filtrando por ela.
+  const purposeOptions = PURPOSES.filter((item) => item.value === initialQuery.finalidade
+    || ((item.value !== "locacao" || purposes.rent) && (item.value !== "lancamento" || purposes.launch)));
   const [open, setOpen] = useState<PopKey>(null);
   const [drawer, setDrawer] = useState(openAdvancedInitially);
   const [draft, setDraft] = useState<Query>(initialQuery);
@@ -139,7 +144,7 @@ export function EditorialFilters({
         <div className="ed-wrap" style={{ paddingTop: 16, paddingBottom: 14, display: "flex", flexDirection: "column", gap: 12 }}>
           <div style={{ display: "flex", gap: 10, alignItems: "center", flexWrap: "wrap" }}>
             <div className="ed-seg" role="group" aria-label="Finalidade" style={{ background: "#fff", height: 52, alignItems: "center", padding: 6 }}>
-              {PURPOSES.map((item) => (
+              {purposeOptions.map((item) => (
                 <button key={item.value} type="button" className={purpose === item.value ? "is-on" : undefined} aria-pressed={purpose === item.value} style={{ height: 40 }}
                   onClick={() => navigate({ ...query, finalidade: item.value, min_price: "", max_price: "" })}>
                   {item.label}

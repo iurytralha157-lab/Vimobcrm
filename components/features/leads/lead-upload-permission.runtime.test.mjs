@@ -13,7 +13,7 @@ function fixture(canOperate, permission = true, uploadFails = false) {
   const formData = { name: 'Synthetic', phone: '+5511999999999', email: '', message: '', feedback: '', source: 'manual',
     interest_property_ids: [], tag_ids: [], valor_interesse: '', person_type: 'individual', assigned_user_id: 'actor-a', pipeline_id: 'pipeline-a', stage_id: 'stage-a', deal_status: 'open' };
   const action = evaluateProduction('const ' + productionDeclaration('components/features/leads/CreateLeadDialog.tsx', node => ts.isVariableDeclaration(node) && node.name.getText() === 'handleSubmit'), {
-    accessBlocked: false, accessPending: false, submissionAttemptRef: { current: null }, submissionMountedRef: { current: true },
+    draftSettledRef: { current: false }, saveTimerRef: { current: null }, setFormData: () => {}, getEmptyFormData: () => ({}), accessBlocked: false, accessPending: false, submissionAttemptRef: { current: null }, submissionMountedRef: { current: true },
     isSubmitting: false, attachmentRecovery: null, editReadDenied: false, activeTab: 'management', isEditMode: false,
     setActiveTab() {}, showSection() {}, validateBasicStep: () => true, validateProfileStep: () => true, validateManagementStep: () => true,
     sensitiveProfileError: false, editBaseLeadRef: { current: null }, editBaseFormRef: { current: null }, formData,

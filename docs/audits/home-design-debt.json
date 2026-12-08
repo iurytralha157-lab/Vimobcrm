@@ -1,7 +1,7 @@
 {
   "schemaVersion": 2,
-  "sourceDigestSha256": "7c66758c0b855a18d32f54b71eec7a3d423adc23655111578328fadcabfb9f3c",
-  "surfaceInventoryDigestSha256": "da59998d8ee1b6cd2b19b17f22ea4600caffcb68b289b0131bcb8601ff9462c9",
+  "sourceDigestSha256": "6dd5b17ae79dff5f5d800a87f415a656b0e31b6055e20f0ed38ac564e7ebe748",
+  "surfaceInventoryDigestSha256": "2a7137d44b6cebd72c2ddf5dd7bc88c25a57e3ef24a723e5a2061194971409d9",
   "scope": {
     "excluded": "components/ui, testes, stories e arquivos fora do grafo conservador do inventário de superfícies",
     "filesScanned": 715,
@@ -1999,7 +1999,7 @@
     },
     {
       "file": "components/features/public-site/editorial/EditorialFilters.tsx",
-      "line": 141,
+      "line": 146,
       "match": "#fff",
       "priority": "P1",
       "rule": "hardcoded-color",
@@ -2008,7 +2008,7 @@
     },
     {
       "file": "components/features/public-site/editorial/EditorialFilters.tsx",
-      "line": 230,
+      "line": 235,
       "match": "#fff",
       "priority": "P1",
       "rule": "hardcoded-color",
@@ -2017,7 +2017,7 @@
     },
     {
       "file": "components/features/public-site/editorial/EditorialFilters.tsx",
-      "line": 243,
+      "line": 248,
       "match": "#fff",
       "priority": "P1",
       "rule": "hardcoded-color",
@@ -2044,7 +2044,7 @@
     },
     {
       "file": "components/features/public-site/editorial/EditorialHome.tsx",
-      "line": 222,
+      "line": 225,
       "match": "#fff",
       "priority": "P1",
       "rule": "hardcoded-color",
@@ -2071,7 +2071,7 @@
     },
     {
       "file": "components/features/public-site/editorial/EditorialProperties.tsx",
-      "line": 103,
+      "line": 106,
       "match": "#fff",
       "priority": "P1",
       "rule": "hardcoded-color",
@@ -3511,7 +3511,7 @@
     },
     {
       "file": "components/features/site/editor/SiteEditorLists.tsx",
-      "line": 101,
+      "line": 108,
       "match": "#454545",
       "priority": "P1",
       "rule": "hardcoded-color",
@@ -3520,7 +3520,7 @@
     },
     {
       "file": "components/features/site/editor/SiteEditorLists.tsx",
-      "line": 101,
+      "line": 108,
       "match": "bg-white",
       "priority": "P2",
       "rule": "hardcoded-surface",
@@ -3529,7 +3529,7 @@
     },
     {
       "file": "components/features/site/editor/SiteEditorLists.tsx",
-      "line": 101,
+      "line": 108,
       "match": "bg-white",
       "priority": "P2",
       "rule": "hardcoded-surface",
@@ -3538,7 +3538,7 @@
     },
     {
       "file": "components/features/site/editor/SiteEditorLists.tsx",
-      "line": 113,
+      "line": 120,
       "match": "#ff4529",
       "priority": "P1",
       "rule": "hardcoded-color",
@@ -3547,7 +3547,7 @@
     },
     {
       "file": "components/features/site/editor/SiteEditorLists.tsx",
-      "line": 119,
+      "line": 126,
       "match": "#666",
       "priority": "P1",
       "rule": "hardcoded-color",
@@ -3556,7 +3556,7 @@
     },
     {
       "file": "components/features/site/editor/SiteEditorLists.tsx",
-      "line": 119,
+      "line": 126,
       "match": "#d6331a",
       "priority": "P1",
       "rule": "hardcoded-color",
@@ -3565,7 +3565,7 @@
     },
     {
       "file": "components/features/site/editor/SiteEditorLists.tsx",
-      "line": 193,
+      "line": 262,
       "match": "#ff4529",
       "priority": "P1",
       "rule": "hardcoded-color",
@@ -3574,7 +3574,7 @@
     },
     {
       "file": "components/features/site/editor/SiteEditorLists.tsx",
-      "line": 229,
+      "line": 302,
       "match": "#f4f5f6",
       "priority": "P1",
       "rule": "hardcoded-color",
@@ -3583,7 +3583,7 @@
     },
     {
       "file": "components/features/site/editor/SiteEditorLists.tsx",
-      "line": 229,
+      "line": 302,
       "match": "#454545",
       "priority": "P1",
       "rule": "hardcoded-color",
@@ -3592,7 +3592,7 @@
     },
     {
       "file": "components/features/site/editor/SiteEditorLists.tsx",
-      "line": 229,
+      "line": 302,
       "match": "#ff4529",
       "priority": "P1",
       "rule": "hardcoded-color",
@@ -3601,7 +3601,7 @@
     },
     {
       "file": "components/features/site/editor/SiteEditorLists.tsx",
-      "line": 229,
+      "line": 302,
       "match": "#ff4529",
       "priority": "P1",
       "rule": "hardcoded-color",
@@ -3610,7 +3610,7 @@
     },
     {
       "file": "components/features/site/editor/SiteEditorLists.tsx",
-      "line": 229,
+      "line": 302,
       "match": "bg-white",
       "priority": "P2",
       "rule": "hardcoded-surface",
@@ -3619,7 +3619,7 @@
     },
     {
       "file": "components/features/site/editor/SiteEditorLists.tsx",
-      "line": 246,
+      "line": 323,
       "match": "#f4f5f6",
       "priority": "P1",
       "rule": "hardcoded-color",
@@ -3628,7 +3628,7 @@
     },
     {
       "file": "components/features/site/editor/SiteEditorLists.tsx",
-      "line": 246,
+      "line": 323,
       "match": "#d6331a",
       "priority": "P1",
       "rule": "hardcoded-color",
@@ -3637,7 +3637,7 @@
     },
     {
       "file": "components/features/site/editor/SiteEditorLists.tsx",
-      "line": 246,
+      "line": 323,
       "match": "bg-white",
       "priority": "P2",
       "rule": "hardcoded-surface",
@@ -3646,7 +3646,7 @@
     },
     {
       "file": "components/features/site/editor/SiteEditorLists.tsx",
-      "line": 250,
+      "line": 327,
       "match": "#f4f5f6",
       "priority": "P1",
       "rule": "hardcoded-color",
@@ -3655,7 +3655,7 @@
     },
     {
       "file": "components/features/site/editor/SiteEditorLists.tsx",
-      "line": 250,
+      "line": 327,
       "match": "bg-white",
       "priority": "P2",
       "rule": "hardcoded-surface",
@@ -3664,7 +3664,7 @@
     },
     {
       "file": "components/features/site/editor/SiteEditorLists.tsx",
-      "line": 253,
+      "line": 330,
       "match": "#ff4529",
       "priority": "P1",
       "rule": "hardcoded-color",
@@ -3673,7 +3673,7 @@
     },
     {
       "file": "components/features/site/editor/SiteEditorLists.tsx",
-      "line": 253,
+      "line": 330,
       "match": "#ff4529",
       "priority": "P1",
       "rule": "hardcoded-color",

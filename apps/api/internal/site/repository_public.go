@@ -161,7 +161,9 @@ func (repo Repository) PublicSiteData(ctx context.Context, organizationID string
 	}
 }
 
-func (repo Repository) ListPublicMenuItems(ctx context.Context, organizationID string) ([]SiteMenuItem, error) {
+// ListPublicMenuItems returns the active menu rows. The Editorial model asks
+// for the inactive ones too, to know which of its built-in items were turned off.
+func (repo Repository) ListPublicMenuItems(ctx context.Context, organizationID string, includeInactive ...bool) ([]SiteMenuItem, error) {
 	organizationID, ok := normalizeUUID(organizationID)
 	if !ok {
 		return nil, ErrInvalidInput
@@ -174,9 +176,9 @@ func (repo Repository) ListPublicMenuItems(ctx context.Context, organizationID s
 		select id::text, organization_id::text, label, link_type, href, position, open_in_new_tab, is_active, created_at::text
 		from public.site_menu_items
 		where organization_id = $1::uuid
-		  and is_active = true
+		  and (is_active = true or $2::boolean)
 		order by position asc, created_at asc, id asc
-	`, organizationID)
+	`, organizationID, len(includeInactive) > 0 && includeInactive[0])
 	if err != nil {
 		return nil, err
 	}

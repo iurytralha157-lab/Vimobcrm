@@ -12,7 +12,7 @@ function fixture() {
   const baseLead = { id: 'lead-a', organization_id: 'org-a', updated_at: '2026-10-16T10:00:00.000001Z' };
   const formData = { name: 'Draft', feedback: '', message: '', interest_property_ids: [], property_id: '', person_type: 'individual', gender: '', social_name: '', birth_date: '', cpf: '', rg: '', cnpj: '', corporate_name: '', trade_name: '', state_registration: '' };
   const state = { accessBlocked: false, accessPending: false, isSubmitting: false };
-  const dependencies = { submissionScope, submissionScopeKey: key, submissionAttemptRef: { current: null }, submissionMountedRef: { current: true },
+  const dependencies = { submissionScope, submissionScopeKey: key, draftSettledRef: { current: false }, saveTimerRef: { current: null }, setFormData: () => {}, getEmptyFormData: () => ({}), submissionAttemptRef: { current: null }, submissionMountedRef: { current: true },
     attachmentRecovery: null, editReadDenied: false, activeTab: 'interest', isEditMode: true, sensitiveProfileError: false,
     validateBasicStep: () => true, validateProfileStep: () => true, validateManagementStep: () => true,
     formData, editBaseLeadRef: { current: baseLead }, editBaseFormRef: { current: {} }, editableLead: baseLead,

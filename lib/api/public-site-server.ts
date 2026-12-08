@@ -308,12 +308,12 @@ export async function getPublicProperty(organizationId: string, propertyCode: st
   return data.property;
 }
 
-export async function getPublicMenuItems(organizationId: string) {
-  const cacheKey = publicCacheKey(["menu", organizationId]);
+export async function getPublicMenuItems(organizationId: string, { includeInactive = false }: { includeInactive?: boolean } = {}) {
+  const cacheKey = publicCacheKey([includeInactive ? "menu-all" : "menu", organizationId]);
 
   try {
     const response = await requestPublicAPI<Envelope<SiteMenuItem[]>>("/v1/public/site/menu-items", {
-      query: { organization_id: organizationId },
+      query: includeInactive ? { organization_id: organizationId, include_inactive: "true" } : { organization_id: organizationId },
       tags: [`public-site:${organizationId}:menu`],
     }, publicMenuItemListEnvelopeSchema, "public-site-server.menu");
     const items = response.data || [];

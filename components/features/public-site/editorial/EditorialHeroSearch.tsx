@@ -19,11 +19,14 @@ const ROOMS = [
 
 export function EditorialHeroSearch({
   propertiesHref,
+  purposes = { rent: true, launch: true },
   types,
 }: Readonly<{
   propertiesHref: string;
+  purposes?: { rent: boolean; launch: boolean };
   types: string[];
 }>) {
+  const tabs = TABS.filter((tab) => (tab.value !== "locacao" || purposes.rent) && (tab.value !== "lancamento" || purposes.launch));
   const router = useRouter();
   const [purpose, setPurpose] = useState("venda");
   const [rooms, setRooms] = useState("");
@@ -57,7 +60,7 @@ export function EditorialHeroSearch({
     >
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12, flexWrap: "wrap" }}>
         <div className="ed-seg" role="group" aria-label="Finalidade">
-          {TABS.map((tab) => (
+          {tabs.map((tab) => (
             <button key={tab.value} type="button" className={purpose === tab.value ? "is-on" : undefined} aria-pressed={purpose === tab.value} onClick={() => setPurpose(tab.value)}>
               {tab.label}
             </button>

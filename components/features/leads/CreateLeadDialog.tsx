@@ -202,8 +202,10 @@ export function CreateLeadDialog({
 
   // Save draft to localStorage with debounce
   const saveTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  // Once the lead exists there is no draft anymore: nothing may write it back until the form is opened again.
+  const draftSettledRef = useRef(false);
   useEffect(() => {
-    if (!open || !draftKey || hydratedFormIdentity !== formIdentity) return;
+    if (!open || !draftKey || draftSettledRef.current || hydratedFormIdentity !== formIdentity) return;
 
     if (isFormEmpty(formData)) {
       removeLeadDraft(draftKey);
@@ -233,6 +235,7 @@ export function CreateLeadDialog({
     const ready = isEditMode ? !isLoadingEditLead && !!persistedLead : pipelines.length > 0;
     if (!shouldInitializeLeadForm(initializedFormRef.current, formIdentity, ready)) return;
     initializedFormRef.current = formIdentity;
+    draftSettledRef.current = false;
     setHydratedFormIdentity(formIdentity);
     setAttachmentRecovery(null);
     setOpenSections([]);
@@ -319,7 +322,7 @@ export function CreateLeadDialog({
   const handleOpenChange = useCallback((nextOpen: boolean) => {
     if (!nextOpen && (submissionAttemptRef.current || isSubmitting)) return;
     if (!nextOpen && attachmentRecovery) { attachmentRecovery.onFinish(); return; }
-    if (!nextOpen && draftKey && !isFormEmpty(formData)) {
+    if (!nextOpen && draftKey && !draftSettledRef.current && !isFormEmpty(formData)) {
       try {
         localStorage.setItem(draftKey, JSON.stringify({ formData, activeTab }));
       } catch { /* quota exceeded - ignore */ }
@@ -428,6 +431,12 @@ export function CreateLeadDialog({
           profile: profileInput,
         });
 
+      if (!isEditMode) {
+        // The lead was created: drop the draft now, before any later step can leave early.
+        draftSettledRef.current = true;
+        if (saveTimerRef.current) clearTimeout(saveTimerRef.current);
+        removeLeadDraft(draftKey);
+      }
       let savedLead = 'lead' in savedResult ? savedResult.lead : savedResult;
       if (!isCurrentSubmission()) return;
       // The create endpoint does not take these answers yet; save them on the new lead right away.
@@ -470,7 +479,11 @@ export function CreateLeadDialog({
         setAttachmentRecovery(null);
         setPendingAttachments([]);
         if (savedLead) onSaved?.(savedLead as Lead);
-        if (!isEditMode) onCreated?.(savedResult.id);
+        if (!isEditMode) {
+          // Leave the form blank for the next lead, even where the dialog stays mounted while closed.
+          setFormData(getEmptyFormData());
+          onCreated?.(savedResult.id);
+        }
         onOpenChange(false);
       };
       if (failedFiles.length > 0) {
@@ -866,7 +879,6 @@ export function CreateLeadDialog({
             currentUserId={profile?.id}
             canAutoDistribute={hasPermission('distribution_manage')}
           />
-          {sourceField}
         </div>
       )}
     </LeadFormSection>
@@ -974,7 +986,7 @@ export function CreateLeadDialog({
                   fieldIdPrefix={fieldIdPrefix}
                   isSubmitting={isSubmitting}
                   updateField={updateField}
-                  sourceField={isEditMode ? sourceField : undefined}
+                  sourceField={sourceField}
                   phoneNotice={!isEditMode && !fromConversation ? <LeadPhoneMatchNotice phone={formData.phone} enabled={open && hasValidPhone && Boolean(formData.phone)} /> : null}
                 />
               </LeadFormSection>

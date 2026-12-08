@@ -109,6 +109,34 @@ func firstChildAttachmentVideoID(linkData map[string]any) string {
 	return ""
 }
 
+func firstVideoThumbnailURL(video map[string]any) string {
+	thumbnails := objectMap(video["thumbnails"])
+	for _, item := range anySlice(thumbnails["data"]) {
+		thumbnail := objectMap(item)
+		if url := firstURL(thumbnail["uri"]); url != "" {
+			return url
+		}
+	}
+	return ""
+}
+
+func firstAttachmentMediaURL(story map[string]any) string {
+	attachments := objectMap(story["attachments"])
+	for _, item := range anySlice(attachments["data"]) {
+		attachment := objectMap(item)
+		if url := firstURL(nestedValue(attachment, "media", "image", "src"), nestedValue(attachment, "media", "source")); url != "" {
+			return url
+		}
+		for _, child := range anySlice(objectMap(attachment["subattachments"])["data"]) {
+			childAttachment := objectMap(child)
+			if url := firstURL(nestedValue(childAttachment, "media", "image", "src"), nestedValue(childAttachment, "media", "source")); url != "" {
+				return url
+			}
+		}
+	}
+	return ""
+}
+
 func nestedValue(source map[string]any, keys ...string) any {
 	var current any = source
 	for _, key := range keys {
@@ -152,4 +180,13 @@ func firstURL(values ...any) string {
 		return text
 	}
 	return ""
+}
+
+func setFirstURL(target map[string]any, key string, values ...any) {
+	if textFromAny(target[key]) != "" {
+		return
+	}
+	if url := firstURL(values...); url != "" {
+		target[key] = url
+	}
 }

@@ -58,7 +58,7 @@ function fixture(edit, { withFile = false, holdUpload = false } = {}) {
   let response = deferred(); const upload = deferred(), requests = [], uploads = [], effects = [];
   const set = key => value => { state[key] = typeof value === 'function' ? value(state[key]) : value; };
   const dependencies = {
-    submissionScope: scope, submissionScopeKey: key, submissionAttemptRef: { current: null }, submissionMountedRef: { current: true },
+    draftSettledRef: { current: false }, saveTimerRef: { current: null }, submissionScope: scope, submissionScopeKey: key, submissionAttemptRef: { current: null }, submissionMountedRef: { current: true },
     accessBlocked: false, accessPending: false, editReadDenied: false, isEditMode: edit, editableLead: edit ? baseLead : null,
     sensitiveProfileError: false, isLoadingEditLead: false, persistedLead: baseLead,
     editBaseLeadRef: { current: baseLead }, editBaseFormRef: { current: { ...initial, name: 'Previous name' } },
@@ -213,10 +213,11 @@ for (const edit of [true, false]) {
     assert.equal(f.state.formData.name, 'Draft'); f.allowUploads(); await pending; assert.equal(f.state.isSubmitting, false);
   });
 
-  test(`${mode}: retired session suppresses success effects and does not erase its draft`, async () => {
+  test(`${mode}: retired session suppresses success effects; a created lead still drops its own stored draft`, async () => {
     const f = fixture(edit, { withFile: true }), before = structuredClone(f.state.formData), pending = f.submit(); await turn();
     f.retire(); f.resolve(); await pending;
-    assert.deepEqual(f.state.formData, before); assert.equal(f.state.files[0], f.file); assert.deepEqual(f.effects, []);
+    // The lead already exists on the server, so keeping its draft would offer the same lead again.
+    assert.deepEqual(f.state.formData, before); assert.equal(f.state.files[0], f.file); assert.deepEqual(f.effects, edit ? [] : ['draft-removed']);
     assert.equal(f.state.isSubmitting, false); assert.equal(f.uploads.length, 0);
   });
 }
@@ -361,7 +362,7 @@ test('create: a draft with only optional data survives the initial empty render 
     setDraftRestored: value => { draftRestored = value; },
     setOpenSections: sections => { openSections = sections; }, setSectionRequest() {},
     removeLeadDraft: key => { removedDrafts++; storage.delete(key); },
-    initializedFormRef: { current: null }, saveTimerRef: { current: null },
+    initializedFormRef: { current: null }, saveTimerRef: { current: null }, draftSettledRef: { current: false },
     getEmptyFormData: emptyForm, leadSummary: null, contactPhone: '', contactName: '', conversationId: '',
   };
   const initialEffects = effects.map(code => reopened.evaluate(code, { ...dependencies, hydratedFormIdentity }));

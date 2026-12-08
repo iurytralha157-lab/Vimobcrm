@@ -130,7 +130,7 @@ test('actual editor effect preserves dirty fields and files when a changed serve
   const initializedFormRef = { current: null }, editBaseFormRef = { current: null }, editBaseLeadRef = { current: null };
   const forms = [], attachments = [], versions = [];
   const run = (open, snapshot) => execute(`${initializer};`, {
-    useEffect: callback => callback(), open, initializedFormRef, editBaseFormRef, editBaseLeadRef,
+    useEffect: callback => callback(), open, initializedFormRef, editBaseFormRef, editBaseLeadRef, draftSettledRef: { current: false },
     formIdentity: 'org:user:lead',
     draftKey: null, conversationId: null, isEditMode: true, isLoadingEditLead: false,
     defaultStageId: null, defaultPipelineId: null, contactPhone: null, contactName: null, isFormEmpty: () => false,

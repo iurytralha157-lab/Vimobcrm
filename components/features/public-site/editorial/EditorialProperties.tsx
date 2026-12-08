@@ -22,11 +22,13 @@ const FILTER_KEYS = ["search", "finalidade", "tipo", "cidade", "bairro", "condom
 export function EditorialProperties({
   basePath,
   data,
+  purposes = { rent: true, launch: true },
   query,
   site,
 }: Readonly<{
   basePath: string;
   data: PublicPropertiesData;
+  purposes?: { rent: boolean; launch: boolean };
   query: RawQuery;
   site: PublicSiteConfig;
 }>) {
@@ -84,6 +86,7 @@ export function EditorialProperties({
         neighborhoods={data.neighborhoods}
         openAdvancedInitially={query.filtros === "avancados"}
         propertiesHref={href("/imoveis")}
+        purposes={purposes}
         types={data.types}
       />
 

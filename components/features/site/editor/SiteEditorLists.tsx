@@ -1,6 +1,10 @@
 "use client";
 
 import { useMemo, useState, type DragEvent } from "react";
+import { useQueryClient } from "@tanstack/react-query";
+import { toast } from "sonner";
+
+import { useOptionalActiveOrganizationId } from "@/hooks/use-active-organization";
 
 import { usePropertyTypes } from "@/hooks/use-property-types";
 import {
@@ -19,6 +23,9 @@ import {
   useSiteSearchFilters,
   useUpdateSearchFilter,
 } from "@/hooks/use-site-search-filters";
+import { siteAPI } from "@/lib/api/site";
+import { getErrorMessageOrFallback } from "@/lib/api/vimob-error";
+import { resolveEditorialMenu, type EditorialFixedMenuItem } from "@/lib/site/editorial-menu";
 import { cn } from "@/lib/utils";
 import { B_SM, Badge, GripIcon, PlusIcon, ROW, SS, Section, Seg, Svg, TextField, Toggle } from "./site-editor-ui";
 
@@ -126,33 +133,106 @@ export function SearchFiltersSection({ canManage, isEditorial }: Readonly<{ canM
 
 /* ---------------------------------------------------------------- menu do topo */
 
-const FIXED_EDITORIAL = [
-  ["Comprar", "Imóveis à venda"],
-  ["Alugar", "Imóveis para alugar"],
-  ["Lançamentos", "Imóveis em lançamento"],
-  ["Sobre", "/sobre"],
-  ["Contato", "/contato"],
-] as const;
 const TYPE_LABEL: Record<SiteMenuItem["link_type"], string> = { page: "Página", filter: "Filtro", external: "Link externo" };
 const PAGES = [["", "Início"], ["imoveis", "Imóveis"], ["sobre", "Sobre"], ["contato", "Contato"], ["favoritos", "Favoritos"]] as const;
 
-type Draft = { id: string | null; label: string; link_type: SiteMenuItem["link_type"]; href: string; open_in_new_tab: boolean };
+type Draft = { id: string | null; label: string; link_type: SiteMenuItem["link_type"]; href: string; open_in_new_tab: boolean; fixed?: EditorialFixedMenuItem };
+type MenuLine = { id: string; label: string; sub: string; badge: string; active: boolean; row: SiteMenuItem | null; fixed: EditorialFixedMenuItem | null };
 
 export function MenuSection({ canManage, isEditorial }: Readonly<{ canManage: boolean; isEditorial: boolean }>) {
   const { data: raw = [], isLoading, isError, refetch } = useSiteMenuItems();
   const { data: propertyTypes = [] } = usePropertyTypes();
+  const organizationId = useOptionalActiveOrganizationId();
+  const queryClient = useQueryClient();
   const createItem = useCreateMenuItem();
   const updateItem = useUpdateMenuItem();
   const deleteItem = useDeleteMenuItem();
   const reorderItems = useReorderMenuItems();
   const [draft, setDraft] = useState<Draft | null>(null);
+  const [working, setWorking] = useState(false);
   const items = useMemo(() => [...raw].sort((a, b) => a.position - b.position), [raw]);
-  const busy = createItem.isPending || updateItem.isPending || deleteItem.isPending || reorderItems.isPending;
-  const drag = useDragOrder(items, (next) => reorderItems.mutate(next), !canManage || busy);
+  const describe = (item: SiteMenuItem) => (item.link_type === "external" ? item.href.replace(/^https?:\/\//, "") : `/${item.href}`);
+  // No Editorial a lista mostra o que o site realmente exibe: os cinco itens do modelo e os links extras.
+  const lines = useMemo<MenuLine[]>(() => {
+    if (!isEditorial) {
+      return items.map((row) => ({ id: row.id, label: row.label, sub: `${describe(row)}${row.open_in_new_tab ? " · nova aba" : ""}`, badge: TYPE_LABEL[row.link_type], active: row.is_active, row, fixed: null }));
+    }
+    return resolveEditorialMenu(items).map((entry) => entry.kind === "fixed"
+      ? {
+          id: entry.id,
+          label: entry.label,
+          sub: entry.fixed.key === "locacao" || entry.fixed.key === "lancamento"
+            ? `${entry.fixed.description} · ao desligar, sai também da busca e da página inicial`
+            : entry.fixed.description,
+          badge: "Do modelo",
+          active: entry.active,
+          row: entry.row,
+          fixed: entry.fixed,
+        }
+      : { id: entry.id, label: entry.label, sub: `${describe(entry.row)}${entry.row.open_in_new_tab ? " · nova aba" : ""}`, badge: TYPE_LABEL[entry.row.link_type], active: entry.active, row: entry.row, fixed: null });
+  }, [isEditorial, items]);
+  const busy = working || createItem.isPending || updateItem.isPending || deleteItem.isPending || reorderItems.isPending;
+
+  /**
+   * Editorial: grava os itens do modelo que ainda não têm linha (na ordem em que
+   * estão na tela) e só então aplica a mudança pedida. Devolve o id real de cada linha.
+   */
+  const runEditorial = async (action: (rowId: (lineId: string) => string, organizationId: string) => Promise<void>) => {
+    if (!organizationId || working) return false;
+    setWorking(true);
+    try {
+      const ids = new Map<string, string>();
+      let created = false;
+      for (const [position, line] of lines.entries()) {
+        if (line.row) { ids.set(line.id, line.row.id); continue; }
+        if (!line.fixed) continue;
+        const row = await siteAPI.createMenuItem({ label: line.fixed.label, link_type: line.fixed.link_type, href: line.fixed.href, open_in_new_tab: false, is_active: true, position }, organizationId);
+        ids.set(line.id, row.id);
+        created = true;
+      }
+      if (created) await siteAPI.reorderMenuItems(orderWithHidden(lines.map((line) => ids.get(line.id) || line.id)), organizationId);
+      await action((lineId) => ids.get(lineId) || lineId, organizationId);
+      return true;
+    } catch (error) {
+      toast.error(`Erro ao atualizar o menu: ${getErrorMessageOrFallback(error)}`);
+      return false;
+    } finally {
+      await queryClient.invalidateQueries({ queryKey: ["site-menu-items", organizationId] });
+      setWorking(false);
+    }
+  };
+  /** Linhas antigas que o Editorial não exibe (Início, Imóveis…) ficam depois das visíveis. */
+  const orderWithHidden = (shown: string[]) => {
+    const hidden = items.map((row) => row.id).filter((id) => !shown.includes(id));
+    return [...shown, ...hidden].map((id, position) => ({ id, position }));
+  };
+
+  const reorder = (next: Array<{ id: string; position: number }>) => {
+    if (!isEditorial) { reorderItems.mutate(next); return; }
+    void runEditorial(async (rowId, organization) => {
+      await siteAPI.reorderMenuItems(orderWithHidden(next.map((item) => rowId(item.id))), organization);
+    });
+  };
+  const toggle = (line: MenuLine) => {
+    if (!isEditorial) { if (line.row) updateItem.mutate({ id: line.row.id, is_active: !line.active }); return; }
+    void runEditorial(async (rowId, organization) => {
+      await siteAPI.updateMenuItem({ id: rowId(line.id), is_active: !line.active }, organization);
+    });
+  };
+  const drag = useDragOrder(lines, reorder, !canManage || busy);
 
   const save = async () => {
     if (!draft || !draft.label.trim()) return;
     const payload = { label: draft.label.trim(), link_type: draft.link_type, href: draft.href.trim(), open_in_new_tab: draft.open_in_new_tab };
+    if (isEditorial) {
+      const saved = await runEditorial(async (rowId, organization) => {
+        if (draft.fixed && draft.id) await siteAPI.updateMenuItem({ id: rowId(draft.id), label: payload.label }, organization);
+        else if (draft.id) await siteAPI.updateMenuItem({ id: draft.id, ...payload }, organization);
+        else await siteAPI.createMenuItem({ ...payload, is_active: true, position: items.length + lines.length }, organization);
+      });
+      if (saved) setDraft(null);
+      return;
+    }
     try {
       if (draft.id) await updateItem.mutateAsync({ id: draft.id, ...payload });
       else await createItem.mutateAsync({ ...payload, is_active: true, position: items.length });
@@ -161,7 +241,6 @@ export function MenuSection({ canManage, isEditorial }: Readonly<{ canManage: bo
       // The mutation shows the error; the form stays open.
     }
   };
-  const describe = (item: SiteMenuItem) => (item.link_type === "external" ? item.href.replace(/^https?:\/\//, "") : `/${item.href}`);
   const filterOptions = [...propertyTypes.map((type) => [`imoveis?tipo=${type}`, type] as const), ["imoveis?finalidade=locacao", "Aluguel"] as const, ["imoveis?finalidade=lancamento", "Lançamentos"] as const];
 
   return (
@@ -169,56 +248,50 @@ export function MenuSection({ canManage, isEditorial }: Readonly<{ canManage: bo
       tourId="site-menu-settings"
       icon={<Svg><path d="M4 6h16M4 12h16M4 18h16" /></Svg>}
       title="Menu do topo"
-      sub={isEditorial ? "Comprar, Alugar, Lançamentos, Sobre e Contato são fixos no Editorial; links extras entram depois deles" : "Ordem dos links do topo do site"}
+      sub={isEditorial ? "Mude o texto, a ordem e o que aparece. Desligar Alugar ou Lançamentos tira a finalidade do site inteiro" : "Ordem dos links do topo do site"}
       actions={(
         <button type="button" className={B_SM} disabled={!canManage || busy} onClick={() => setDraft({ id: null, label: "", link_type: isEditorial ? "external" : "page", href: "", open_in_new_tab: false })}>
           <PlusIcon /> Adicionar link
         </button>
       )}
     >
-      {isEditorial ? FIXED_EDITORIAL.map(([name, description]) => (
-        <div key={name} className={ROW}>
-          <GripIcon />
-          <span className="min-w-0 flex-1"><span className="block">{name}</span><span className={SS}>{description}</span></span>
-          <Badge tone="g" dot={false}>Página</Badge>
-          <span className={SS}>Fixo do modelo</span>
-          <Toggle on label={`Mostrar ${name}`} disabled />
-        </div>
-      )) : null}
-
       {isLoading ? <p className={SS}>Carregando o menu…</p> : null}
       {isError ? <div className={ROW}><span className="flex-1">Não foi possível carregar o menu.</span><button type="button" className={B_SM} onClick={() => void refetch()}>Tentar de novo</button></div> : null}
 
-      {items.map((item, index) => (
-        <div key={item.id} {...drag.rowProps(index)} className={cn(ROW, drag.dragIndex === index && "opacity-50", drag.overIndex === index && drag.dragIndex !== index && "shadow-[inset_0_2px_0_#ff4529]")}>
-          <Grip label={item.label} disabled={!canManage || busy} onMove={(direction) => drag.move(index, index + direction)} />
+      {!isLoading && !isError ? lines.map((line, index) => (
+        <div key={line.id} {...drag.rowProps(index)} className={cn(ROW, drag.dragIndex === index && "opacity-50", drag.overIndex === index && drag.dragIndex !== index && "shadow-[inset_0_2px_0_#ff4529]")}>
+          <Grip label={line.label} disabled={!canManage || busy} onMove={(direction) => drag.move(index, index + direction)} />
           <button
             type="button"
             className="min-w-0 flex-1 cursor-pointer border-0 bg-transparent p-0 text-left font-light text-inherit"
             disabled={!canManage}
-            title="Editar link"
-            onClick={() => setDraft({ id: item.id, label: item.label, link_type: item.link_type, href: item.href, open_in_new_tab: item.open_in_new_tab })}
+            title={line.fixed ? "Editar texto" : "Editar link"}
+            onClick={() => setDraft(line.fixed
+              ? { id: line.id, label: line.label, link_type: line.fixed.link_type, href: line.fixed.href, open_in_new_tab: false, fixed: line.fixed }
+              : line.row ? { id: line.row.id, label: line.row.label, link_type: line.row.link_type, href: line.row.href, open_in_new_tab: line.row.open_in_new_tab } : null)}
           >
-            <span className="block">{item.label}</span>
-            <span className={cn(SS, "block truncate")}>{describe(item)}{item.open_in_new_tab ? " · nova aba" : ""}</span>
+            <span className="block">{line.label}</span>
+            <span className={cn(SS, "block truncate")}>{line.sub}</span>
           </button>
-          <Badge tone="g" dot={false}>{TYPE_LABEL[item.link_type]}</Badge>
-          <Toggle on={item.is_active} label={`Mostrar ${item.label}`} disabled={!canManage || busy} onClick={() => updateItem.mutate({ id: item.id, is_active: !item.is_active })} />
+          <Badge tone="g" dot={false}>{line.badge}</Badge>
+          <Toggle on={line.active} label={`Mostrar ${line.label}`} disabled={!canManage || busy} onClick={() => toggle(line)} />
         </div>
-      ))}
+      )) : null}
 
       {draft ? (
         <div className={cn(ROW, "flex-col items-stretch gap-[10px] p-3")}>
-          <Seg
-            label="Tipo de link"
-            value={draft.link_type}
-            options={[["page", "Página"], ["filter", "Filtro"], ["external", "Link externo"]]}
-            onChange={(type) => setDraft({ ...draft, link_type: type, href: "" })}
-          />
-          {draft.link_type === "page" ? (
+          {!isEditorial ? (
+            <Seg
+              label="Tipo de link"
+              value={draft.link_type}
+              options={[["page", "Página"], ["filter", "Filtro"], ["external", "Link externo"]]}
+              onChange={(type) => setDraft({ ...draft, link_type: type, href: "" })}
+            />
+          ) : null}
+          {!isEditorial && draft.link_type === "page" ? (
             <Seg label="Página" value={draft.href as (typeof PAGES)[number][0]} options={PAGES} onChange={(href) => setDraft({ ...draft, href, label: draft.label || PAGES.find(([id]) => id === href)?.[1] || "" })} />
           ) : null}
-          {draft.link_type === "filter" ? (
+          {!isEditorial && draft.link_type === "filter" ? (
             <div className="flex flex-wrap gap-[6px]">
               {filterOptions.map(([href, label]) => (
                 <button
@@ -234,15 +307,19 @@ export function MenuSection({ canManage, isEditorial }: Readonly<{ canManage: bo
             </div>
           ) : null}
           <div className="grid gap-[10px] sm:grid-cols-2">
-            <TextField label="Texto do link" required value={draft.label} maxLength={40} placeholder="Ex.: Trabalhe conosco" onChange={(label) => setDraft({ ...draft, label })} />
-            {draft.link_type === "external" ? <TextField label="Endereço (URL)" required inputMode="url" value={draft.href} placeholder="https://…" onChange={(href) => setDraft({ ...draft, href })} /> : null}
+            <TextField label={draft.fixed ? `Texto no menu (${draft.fixed.label})` : "Texto do link"} required value={draft.label} maxLength={40} placeholder={draft.fixed ? draft.fixed.label : "Ex.: Trabalhe conosco"} onChange={(label) => setDraft({ ...draft, label })} />
+            {!draft.fixed && draft.link_type === "external" ? <TextField label="Endereço (URL)" required inputMode="url" value={draft.href} placeholder="https://…" onChange={(href) => setDraft({ ...draft, href })} /> : null}
           </div>
           <div className="flex flex-wrap items-center gap-[10px]">
             <span className="flex flex-1 items-center gap-[10px]">
-              <Toggle on={draft.open_in_new_tab} label="Abrir em nova aba" onClick={() => setDraft({ ...draft, open_in_new_tab: !draft.open_in_new_tab })} />
-              <span>Abrir em nova aba</span>
+              {!draft.fixed ? (
+                <>
+                  <Toggle on={draft.open_in_new_tab} label="Abrir em nova aba" onClick={() => setDraft({ ...draft, open_in_new_tab: !draft.open_in_new_tab })} />
+                  <span>Abrir em nova aba</span>
+                </>
+              ) : null}
             </span>
-            {draft.id ? (
+            {draft.id && !draft.fixed ? (
               <button type="button" className={cn(B_SM, "bg-[#f4f5f6] text-[#d6331a] dark:bg-white/[.04]")} disabled={busy} onClick={() => { const id = draft.id; if (id) deleteItem.mutate(id, { onSuccess: () => setDraft(null) }); }}>
                 Remover link
               </button>
@@ -251,10 +328,10 @@ export function MenuSection({ canManage, isEditorial }: Readonly<{ canManage: bo
             <button
               type="button"
               className={cn(B_SM, "bg-[#ff4529] font-normal text-white dark:bg-[#ff4529]")}
-              disabled={busy || !draft.label.trim() || (draft.link_type !== "page" && !draft.href.trim())}
+              disabled={busy || !draft.label.trim() || (!draft.fixed && draft.link_type !== "page" && !draft.href.trim())}
               onClick={() => void save()}
             >
-              {draft.id ? "Salvar link" : "Adicionar link"}
+              {draft.fixed ? "Salvar texto" : draft.id ? "Salvar link" : "Adicionar link"}
             </button>
           </div>
         </div>
@@ -263,4 +340,3 @@ export function MenuSection({ canManage, isEditorial }: Readonly<{ canManage: bo
     </Section>
   );
 }
-

@@ -34,7 +34,7 @@ function fixture(saved: SyntheticLead, original: SyntheticLead = before, withUpl
     interest_property_ids: [], property_id: '', valor_interesse: '', tag_ids: [], source: 'manual',
   };
   const deps = {
-    accessBlocked: false, accessPending: false, submissionAttemptRef: { current: null }, submissionMountedRef: { current: true },
+    draftSettledRef: { current: false }, saveTimerRef: { current: null }, setFormData: () => {}, getEmptyFormData: () => ({}), accessBlocked: false, accessPending: false, submissionAttemptRef: { current: null }, submissionMountedRef: { current: true },
     canUploadAttachments: true, isSubmitting: false, attachmentRecovery: null, editReadDenied: false, activeTab: 'management', isEditMode: true, editableLead: original,
     validateBasicStep: () => true, validateProfileStep: () => true, validateManagementStep: () => true, sensitiveProfileError: false,
     editBaseLeadRef: baseRef, editBaseFormRef: { current: { ...formData, name: 'Synthetic' } },

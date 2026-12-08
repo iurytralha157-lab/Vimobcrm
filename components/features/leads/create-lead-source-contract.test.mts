@@ -26,8 +26,9 @@ const leadSourcesAPISource = readFileSync(
 test('novo lead usa um seletor de origem criavel compartilhado por todos os atalhos', () => {
   assert.match(createLeadDialogSource, /<LeadContactFields[\s\S]*?updateField=\{updateField\}/)
   assert.match(createLeadDialogSource, /const sourceField = \([\s\S]*?<LeadSourceSelect/)
-  assert.match(createLeadDialogSource, /const managementSection = \([\s\S]*?\{sourceField\}/)
-  assert.match(createLeadDialogSource, /sourceField=\{isEditMode \? sourceField : undefined\}/)
+  // A origem fica no bloco Contato, sempre aberto, tanto ao criar quanto ao editar.
+  assert.doesNotMatch(createLeadDialogSource, /const managementSection = \([\s\S]*?\{sourceField\}[\s\S]*?<\/LeadFormSection>\n  \);/)
+  assert.match(createLeadDialogSource, /sourceField=\{sourceField\}/)
   assert.match(leadContactFieldsSource, /\{sourceField\}/)
   assert.match(createLeadDialogSource, /onValueChange=\{\(value\) => updateField\('source', value\)\}/)
   assert.doesNotMatch(leadContactFieldsSource, /<SelectItem value="meta_ads">Meta Ads<\/SelectItem>/)

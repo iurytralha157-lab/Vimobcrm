@@ -22,9 +22,8 @@ import { PublicSiteStructuredData } from "../PublicSiteStructuredData";
 import { EditorialHeader, type EditorialNavItem } from "./EditorialHeader";
 import { editorialFontClassName } from "./editorial-fonts";
 import { getEditorialColors, getEditorialStyle } from "./editorial-theme";
+import { getEditorialPurposes, resolveEditorialMenu } from "@/lib/site/editorial-menu";
 import "./editorial.css";
-
-const BUILT_IN_PATHS = ["/", "/imoveis", "/sobre", "/contato", "/favoritos"];
 
 export function EditorialShell({
   basePath,
@@ -61,6 +60,7 @@ export function EditorialShell({
     : "Olá, vim pelo site e gostaria de receber mais informações.";
   const location = [site.city, site.state].filter(Boolean).join(" · ");
   const navItems = buildNavItems(basePath, menuItems);
+  const purposes = getEditorialPurposes(menuItems);
   const href = (path: string) => buildSiteHref(basePath, path);
 
   return (
@@ -126,8 +126,8 @@ export function EditorialShell({
             </div>
             <FooterColumn title="Encontrar">
               <Link href={href("/imoveis?finalidade=venda")}><span className="ed-ul">Comprar</span></Link>
-              <Link href={href("/imoveis?finalidade=locacao")}><span className="ed-ul">Alugar</span></Link>
-              <Link href={href("/imoveis?finalidade=lancamento")}><span className="ed-ul">Lançamentos</span></Link>
+              {purposes.rent ? <Link href={href("/imoveis?finalidade=locacao")}><span className="ed-ul">Alugar</span></Link> : null}
+              {purposes.launch ? <Link href={href("/imoveis?finalidade=lancamento")}><span className="ed-ul">Lançamentos</span></Link> : null}
               <Link href={href("/favoritos")}><span className="ed-ul">Favoritos</span></Link>
             </FooterColumn>
             <FooterColumn title="Empresa">
@@ -166,29 +166,26 @@ export function EditorialShell({
 
 function buildNavItems(basePath: string, menuItems: SiteMenuItem[]): EditorialNavItem[] {
   const href = (path: string) => buildSiteHref(basePath, path);
-  const items: EditorialNavItem[] = [
-    { href: href("/imoveis?finalidade=venda"), label: "Comprar", match: { path: "/imoveis", finalidade: "venda" } },
-    { href: href("/imoveis?finalidade=locacao"), label: "Alugar", match: { path: "/imoveis", finalidade: "locacao" } },
-    { href: href("/imoveis?finalidade=lancamento"), label: "Lançamentos", match: { path: "/imoveis", finalidade: "lancamento" } },
-    { href: href("/sobre"), label: "Sobre", match: { path: "/sobre" } },
-    { href: href("/contato"), label: "Contato", match: { path: "/contato" } },
-  ];
+  const items: EditorialNavItem[] = [];
 
-  // Links extras cadastrados no menu do CRM (blog, trabalhe conosco…) entram depois dos fixos.
-  menuItems
-    .filter((item) => item.is_active !== false)
-    .forEach((item) => {
-      const raw = item.href.trim();
-      const isExternal = item.link_type === "external" || /^https?:\/\//i.test(raw);
-      const path = raw.split("?")[0].replace(/\/+$/, "") || "/";
-      if (!isExternal && BUILT_IN_PATHS.includes(path.startsWith("/") ? path : `/${path}`)) return;
-      if (isExternal) {
-        const safe = normalizePublicExternalUrl(raw);
-        if (safe) items.push({ href: safe, label: item.label, external: true, newTab: item.open_in_new_tab });
-        return;
-      }
-      items.push({ href: href(raw), label: item.label });
-    });
+  // Os cinco itens do modelo e os links extras do CRM, na ordem e com o texto definidos na configuração do site.
+  for (const entry of resolveEditorialMenu(menuItems)) {
+    if (!entry.active) continue;
+    if (entry.kind === "fixed") {
+      const purpose = entry.fixed.href.split("finalidade=")[1];
+      items.push(purpose
+        ? { href: href(`/${entry.fixed.href}`), label: entry.label, match: { path: "/imoveis", finalidade: purpose } }
+        : { href: href(`/${entry.fixed.href}`), label: entry.label, match: { path: `/${entry.fixed.href}` } });
+      continue;
+    }
+    const raw = entry.row.href.trim();
+    if (entry.row.link_type === "external" || /^https?:\/\//i.test(raw)) {
+      const safe = normalizePublicExternalUrl(raw);
+      if (safe) items.push({ href: safe, label: entry.label, external: true, newTab: entry.row.open_in_new_tab });
+      continue;
+    }
+    items.push({ href: href(raw), label: entry.label });
+  }
 
   return items.slice(0, 7);
 }

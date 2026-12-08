@@ -17,6 +17,7 @@ import {
   getWhatsAppHref,
   normalizePublicImageUrl,
 } from "../public-site-utils";
+import type { EditorialPurposes } from "@/lib/site/editorial-menu";
 import { EditorialHeroSearch } from "./EditorialHeroSearch";
 import { EditorialPropertyCard, getPurposeTag, isLaunchProperty } from "./EditorialPropertyCard";
 import { EditorialSpotlight, type EditorialSpotlightItem } from "./EditorialSpotlight";
@@ -44,10 +45,12 @@ const CATEGORY_SHORTCUTS = [
 export function EditorialHome({
   basePath,
   data,
+  purposes = { rent: true, launch: true },
   site,
 }: Readonly<{
   basePath: string;
   data: PublicHomeData;
+  purposes?: EditorialPurposes;
   site: PublicSiteConfig;
 }>) {
   const href = (path: string) => buildSiteHref(basePath, path);
@@ -60,11 +63,11 @@ export function EditorialHome({
   const all = dedupe([...data.featured, ...data.exclusive, ...data.latest]);
   const spotlightSource = (data.featured.length ? data.featured : data.exclusive).slice(0, 6);
   const latest = dedupe(data.latest).slice(0, 6);
-  const rentals = all.filter(isRentOnly).slice(0, 8);
+  const rentals = purposes.rent ? all.filter(isRentOnly).slice(0, 8) : [];
   const neighborhoods = uniqueNeighborhoods(all, 10);
   const categories = buildCategories(data.types, all).slice(0, 5);
   const mosaic = categories.length === 5;
-  const kicker = site.hero_subtitle?.trim() || `Imóveis para comprar e alugar em ${[site.city, site.state].filter(Boolean).join(" · ") || place}`;
+  const kicker = site.hero_subtitle?.trim() || `Imóveis para ${purposes.rent ? "comprar e alugar" : "comprar"} em ${[site.city, site.state].filter(Boolean).join(" · ") || place}`;
   const spotlight = spotlightSource.map((property) => toSpotlightItem(basePath, property));
 
   return (
@@ -85,7 +88,7 @@ export function EditorialHome({
               </>
             )}
           </h1>
-          <EditorialHeroSearch propertiesHref={href("/imoveis")} types={data.types} />
+          <EditorialHeroSearch propertiesHref={href("/imoveis")} purposes={purposes} types={data.types} />
         </div>
       </section>
 
@@ -162,9 +165,9 @@ export function EditorialHome({
             <span className="ed-mono ed-muted">Como podemos ajudar</span>
             <h2 className="ed-serif ed-h2" style={{ margin: 0, fontSize: 48, lineHeight: 1 }}>Um caminho <em>para cada</em> momento.</h2>
           </div>
-          <div className="ed-g3" style={{ display: "grid", gridTemplateColumns: "repeat(3, minmax(0, 1fr))", gap: 20 }}>
+          <div className="ed-g3" style={{ display: "grid", gridTemplateColumns: `repeat(${purposes.rent ? 3 : 2}, minmax(0, 1fr))`, gap: 20 }}>
             <HelpCard tone="dark" eyebrow="Para quem quer comprar" title="Encontre seu imóvel com curadoria." text="Opções selecionadas e atendimento do primeiro contato às chaves." cta="Ver imóveis à venda" href={href("/imoveis?finalidade=venda")} />
-            <HelpCard tone="soft" eyebrow="Para quem quer alugar" title="Mude sem burocracia." text="Imóveis prontos para morar, com visita agendada direto pelo site." cta="Ver imóveis para alugar" href={href("/imoveis?finalidade=locacao")} />
+            {purposes.rent ? <HelpCard tone="soft" eyebrow="Para quem quer alugar" title="Mude sem burocracia." text="Imóveis prontos para morar, com visita agendada direto pelo site." cta="Ver imóveis para alugar" href={href("/imoveis?finalidade=locacao")} /> : null}
             <HelpCard tone="accent" eyebrow="Para proprietários" title="Anuncie seu imóvel com a gente." text="Avaliação, fotos e divulgação para quem procura no seu bairro." cta="Quero anunciar" href={href("/contato")} />
           </div>
         </div>
