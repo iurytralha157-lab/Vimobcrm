@@ -1,0 +1,110 @@
+name: Docker Images (amd64)
+
+# Publica as mesmas imagens do workflow "Docker Images" para servidores x86 (amd64).
+# As tags recebem o sufixo "-amd64" e nao substituem as imagens arm64 existentes.
+# Roda sozinho depois que "Docker Images" termina com sucesso no main, ou manualmente
+# informando o commit a construir.
+
+on:
+  workflow_dispatch:
+    inputs:
+      sha:
+        description: Commit (40 caracteres) a construir. Vazio usa o commit atual do branch.
+        required: false
+        type: string
+  workflow_run:
+    workflows: ["Docker Images"]
+    types: [completed]
+    branches: [main]
+
+permissions:
+  contents: read
+
+env:
+  REGISTRY: ghcr.io
+  WEB_IMAGE: ${{ github.repository_owner }}/vimob-crm-web
+  API_IMAGE: ${{ github.repository_owner }}/vimob-crm-api
+
+jobs:
+  build-and-push-amd64:
+    name: Build and push amd64 images
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    permissions:
+      contents: read
+      packages: write
+    env:
+      WEB_NEXT_PUBLIC_SUPABASE_URL: ${{ vars.VIMOB_NEXT_PUBLIC_SUPABASE_URL || secrets.VIMOB_NEXT_PUBLIC_SUPABASE_URL }}
+      WEB_NEXT_PUBLIC_FINANCIAL_ORGANIZATION_IDS: ${{ vars.VIMOB_FINANCIAL_ORGANIZATION_IDS }}
+      WEB_NEXT_PUBLIC_SUPABASE_ANON_KEY: ${{ vars.VIMOB_NEXT_PUBLIC_SUPABASE_ANON_KEY || secrets.VIMOB_NEXT_PUBLIC_SUPABASE_ANON_KEY }}
+      WEB_NEXT_PUBLIC_VIMOB_API_URL: ${{ vars.VIMOB_NEXT_PUBLIC_API_URL || secrets.VIMOB_NEXT_PUBLIC_API_URL || 'https://api.vimobcrm.com.br' }}
+      WEB_NEXT_PUBLIC_SITE_URL: ${{ vars.VIMOB_NEXT_PUBLIC_SITE_URL || secrets.VIMOB_NEXT_PUBLIC_SITE_URL || 'https://app.vimobcrm.com.br' }}
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.sha || github.event.workflow_run.head_sha || github.sha }}
+
+      - name: Resolve the commit being built
+        id: rev
+        shell: bash
+        run: echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+
+      - name: Validate web build variables
+        shell: bash
+        run: |
+          missing=0
+          if [ -z "${WEB_NEXT_PUBLIC_SUPABASE_URL//[[:space:]]/}" ]; then
+            echo "::error::Missing VIMOB_NEXT_PUBLIC_SUPABASE_URL in GitHub Actions variables or secrets."
+            missing=1
+          fi
+          if [ -z "${WEB_NEXT_PUBLIC_SUPABASE_ANON_KEY//[[:space:]]/}" ]; then
+            echo "::error::Missing VIMOB_NEXT_PUBLIC_SUPABASE_ANON_KEY in GitHub Actions variables or secrets."
+            missing=1
+          fi
+          if [ -z "$WEB_NEXT_PUBLIC_VIMOB_API_URL" ]; then
+            echo "::error::Missing NEXT_PUBLIC_VIMOB_API_URL in GitHub Actions variables or secrets."
+            missing=1
+          fi
+          exit "$missing"
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Login to GHCR
+        uses: docker/login-action@v3
+        with:
+          registry: ${{ env.REGISTRY }}
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Build and push API (amd64)
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: Dockerfile.api
+          platforms: linux/amd64
+          push: true
+          build-args: |
+            VIMOB_RELEASE_SHA=${{ steps.rev.outputs.sha }}
+          tags: ${{ env.REGISTRY }}/${{ env.API_IMAGE }}:${{ steps.rev.outputs.sha }}-amd64
+
+      - name: Build and push Web (amd64)
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: Dockerfile.web
+          platforms: linux/amd64
+          push: true
+          build-args: |
+            VIMOB_RELEASE_SHA=${{ steps.rev.outputs.sha }}
+            NEXT_PUBLIC_SUPABASE_URL=${{ env.WEB_NEXT_PUBLIC_SUPABASE_URL }}
+            NEXT_PUBLIC_FINANCIAL_ORGANIZATION_IDS=${{ env.WEB_NEXT_PUBLIC_FINANCIAL_ORGANIZATION_IDS }}
+            NEXT_PUBLIC_SUPABASE_ANON_KEY=${{ env.WEB_NEXT_PUBLIC_SUPABASE_ANON_KEY }}
+            NEXT_PUBLIC_VIMOB_API_URL=${{ env.WEB_NEXT_PUBLIC_VIMOB_API_URL }}
+            NEXT_PUBLIC_SITE_URL=${{ env.WEB_NEXT_PUBLIC_SITE_URL }}
+          tags: ${{ env.REGISTRY }}/${{ env.WEB_IMAGE }}:${{ steps.rev.outputs.sha }}-amd64
