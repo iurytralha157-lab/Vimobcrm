@@ -20,10 +20,9 @@ import {
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { useContactLeadActions } from '@/hooks/contacts';
-import { useRoundRobins } from '@/hooks/use-round-robins';
 import { usePipelines, useStages } from '@/hooks/use-stages';
-import { useAllTeamPipelines } from '@/hooks/use-team-pipelines';
-import { useTeams } from '@/hooks/use-teams';
+import { useOrganizationUsers } from '@/hooks/use-users';
+import { getLeadTransferOptions } from '@/lib/api/lead-transfer-options';
 import { useUpdateLead } from '@/hooks/use-leads';
 import type { Lead } from '@/hooks/use-leads';
 import { commandSearchFilter, searchTextIncludes } from '@/lib/search-text';
@@ -34,11 +33,9 @@ import type { ContactRedistributionInput } from '@/lib/validation';
 import { toast } from 'sonner';
 import { cn } from '@/lib/utils';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
-import { Badge } from '@/components/ui/badge';
-import { useUserAccessScope } from '@/hooks/use-user-access-scope';
 import { useUserPermissions } from '@/hooks/use-user-permissions';
 import { useAuth } from '@/contexts/AuthContext';
-import { useQueryClient } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useLeadRequestScope } from '@/hooks/leads/use-lead-request-scope';
 import { useLeadDetailOperationScope } from '@/hooks/leads/use-lead-detail-operation-scope';
 import { getGlobalSignOutSessionId } from '@/lib/auth/global-sign-out';
@@ -47,7 +44,7 @@ type DistributionLead = Pick<Lead, 'id'> & Partial<Pick<Lead, 'pipeline_id' | 'a
 type LeadDistributionUpdate = Pick<
   TablesUpdate<'leads'>,
   'pipeline_id' | 'stage_id' | 'assigned_user_id'
-> & { id: string; team_id?: string; expectedUpdatedAt?: string };
+> & { id: string; team_id?: string | null; expectedUpdatedAt?: string };
 
 const getErrorMessage = (error: unknown) =>
   error instanceof Error ? error.message : String(error);
@@ -78,6 +75,7 @@ export function SdrDistributionButton({ lead, refetchStages, wrap }: SdrDistribu
   const [step, setStep] = useState<'mode' | 'pipeline' | 'manual' | 'automatic'>('mode');
   const [selectedPipelineId, setSelectedPipelineId] = useState<string | null>(null);
   const [searchQuery, setSearchQuery] = useState('');
+  const [selectedStageId, setSelectedStageId] = useState('');
   const [isProcessing, setIsProcessing] = useState(false);
   const [roundRobinId, setRoundRobinId] = useState('');
   const [queuePickerOpen, setQueuePickerOpen] = useState(false);
@@ -85,25 +83,31 @@ export function SdrDistributionButton({ lead, refetchStages, wrap }: SdrDistribu
   const automaticInFlight = useRef(false);
   const queueInputId = useId();
 
-  const accessScope = useUserAccessScope();
   const { hasPermission } = useUserPermissions();
-  const canUseTeamDistribution = accessScope.isAdmin || accessScope.isTeamLeader ||
-    (hasPermission('distribution_manage') && hasPermission('team_view'));
-  const canUseQueueDistribution = hasPermission('lead_operate') && hasPermission('distribution_manage');
-  const queuesQuery = useRoundRobins({ enabled: open && step === 'automatic' && canUseQueueDistribution });
-  const activeQueues = (queuesQuery.data ?? []).filter(queue => queue.is_active === true);
+  // Quem pode operar o lead pode mandá-lo para outro funil, etapa, corretor ou fila.
+  // Criar e editar filas continua exigindo a permissão de gerenciar distribuição.
+  const canDistribute = hasPermission('lead_operate');
+  const canUseTeamDistribution = canDistribute;
+  const canUseQueueDistribution = canDistribute;
   const leadActions = useContactLeadActions();
   const { data: pipelines = [], isLoading: pipelinesLoading } = usePipelines();
-  const { data: allTeamPipelines = [] } = useAllTeamPipelines({ enabled: canUseTeamDistribution });
-  const { data: teams = [] } = useTeams({ enabled: canUseTeamDistribution });
   const { data: stages = [] } = useStages(selectedPipelineId || undefined);
+  const { data: organizationUsers = [] } = useOrganizationUsers({ enabled: open && canDistribute });
   const updateLead = useUpdateLead();
   const { activeOrganization, user, session } = useAuth();
+  const queuesQuery = useQuery({
+    queryKey: ['lead-transfer-options', activeOrganization.organizationId, user?.id],
+    queryFn: ({ signal }) => getLeadTransferOptions(activeOrganization.organizationId as string, signal),
+    enabled: open && canDistribute && Boolean(activeOrganization.organizationId),
+    staleTime: 60_000,
+  });
+  const activeQueues = queuesQuery.data?.queues ?? [];
+  const memberships = queuesQuery.data?.memberships ?? [];
   const queryClient = useQueryClient();
   const requestScope = useLeadRequestScope();
   const sessionId = getGlobalSignOutSessionId(session);
   const captureLeadOperation = useLeadDetailOperationScope(lead.id, activeOrganization.organizationId, user?.id ?? null, queryClient,
-    canUseTeamDistribution && hasPermission('lead_operate'), sessionId);
+    canUseTeamDistribution, sessionId);
   const captureQueueOperation = useLeadDetailOperationScope(lead.id, activeOrganization.organizationId, user?.id ?? null, queryClient,
     canUseQueueDistribution, sessionId);
   const captureDistribution = (captureResource = captureLeadOperation) => {
@@ -112,77 +116,57 @@ export function SdrDistributionButton({ lead, refetchStages, wrap }: SdrDistribu
     return { ...operation, isCurrent: () => operation.isCurrent() && resource.isCurrent() };
   };
 
-  const allowedTeamIds = accessScope.isAdmin ? null : new Set(accessScope.ledTeamIds);
-  const allowedPipelineIds = accessScope.isAdmin ? null : new Set(accessScope.ledPipelineIds);
-
   const selectedPipeline = pipelines.find(p => p.id === selectedPipelineId);
-  const visiblePipelines = accessScope.isAdmin
-    ? pipelines
-    : pipelines.filter((pipeline) => allowedPipelineIds?.has(pipeline.id));
+  const visiblePipelines = pipelines;
+  const sortedStages = [...stages].sort((left, right) => (left.position || 0) - (right.position || 0));
+  const targetStageId = sortedStages.some(stage => stage.id === selectedStageId) ? selectedStageId : sortedStages[0]?.id || '';
 
-  // Find teams associated with the selected pipeline
-  const pipelineTeams = allTeamPipelines
-    .filter(tp => tp.pipeline_id === selectedPipelineId)
-    .map(tp => teams.find(t => t.id === tp.team_id))
-    .filter((team) => !!team && (accessScope.isAdmin || allowedTeamIds?.has(team.id)));
-
-  // Get all members of those teams
-  const teamMembers = pipelineTeams.flatMap(t => t?.members || []);
-
-  // Unique users from those members
-  const availableUsers = Array.from(new Map(
-    teamMembers.map(m => [m.user?.id, m.user])
-  ).values()).filter((u): u is NonNullable<typeof u> => !!u);
+  const availableUsers = organizationUsers;
 
   const filteredUsers = availableUsers.filter(u =>
-    searchTextIncludes(u.name, searchQuery) ||
-    searchTextIncludes(u.email, searchQuery)
+    searchTextIncludes(u.name, searchQuery)
   );
 
   if (!canUseTeamDistribution && !canUseQueueDistribution) return null;
 
   const handlePipelineSelect = (id: string) => {
-    if (!accessScope.isAdmin && !allowedPipelineIds?.has(id)) return;
     setSelectedPipelineId(id);
+    setSelectedStageId('');
     setStep('manual');
   };
 
   const handleManualAssign = async (userId: string) => {
     if (!canUseTeamDistribution || !selectedPipelineId || isProcessing) return;
-    if (!accessScope.isAdmin && !allowedPipelineIds?.has(selectedPipelineId)) return;
     const selectedUser = availableUsers.find((user) => user.id === userId);
-    const recipientTeams = pipelineTeams.filter(team => team?.members?.some(member => member.user_id === userId));
-    const targetTeam = recipientTeams.find(team => team?.id === lead.team_id) || recipientTeams[0];
-    if (!selectedUser || !targetTeam) {
-      toast.error('Escolha um responsável de uma equipe vinculada ao funil.');
+    if (!selectedUser || queuesQuery.isPending || queuesQuery.isError) {
+      toast.error('Não foi possível carregar as equipes. Tente novamente.');
       return;
     }
+    // O lead acompanha a equipe de quem recebe; sem equipe, o lead fica sem equipe.
+    const recipientTeamIds = memberships.filter(membership => membership.user_id === userId).map(membership => membership.team_id);
+    const targetTeamId = lead.team_id && recipientTeamIds.includes(lead.team_id) ? lead.team_id : recipientTeamIds[0] ?? null;
     let operation: ReturnType<typeof captureDistribution>;
     try { operation = captureDistribution(); } catch { return; }
     setIsProcessing(true);
 
     try {
-      // Find first stage of target pipeline
-      const sortedStages = [...stages].sort((a, b) => (a.position || 0) - (b.position || 0));
-      const firstStageId = sortedStages[0]?.id;
-
-      if (!firstStageId) {
-        throw new Error('Não foi possível encontrar o estágio inicial desta pipeline.');
+      if (!targetStageId) {
+        throw new Error('Não foi possível encontrar a etapa deste funil.');
       }
 
       const leadUpdate: LeadDistributionUpdate = {
         id: lead.id,
         pipeline_id: selectedPipelineId,
-        stage_id: firstStageId,
+        stage_id: targetStageId,
         assigned_user_id: userId,
-        ...(targetTeam.id === lead.team_id ? {} : { team_id: targetTeam.id }),
+        ...(targetTeamId === (lead.team_id ?? null) ? {} : { team_id: targetTeamId }),
         expectedUpdatedAt: lead.updated_at || undefined,
       };
 
       await updateLead.mutateAsync(leadUpdate);
       if (!operation.isCurrent()) return;
 
-      toast.success(`Lead distribuído com sucesso para ${selectedUser.name || selectedUser.email || 'o novo responsável'}`);
+      toast.success(`Lead distribuído com sucesso para ${selectedUser.name || 'o novo responsável'}`);
       setOpen(false);
       if (refetchStages) refetchStages();
     } catch (error: unknown) {
@@ -325,7 +309,7 @@ export function SdrDistributionButton({ lead, refetchStages, wrap }: SdrDistribu
               )}
               {!pipelinesLoading && visiblePipelines.length === 0 && (
                 <div className="px-2.5 py-3 text-center text-xs font-light text-[var(--app-text-secondary)]">
-                  Nenhum funil liberado para sua equipe.
+                  Nenhum funil disponível.
                 </div>
               )}
             </div>
@@ -344,7 +328,7 @@ export function SdrDistributionButton({ lead, refetchStages, wrap }: SdrDistribu
                 </span>
                 <span className="min-w-0 whitespace-normal text-left">
                   <span className="block text-xs font-[200]!">Distribuir manualmente</span>
-                  <span className="block text-[10px] text-[var(--app-text-tertiary)]">Escolher funil e responsável</span>
+                  <span className="block text-[10px] text-[var(--app-text-tertiary)]">Escolher funil, etapa e responsável</span>
                 </span>
               </Button>}
 
@@ -449,15 +433,24 @@ export function SdrDistributionButton({ lead, refetchStages, wrap }: SdrDistribu
               <div className="space-y-1.5 rounded-[8px] bg-[var(--app-surface-soft)] px-3 py-2">
                 <p className="text-[10px] uppercase tracking-[0.06em] text-[var(--app-text-tertiary)]">Funil selecionado</p>
                 <p className="break-words text-xs font-normal text-[var(--app-text-primary)]">{selectedPipeline?.name}</p>
-                {pipelineTeams.length > 0 && (
-                  <div className="flex flex-wrap gap-1">
-                    {pipelineTeams.map(t => (
-                      <Badge key={t?.id} variant="secondary" className="h-auto max-w-full whitespace-normal rounded-full border-0 bg-[var(--app-surface-solid)] px-2 py-0.5 text-[10px] font-light text-[var(--app-text-secondary)]">
-                        {t?.name}
-                      </Badge>
-                    ))}
-                  </div>
-                )}
+                <p className="text-[10px] uppercase tracking-[0.06em] text-[var(--app-text-tertiary)]">Etapa de destino</p>
+                <div role="group" aria-label="Etapa de destino" className="flex flex-wrap gap-1">
+                  {sortedStages.map(stage => (
+                    <button
+                      key={stage.id}
+                      type="button"
+                      aria-pressed={stage.id === targetStageId}
+                      disabled={isProcessing}
+                      onClick={() => setSelectedStageId(stage.id)}
+                      className={cn(
+                        'max-w-full truncate rounded-[6px] border-0 px-2 py-1 text-[10px] font-light',
+                        stage.id === targetStageId ? 'bg-primary/50 text-white' : 'bg-[var(--app-surface-solid)] text-[var(--app-text-secondary)] hover:bg-[var(--app-surface-hover)]',
+                      )}
+                    >
+                      {stage.name}
+                    </button>
+                  ))}
+                </div>
               </div>
 
               <div className="relative">
@@ -496,7 +489,6 @@ export function SdrDistributionButton({ lead, refetchStages, wrap }: SdrDistribu
                         </Avatar>
                         <div className="min-w-0 flex-1">
                           <p className="truncate text-xs font-[200]!">{formatPersonDisplayName(user.name)}</p>
-                          <p className="truncate text-[10px] font-light text-[var(--app-text-tertiary)]">{user.email}</p>
                         </div>
                         {lead.assigned_user_id === user.id && (
                           <Check strokeWidth={1.5} className="size-3.5 shrink-0 text-primary" />

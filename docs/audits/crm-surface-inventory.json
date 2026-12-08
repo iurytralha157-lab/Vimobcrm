@@ -7,7 +7,7 @@
     "overlayDefinition": "cada raiz Dialog/AlertDialog/Sheet/DropdownMenu/Popover importada da primitiva UI, fora de components/ui",
     "routeDefinition": "cada app/**/page.tsx; grupos (x) e slots @x nao compoem a URL"
   },
-  "sourceDigestSha256": "aafb16dd02f4ce01d27241f66e4926c336e2eb7c8259efdc418a9196ded39454",
+  "sourceDigestSha256": "cb90af26333447c2abad47ca6b7b9f1c58a783474877b2e294e6b0e4970a9222",
   "stableIdIndex": {
     "schemaVersion": 1,
     "algorithm": "sha256/80-bit",
@@ -2258,10 +2258,10 @@
           "kind": "dialog"
         },
         {
-          "id": "overlay:8eb3479f6d489cf0648c",
+          "id": "overlay:8059153b210c74471569",
           "column": 5,
           "file": "components/features/leads/SdrDistributionButton.tsx",
-          "line": 268,
+          "line": 252,
           "owner": "SdrDistributionButton",
           "routes": [
             "/crm/contacts",
@@ -2270,10 +2270,10 @@
           "kind": "popover"
         },
         {
-          "id": "overlay:90489456abfe05e8e9b0",
+          "id": "overlay:9f0cd92c4fcc18270521",
           "column": 17,
           "file": "components/features/leads/SdrDistributionButton.tsx",
-          "line": 377,
+          "line": 361,
           "owner": "SdrDistributionButton",
           "routes": [
             "/crm/contacts",
@@ -20905,10 +20905,10 @@
           "tag": "Button"
         },
         {
-          "id": "cta:aa8cf33abd94ac1e82a1",
+          "id": "cta:baec7a9e3b3d4c90a94e",
           "column": 9,
           "file": "components/features/leads/SdrDistributionButton.tsx",
-          "line": 274,
+          "line": 258,
           "owner": "SdrDistributionButton",
           "routes": [
             "/crm/contacts",
@@ -20918,10 +20918,10 @@
           "tag": "Button"
         },
         {
-          "id": "cta:e3fe25d16e25b61da036",
+          "id": "cta:6006e654ae9f462dd84a",
           "column": 15,
           "file": "components/features/leads/SdrDistributionButton.tsx",
-          "line": 288,
+          "line": 272,
           "owner": "SdrDistributionButton",
           "routes": [
             "/crm/contacts",
@@ -20931,10 +20931,10 @@
           "tag": "Button"
         },
         {
-          "id": "cta:6bb22024dce182806f2a",
+          "id": "cta:5873f04a3d020696f0c4",
           "column": 19,
           "file": "components/features/leads/SdrDistributionButton.tsx",
-          "line": 310,
+          "line": 294,
           "owner": "SdrDistributionButton",
           "routes": [
             "/crm/contacts",
@@ -20944,8 +20944,21 @@
           "tag": "button"
         },
         {
-          "id": "cta:af94d56bcef50df53186",
+          "id": "cta:769ca2e90e548c1b93b7",
           "column": 42,
+          "file": "components/features/leads/SdrDistributionButton.tsx",
+          "line": 320,
+          "owner": "SdrDistributionButton",
+          "routes": [
+            "/crm/contacts",
+            "/crm/pipelines"
+          ],
+          "kind": "actionButton",
+          "tag": "Button"
+        },
+        {
+          "id": "cta:cc412cb714f07177c1db",
+          "column": 17,
           "file": "components/features/leads/SdrDistributionButton.tsx",
           "line": 336,
           "owner": "SdrDistributionButton",
@@ -20957,23 +20970,10 @@
           "tag": "Button"
         },
         {
-          "id": "cta:d85169f4f68df40cf3a1",
-          "column": 17,
-          "file": "components/features/leads/SdrDistributionButton.tsx",
-          "line": 352,
-          "owner": "SdrDistributionButton",
-          "routes": [
-            "/crm/contacts",
-            "/crm/pipelines"
-          ],
-          "kind": "actionButton",
-          "tag": "Button"
-        },
-        {
-          "id": "cta:3bf7317cedca1c6c0a2d",
+          "id": "cta:4d7a51acd847dfbfb11d",
           "column": 21,
           "file": "components/features/leads/SdrDistributionButton.tsx",
-          "line": 379,
+          "line": 363,
           "owner": "SdrDistributionButton",
           "routes": [
             "/crm/contacts",
@@ -20983,10 +20983,10 @@
           "tag": "Button"
         },
         {
-          "id": "cta:d5039c1ae9b7512625a5",
+          "id": "cta:c3b3a35dd9fa827af31f",
           "column": 19,
           "file": "components/features/leads/SdrDistributionButton.tsx",
-          "line": 425,
+          "line": 409,
           "owner": "SdrDistributionButton",
           "routes": [
             "/crm/contacts",
@@ -20996,10 +20996,10 @@
           "tag": "Button"
         },
         {
-          "id": "cta:948e280ac0920b3f74e6",
+          "id": "cta:6d7a9fbab596a2681e8b",
           "column": 17,
           "file": "components/features/leads/SdrDistributionButton.tsx",
-          "line": 434,
+          "line": 418,
           "owner": "SdrDistributionButton",
           "routes": [
             "/crm/contacts",
@@ -21009,10 +21009,23 @@
           "tag": "Button"
         },
         {
-          "id": "cta:6fdff0b0df4e3a68f175",
+          "id": "cta:00e0b4cf63588d479c71",
+          "column": 21,
+          "file": "components/features/leads/SdrDistributionButton.tsx",
+          "line": 439,
+          "owner": "SdrDistributionButton",
+          "routes": [
+            "/crm/contacts",
+            "/crm/pipelines"
+          ],
+          "kind": "actionButton",
+          "tag": "button"
+        },
+        {
+          "id": "cta:0ffa5af45758a343e204",
           "column": 23,
           "file": "components/features/leads/SdrDistributionButton.tsx",
-          "line": 482,
+          "line": 475,
           "owner": "SdrDistributionButton",
           "routes": [
             "/crm/contacts",
@@ -52099,7 +52112,7 @@
         }
       ]
     },
-    "digestSha256": "cf7f770075e8dda25d3e1e19cfb2d0513f0da8d280fdf481ef7eb63af266f024"
+    "digestSha256": "3a6636f0afaf06f98f9d772d00153ee85d401371a0b196328f500e92b536f7a9"
   },
   "routes": [
     {
@@ -67897,9 +67910,9 @@
       "asChildButtonsWithUnrecognizedChild": 0,
       "asChildPrimitiveControlsExcluded": 101,
       "asChildPrimitiveControlsWithUnrecognizedChild": 3,
-      "ctasAll": 1890,
+      "ctasAll": 1891,
       "ctasByKind": {
-        "actionButton": 1644,
+        "actionButton": 1645,
         "external": 7,
         "internal": 47,
         "internalDynamic": 124,
@@ -67908,8 +67921,8 @@
       "forms": 57,
       "formsRouteReachable": 57,
       "formsWithoutLocalSubmitContract": 0,
-      "internalCtas": 1815,
-      "internalCtasRouteReachable": 1725,
+      "internalCtas": 1816,
+      "internalCtasRouteReachable": 1726,
       "overlays": 261,
       "overlaysByKind": {
         "alertDialog": 75,
@@ -67937,7 +67950,7 @@
     "protectedAccessChecksThreePersonas": 204,
     "renderableRouteViewportChecksDesktopAndMobile": 178,
     "routeReachableFormImplementations": 57,
-    "routeReachableInternalCtaImplementations": 1725,
+    "routeReachableInternalCtaImplementations": 1726,
     "routeReachableOverlayImplementations": 246,
     "routeReachableSupplementalOverlayAndTabControls": 289
   },

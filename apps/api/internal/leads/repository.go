@@ -1018,7 +1018,10 @@ func (repo Repository) validateLeadTeam(ctx context.Context, queryer leadTeamQue
 	if !canViewAllLeads(tenantContext) && !tenantContext.LeadsTeam(*teamID) {
 		return tenant.ErrOrganizationAccessDenied
 	}
+	return repo.validateLeadTeamExists(ctx, queryer, tenantContext.OrganizationID, *teamID)
+}
 
+func (repo Repository) validateLeadTeamExists(ctx context.Context, queryer leadTeamQueryer, organizationID string, teamID string) error {
 	var teamExists bool
 	err := queryer.QueryRow(ctx, `
 		select exists (
@@ -1028,7 +1031,7 @@ func (repo Repository) validateLeadTeam(ctx context.Context, queryer leadTeamQue
 			  and t.id = $2::uuid
 			  and coalesce(t.is_active, true) = true
 		)
-	`, tenantContext.OrganizationID, *teamID).Scan(&teamExists)
+	`, organizationID, teamID).Scan(&teamExists)
 	if err != nil {
 		return err
 	}

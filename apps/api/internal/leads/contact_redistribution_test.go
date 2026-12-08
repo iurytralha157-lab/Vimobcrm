@@ -14,8 +14,23 @@ import (
 	"github.com/vimob-crm/vimob-crm/apps/api/internal/tenant"
 )
 
-func TestContactRedistributionRequiresBothPermissions(t *testing.T) {
-	for _, granted := range [][]string{nil, {permissions.LeadOperate}, {permissions.DistributionManage}} {
+func TestContactRedistributionBatchNeedsDistributionManageButOneLeadDoesNot(t *testing.T) {
+	operator := tenant.Context{Permissions: []string{permissions.LeadOperate}}
+	manager := tenant.Context{Permissions: []string{permissions.LeadOperate, permissions.DistributionManage}}
+	onlyManager := tenant.Context{Permissions: []string{permissions.DistributionManage}}
+	for _, check := range []struct {
+		actor   tenant.Context
+		targets int
+		want    bool
+	}{{operator, 1, true}, {operator, 2, false}, {manager, 300, true}, {onlyManager, 1, false}, {tenant.Context{}, 1, false}} {
+		if got := canRequestContactRedistribution(check.actor, check.targets); got != check.want {
+			t.Fatalf("permissions %v, %d targets: got %v", check.actor.Permissions, check.targets, got)
+		}
+	}
+}
+
+func TestContactRedistributionRequiresLeadOperate(t *testing.T) {
+	for _, granted := range [][]string{nil, {permissions.DistributionManage}} {
 		request := httptest.NewRequest(http.MethodPost, "/v1/contacts/redistribute", nil)
 		request = request.WithContext(tenant.ContextWithTenant(request.Context(), tenant.Context{
 			OrganizationID: pipelinePostgresID(1), UserID: pipelinePostgresID(2), Permissions: granted,

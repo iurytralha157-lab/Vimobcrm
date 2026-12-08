@@ -15,9 +15,23 @@ func LockActiveQueueForDistribution(ctx context.Context, tx pgx.Tx, actor tenant
 	if !actor.HasPermission(permissions.DistributionManage) {
 		return tenant.ErrOrganizationAccessDenied
 	}
+	return lockActiveQueue(ctx, tx, actor, queueID, !canManageRoundRobins(actor))
+}
+
+// LockActiveQueueForLeadCard serves the lead card: whoever may operate a lead
+// may send that one lead to any active queue of the organization. Seeing or
+// editing the queue's configuration still needs distribution_manage.
+func LockActiveQueueForLeadCard(ctx context.Context, tx pgx.Tx, actor tenant.Context, queueID string) error {
+	if !actor.HasPermission(permissions.LeadOperate) {
+		return tenant.ErrOrganizationAccessDenied
+	}
+	return lockActiveQueue(ctx, tx, actor, queueID, false)
+}
+
+func lockActiveQueue(ctx context.Context, tx pgx.Tx, actor tenant.Context, queueID string, leadershipScoped bool) error {
 	args := []any{actor.OrganizationID, queueID}
 	scope := "true"
-	if !canManageRoundRobins(actor) {
+	if leadershipScoped {
 		scope = leadershipRoundRobinCondition(actor, "rr", &args)
 	}
 	var id string

@@ -172,7 +172,15 @@ func (repo Repository) Update(ctx context.Context, tenantContext tenant.Context,
 		if !canAssignLeads(tenantContext) {
 			return Lead{}, tenant.ErrOrganizationAccessDenied
 		}
-		if err := repo.validateLeadTeam(ctx, tx, tenantContext, input.TeamID.Value); err != nil {
+		// Handing the lead to someone moves it to that person's team. The actor does
+		// not have to lead that team: the recipient's membership is checked below.
+		validateTeam := func() error { return repo.validateLeadTeam(ctx, tx, tenantContext, input.TeamID.Value) }
+		if input.TeamID.Value != nil && input.AssignedUserID.Set && input.AssignedUserID.Value != nil {
+			validateTeam = func() error {
+				return repo.validateLeadTeamExists(ctx, tx, tenantContext.OrganizationID, *input.TeamID.Value)
+			}
+		}
+		if err := validateTeam(); err != nil {
 			return Lead{}, err
 		}
 		addUUIDAssignment("team_id", input.TeamID)

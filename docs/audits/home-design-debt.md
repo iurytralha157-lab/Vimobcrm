@@ -8,13 +8,13 @@ Ele prioriza candidatos a revisão; não substitui inspeção renderizada. Cores
 
 - Arquivos analisados: 715
 - Arquivos com achados: 101
-- Achados: 447
+- Achados: 448
 - Arquivos protegidos/mistos com achados: 90
-- Achados alcançáveis pelo CRM protegido: 431
-- Distribuição por superfície: protected-only 309, protected-and-public 122, public-only 14, infraestrutura 2
+- Achados alcançáveis pelo CRM protegido: 432
+- Distribuição por superfície: protected-only 310, protected-and-public 122, public-only 14, infraestrutura 2
 - P1: 312
 - P2: 100
-- P3: 35
+- P3: 36
 
 ## Regras
 
@@ -27,7 +27,7 @@ Ele prioriza candidatos a revisão; não substitui inspeção renderizada. Cores
 | P1 | Cor hardcoded | 233 | Usar tokens --app-* ou cores semânticas do domínio. |
 | P2 | Superfície branca/preta fixa | 89 | Usar --app-surface-solid, --app-surface-soft ou --app-surface-hover. |
 | P2 | Movimento agressivo | 0 | Remover scale/translate decorativo de cards e ações operacionais. |
-| P3 | Caixa alta/tracking | 35 | Preferir texto natural em 10–12px e peso 300. |
+| P3 | Caixa alta/tracking | 36 | Preferir texto natural em 10–12px e peso 300. |
 | P2 | Blur no painel | 3 | O overlay pode escurecer; o painel deve usar superfície sólida. |
 
 ## Arquivos prioritários
@@ -60,7 +60,7 @@ Ele prioriza candidatos a revisão; não substitui inspeção renderizada. Cores
 | `components/features/schedule/dashboard/AgendaDashboard.tsx` | 9 | 3 | oversized-radius: 3 |
 | `components/features/dashboard/LeadDistributionSection.tsx` | 8 | 4 | uppercase-tracking: 2, oversized-radius: 2 |
 | `components/features/site/VisitorMap.tsx` | 8 | 4 | medium-shadow: 4 |
-| `components/features/leads/SdrDistributionButton.tsx` | 6 | 4 | medium-shadow: 2, uppercase-tracking: 2 |
+| `components/features/leads/SdrDistributionButton.tsx` | 7 | 5 | medium-shadow: 2, uppercase-tracking: 3 |
 | `components/features/admin/home-publications/PublicationImageField.tsx` | 6 | 2 | hardcoded-color: 1, hardcoded-surface: 1 |
 | `components/features/dashboard/DashboardKpis.tsx` | 6 | 2 | oversized-radius: 2 |
 | `components/features/dashboard/DashboardScreen.tsx` | 6 | 2 | oversized-radius: 2 |
@@ -119,7 +119,7 @@ Ele prioriza candidatos a revisão; não substitui inspeção renderizada. Cores
 | `components/features/public-site/editorial/EditorialGallery.tsx` | 8 | 2 | hardcoded-color: 2 |
 | `components/features/public-site/editorial/EditorialPages.tsx` | 8 | 2 | hardcoded-color: 2 |
 | `components/features/public-site/editorial/EditorialPropertyDetail.tsx` | 8 | 2 | hardcoded-color: 2 |
-| `components/features/leads/SdrDistributionButton.tsx` | 6 | 4 | medium-shadow: 2, uppercase-tracking: 2 |
+| `components/features/leads/SdrDistributionButton.tsx` | 7 | 5 | medium-shadow: 2, uppercase-tracking: 3 |
 | `components/features/admin/home-publications/PublicationImageField.tsx` | 6 | 2 | hardcoded-color: 1, hardcoded-surface: 1 |
 | `components/features/dashboard/DashboardKpis.tsx` | 6 | 2 | oversized-radius: 2 |
 | `components/features/dashboard/DashboardScreen.tsx` | 6 | 2 | oversized-radius: 2 |

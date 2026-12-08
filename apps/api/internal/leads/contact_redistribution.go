@@ -79,8 +79,7 @@ func (request *contactRedistributionRequest) validate() (string, error) {
 
 func (handler Handler) RedistributeContacts(w http.ResponseWriter, r *http.Request) {
 	actor, ok := tenant.FromContext(r.Context())
-	if !ok || actor.OrganizationID == "" || actor.UserID == "" ||
-		!actor.HasPermission(permissions.LeadOperate) || !actor.HasPermission(permissions.DistributionManage) {
+	if !ok || actor.OrganizationID == "" || actor.UserID == "" || !actor.HasPermission(permissions.LeadOperate) {
 		writeLeadError(w, r, tenant.ErrOrganizationAccessDenied)
 		return
 	}
@@ -93,12 +92,25 @@ func (handler Handler) RedistributeContacts(w http.ResponseWriter, r *http.Reque
 		writeLeadError(w, r, err)
 		return
 	}
+	if !canRequestContactRedistribution(actor, len(request.Targets)) {
+		writeLeadError(w, r, tenant.ErrOrganizationAccessDenied)
+		return
+	}
 	result, err := handler.repo.redistributeContacts(r.Context(), actor, request, requestHash)
 	if err != nil {
 		writeLeadError(w, r, err)
 		return
 	}
 	httpserver.WriteJSON(w, http.StatusOK, map[string]contactRedistributionResult{"data": result})
+}
+
+// canRequestContactRedistribution: one lead, sent from its card, needs only the
+// right to operate leads. Batches from Contacts stay with distribution managers.
+func canRequestContactRedistribution(actor tenant.Context, targets int) bool {
+	if !actor.HasPermission(permissions.LeadOperate) {
+		return false
+	}
+	return targets == 1 || actor.HasPermission(permissions.DistributionManage)
 }
 
 func (repo Repository) redistributeContacts(ctx context.Context, actor tenant.Context, request contactRedistributionRequest, requestHash string) (contactRedistributionResult, error) {
@@ -165,7 +177,7 @@ func (repo Repository) redistributeContact(ctx context.Context, resolver tenant.
 		return item, err
 	}
 	if currentActor.OrganizationID != actor.OrganizationID || currentActor.UserID != actor.UserID ||
-		!currentActor.HasPermission(permissions.LeadOperate) || !currentActor.HasPermission(permissions.DistributionManage) {
+		!canRequestContactRedistribution(currentActor, len(request.Targets)) {
 		return failure("lead_unavailable")
 	}
 	actor = currentActor
@@ -211,7 +223,11 @@ func (repo Repository) redistributeContact(ctx context.Context, resolver tenant.
 
 	// Lock in queue-before-lead order. Some older intake paths still lock a lead
 	// first, so skip a contended lead and keep the batch moving.
-	if err := roundrobin.LockActiveQueueForDistribution(ctx, tx, actor, request.RoundRobinID); err != nil {
+	lockQueue := roundrobin.LockActiveQueueForDistribution
+	if len(request.Targets) == 1 && !actor.HasPermission(permissions.DistributionManage) {
+		lockQueue = roundrobin.LockActiveQueueForLeadCard
+	}
+	if err := lockQueue(ctx, tx, actor, request.RoundRobinID); err != nil {
 		if errors.Is(err, roundrobin.ErrRoundRobinNotFound) || errors.Is(err, tenant.ErrOrganizationAccessDenied) {
 			return failure("queue_unavailable")
 		}

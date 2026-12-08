@@ -1,7 +1,7 @@
 {
   "schemaVersion": 2,
-  "sourceDigestSha256": "748c4d296891e0869c2e7146e073b6b86795306b06078fd15a42e35c00d817e3",
-  "surfaceInventoryDigestSha256": "aafb16dd02f4ce01d27241f66e4926c336e2eb7c8259efdc418a9196ded39454",
+  "sourceDigestSha256": "f7b6d238e736c70c4a9adcb585b42f87671e94f45584231e55e2b6e681f8f49a",
+  "surfaceInventoryDigestSha256": "cb90af26333447c2abad47ca6b7b9f1c58a783474877b2e294e6b0e4970a9222",
   "scope": {
     "excluded": "components/ui, testes, stories e arquivos fora do grafo conservador do inventário de superfícies",
     "filesScanned": 715,
@@ -9,11 +9,11 @@
   },
   "counts": {
     "filesWithFindings": 101,
-    "findings": 447,
+    "findings": 448,
     "protectedReachableFilesWithFindings": 90,
-    "protectedReachableFindings": 431,
+    "protectedReachableFindings": 432,
     "bySurfaceScope": {
-      "protected-only": 309,
+      "protected-only": 310,
       "protected-and-public": 122,
       "public-only": 14,
       "infrastructure": 2
@@ -21,7 +21,7 @@
     "byPriority": {
       "P1": 312,
       "P2": 100,
-      "P3": 35
+      "P3": 36
     },
     "byRule": {
       "heavy-shadow": {
@@ -67,7 +67,7 @@
         "priority": "P2"
       },
       "uppercase-tracking": {
-        "count": 35,
+        "count": 36,
         "guidance": "Preferir texto natural em 10–12px e peso 300.",
         "label": "Caixa alta/tracking",
         "priority": "P3"
@@ -338,11 +338,11 @@
     },
     {
       "file": "components/features/leads/SdrDistributionButton.tsx",
-      "count": 4,
-      "score": 6,
+      "count": 5,
+      "score": 7,
       "rules": {
         "medium-shadow": 2,
-        "uppercase-tracking": 2
+        "uppercase-tracking": 3
       }
     },
     {
@@ -744,11 +744,11 @@
     },
     {
       "file": "components/features/leads/SdrDistributionButton.tsx",
-      "count": 4,
-      "score": 6,
+      "count": 5,
+      "score": 7,
       "rules": {
         "medium-shadow": 2,
-        "uppercase-tracking": 2
+        "uppercase-tracking": 3
       }
     },
     {
@@ -1535,7 +1535,7 @@
     },
     {
       "file": "components/features/leads/SdrDistributionButton.tsx",
-      "line": 281,
+      "line": 265,
       "match": "shadow-sm",
       "priority": "P2",
       "rule": "medium-shadow",
@@ -1544,7 +1544,7 @@
     },
     {
       "file": "components/features/leads/SdrDistributionButton.tsx",
-      "line": 292,
+      "line": 276,
       "match": "uppercase",
       "priority": "P3",
       "rule": "uppercase-tracking",
@@ -1553,7 +1553,7 @@
     },
     {
       "file": "components/features/leads/SdrDistributionButton.tsx",
-      "line": 395,
+      "line": 379,
       "match": "shadow-sm",
       "priority": "P2",
       "rule": "medium-shadow",
@@ -1562,7 +1562,16 @@
     },
     {
       "file": "components/features/leads/SdrDistributionButton.tsx",
-      "line": 450,
+      "line": 434,
+      "match": "uppercase",
+      "priority": "P3",
+      "rule": "uppercase-tracking",
+      "surfaceScope": "protected-only",
+      "weight": 1
+    },
+    {
+      "file": "components/features/leads/SdrDistributionButton.tsx",
+      "line": 436,
       "match": "uppercase",
       "priority": "P3",
       "rule": "uppercase-tracking",

@@ -3547,6 +3547,50 @@ paths:
           $ref: "#/components/responses/APIError"
         "409":
           $ref: "#/components/responses/APIError"
+  /v1/leads/transfer-options:
+    get:
+      summary: List the queues and team memberships offered when transferring a lead
+      description: Available to anyone who may operate leads. Returns only queue names and which team each active member belongs to.
+      parameters:
+        - $ref: "#/components/parameters/OrganizationIdHeader"
+      responses:
+        "200":
+          description: Active queues and active team memberships of the organization.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    type: object
+                    required: [queues, memberships]
+                    properties:
+                      queues:
+                        type: array
+                        items:
+                          type: object
+                          required: [id, name]
+                          properties:
+                            id:
+                              type: string
+                              format: uuid
+                            name:
+                              type: string
+                      memberships:
+                        type: array
+                        items:
+                          type: object
+                          required: [user_id, team_id]
+                          properties:
+                            user_id:
+                              type: string
+                              format: uuid
+                            team_id:
+                              type: string
+                              format: uuid
+        "403":
+          $ref: "#/components/responses/APIError"
   /v1/leads/{id}/redistribute:
     post:
       summary: Assign a lead using the active round-robin queue
