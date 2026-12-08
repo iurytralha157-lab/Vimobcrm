@@ -414,7 +414,7 @@ export function MetaFormConfigDialog({
         <DialogTitle className="flex min-w-0 items-center gap-2 text-[15px] font-normal leading-5">
           <span className="truncate">{form.name}</span>
           {isNewConfig && (
-            <Badge variant="secondary" className="shrink-0 bg-primary/10 text-[10px] font-normal text-primary">Novo</Badge>
+            <Badge variant="secondary" className="rounded-[6px] border-0 shrink-0 bg-primary/10 text-[10px] font-normal text-primary">Novo</Badge>
           )}
         </DialogTitle>
         <DialogDescription className="truncate text-[12px] font-light">
@@ -449,7 +449,7 @@ export function MetaFormConfigDialog({
       title="Campos do lead"
       description="Ligue cada pergunta do formulário a um campo do Vimob"
       aside={
-        <Badge variant="secondary" className="shrink-0 bg-primary/10 font-normal tabular-nums text-primary">
+        <Badge variant="secondary" className="rounded-[6px] border-0 shrink-0 bg-primary/10 font-normal tabular-nums text-primary">
           {mappedCount} de {formQuestions.length}
         </Badge>
       }
@@ -506,7 +506,8 @@ export function MetaFormConfigDialog({
                 <SelectTrigger
                   aria-label={`Campo do Vimob para ${question.label || question.key}`}
                   className={cn(
-                    "h-9 rounded-[6px] border-0 bg-[var(--app-surface-soft)] text-[13px] font-light shadow-none",
+                    // Cinza visível sobre a linha branca: mostra que é um campo para clicar.
+                    "h-9 rounded-[6px] border-0 bg-[#eef0f2] text-[13px] font-light shadow-none hover:bg-[#e6e9ec] dark:bg-white/[.08] dark:hover:bg-white/[.12]",
                     ignored && "text-[var(--app-text-tertiary)] ring-1 ring-inset ring-amber-500/50",
                   )}
                 >
@@ -792,9 +793,9 @@ export function MetaFormConfigDialog({
     <MetaSection icon={Eye} title="Como o lead vai chegar" description="Resumo do que este formulário faz com cada lead">
       <div className="flex flex-col gap-2 rounded-[6px] bg-[var(--app-surface-solid)] p-3">
         <div className="flex flex-wrap gap-1.5">
-          <Badge variant="secondary" className="bg-primary/10 font-normal text-primary">Meta · {form.name}</Badge>
-          <Badge variant="secondary" className="font-light">{purpose}</Badge>
-          {propertyId && <Badge variant="secondary" className="font-light">Imóvel vinculado</Badge>}
+          <Badge variant="secondary" className="rounded-[6px] border-0 bg-primary/10 font-normal text-primary">Meta · {form.name}</Badge>
+          <Badge variant="secondary" className="rounded-[6px] border-0 font-light">{purpose}</Badge>
+          {propertyId && <Badge variant="secondary" className="rounded-[6px] border-0 font-light">Imóvel vinculado</Badge>}
           {tagNames.map((name) => (
             <Badge key={name} variant="secondary" className="font-light">{name}</Badge>
           ))}
@@ -843,7 +844,7 @@ export function MetaFormConfigDialog({
               </Button>
             )}
             {unmappedCount > 0 && (
-              <span className="flex items-center gap-1 rounded-full bg-amber-500/10 px-2 py-0.5 text-[11px] font-light text-amber-700 dark:text-amber-300">
+              <span className="flex items-center gap-1 rounded-[6px] bg-amber-500/10 px-2 py-0.5 text-[11px] font-light text-amber-700 dark:text-amber-300">
                 <AlertTriangle className="h-3 w-3" aria-hidden="true" />
                 {unmappedCount} pergunta{unmappedCount === 1 ? "" : "s"} sem campo
               </span>

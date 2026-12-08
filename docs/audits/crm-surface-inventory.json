@@ -7,7 +7,7 @@
     "overlayDefinition": "cada raiz Dialog/AlertDialog/Sheet/DropdownMenu/Popover importada da primitiva UI, fora de components/ui",
     "routeDefinition": "cada app/**/page.tsx; grupos (x) e slots @x nao compoem a URL"
   },
-  "sourceDigestSha256": "2a7137d44b6cebd72c2ddf5dd7bc88c25a57e3ef24a723e5a2061194971409d9",
+  "sourceDigestSha256": "aafb16dd02f4ce01d27241f66e4926c336e2eb7c8259efdc418a9196ded39454",
   "stableIdIndex": {
     "schemaVersion": 1,
     "algorithm": "sha256/80-bit",
@@ -1756,10 +1756,10 @@
           "kind": "dialog"
         },
         {
-          "id": "overlay:9f1d9189db94c0bf19ac",
+          "id": "overlay:eefcc684c1326a35ef38",
           "column": 5,
           "file": "components/features/integrations/MetaFormConfigDialog.tsx",
-          "line": 533,
+          "line": 534,
           "owner": "MetaFormConfigDialog",
           "routes": [
             "/settings/integrations/meta"
@@ -1767,10 +1767,10 @@
           "kind": "popover"
         },
         {
-          "id": "overlay:a9869b52e38fa7367f21",
+          "id": "overlay:21739c3b282051e1fed1",
           "column": 5,
           "file": "components/features/integrations/MetaFormConfigDialog.tsx",
-          "line": 631,
+          "line": 632,
           "owner": "MetaFormConfigDialog",
           "routes": [
             "/settings/integrations/meta"
@@ -1778,10 +1778,10 @@
           "kind": "popover"
         },
         {
-          "id": "overlay:ae0eefd1d2cddb910e88",
+          "id": "overlay:bfcd7994a81a8092c96f",
           "column": 5,
           "file": "components/features/integrations/MetaFormConfigDialog.tsx",
-          "line": 816,
+          "line": 817,
           "owner": "MetaFormConfigDialog",
           "routes": [
             "/settings/integrations/meta"
@@ -2080,10 +2080,10 @@
           "kind": "dialog"
         },
         {
-          "id": "overlay:5b67f1373b8fd0776d8a",
+          "id": "overlay:859424b466477e337e92",
           "column": 5,
           "file": "components/features/leads/lead-detail/LeadVisitForm.tsx",
-          "line": 408,
+          "line": 409,
           "owner": "LeadVisitForm",
           "routes": [
             "/crm/contacts",
@@ -3880,10 +3880,10 @@
           "kind": "popover"
         },
         {
-          "id": "overlay:953c3aa6deb334172aeb",
+          "id": "overlay:9195dfb6f26c9b847592",
           "column": 7,
           "file": "components/features/schedule/EventSheet.tsx",
-          "line": 1273,
+          "line": 1274,
           "owner": "EventSheet",
           "routes": [
             "/agenda",
@@ -16693,10 +16693,10 @@
           "tag": "Button"
         },
         {
-          "id": "cta:7afa2eb536438b83e841",
+          "id": "cta:210939a3ef9f71165aef",
           "column": 9,
           "file": "components/features/integrations/MetaFormConfigDialog.tsx",
-          "line": 541,
+          "line": 542,
           "owner": "MetaFormConfigDialog",
           "routes": [
             "/settings/integrations/meta"
@@ -16705,10 +16705,10 @@
           "tag": "Button"
         },
         {
-          "id": "cta:e02093bb60d952289841",
+          "id": "cta:4d3a884501a060e03ddb",
           "column": 9,
           "file": "components/features/integrations/MetaFormConfigDialog.tsx",
-          "line": 639,
+          "line": 640,
           "owner": "MetaFormConfigDialog",
           "routes": [
             "/settings/integrations/meta"
@@ -16717,10 +16717,10 @@
           "tag": "Button"
         },
         {
-          "id": "cta:72a984e1648319a3b5b1",
+          "id": "cta:152e207556536b2644ac",
           "column": 13,
           "file": "components/features/integrations/MetaFormConfigDialog.tsx",
-          "line": 711,
+          "line": 712,
           "owner": "MetaFormConfigDialog",
           "routes": [
             "/settings/integrations/meta"
@@ -16729,10 +16729,10 @@
           "tag": "Button"
         },
         {
-          "id": "cta:bb3889bfb5408be129d0",
+          "id": "cta:e203c783b041ba354332",
           "column": 15,
           "file": "components/features/integrations/MetaFormConfigDialog.tsx",
-          "line": 761,
+          "line": 762,
           "owner": "MetaFormConfigDialog",
           "routes": [
             "/settings/integrations/meta"
@@ -16741,10 +16741,10 @@
           "tag": "Button"
         },
         {
-          "id": "cta:97a9cbe9a27fe4213e5d",
+          "id": "cta:c6ffc766c11106d9c386",
           "column": 15,
           "file": "components/features/integrations/MetaFormConfigDialog.tsx",
-          "line": 834,
+          "line": 835,
           "owner": "MetaFormConfigDialog",
           "routes": [
             "/settings/integrations/meta"
@@ -16753,10 +16753,10 @@
           "tag": "Button"
         },
         {
-          "id": "cta:4eb97be9b8c0200e241e",
+          "id": "cta:c692f2974c2077bff56e",
           "column": 13,
           "file": "components/features/integrations/MetaFormConfigDialog.tsx",
-          "line": 853,
+          "line": 854,
           "owner": "MetaFormConfigDialog",
           "routes": [
             "/settings/integrations/meta"
@@ -16765,10 +16765,10 @@
           "tag": "Button"
         },
         {
-          "id": "cta:93dad3f3460c8b11b326",
+          "id": "cta:15b7623db79585c1d834",
           "column": 13,
           "file": "components/features/integrations/MetaFormConfigDialog.tsx",
-          "line": 862,
+          "line": 863,
           "owner": "MetaFormConfigDialog",
           "routes": [
             "/settings/integrations/meta"
@@ -19109,10 +19109,10 @@
           "tag": "button"
         },
         {
-          "id": "cta:db75cfe1210ba92e2d93",
+          "id": "cta:aa561f25279dcf2d839c",
           "column": 16,
           "file": "components/features/leads/lead-detail/LeadVisitForm.tsx",
-          "line": 125,
+          "line": 126,
           "owner": "choosePropertyTrigger",
           "routes": [
             "/crm/contacts",
@@ -19122,10 +19122,10 @@
           "tag": "button"
         },
         {
-          "id": "cta:52980726d768d6851c1f",
+          "id": "cta:a65d4aed039a81bfc283",
           "column": 11,
           "file": "components/features/leads/lead-detail/LeadVisitForm.tsx",
-          "line": 220,
+          "line": 221,
           "owner": "LeadVisitForm",
           "routes": [
             "/crm/contacts",
@@ -19135,10 +19135,10 @@
           "tag": "button"
         },
         {
-          "id": "cta:437c98dfebe4b76b291c",
+          "id": "cta:7ab2fd43856bddb0ad5b",
           "column": 13,
           "file": "components/features/leads/lead-detail/LeadVisitForm.tsx",
-          "line": 243,
+          "line": 244,
           "owner": "LeadVisitForm",
           "routes": [
             "/crm/contacts",
@@ -19148,10 +19148,10 @@
           "tag": "button"
         },
         {
-          "id": "cta:dbd2184b51a698415916",
+          "id": "cta:cc0ff18b0f2ed2fd2c97",
           "column": 11,
           "file": "components/features/leads/lead-detail/LeadVisitForm.tsx",
-          "line": 278,
+          "line": 279,
           "owner": "LeadVisitForm",
           "routes": [
             "/crm/contacts",
@@ -19161,10 +19161,10 @@
           "tag": "button"
         },
         {
-          "id": "cta:c05a5745de936000cd04",
+          "id": "cta:b5160458343bc0df02d3",
           "column": 5,
           "file": "components/features/leads/lead-detail/LeadVisitForm.tsx",
-          "line": 307,
+          "line": 308,
           "owner": "LeadVisitForm",
           "routes": [
             "/crm/contacts",
@@ -19174,10 +19174,10 @@
           "tag": "button"
         },
         {
-          "id": "cta:33e535543a483654f71b",
+          "id": "cta:f21c2a771402109e7a2d",
           "column": 15,
           "file": "components/features/leads/lead-detail/LeadVisitForm.tsx",
-          "line": 331,
+          "line": 332,
           "owner": "LeadVisitForm",
           "routes": [
             "/crm/contacts",
@@ -19187,10 +19187,10 @@
           "tag": "button"
         },
         {
-          "id": "cta:29f1d47e00a6e9e04bf6",
+          "id": "cta:24838ce91fb0dc08d528",
           "column": 15,
           "file": "components/features/leads/lead-detail/LeadVisitForm.tsx",
-          "line": 345,
+          "line": 346,
           "owner": "LeadVisitForm",
           "routes": [
             "/crm/contacts",
@@ -19200,10 +19200,10 @@
           "tag": "button"
         },
         {
-          "id": "cta:0da5bd30827399605202",
+          "id": "cta:e991fa904bc9029cfde5",
           "column": 13,
           "file": "components/features/leads/lead-detail/LeadVisitForm.tsx",
-          "line": 387,
+          "line": 388,
           "owner": "LeadVisitForm",
           "routes": [
             "/crm/contacts",
@@ -19214,10 +19214,10 @@
           "tag": "a"
         },
         {
-          "id": "cta:f5874e63ebd3aaba67fd",
+          "id": "cta:feb3e72b2060c6e17136",
           "column": 13,
           "file": "components/features/leads/lead-detail/LeadVisitForm.tsx",
-          "line": 414,
+          "line": 415,
           "owner": "LeadVisitForm",
           "routes": [
             "/crm/contacts",
@@ -19227,10 +19227,10 @@
           "tag": "button"
         },
         {
-          "id": "cta:0ecfcd8f10bc73042cbc",
+          "id": "cta:3ef728d03ee2ce9805f4",
           "column": 13,
           "file": "components/features/leads/lead-detail/LeadVisitForm.tsx",
-          "line": 430,
+          "line": 431,
           "owner": "LeadVisitForm",
           "routes": [
             "/crm/contacts",
@@ -19240,23 +19240,10 @@
           "tag": "button"
         },
         {
-          "id": "cta:0cf9201b13e52fdd6c48",
+          "id": "cta:9d94936776faab386dea",
           "column": 13,
           "file": "components/features/leads/lead-detail/LeadVisitForm.tsx",
-          "line": 454,
-          "owner": "LeadVisitForm",
-          "routes": [
-            "/crm/contacts",
-            "/crm/pipelines"
-          ],
-          "kind": "actionButton",
-          "tag": "button"
-        },
-        {
-          "id": "cta:f6d75907a14a957e2f65",
-          "column": 13,
-          "file": "components/features/leads/lead-detail/LeadVisitForm.tsx",
-          "line": 462,
+          "line": 455,
           "owner": "LeadVisitForm",
           "routes": [
             "/crm/contacts",
@@ -19270,6 +19257,19 @@
           "column": 13,
           "file": "components/features/leads/lead-detail/LeadVisitForm.tsx",
           "line": 463,
+          "owner": "LeadVisitForm",
+          "routes": [
+            "/crm/contacts",
+            "/crm/pipelines"
+          ],
+          "kind": "actionButton",
+          "tag": "button"
+        },
+        {
+          "id": "cta:edd4b79ba0ad775d4377",
+          "column": 13,
+          "file": "components/features/leads/lead-detail/LeadVisitForm.tsx",
+          "line": 464,
           "owner": "LeadVisitForm",
           "routes": [
             "/crm/contacts",
@@ -32349,10 +32349,10 @@
           "tag": "button"
         },
         {
-          "id": "cta:13297518721f1b5b930e",
+          "id": "cta:ad5900304a0379fb241a",
           "column": 21,
           "file": "components/features/schedule/EventSheet.tsx",
-          "line": 1316,
+          "line": 1317,
           "owner": "EventSheet",
           "routes": [
             "/agenda",
@@ -32409,10 +32409,10 @@
           "tag": "button"
         },
         {
-          "id": "cta:f9f4529b042749506dcd",
+          "id": "cta:0020fea82efcf281856e",
           "column": 21,
           "file": "components/features/schedule/EventSheet.tsx",
-          "line": 1461,
+          "line": 1462,
           "owner": "EventSheet",
           "routes": [
             "/agenda",
@@ -52099,7 +52099,7 @@
         }
       ]
     },
-    "digestSha256": "fb10d3e4920a67f29f28062b2dcab3d8511f1b3dabb6749bb14a4d38b41a37f8"
+    "digestSha256": "cf7f770075e8dda25d3e1e19cfb2d0513f0da8d280fdf481ef7eb63af266f024"
   },
   "routes": [
     {

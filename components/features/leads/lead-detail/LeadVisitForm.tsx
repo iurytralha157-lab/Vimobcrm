@@ -90,7 +90,8 @@ export function LeadVisitForm({ open, onOpenChange, lead, property: linkedProper
 
   const companionIds = draftCompanionIds.filter((id) => id !== ownerId);
   const scheduleUsers = useScheduleUsers({ enabled: open && canManageSchedule && (companionPickerOpen || companionIds.length > 0) });
-  const companionRoster = canManageSchedule && scheduleUsers.isSuccess ? scheduleUsers.data : [];
+  // Acompanhante pode ser qualquer colega ativo da conta, não só quem a pessoa lidera.
+  const companionRoster = canManageSchedule && scheduleUsers.isSuccess ? scheduleUsers.allUsers : [];
   const availableCompanions = getAvailableAssignees(companionRoster, ownerId || '', companionIds);
   const companionNames = new Map(companionRoster.map((user) => [user.id, user.name]));
   const companionsReady = companionIds.every((id) => companionNames.has(id));

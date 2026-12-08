@@ -8,12 +8,12 @@ Ele prioriza candidatos a revisão; não substitui inspeção renderizada. Cores
 
 - Arquivos analisados: 715
 - Arquivos com achados: 101
-- Achados: 443
+- Achados: 447
 - Arquivos protegidos/mistos com achados: 90
-- Achados alcançáveis pelo CRM protegido: 427
-- Distribuição por superfície: protected-only 305, protected-and-public 122, public-only 14, infraestrutura 2
-- P1: 310
-- P2: 98
+- Achados alcançáveis pelo CRM protegido: 431
+- Distribuição por superfície: protected-only 309, protected-and-public 122, public-only 14, infraestrutura 2
+- P1: 312
+- P2: 100
 - P3: 35
 
 ## Regras
@@ -24,8 +24,8 @@ Ele prioriza candidatos a revisão; não substitui inspeção renderizada. Cores
 | P2 | Sombra fora do padrão | 8 | Blocos Home não usam sombra; validar se a elevação é realmente necessária. |
 | P1 | Raio acima de 8px | 63 | Blocos usam 8px; controles 6px; microelementos 4px. |
 | P1 | Tipografia pesada | 4 | Texto normal usa 300; títulos usam 400. |
-| P1 | Cor hardcoded | 231 | Usar tokens --app-* ou cores semânticas do domínio. |
-| P2 | Superfície branca/preta fixa | 87 | Usar --app-surface-solid, --app-surface-soft ou --app-surface-hover. |
+| P1 | Cor hardcoded | 233 | Usar tokens --app-* ou cores semânticas do domínio. |
+| P2 | Superfície branca/preta fixa | 89 | Usar --app-surface-solid, --app-surface-soft ou --app-surface-hover. |
 | P2 | Movimento agressivo | 0 | Remover scale/translate decorativo de cards e ações operacionais. |
 | P3 | Caixa alta/tracking | 35 | Preferir texto natural em 10–12px e peso 300. |
 | P2 | Blur no painel | 3 | O overlay pode escurecer; o painel deve usar superfície sólida. |
@@ -47,6 +47,7 @@ Ele prioriza candidatos a revisão; não substitui inspeção renderizada. Cores
 | `components/features/marketing/MarketingScopeFilters.tsx` | 30 | 8 | oversized-radius: 2, hardcoded-color: 6 |
 | `components/features/schedule/EventSheet.tsx` | 29 | 10 | heavy-shadow: 1, oversized-radius: 1, hardcoded-color: 3, hardcoded-surface: 5 |
 | `components/features/properties/PropertySettingsScreen.tsx` | 21 | 7 | oversized-radius: 7 |
+| `components/features/integrations/MetaFormConfigDialog.tsx` | 17 | 7 | uppercase-tracking: 2, hardcoded-color: 2, hardcoded-surface: 2, oversized-radius: 1 |
 | `components/features/home/HomePublicationCarousel.tsx` | 16 | 8 | hardcoded-surface: 5, panel-blur: 3 |
 | `components/features/marketing/MarketingSocialTab.tsx` | 16 | 6 | oversized-radius: 1, uppercase-tracking: 1, heavy-shadow: 1, hardcoded-color: 1, hardcoded-surface: 2 |
 | `components/features/marketing/marketing-ui.tsx` | 14 | 4 | oversized-radius: 2, hardcoded-color: 2 |
@@ -67,7 +68,6 @@ Ele prioriza candidatos a revisão; não substitui inspeção renderizada. Cores
 | `components/features/marketing/MarketingMediaTab.tsx` | 6 | 2 | hardcoded-color: 1, hardcoded-surface: 1 |
 | `components/features/properties/detail/PropertyAssetManager.tsx` | 6 | 2 | oversized-radius: 2 |
 | `components/features/whatsapp/ScrollToLatestButton.tsx` | 6 | 2 | heavy-shadow: 1, hardcoded-surface: 1 |
-| `components/features/integrations/MetaFormConfigDialog.tsx` | 5 | 3 | uppercase-tracking: 2, oversized-radius: 1 |
 | `components/features/contacts/contacts-screen/ContactsLeadActionDialog.tsx` | 4 | 2 | oversized-radius: 1, uppercase-tracking: 1 |
 | `components/features/schedule/CalendarView.tsx` | 4 | 2 | hardcoded-surface: 2 |
 | `components/features/whatsapp/MediaViewer.tsx` | 4 | 2 | hardcoded-surface: 2 |
@@ -102,6 +102,7 @@ Ele prioriza candidatos a revisão; não substitui inspeção renderizada. Cores
 | `components/features/marketing/MarketingScopeFilters.tsx` | 30 | 8 | oversized-radius: 2, hardcoded-color: 6 |
 | `components/features/schedule/EventSheet.tsx` | 29 | 10 | heavy-shadow: 1, oversized-radius: 1, hardcoded-color: 3, hardcoded-surface: 5 |
 | `components/features/properties/PropertySettingsScreen.tsx` | 21 | 7 | oversized-radius: 7 |
+| `components/features/integrations/MetaFormConfigDialog.tsx` | 17 | 7 | uppercase-tracking: 2, hardcoded-color: 2, hardcoded-surface: 2, oversized-radius: 1 |
 | `components/features/home/HomePublicationCarousel.tsx` | 16 | 8 | hardcoded-surface: 5, panel-blur: 3 |
 | `components/features/marketing/MarketingSocialTab.tsx` | 16 | 6 | oversized-radius: 1, uppercase-tracking: 1, heavy-shadow: 1, hardcoded-color: 1, hardcoded-surface: 2 |
 | `components/features/marketing/marketing-ui.tsx` | 14 | 4 | oversized-radius: 2, hardcoded-color: 2 |
@@ -126,7 +127,6 @@ Ele prioriza candidatos a revisão; não substitui inspeção renderizada. Cores
 | `components/features/marketing/MarketingMediaTab.tsx` | 6 | 2 | hardcoded-color: 1, hardcoded-surface: 1 |
 | `components/features/properties/detail/PropertyAssetManager.tsx` | 6 | 2 | oversized-radius: 2 |
 | `components/features/whatsapp/ScrollToLatestButton.tsx` | 6 | 2 | heavy-shadow: 1, hardcoded-surface: 1 |
-| `components/features/integrations/MetaFormConfigDialog.tsx` | 5 | 3 | uppercase-tracking: 2, oversized-radius: 1 |
 | `components/features/contacts/contacts-screen/ContactsLeadActionDialog.tsx` | 4 | 2 | oversized-radius: 1, uppercase-tracking: 1 |
 | `components/features/schedule/CalendarView.tsx` | 4 | 2 | hardcoded-surface: 2 |
 | `components/features/whatsapp/MediaViewer.tsx` | 4 | 2 | hardcoded-surface: 2 |

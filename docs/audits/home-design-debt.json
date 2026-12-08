@@ -1,7 +1,7 @@
 {
   "schemaVersion": 2,
-  "sourceDigestSha256": "6dd5b17ae79dff5f5d800a87f415a656b0e31b6055e20f0ed38ac564e7ebe748",
-  "surfaceInventoryDigestSha256": "2a7137d44b6cebd72c2ddf5dd7bc88c25a57e3ef24a723e5a2061194971409d9",
+  "sourceDigestSha256": "748c4d296891e0869c2e7146e073b6b86795306b06078fd15a42e35c00d817e3",
+  "surfaceInventoryDigestSha256": "aafb16dd02f4ce01d27241f66e4926c336e2eb7c8259efdc418a9196ded39454",
   "scope": {
     "excluded": "components/ui, testes, stories e arquivos fora do grafo conservador do inventário de superfícies",
     "filesScanned": 715,
@@ -9,18 +9,18 @@
   },
   "counts": {
     "filesWithFindings": 101,
-    "findings": 443,
+    "findings": 447,
     "protectedReachableFilesWithFindings": 90,
-    "protectedReachableFindings": 427,
+    "protectedReachableFindings": 431,
     "bySurfaceScope": {
-      "protected-only": 305,
+      "protected-only": 309,
       "protected-and-public": 122,
       "public-only": 14,
       "infrastructure": 2
     },
     "byPriority": {
-      "P1": 310,
-      "P2": 98,
+      "P1": 312,
+      "P2": 100,
       "P3": 35
     },
     "byRule": {
@@ -49,13 +49,13 @@
         "priority": "P1"
       },
       "hardcoded-color": {
-        "count": 231,
+        "count": 233,
         "guidance": "Usar tokens --app-* ou cores semânticas do domínio.",
         "label": "Cor hardcoded",
         "priority": "P1"
       },
       "hardcoded-surface": {
-        "count": 87,
+        "count": 89,
         "guidance": "Usar --app-surface-solid, --app-surface-soft ou --app-surface-hover.",
         "label": "Superfície branca/preta fixa",
         "priority": "P2"
@@ -184,6 +184,17 @@
       "score": 21,
       "rules": {
         "oversized-radius": 7
+      }
+    },
+    {
+      "file": "components/features/integrations/MetaFormConfigDialog.tsx",
+      "count": 7,
+      "score": 17,
+      "rules": {
+        "uppercase-tracking": 2,
+        "hardcoded-color": 2,
+        "hardcoded-surface": 2,
+        "oversized-radius": 1
       }
     },
     {
@@ -391,15 +402,6 @@
       "rules": {
         "heavy-shadow": 1,
         "hardcoded-surface": 1
-      }
-    },
-    {
-      "file": "components/features/integrations/MetaFormConfigDialog.tsx",
-      "count": 3,
-      "score": 5,
-      "rules": {
-        "uppercase-tracking": 2,
-        "oversized-radius": 1
       }
     },
     {
@@ -623,6 +625,17 @@
       }
     },
     {
+      "file": "components/features/integrations/MetaFormConfigDialog.tsx",
+      "count": 7,
+      "score": 17,
+      "rules": {
+        "uppercase-tracking": 2,
+        "hardcoded-color": 2,
+        "hardcoded-surface": 2,
+        "oversized-radius": 1
+      }
+    },
+    {
       "file": "components/features/home/HomePublicationCarousel.tsx",
       "count": 8,
       "score": 16,
@@ -795,15 +808,6 @@
       "rules": {
         "heavy-shadow": 1,
         "hardcoded-surface": 1
-      }
-    },
-    {
-      "file": "components/features/integrations/MetaFormConfigDialog.tsx",
-      "count": 3,
-      "score": 5,
-      "rules": {
-        "uppercase-tracking": 2,
-        "oversized-radius": 1
       }
     },
     {
@@ -1351,7 +1355,43 @@
     },
     {
       "file": "components/features/integrations/MetaFormConfigDialog.tsx",
-      "line": 817,
+      "line": 510,
+      "match": "#eef0f2",
+      "priority": "P1",
+      "rule": "hardcoded-color",
+      "surfaceScope": "protected-only",
+      "weight": 4
+    },
+    {
+      "file": "components/features/integrations/MetaFormConfigDialog.tsx",
+      "line": 510,
+      "match": "#e6e9ec",
+      "priority": "P1",
+      "rule": "hardcoded-color",
+      "surfaceScope": "protected-only",
+      "weight": 4
+    },
+    {
+      "file": "components/features/integrations/MetaFormConfigDialog.tsx",
+      "line": 510,
+      "match": "bg-white",
+      "priority": "P2",
+      "rule": "hardcoded-surface",
+      "surfaceScope": "protected-only",
+      "weight": 2
+    },
+    {
+      "file": "components/features/integrations/MetaFormConfigDialog.tsx",
+      "line": 510,
+      "match": "bg-white",
+      "priority": "P2",
+      "rule": "hardcoded-surface",
+      "surfaceScope": "protected-only",
+      "weight": 2
+    },
+    {
+      "file": "components/features/integrations/MetaFormConfigDialog.tsx",
+      "line": 818,
       "match": "rounded-[12px]",
       "priority": "P1",
       "rule": "oversized-radius",
@@ -2962,7 +3002,7 @@
     },
     {
       "file": "components/features/schedule/EventSheet.tsx",
-      "line": 1279,
+      "line": 1280,
       "match": "shadow-[0_24px_64px_rgba",
       "priority": "P1",
       "rule": "heavy-shadow",
@@ -2971,7 +3011,7 @@
     },
     {
       "file": "components/features/schedule/EventSheet.tsx",
-      "line": 1279,
+      "line": 1280,
       "match": "rounded-[12px]",
       "priority": "P1",
       "rule": "oversized-radius",
@@ -2980,7 +3020,7 @@
     },
     {
       "file": "components/features/schedule/EventSheet.tsx",
-      "line": 1279,
+      "line": 1280,
       "match": "#151515",
       "priority": "P1",
       "rule": "hardcoded-color",
@@ -2989,7 +3029,7 @@
     },
     {
       "file": "components/features/schedule/EventSheet.tsx",
-      "line": 1279,
+      "line": 1280,
       "match": "bg-white",
       "priority": "P2",
       "rule": "hardcoded-surface",
@@ -2998,7 +3038,7 @@
     },
     {
       "file": "components/features/schedule/EventSheet.tsx",
-      "line": 1312,
+      "line": 1313,
       "match": "#f4f5f6",
       "priority": "P1",
       "rule": "hardcoded-color",
@@ -3007,7 +3047,7 @@
     },
     {
       "file": "components/features/schedule/EventSheet.tsx",
-      "line": 1312,
+      "line": 1313,
       "match": "bg-white",
       "priority": "P2",
       "rule": "hardcoded-surface",
@@ -3016,7 +3056,7 @@
     },
     {
       "file": "components/features/schedule/EventSheet.tsx",
-      "line": 1318,
+      "line": 1319,
       "match": "bg-white",
       "priority": "P2",
       "rule": "hardcoded-surface",
@@ -3025,7 +3065,7 @@
     },
     {
       "file": "components/features/schedule/EventSheet.tsx",
-      "line": 1318,
+      "line": 1319,
       "match": "bg-white",
       "priority": "P2",
       "rule": "hardcoded-surface",
@@ -3034,7 +3074,7 @@
     },
     {
       "file": "components/features/schedule/EventSheet.tsx",
-      "line": 1457,
+      "line": 1458,
       "match": "#f4f5f6",
       "priority": "P1",
       "rule": "hardcoded-color",
@@ -3043,7 +3083,7 @@
     },
     {
       "file": "components/features/schedule/EventSheet.tsx",
-      "line": 1457,
+      "line": 1458,
       "match": "bg-white",
       "priority": "P2",
       "rule": "hardcoded-surface",

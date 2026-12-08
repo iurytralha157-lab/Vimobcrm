@@ -55,7 +55,7 @@ func (repo Repository) AddAssignee(ctx context.Context, tenantContext tenant.Con
 	if err := validateFinalAppointmentMutation(current); err != nil {
 		return nil, err
 	}
-	if err := repo.ensureAssignableUser(ctx, tx, tenantContext, userID); err != nil {
+	if err := repo.validateAssignees(ctx, tx, tenantContext, []string{userID}); err != nil {
 		return nil, err
 	}
 
@@ -312,8 +312,11 @@ func (repo Repository) validateUser(ctx context.Context, querier queryRower, org
 }
 
 func (repo Repository) validateAssignees(ctx context.Context, querier queryRower, tenantContext tenant.Context, assigneeIDs []string) error {
+	// Companions may be any active member of the organization: an SDR books a
+	// visit and takes along a broker from another team. Who owns the event
+	// (user_id) stays restricted by ensureAssignableUser.
 	for _, userID := range assigneeIDs {
-		if err := repo.ensureAssignableUser(ctx, querier, tenantContext, userID); err != nil {
+		if err := repo.validateUser(ctx, querier, tenantContext.OrganizationID, userID); err != nil {
 			return err
 		}
 	}

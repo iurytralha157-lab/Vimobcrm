@@ -273,7 +273,8 @@ export function EventSheet({
     shouldPreserveAttendanceHistory(outcomeEventType, event?.status) ||
     hasAttendanceHistoryLink;
   const [isEditing, setIsEditing] = useState(false);
-  const { data: users = [] } = useScheduleUsers({
+  // `users`: quem pode ser dono da atividade. `allUsers`: qualquer colega ativo, que pode ir junto.
+  const { data: users = [], allUsers } = useScheduleUsers({
     enabled: open && hasAgendaModule,
   });
   const outcomeUsers =
@@ -693,7 +694,7 @@ export function EventSheet({
   const allAssignees = useMemo(
     () =>
       buildDisplayAssignees({
-        users,
+        users: allUsers,
         loadedAssignees: assignees,
         draftAssigneeIds,
         primaryUserId,
@@ -712,7 +713,7 @@ export function EventSheet({
       eventUserId,
       eventUserName,
       isMasked,
-      users,
+      allUsers,
       primaryUserId,
       assignees,
       draftAssigneeIds,
@@ -720,7 +721,7 @@ export function EventSheet({
   );
 
   const availableUsers = getAvailableAssignees(
-    users,
+    allUsers,
     primaryUserId,
     draftAssigneeIds,
   );
