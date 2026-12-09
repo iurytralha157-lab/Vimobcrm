@@ -6,6 +6,7 @@ import type { ScheduleEvent } from '@/hooks/use-schedule-events';
 import type { LeadCadenceTaskState } from '@/lib/validation/lead-cadence-state';
 import type { LeadFeedbackKind } from '@/lib/validation/lead-feedback';
 import { cn } from '@/lib/utils';
+import { useControlledText } from '@/hooks/use-controlled-text';
 import { LeadAgendaCard } from './LeadAgendaCard';
 import { LeadNextActionCard } from './LeadNextActionCard';
 
@@ -58,6 +59,8 @@ export function LeadDetailActions({ mobile, now, schedule, cadence, feedback }: 
   const hasFeedback = Boolean(feedback.value.trim());
   const nextContact = feedback.nextContact;
   const feedbackId = useId();
+  // The draft lives in the query cache, which answers a tick later; without this the caret jumps to the end.
+  const [feedbackText, changeFeedbackText] = useControlledText(feedback.value, feedback.onChange);
 
   return (
     <>
@@ -109,8 +112,8 @@ export function LeadDetailActions({ mobile, now, schedule, cadence, feedback }: 
         <textarea
           id={feedbackId}
           placeholder="Como foi o contato? Perfil, objeções, próximos passos…"
-          value={feedback.value}
-          onChange={(event) => feedback.onChange(event.target.value)}
+          value={feedbackText}
+          onChange={(event) => changeFeedbackText(event.target.value)}
           disabled={!feedback.canProgress && !revalidating}
           readOnly={revalidating}
           className={cn('block w-full resize-none rounded-[6px] border-0 bg-[var(--app-surface-solid)] px-3 py-2.5 font-light outline-none placeholder:text-[var(--app-text-tertiary)] disabled:opacity-60', mobile ? 'h-24 text-base' : 'h-[60px] text-xs')}

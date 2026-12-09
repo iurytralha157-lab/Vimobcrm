@@ -7,7 +7,7 @@
     "overlayDefinition": "cada raiz Dialog/AlertDialog/Sheet/DropdownMenu/Popover importada da primitiva UI, fora de components/ui",
     "routeDefinition": "cada app/**/page.tsx; grupos (x) e slots @x nao compoem a URL"
   },
-  "sourceDigestSha256": "f0b4f1717a9af5e878e394d787555bf874dc6a4a7f813fc2a89fa793b057d1d3",
+  "sourceDigestSha256": "fd67406ea763d12f93aa14baf4dd11b54e5f66a4670937460e63dcd1c99b9013",
   "stableIdIndex": {
     "schemaVersion": 1,
     "algorithm": "sha256/80-bit",
@@ -17851,10 +17851,10 @@
           "tag": "button"
         },
         {
-          "id": "cta:c4d7a953f1b64582c8af",
+          "id": "cta:8124c3a77062e05fdcf0",
           "column": 11,
           "file": "components/features/leads/lead-detail/LeadDetailActions.tsx",
-          "line": 100,
+          "line": 103,
           "owner": "LeadDetailActions",
           "routes": [
             "/crm/contacts",
@@ -17864,10 +17864,10 @@
           "tag": "button"
         },
         {
-          "id": "cta:ca1d137c52c52678fe2f",
+          "id": "cta:c14dabfaec23170c6af4",
           "column": 15,
           "file": "components/features/leads/lead-detail/LeadDetailActions.tsx",
-          "line": 121,
+          "line": 124,
           "owner": "LeadDetailActions",
           "routes": [
             "/crm/contacts",
@@ -17877,10 +17877,10 @@
           "tag": "button"
         },
         {
-          "id": "cta:8aca2409ed0fb6e1680c",
+          "id": "cta:ff010e24782c1f0920a1",
           "column": 11,
           "file": "components/features/leads/lead-detail/LeadDetailActions.tsx",
-          "line": 133,
+          "line": 136,
           "owner": "LeadDetailActions",
           "routes": [
             "/crm/contacts",
@@ -17890,10 +17890,10 @@
           "tag": "button"
         },
         {
-          "id": "cta:372203d5b037b6a7cb16",
+          "id": "cta:353279361478756bb25e",
           "column": 17,
           "file": "components/features/leads/lead-detail/LeadDetailActions.tsx",
-          "line": 148,
+          "line": 151,
           "owner": "LeadDetailActions",
           "routes": [
             "/crm/contacts",
@@ -52172,7 +52172,7 @@
         }
       ]
     },
-    "digestSha256": "1aa316e635b7bebe81509b460503c7234f910084038af6a3a0af409f30a4b7c8"
+    "digestSha256": "9b53c1dbbd5919c8c58763fcb7152379c2e125ab67da5555ccb890f4f492c891"
   },
   "routes": [
     {

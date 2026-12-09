@@ -1,7 +1,7 @@
 # Inventario canonico de superficies do CRM
 
 Gerado por `node scripts/audits/inventory-crm-surfaces.mjs --write`.
-O conteudo e deterministico para o digest `f0b4f1717a9af5e878e394d787555bf874dc6a4a7f813fc2a89fa793b057d1d3`.
+O conteudo e deterministico para o digest `fd67406ea763d12f93aa14baf4dd11b54e5f66a4670937460e63dcd1c99b9013`.
 
 ## Denominadores
 
@@ -25,7 +25,7 @@ CTAs declarados, inclusive externos/desconhecidos: `actionButton` 1646, `externa
 
 ## Identificadores estaveis
 
-O indice JSON usa IDs no formato `tipo:00000000000000000000`, derivados por SHA-256 de tipo + caminho relativo + localizacao/assinatura estrutural. Nenhum caminho absoluto entra na chave. O digest do indice e `1aa316e635b7bebe81509b460503c7234f910084038af6a3a0af409f30a4b7c8`.
+O indice JSON usa IDs no formato `tipo:00000000000000000000`, derivados por SHA-256 de tipo + caminho relativo + localizacao/assinatura estrutural. Nenhum caminho absoluto entra na chave. O digest do indice e `9b53c1dbbd5919c8c58763fcb7152379c2e125ab67da5555ccb890f4f492c891`.
 
 | Categoria enderecavel | IDs |
 | --- | ---: |
