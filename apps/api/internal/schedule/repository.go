@@ -68,7 +68,10 @@ func (repo Repository) Create(ctx context.Context, tenantContext tenant.Context,
 	}
 	defer tx.Rollback(ctx)
 
-	if err := repo.ensureAssignableUser(ctx, tx, tenantContext, input.UserID); err != nil {
+	// Anyone who can manage the schedule may book for any active colleague of
+	// the organization: an SDR books the visit for the broker who owns the lead.
+	// Moving an existing event to another person stays restricted (Update).
+	if err := repo.validateUser(ctx, tx, tenantContext.OrganizationID, input.UserID); err != nil {
 		return Event{}, err
 	}
 	if err := repo.validateLead(ctx, tx, tenantContext, input.LeadID); err != nil {
