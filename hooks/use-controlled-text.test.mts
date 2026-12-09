@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { reconcileControlledText, startControlledText, typeControlledText } from './use-controlled-text.ts';
+
+const source = './use-controlled-text.ts';
+const { reconcileControlledText, startControlledText, typeControlledText } = await import(source) as typeof import('./use-controlled-text');
 
 test('keeps what was typed while the store is late, and ignores its stale echoes', () => {
   let state = startControlledText('');
