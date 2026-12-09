@@ -1,0 +1,98 @@
+diff --git a/pkg/whatsmeow/service/history_policy.go b/pkg/whatsmeow/service/history_policy.go
+new file mode 100644
+index 0000000..43e5437
+--- /dev/null
++++ b/pkg/whatsmeow/service/history_policy.go
+@@ -0,0 +1,28 @@
++package whatsmeow_service
++
++import (
++	"go.mau.fi/whatsmeow"
++	"go.mau.fi/whatsmeow/proto/waCompanionReg"
++	"google.golang.org/protobuf/proto"
++)
++
++// configureRealtimeOnlyRegistrationPolicy prevents newly paired devices from
++// requesting a full history sync. Existing devices keep their persisted auth
++// state and do not need to be paired again for the runtime policy below.
++func configureRealtimeOnlyRegistrationPolicy(deviceProps *waCompanionReg.DeviceProps) {
++	if deviceProps == nil {
++		return
++	}
++	deviceProps.RequireFullSync = proto.Bool(false)
++}
++
++// configureRealtimeOnlyClientPolicy leaves history-sync acknowledgements
++// enabled while preventing whatsmeow from downloading and parsing the history
++// blob. Keeping the acknowledgement avoids repeated server notifications.
++func configureRealtimeOnlyClientPolicy(client *whatsmeow.Client) {
++	if client == nil {
++		return
++	}
++	client.ManualHistorySyncDownload = true
++	client.DisableManualHistorySyncReceipt = false
++}
+diff --git a/pkg/whatsmeow/service/history_policy_test.go b/pkg/whatsmeow/service/history_policy_test.go
+new file mode 100644
+index 0000000..7b29b16
+--- /dev/null
++++ b/pkg/whatsmeow/service/history_policy_test.go
+@@ -0,0 +1,37 @@
++package whatsmeow_service
++
++import (
++	"testing"
++
++	"go.mau.fi/whatsmeow"
++	"go.mau.fi/whatsmeow/proto/waCompanionReg"
++	"google.golang.org/protobuf/proto"
++)
++
++func TestConfigureRealtimeOnlyRegistrationPolicyDisablesFullSync(t *testing.T) {
++	deviceProps := &waCompanionReg.DeviceProps{RequireFullSync: proto.Bool(true)}
++
++	configureRealtimeOnlyRegistrationPolicy(deviceProps)
++
++	if deviceProps.GetRequireFullSync() {
++		t.Fatal("expected full history sync to be disabled")
++	}
++}
++
++func TestConfigureRealtimeOnlyClientPolicySkipsDownloadButKeepsReceipt(t *testing.T) {
++	client := &whatsmeow.Client{DisableManualHistorySyncReceipt: true}
++
++	configureRealtimeOnlyClientPolicy(client)
++
++	if !client.ManualHistorySyncDownload {
++		t.Fatal("expected automatic history sync download to be disabled")
++	}
++	if client.DisableManualHistorySyncReceipt {
++		t.Fatal("expected history sync acknowledgement to remain enabled")
++	}
++}
++
++func TestConfigureRealtimeOnlyHistoryPoliciesAcceptNil(t *testing.T) {
++	configureRealtimeOnlyRegistrationPolicy(nil)
++	configureRealtimeOnlyClientPolicy(nil)
++}
+diff --git a/pkg/whatsmeow/service/whatsmeow.go b/pkg/whatsmeow/service/whatsmeow.go
+index 582af8f..2622027 100644
+--- a/pkg/whatsmeow/service/whatsmeow.go
++++ b/pkg/whatsmeow/service/whatsmeow.go
+@@ -1451,7 +1451,7 @@ func (w whatsmeowService) initializeDeviceProps(ctx context.Context, instance *i
+ 		store.DeviceProps.PlatformType = waCompanionReg.DeviceProps_PlatformType(platformID).Enum()
+ 	}
+ 	store.DeviceProps.Os = proto.String(osName)
+-	store.DeviceProps.RequireFullSync = proto.Bool(true)
++	configureRealtimeOnlyRegistrationPolicy(store.DeviceProps)
+ 
+ 	var version *clientVersion
+ 	if w.config.WhatsappVersionMajor != 0 && w.config.WhatsappVersionMinor != 0 && w.config.WhatsappVersionPatch != 0 {
+@@ -1620,6 +1620,7 @@ func (w whatsmeowService) StartClient(cd *ClientData) {
+ 	}
+ 	clientLog := waLog.Stdout("Client", minLevel, true)
+ 	client := whatsmeow.NewClient(deviceStore, clientLog)
++	configureRealtimeOnlyClientPolicy(client)
+ 
+ 	if cd.IsProxy {
+ 		var proxyConfig ProxyConfig

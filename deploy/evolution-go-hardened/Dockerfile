@@ -14,6 +14,8 @@ COPY deploy/evolution-go-hardened/0.7.2-vimob-media-bounds.patch /tmp/media-boun
 COPY deploy/evolution-go-hardened/0.7.3-vimob-startup-gate.patch /tmp/startup-gate.patch
 COPY deploy/evolution-go-hardened/0.7.3-vimob-handshake-version.patch /tmp/handshake-version.patch
 COPY deploy/evolution-go-hardened/0.7.3-vimob-calls.patch /tmp/calls.patch
+COPY deploy/evolution-go-hardened/0.7.3-vimob-realtime-history.patch /tmp/realtime-history.patch
+COPY deploy/evolution-go-hardened/0.7.3-vimob-logout-cleanup.patch /tmp/logout-cleanup.patch
 RUN cd /src \
     && git apply --check /tmp/media-hardening.patch \
     && git apply /tmp/media-hardening.patch \
@@ -24,7 +26,11 @@ RUN cd /src \
     && git apply --check /tmp/handshake-version.patch \
     && git apply /tmp/handshake-version.patch \
     && git apply --check /tmp/calls.patch \
-    && git apply /tmp/calls.patch
+    && git apply /tmp/calls.patch \
+    && git apply --check /tmp/realtime-history.patch \
+    && git apply /tmp/realtime-history.patch \
+    && git apply --check /tmp/logout-cleanup.patch \
+    && git apply /tmp/logout-cleanup.patch
 
 FROM golang:1.26.10-alpine@sha256:87c65a688975c0b1d4585d204874c45ca78354670e3a5f11368c5a492303d696 AS build
 
@@ -36,7 +42,7 @@ COPY --from=source /src/third_party/meowcaller/go.mod /src/third_party/meowcalle
 RUN go mod download
 COPY --from=source /src/ ./
 
-ARG VERSION=0.7.3-vimob.calls.4
+ARG VERSION=0.7.3-vimob.calls.6
 RUN CGO_ENABLED=1 go test ./pkg/call/... ./pkg/config ./pkg/user/service ./pkg/message/service ./pkg/message/handler ./pkg/whatsmeow/service ./pkg/instance/repository ./pkg/instance/service github.com/purpshell/meowcaller \
     && CGO_ENABLED=1 go vet ./pkg/call/... ./pkg/whatsmeow/service ./pkg/instance/repository ./pkg/instance/service \
     && go mod verify \
@@ -54,7 +60,7 @@ COPY --from=build /build/manager/dist ./manager/dist
 COPY --from=build /build/VERSION ./VERSION
 
 ARG EVOLUTION_GO_COMMIT=80d7c72c0727e091425d10f5654b7ccf07e01abe
-ARG VERSION=0.7.3-vimob.calls.4
+ARG VERSION=0.7.3-vimob.calls.6
 LABEL org.opencontainers.image.title="Vimob Evolution Go" \
       org.opencontainers.image.version="${VERSION}" \
       org.opencontainers.image.revision="${EVOLUTION_GO_COMMIT}" \
