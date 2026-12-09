@@ -1238,6 +1238,10 @@
     {
       "file": "20261204035746_reconcile_managed_queue_redistribution_policy.sql",
       "sha256": "7f5dc3f3ae7eeea4b9880c1b8d90cfcc38d706710dda2e556af104bedda4fbc0"
+    },
+    {
+      "file": "20261209121500_lead_custom_fields.sql",
+      "sha256": "418a22e9442f0fa4f882404e7e3b6ce4d63a37784418f80980fe3dd528625548"
     }
   ]
 }

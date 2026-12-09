@@ -13,6 +13,7 @@ import { formatDateSafely } from './utils';
 import { InfoLine } from './InfoLine';
 import { cn } from '@/lib/utils';
 import { normalizeDisplayName } from '@/lib/display-name';
+import { LeadCustomFieldsSection } from '@/components/features/leads/lead-detail/LeadCustomFieldsSection';
 import { LeadProfileFieldEditor, type LeadProfileField, type LeadProfileFieldDraft, type LeadProfileFieldUpdate } from '@/components/features/leads/lead-detail/LeadProfileFieldEditor';
 
 type SensitiveDocument = 'cpf' | 'rg';
@@ -308,6 +309,7 @@ export function LeadProfileDetails({
 
     return (
       <div className="@container flex min-h-full flex-col">
+        <LeadCustomFieldsSection leadId={lead.id} canEdit={Boolean(onSave) && !editDisabled} />
         <div className="grid flex-1 grid-cols-1 gap-2 @min-[600px]:grid-cols-2">
           <div className="flex min-w-0 flex-col gap-2">
             {renderSection({ id: 'contato', title: 'Contato', Icon: UserRound, fields: contact, summary: `${filled} de ${contact.length} preenchidos` })}

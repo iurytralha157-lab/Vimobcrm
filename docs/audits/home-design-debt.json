@@ -1,10 +1,10 @@
 {
   "schemaVersion": 2,
-  "sourceDigestSha256": "f7b6d238e736c70c4a9adcb585b42f87671e94f45584231e55e2b6e681f8f49a",
-  "surfaceInventoryDigestSha256": "cb90af26333447c2abad47ca6b7b9f1c58a783474877b2e294e6b0e4970a9222",
+  "sourceDigestSha256": "1dd6418a83c225f9120c7d788f12f881d6a3434acc437800c9b5e6e87ff1dfbe",
+  "surfaceInventoryDigestSha256": "f0b4f1717a9af5e878e394d787555bf874dc6a4a7f813fc2a89fa793b057d1d3",
   "scope": {
     "excluded": "components/ui, testes, stories e arquivos fora do grafo conservador do inventário de superfícies",
-    "filesScanned": 715,
+    "filesScanned": 717,
     "note": "Achados são candidatos estáticos. Cores de dados e estados semânticos exigem revisão humana antes da troca."
   },
   "counts": {

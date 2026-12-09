@@ -2,6 +2,7 @@ import { useState, useEffect, useLayoutEffect, useCallback, useId, useMemo, useR
 import { isValidE164Phone } from '@/lib/phone-utils';
 import { cn } from '@/lib/utils';
 import { toast } from 'sonner';
+import { useQueryClient } from '@tanstack/react-query';
 import { leadAttachmentsAPI } from '@/lib/api/lead-attachments';
 import { buildLeadEditFields, changedLeadFields, getLeadDraftKey, postCreateQualification, shouldInitializeLeadForm, uploadLeadFiles } from '@/lib/lead-edit-session';
 import { LeadAttachmentRecovery } from '@/components/features/leads/LeadAttachmentRecovery';
@@ -28,6 +29,9 @@ import { LeadContactFields } from '@/components/features/leads/lead-form/LeadCon
 import { LeadSourceSelect } from '@/components/features/leads/LeadSourceSelect';
 import { LeadProfileFields } from '@/components/features/leads/lead-form/LeadProfileFields';
 import { LeadInterestFields } from '@/components/features/leads/lead-form/LeadInterestFields';
+import { LeadCustomFieldsFields } from '@/components/features/leads/lead-form/LeadCustomFieldsFields';
+import { useLeadCustomFieldDefinitions } from '@/hooks/leads/use-lead-custom-fields';
+import { saveLeadCustomFieldValues, type LeadCustomFieldValues } from '@/lib/api/lead-custom-fields';
 import { LeadManagementFields, dealStatusOptions } from '@/components/features/leads/lead-form/LeadManagementFields';
 import { LeadQualificationFields } from '@/components/features/leads/lead-form/LeadQualificationFields';
 import { LeadNotesFields } from '@/components/features/leads/lead-form/LeadNotesFields';
@@ -118,6 +122,7 @@ export function CreateLeadDialog({
   const { data: pipelines = [] } = usePipelines();
   const [pickedProperties, setPickedProperties] = useState<{ organizationId: string | null | undefined; items: PropertyPickerProperty[] }>({ organizationId: activeOrganization.organizationId, items: [] });
   const createLead = useCreateLead();
+  const queryClient = useQueryClient();
   const updateLead = useUpdateLead();
   const isEditMode = Boolean(leadSummary?.id);
   const { data: persistedLead, isLoading: isLoadingPersistedLead, error: persistedLeadError } = useLead(isEditMode ? leadSummary?.id || null : null);
@@ -143,6 +148,33 @@ export function CreateLeadDialog({
 
   const draftKey = !isEditMode ? getLeadDraftKey(user?.id, activeOrganization.organizationId, defaultPipelineId, defaultStageId) : null;
   const formIdentity = `${activeOrganization.organizationId}:${user?.id}:${leadSummary?.id || 'new'}:${draftKey || ''}:${conversationId || ''}`;
+  // The organization's own lead fields are asked when creating; the card edits them afterwards.
+  const customFieldDefinitions = useLeadCustomFieldDefinitions({ enabled: open && !isEditMode });
+  const customFields = !isEditMode ? customFieldDefinitions.data ?? [] : [];
+  const [customDraft, setCustomDraft] = useState<{ identity: string; values: LeadCustomFieldValues }>({ identity: '', values: {} });
+  const customValues: LeadCustomFieldValues = customDraft.identity === formIdentity ? customDraft.values : {};
+  const showCustomFields = customFields.length > 0;
+  const customSectionLabel = showCustomFields && !hasPropertiesModule ? 'Dados do cadastro' : null;
+  // Saved beside the lead right after it is created. This lives outside the submit
+  // handler on purpose: the create command and its receipt stay exactly as they were.
+  const createdLead = createLead.data;
+  const customSavedForLeadRef = useRef<string | null>(null);
+  useEffect(() => {
+    const organizationId = activeOrganization.organizationId;
+    if (isEditMode || !createdLead?.id || !organizationId || customSavedForLeadRef.current === createdLead.id) return;
+    customSavedForLeadRef.current = createdLead.id;
+    const entries = Object.entries(customValues).filter(([key, value]) => value.trim() && customFields.some((field) => field.key === key));
+    if (entries.length === 0) return;
+    const lead = 'lead' in createdLead ? createdLead.lead : createdLead;
+    if (lead?.can_operate !== true) {
+      toast.warning('Lead criado. Os dados do cadastro não foram salvos porque o lead foi para outro responsável.');
+      return;
+    }
+    void saveLeadCustomFieldValues(organizationId, createdLead.id, Object.fromEntries(entries))
+      .then(() => queryClient.invalidateQueries({ queryKey: ['lead-custom-field-values', organizationId] }))
+      .catch(() => { toast.warning('Lead criado, mas os dados do cadastro não foram salvos. Complete pelo card.'); })
+      .finally(() => setCustomDraft({ identity: '', values: {} }));
+  });
 
   const getEmptyFormData = useCallback(() => buildLeadFormData({
     editableLead,
@@ -925,7 +957,7 @@ export function CreateLeadDialog({
                 className={cn('flex h-7 shrink-0 items-center gap-1.5 rounded-[6px] px-2.5 text-xs transition-colors',
                   activeTab === section.id ? 'bg-[var(--app-surface-soft)] font-normal text-[var(--app-text-primary)]' : 'font-light text-[var(--app-text-tertiary)] hover:text-[var(--app-text-primary)]')}>
                 {filled[section.id] && <span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-emerald-500" />}
-                {section.label}
+                {section.id === 'interest' && customSectionLabel ? customSectionLabel : section.label}
               </button>
             ))}
           </nav>
@@ -1001,7 +1033,11 @@ export function CreateLeadDialog({
                 <LeadQualificationFields formData={formData} fieldIdPrefix={fieldIdPrefix} isSubmitting={isSubmitting} updateField={updateField} />
               </LeadFormSection>
 
-              <LeadFormSection {...sectionProps('interest')} icon={Home} title="O que procura" subtitle="Imóveis de interesse e valor" tourId="lead-form-interest">
+              <LeadFormSection {...sectionProps('interest')} icon={Home} title={customSectionLabel ?? 'O que procura'} subtitle={customSectionLabel ? 'Informações próprias do seu negócio' : 'Imóveis de interesse e valor'} tourId="lead-form-interest">
+                {showCustomFields && (
+                  <LeadCustomFieldsFields definitions={customFields} values={customValues} disabled={isSubmitting} idPrefix={fieldIdPrefix}
+                    onChange={(key, value) => setCustomDraft({ identity: formIdentity, values: { ...customValues, [key]: value } })} />
+                )}
                 <LeadInterestFields
                   interestValue={formData.valor_interesse}
                   updateField={updateField}

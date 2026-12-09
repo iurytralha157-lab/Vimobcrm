@@ -3591,6 +3591,117 @@ paths:
                               format: uuid
         "403":
           $ref: "#/components/responses/APIError"
+  /v1/lead-custom-fields:
+    get:
+      summary: List the custom lead fields the organization uses
+      description: Active definitions in display order. Organizations without custom fields receive an empty list.
+      parameters:
+        - $ref: "#/components/parameters/OrganizationIdHeader"
+      responses:
+        "200":
+          description: Active custom lead field definitions.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    type: array
+                    items:
+                      type: object
+                      required: [key, label, type, position]
+                      properties:
+                        key:
+                          type: string
+                        label:
+                          type: string
+                        type:
+                          type: string
+                          enum: [text, number, currency, date, phone]
+                        position:
+                          type: integer
+        "403":
+          $ref: "#/components/responses/APIError"
+  /v1/leads/{id}/custom-fields:
+    get:
+      summary: Read the custom field values of a lead
+      description: Follows the same visibility as reading the lead.
+      parameters:
+        - $ref: "#/components/parameters/OrganizationIdHeader"
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: Custom field values keyed by field key.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    type: object
+                    required: [values]
+                    properties:
+                      values:
+                        type: object
+                        additionalProperties:
+                          type: string
+        "403":
+          $ref: "#/components/responses/APIError"
+        "404":
+          $ref: "#/components/responses/APIError"
+    put:
+      summary: Save custom field values of a lead
+      description: Merges the sent keys. An empty text clears the key; keys not sent are kept. Requires operating the lead.
+      parameters:
+        - $ref: "#/components/parameters/OrganizationIdHeader"
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [values]
+              properties:
+                values:
+                  type: object
+                  additionalProperties:
+                    type: string
+      responses:
+        "200":
+          description: Custom field values after the save.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    type: object
+                    required: [values]
+                    properties:
+                      values:
+                        type: object
+                        additionalProperties:
+                          type: string
+        "400":
+          $ref: "#/components/responses/APIError"
+        "403":
+          $ref: "#/components/responses/APIError"
+        "404":
+          $ref: "#/components/responses/APIError"
   /v1/leads/{id}/redistribute:
     post:
       summary: Assign a lead using the active round-robin queue

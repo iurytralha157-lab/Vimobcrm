@@ -66,6 +66,8 @@ export function LeadVisitForm({ open, onOpenChange, lead, property: linkedProper
   const [draftOrganizationId] = useState(organizationId);
   const canManageSchedule = Boolean(organizationId && organizationId === draftOrganizationId) &&
     hasModule('agenda') && hasPermission('schedule_manage');
+  // Accounts without the properties module (vehicle protection, services) book without a property.
+  const hasProperties = hasModule('properties');
   const capabilities = useScheduleCapabilities({ enabled: open });
   const timeZone = getConfirmedScheduleTimeZone(capabilities);
   const createEvent = useCreateScheduleEvent();
@@ -274,11 +276,11 @@ export function LeadVisitForm({ open, onOpenChange, lead, property: linkedProper
   const placeSection = (
     <section className="space-y-2">
       <h3 className={LABEL}>Onde vocês se encontram</h3>
-      <div className="grid grid-cols-3 gap-1.5">
-        {VISIT_MEETING_PLACES.map((item) => (
+      <div className={cn('grid gap-1.5', hasProperties ? 'grid-cols-3' : 'grid-cols-2')}>
+        {VISIT_MEETING_PLACES.filter((item) => hasProperties || item.id !== 'imovel').map((item) => (
           <button key={item.id} type="button" aria-pressed={place === item.id} disabled={item.id === 'imovel' && !property} onClick={() => pickPlace(item.id)}
             className={cn(choiceClassName, choiceTone(place === item.id), 'disabled:cursor-not-allowed disabled:opacity-40')}>
-            {mobile ? item.short : item.label}
+            {!hasProperties && item.id === 'imobiliaria' ? (mobile ? 'Escritório' : 'No escritório') : mobile ? item.short : item.label}
           </button>
         ))}
       </div>
@@ -440,7 +442,7 @@ export function LeadVisitForm({ open, onOpenChange, lead, property: linkedProper
               {capabilities.isError ? 'Não foi possível carregar a agenda. Feche e tente de novo.' : 'Carregando a agenda…'}
             </p>
           )}
-          {propertySection}
+          {hasProperties && propertySection}
           {daySection}
           {timeSection}
           {placeSection}
