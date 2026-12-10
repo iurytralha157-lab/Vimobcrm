@@ -91,11 +91,12 @@ func TestReservationMutationRequiresWriteScopeAndCurrentOrganization(t *testing.
 		"org-a:" + leadID: {AssignedUserID: "broker", TeamID: "team-other"},
 	}}
 	reservation := Reservation{LeadID: &leadID}
-	if !canViewReservationLead(actor, queryer.leads["org-a:"+leadID]) {
-		t.Fatal("control: broader broker-based reading must remain permitted")
+	if err := requireReservationLeadMutation(context.Background(), queryer, actor, reservation); err != nil {
+		t.Fatalf("led broker's lead recorded under another team refused: %v", err)
 	}
+	queryer.leads["org-a:"+leadID] = reservationLeadScope{AssignedUserID: "outsider", TeamID: "team-led"}
 	if err := requireReservationLeadMutation(context.Background(), queryer, actor, reservation); !errors.Is(err, ErrNotFound) {
-		t.Fatalf("cross-team read scope granted mutation: %v", err)
+		t.Fatalf("historical team granted mutation of an outsider's lead: %v", err)
 	}
 	queryer.leads["org-a:"+leadID] = reservationLeadScope{AssignedUserID: "broker", TeamID: "team-led"}
 	if err := requireReservationLeadMutation(context.Background(), queryer, actor, reservation); err != nil {

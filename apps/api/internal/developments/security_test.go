@@ -126,7 +126,7 @@ func TestReservationOperationCapabilityCombinesManagementAndLeadVisibility(t *te
 	) {
 		t.Fatal("lead visibility alone must not grant reservation management")
 	}
-	if canOperateReservation(
+	if !canOperateReservation(
 		tenant.Context{
 			UserID:      "leader",
 			LedTeamIDs:  []string{"team-1"},
@@ -136,7 +136,7 @@ func TestReservationOperationCapabilityCombinesManagementAndLeadVisibility(t *te
 		reservationLeadScope{AssignedUserID: "user-2", TeamID: "team-2"},
 		Reservation{LeadID: &leadID},
 	) {
-		t.Fatal("reading a broker's cross-team lead must not grant reservation management")
+		t.Fatal("leader should manage the reservation of a led broker's lead recorded under another team")
 	}
 }
 

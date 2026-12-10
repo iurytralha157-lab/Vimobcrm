@@ -116,7 +116,7 @@ func TestScheduleNewLeadLinkUsesResourceOperationScope(t *testing.T) {
 		want       error
 		queries    int
 	}{
-		{"leader cannot write led broker lead recorded under another team", leader, authorization.LeadResource{AssignedUserID: "broker-a", TeamID: "team-b"}, nil, false, ErrInvalidReference, 3},
+		{"leader can link led broker lead recorded under another team", leader, authorization.LeadResource{AssignedUserID: "broker-a", TeamID: "team-b"}, nil, false, nil, 3},
 		{"leader can link led broker lead under led team", leader, authorization.LeadResource{AssignedUserID: "broker-a", TeamID: "team-a"}, nil, false, nil, 3},
 		{"leader can link led broker direct lead", leader, authorization.LeadResource{AssignedUserID: "broker-a"}, nil, false, nil, 3},
 		{"leader can link unassigned led queue lead", leader, authorization.LeadResource{TeamID: "team-a"}, nil, false, nil, 3},
@@ -202,10 +202,10 @@ func TestScheduleChangedLeadLinkUsesCurrentResourceScope(t *testing.T) {
 	actor := scheduleLinkActor(permissions.LeadViewTeam, permissions.LeadOperate)
 	actor.LedTeamIDs, actor.LedUserIDs = []string{"team-a"}, []string{"broker-a"}
 	for _, test := range []struct {
-		team string
-		want error
-	}{{"team-a", nil}, {"team-b", ErrInvalidReference}} {
-		rows := &scheduleLeadAuthorizationRows{actor: actor, organization: "org-a", leadID: "lead-b", resource: authorization.LeadResource{AssignedUserID: "broker-a", TeamID: test.team}}
+		assignee, team string
+		want           error
+	}{{"broker-a", "team-a", nil}, {"broker-a", "team-b", nil}, {"outside", "team-b", ErrInvalidReference}} {
+		rows := &scheduleLeadAuthorizationRows{actor: actor, organization: "org-a", leadID: "lead-b", resource: authorization.LeadResource{AssignedUserID: test.assignee, TeamID: test.team}}
 		err := (Repository{}).validateChangedLeadLink(context.Background(), rows, actor, "lead-a", patchString{Set: true, Value: &rows.leadID})
 		if !errors.Is(err, test.want) || rows.queries != 3 {
 			t.Fatalf("changed link to %s = %v with %d queries", test.team, err, rows.queries)

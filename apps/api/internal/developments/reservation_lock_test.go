@@ -148,10 +148,10 @@ func TestReservationMutationChecksFreshWriteScopeBeforeLockingReservation(t *tes
 	actor := tenant.Context{OrganizationID: "org-a", UserID: "leader", LedTeamIDs: []string{"team-led"}, LedUserIDs: []string{"broker"},
 		Permissions: []string{permissions.PropertyManage, permissions.LeadViewTeam}}
 	queryer := &reservationLockQueryer{t: t, organizationID: "org-a", rows: []reservationLockRow{
-		{values: []any{"lead"}}, {values: []any{"broker", "team-other"}},
+		{values: []any{"lead"}}, {values: []any{"outsider", "team-other"}},
 	}}
 	if _, err := lockReservationForMutationTx(context.Background(), queryer, actor, "development", "reservation"); !errors.Is(err, ErrNotFound) {
-		t.Fatalf("broader current reading granted operation: %v", err)
+		t.Fatalf("lead outside the led brokers granted operation: %v", err)
 	}
 	if len(queryer.queries) != 3 {
 		t.Fatal("denied actor acquired reservation lock")
