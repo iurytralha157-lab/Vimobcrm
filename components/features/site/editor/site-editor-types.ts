@@ -1,5 +1,6 @@
 import type { OrganizationSite } from "@/hooks/use-organization-site";
 import type { SiteAssetType } from "@/lib/api/site";
+import type { SiteExtras } from "@/lib/site/site-extras";
 
 export type AboutStat = { value: string; label: string };
 export type AboutFeature = { title: string; description: string; icon: string };
@@ -76,4 +77,9 @@ export type SiteSectionProps = {
   canManage: boolean;
   /** Replaces an image or detaches it when file is null. Changes take effect immediately. */
   saveAsset: (type: SiteAssetType, file: File | null) => Promise<unknown>;
+  /** Extra settings (form, WhatsApp button, home sections…). Saved by the same "Salvar alterações". */
+  extras: SiteExtras;
+  setExtras: (change: (current: SiteExtras) => SiteExtras) => void;
+  /** False while the extras are loading or when the API could not return them: their controls stay locked. */
+  extrasReady: boolean;
 };

@@ -7,6 +7,7 @@ import { notFound, redirect } from "next/navigation";
 import {
   getPublicHomeData,
   getPublicMenuItems,
+  getPublicSiteExtras,
   getPublicProperties,
   getPublicProperty,
   getPublicSearchFilters,
@@ -39,6 +40,7 @@ import {
   getPropertyTitle,
   getSiteDescription,
   getSiteTitle,
+  getWhatsAppHref,
   normalizePublicImageUrl,
 } from "./public-site-utils";
 import {
@@ -87,17 +89,22 @@ export async function renderPublicSiteRoute({
     notFound();
   }
 
-  const site = resolved.site;
-  if (site.maintenance_mode) {
-    return <PublicSiteMaintenance site={site} />;
+  if (resolved.site.maintenance_mode) {
+    return <PublicSiteMaintenance site={resolved.site} />;
   }
 
-  const editorial = isEditorialSite(site);
-  const [allMenuItems, searchFilters] = await Promise.all([
+  const editorial = isEditorialSite(resolved.site);
+  const [allMenuItems, searchFilters, extras] = await Promise.all([
     // O Editorial precisa saber quais itens do modelo foram desligados; os clássicos só usam os ativos.
-    getPublicMenuItems(site.organization_id, { includeInactive: editorial }),
-    getPublicSearchFilters(site.organization_id),
+    getPublicMenuItems(resolved.site.organization_id, { includeInactive: editorial }),
+    getPublicSearchFilters(resolved.site.organization_id),
+    getPublicSiteExtras(resolved.site.organization_id),
   ]);
+  // Formulário, botão de WhatsApp, seções e redes extras seguem junto com o site para todas as telas.
+  const site: PublicSiteConfig = {
+    ...resolved.site,
+    extras: { ...extras, whatsapp_href: getWhatsAppHref(resolved.site, extras.whatsapp_button.message || undefined) },
+  };
 
   if (editorial) {
     return await renderEditorialRoute({ basePath, menuItems: allMenuItems, route, site });

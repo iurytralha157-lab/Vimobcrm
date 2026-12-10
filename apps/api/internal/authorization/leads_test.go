@@ -45,11 +45,11 @@ func TestLeaderSeesLedBrokerAcrossTeamAssignments(t *testing.T) {
 	if !CanViewLead(context, LeadResource{AssignedUserID: "user-1", TeamID: "team-2"}) {
 		t.Fatal("leader should see all leads assigned to a broker in a led team")
 	}
-	if CanOperateLead(context, LeadResource{AssignedUserID: "user-1", TeamID: "team-2"}) {
-		t.Fatal("viewing a broker's cross-team lead must not grant operation rights")
+	if !CanOperateLead(context, LeadResource{AssignedUserID: "user-1", TeamID: "team-2"}) {
+		t.Fatal("leader should operate a led broker's lead recorded under another team")
 	}
-	if CanUseLeadForMutation(context, LeadResource{AssignedUserID: "user-1", TeamID: "team-2"}) {
-		t.Fatal("cross-team read access must not authorize a separate write operation")
+	if !CanUseLeadForMutation(context, LeadResource{AssignedUserID: "user-1", TeamID: "team-2"}) {
+		t.Fatal("leader should be able to write a led broker's lead recorded under another team")
 	}
 	if !CanViewLead(context, LeadResource{AssignedUserID: "user-1"}) {
 		t.Fatal("leader should see direct leads assigned to a broker in a led team")
@@ -59,7 +59,7 @@ func TestLeaderSeesLedBrokerAcrossTeamAssignments(t *testing.T) {
 	}
 }
 
-func TestLeadProgressFollowsLedBrokerWithoutExpandingOtherOperations(t *testing.T) {
+func TestLeadProgressAndOperationFollowLedBroker(t *testing.T) {
 	leader := tenant.Context{
 		UserID: "leader", LedTeamIDs: []string{"team-a"}, LedUserIDs: []string{"broker"},
 		Permissions: []string{permissions.LeadViewTeam, permissions.LeadOperate, permissions.LeadDelete},
@@ -90,8 +90,8 @@ func TestLeadProgressFollowsLedBrokerWithoutExpandingOtherOperations(t *testing.
 			if CanProgressLead(tc.actor, tc.lead) != tc.allowed {
 				t.Fatalf("progress access did not match %t", tc.allowed)
 			}
-			if CanOperateLead(tc.actor, tc.lead) || CanDeleteLead(tc.actor, tc.lead) || CanUseLeadForMutation(tc.actor, tc.lead) {
-				t.Fatal("lead progression expanded general operations")
+			if CanOperateLead(tc.actor, tc.lead) != tc.allowed {
+				t.Fatalf("operate access did not match %t", tc.allowed)
 			}
 		})
 	}
@@ -129,7 +129,7 @@ func TestLeadAuthorizationMatrix(t *testing.T) {
 		{"standard cannot see another user lead", tenant.Context{UserID: "user-1", Permissions: []string{permissions.LeadViewOwn, permissions.LeadOperate}}, LeadResource{AssignedUserID: "user-2"}, false, false, false},
 		{"leader cannot use historical team for outsider's lead", tenant.Context{UserID: "leader", LedTeamIDs: []string{"team-1"}, Permissions: []string{permissions.LeadViewTeam, permissions.LeadOperate}}, LeadResource{AssignedUserID: "user-2", TeamID: "team-1"}, false, false, false},
 		{"leader operates unassigned queue lead", tenant.Context{UserID: "leader", LedTeamIDs: []string{"team-1"}, Permissions: []string{permissions.LeadViewTeam, permissions.LeadOperate}}, LeadResource{TeamID: "team-1"}, true, true, false},
-		{"leader reads led broker's foreign team lead without operating", tenant.Context{UserID: "leader", LedTeamIDs: []string{"team-1"}, LedUserIDs: []string{"user-2"}, Permissions: []string{permissions.LeadViewTeam, permissions.LeadOperate}}, LeadResource{AssignedUserID: "user-2", TeamID: "team-2"}, true, false, false},
+		{"leader operates led broker's lead recorded under another team", tenant.Context{UserID: "leader", LedTeamIDs: []string{"team-1"}, LedUserIDs: []string{"user-2"}, Permissions: []string{permissions.LeadViewTeam, permissions.LeadOperate}}, LeadResource{AssignedUserID: "user-2", TeamID: "team-2"}, true, true, false},
 		{"view all remains read only without operate", tenant.Context{UserID: "auditor", Permissions: []string{permissions.LeadViewAll}}, LeadResource{AssignedUserID: "user-2"}, true, false, false},
 		{"delete requires its own permission", tenant.Context{UserID: "user-1", Permissions: []string{permissions.LeadViewOwn, permissions.LeadOperate, permissions.LeadDelete}}, LeadResource{AssignedUserID: "user-1"}, true, true, true},
 		{"admin bypasses individual keys", tenant.Context{UserID: "admin", MemberRole: "admin"}, LeadResource{AssignedUserID: "user-2", TeamID: "team-2"}, true, true, true},

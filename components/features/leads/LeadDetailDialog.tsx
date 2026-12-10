@@ -1763,6 +1763,8 @@ export function LeadDetailDialog({
       imoveis: (
         <LeadPropertiesPanel
           key={localLead.id}
+          leadId={localLead.id}
+          canSave={canOperateLead}
           leadFirstName={normalizeDisplayName(localLead.name, 'o lead').split(/\s+/)[0]}
           property={linkedProperty}
           profile={{ cidade: localLead.cidade, bairro: localLead.bairro, faixaValor: localLead.faixa_valor_imovel, finalidade: localLead.finalidade_compra }}

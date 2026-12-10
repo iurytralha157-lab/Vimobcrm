@@ -34,8 +34,7 @@ func CanOperateLead(context tenant.Context, lead LeadResource) bool {
 	return canMutateLead(context, lead) && context.HasPermission(permissions.LeadOperate)
 }
 
-// CanProgressLead allows stage moves and activity on a currently led broker's
-// lead even when the lead was recorded under another team.
+// CanProgressLead allows stage moves and activity on a lead the actor may operate.
 func CanProgressLead(context tenant.Context, lead LeadResource) bool {
 	if lead.QueuePoolReadAccess != nil || !context.HasPermission(permissions.LeadOperate) {
 		return false
@@ -55,8 +54,9 @@ func CanUseLeadForMutation(context tenant.Context, lead LeadResource) bool {
 	return canMutateLead(context, lead)
 }
 
-// A leader's broader broker-based visibility must not expand the existing
-// mutation boundary for leads recorded under another team.
+// A leader operates every lead of a broker they currently lead, whichever team
+// the lead was recorded under. A broker in two teams answers to both leaders,
+// so the recorded team must not lock one of them out of the lead.
 func canMutateLead(context tenant.Context, lead LeadResource) bool {
 	// Pool visibility grants the dedicated claim action, not general edits.
 	if lead.QueuePoolReadAccess != nil {
@@ -74,10 +74,11 @@ func canMutateLead(context tenant.Context, lead LeadResource) bool {
 	if !leadscope.CanViewTeam(context) {
 		return false
 	}
-	if lead.TeamID != "" {
-		return context.LeadsTeam(lead.TeamID)
+	if lead.TeamID != "" && context.LeadsTeam(lead.TeamID) {
+		return true
 	}
-	return lead.AssignedUserID != "" && context.LeadsUser(lead.AssignedUserID)
+	return lead.AssignedUserID != "" && context.LeadsUser(lead.AssignedUserID) &&
+		(lead.TeamID == "" || len(context.LedTeamIDs) > 0)
 }
 
 func CanCreateLead(context tenant.Context) bool {

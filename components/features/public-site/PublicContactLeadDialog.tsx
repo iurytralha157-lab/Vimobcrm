@@ -6,6 +6,8 @@ import { createPortal } from "react-dom";
 import { X } from "lucide-react";
 
 import { trackEvent } from "@/hooks/useTracking";
+import { trackPublicConversion } from "@/lib/site/public-conversions";
+import type { PublicSiteExtras } from "@/lib/site/site-extras";
 import { cn } from "@/lib/utils";
 import { PublicContactForm } from "./PublicContactForm";
 
@@ -20,11 +22,14 @@ type PublicContactLeadDialogProps = {
   triggerLabel?: string;
   variant?: "floating" | "footer-line" | "contact-line" | "button";
   className?: string;
+  /** Settings of the WhatsApp button and of the form it opens (Configurações › Site). */
+  extras?: PublicSiteExtras;
 };
 
 export function PublicContactLeadDialog({
   className,
   defaultMessage = "Olá, vim pelo site e gostaria de receber mais informações.",
+  extras,
   organizationId,
   primaryColor,
   privacyHref,
@@ -66,6 +71,7 @@ export function PublicContactLeadDialog({
     // theme variables instead of next to the trigger.
     setPortalTarget(findSiteThemeRoot(triggerRef.current));
     setOpen(true);
+    trackPublicConversion("contact");
     void trackEvent({
       organizationId,
       eventType: "cta_click",
@@ -103,6 +109,33 @@ export function PublicContactLeadDialog({
       event.preventDefault();
       first?.focus();
     }
+  }
+
+  const whatsappButton = extras?.whatsapp_button;
+  if (whatsappButton && !whatsappButton.enabled) return null;
+
+  // "Abrir o WhatsApp direto": no form, the visitor goes straight to the conversation.
+  if (whatsappButton && !whatsappButton.ask_first && extras?.whatsapp_href) {
+    return (
+      <a
+        href={extras.whatsapp_href}
+        target="_blank"
+        rel="noopener noreferrer"
+        onClick={() => {
+          trackPublicConversion("contact");
+          void trackEvent({ organizationId, eventType: "whatsapp_click", propertyId, metadata: { action: "open_whatsapp", placement: variant } });
+        }}
+        className={cn(getTriggerClassName(variant), className)}
+        style={variant === "button" ? { backgroundColor: primaryColor } : undefined}
+        aria-label={triggerLabel}
+      >
+        <WhatsAppIcon
+          className={variant === "floating" ? "h-7 w-7" : "h-4 w-4"}
+          style={variant === "contact-line" || variant === "footer-line" ? { color: primaryColor } : undefined}
+        />
+        {variant !== "floating" ? <span>{triggerLabel}</span> : null}
+      </a>
+    );
   }
 
   return (
@@ -163,7 +196,8 @@ export function PublicContactLeadDialog({
             </div>
             <div className="px-5 py-5">
               <PublicContactForm
-                defaultMessage={defaultMessage}
+                defaultMessage={propertyCode || propertyId ? defaultMessage : whatsappButton?.message || defaultMessage}
+                extras={extras}
                 organizationId={organizationId}
                 primaryColor={primaryColor}
                 privacyHref={privacyHref}

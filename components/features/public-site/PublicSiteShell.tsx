@@ -21,6 +21,8 @@ import { PublicSiteTracker } from "./PublicSiteTracker";
 import { PublicContactLeadDialog } from "./PublicContactLeadDialog";
 import { PublicCookieConsent } from "./PublicCookieConsent";
 import { PublicSiteScripts } from "./PublicSiteScripts";
+import { EXTRA_SOCIAL_ICONS } from "./extra-social-icons";
+import { SITE_EXTRA_SOCIAL } from "@/lib/site/site-extras";
 import { PublicSiteStructuredData } from "./PublicSiteStructuredData";
 
 export function PublicSiteShell({
@@ -183,7 +185,7 @@ export function PublicSiteShell({
       <main id="public-site-content" tabIndex={-1}>{children}</main>
 
       {site.whatsapp ? (
-        <PublicContactLeadDialog
+        <PublicContactLeadDialog extras={site.extras}
           defaultMessage={whatsAppDefaultMessage}
           organizationId={site.organization_id}
           primaryColor={tokens.primary}
@@ -244,7 +246,7 @@ export function PublicSiteShell({
               ) : null}
               {site.whatsapp ? (
                 <li>
-                  <PublicContactLeadDialog
+                  <PublicContactLeadDialog extras={site.extras}
                     defaultMessage={whatsAppDefaultMessage}
                     organizationId={site.organization_id}
                     primaryColor={tokens.primary}
@@ -281,6 +283,14 @@ export function PublicSiteShell({
               <SocialLink href={site.facebook} label="Facebook" icon={<FacebookIcon />} />
               <SocialLink href={site.youtube} label="YouTube" icon={<YouTubeIcon />} />
               <SocialLink href={site.linkedin} label="LinkedIn" icon={<LinkedInIcon />} />
+              {SITE_EXTRA_SOCIAL.map((network) => (
+                <SocialLink
+                  key={network.key}
+                  href={site.extras?.social[network.key]}
+                  label={network.name}
+                  icon={<svg viewBox="0 0 24 24" aria-hidden="true" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">{EXTRA_SOCIAL_ICONS[network.key]}</svg>}
+                />
+              ))}
             </div>
           </section>
         </div>

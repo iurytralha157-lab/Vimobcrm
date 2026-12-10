@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { CircleDot, Trophy, XCircle } from 'lucide-react';
-import { LeadFormSegmented } from '@/components/features/leads/lead-form/LeadFormSection';
+import { LeadFormSegmented, LEAD_FORM_OPTIONS } from '@/components/features/leads/lead-form/LeadFormSection';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
@@ -68,7 +68,7 @@ export function LeadManagementFields({
     if (next === 'me' && currentUserId) updateField('assigned_user_id', currentUserId);
   };
   return (
-    <div className="grid gap-3 sm:grid-cols-2">
+    <div className="grid gap-2.5 sm:grid-cols-2">
       <div className="space-y-1.5">
         <Label>Funil</Label>
         <Select
@@ -82,7 +82,7 @@ export function LeadManagementFields({
           <SelectTrigger>
             <SelectValue placeholder="Selecione o funil" />
           </SelectTrigger>
-          <SelectContent>
+          <SelectContent className={LEAD_FORM_OPTIONS}>
             {pipelines.map(p => (
               <SelectItem key={p.id} value={p.id}>
                 {p.name}
@@ -101,7 +101,7 @@ export function LeadManagementFields({
           <SelectTrigger>
             <SelectValue placeholder="Selecione a etapa" />
           </SelectTrigger>
-          <SelectContent>
+          <SelectContent className={LEAD_FORM_OPTIONS}>
             {stages.map(s => (
               <SelectItem key={s.id} value={s.id}>
                 <div className="flex items-center gap-2">
@@ -128,7 +128,7 @@ export function LeadManagementFields({
             <SelectTrigger>
               <SelectValue placeholder="Selecione o escopo" />
             </SelectTrigger>
-            <SelectContent>
+            <SelectContent className={LEAD_FORM_OPTIONS}>
               <SelectItem value="personal">Pessoal</SelectItem>
               {teams.filter((team) => team.is_active !== false).map((team) => (
                 <SelectItem key={team.id} value={team.id}>{team.name}</SelectItem>
@@ -136,39 +136,6 @@ export function LeadManagementFields({
             </SelectContent>
           </Select>
         </div>
-      )}
-      <div className="space-y-1.5 sm:col-span-2">
-        <Label>Quem atende</Label>
-        <LeadFormSegmented label="Quem atende" value={mode} disabled={isSubmitting} onChange={changeMode}
-          options={[
-            { value: 'me', label: 'Eu', disabled: !canPickMe },
-            { value: 'pick', label: 'Escolher corretor' },
-            ...(canAutoDistribute ? [{ value: 'auto' as const, label: 'Roleta do funil' }] : []),
-          ]} />
-        {mode === 'auto' && (
-          <p className="text-xs font-light text-[var(--app-text-tertiary)]">A roleta configurada no funil escolhe o corretor quando o lead for criado. Sem roleta no funil, ele fica sem responsável.</p>
-        )}
-      </div>
-      {mode === 'pick' && (
-      <div className="space-y-1.5 sm:col-span-2">
-        <Label>Responsável</Label>
-        <Select
-          disabled={isSubmitting}
-          value={formData.assigned_user_id}
-          onValueChange={(v) => updateField('assigned_user_id', v)}
-        >
-          <SelectTrigger>
-            <SelectValue placeholder="Selecione o responsável" />
-          </SelectTrigger>
-          <SelectContent>
-            {users.map(user => (
-              <SelectItem key={user.id} value={user.id}>
-                {user.name}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
-      </div>
       )}
       <div className="space-y-1.5">
         <Label>Situação</Label>
@@ -180,7 +147,7 @@ export function LeadManagementFields({
           <SelectTrigger>
             <SelectValue />
           </SelectTrigger>
-          <SelectContent>
+          <SelectContent className={LEAD_FORM_OPTIONS}>
             {dealStatusOptions.map(opt => (
               <SelectItem key={opt.value} value={opt.value} disabled={opt.value === 'won' && !canUploadAttachments}>
                 <div className="flex items-center gap-2">
@@ -208,7 +175,39 @@ export function LeadManagementFields({
           </div>
         )}
       </div>
-
+      <div className="space-y-1.5 sm:col-span-2">
+        <Label>Quem atende</Label>
+        <LeadFormSegmented label="Quem atende" value={mode} disabled={isSubmitting} onChange={changeMode}
+          options={[
+            { value: 'me', label: 'Eu', disabled: !canPickMe },
+            { value: 'pick', label: 'Escolher corretor' },
+            ...(canAutoDistribute ? [{ value: 'auto' as const, label: 'Roleta do funil' }] : []),
+          ]} />
+        {mode === 'auto' && (
+          <p className="text-xs font-light text-[var(--app-text-tertiary)]">A roleta configurada no funil escolhe o corretor quando o lead for criado. Sem roleta no funil, ele fica sem responsável.</p>
+        )}
+      </div>
+      {mode === 'pick' && (
+      <div className="space-y-1.5 sm:col-span-2">
+        <Label>Responsável</Label>
+        <Select
+          disabled={isSubmitting}
+          value={formData.assigned_user_id}
+          onValueChange={(v) => updateField('assigned_user_id', v)}
+        >
+          <SelectTrigger>
+            <SelectValue placeholder="Selecione o responsável" />
+          </SelectTrigger>
+          <SelectContent className={LEAD_FORM_OPTIONS}>
+            {users.map(user => (
+              <SelectItem key={user.id} value={user.id}>
+                {user.name}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+      </div>
+      )}
       <div className="space-y-1.5 sm:col-span-2">
         <Label>Tags</Label>
         <TagSelector
@@ -223,7 +222,8 @@ export function LeadManagementFields({
             updateField('tag_ids', formData.tag_ids.filter(id => id !== tagId));
           }}
           placeholder="Adicionar tags..."
-          triggerClassName="h-9 w-full justify-start rounded-[6px] border-0 bg-[var(--app-surface-solid)] px-3 text-[13px] font-light"
+          triggerClassName="h-[34px] w-full justify-start rounded-[6px] border-0 bg-[var(--app-surface-solid)] px-3 !text-[12px] font-light"
+          contentClassName="[&_button]:!text-[12px] [&_input]:!text-[12px] [&_p]:!text-[12px]"
         />
       </div>
     </div>

@@ -29,8 +29,9 @@ export function SiteEditorPreview({ form, heroImage }: Readonly<{ form: SiteForm
   const name = form.site_title.trim() || "Sua imobiliária";
   const cards = (mob ? ["center"] : ["left center", "right center", "center bottom"]).map((pos, index) => ({ pos, price: ["R$ 1.890.000", "R$ 4.300.000", "R$ 3.200 /mês"][index] }));
 
+  // Only shown while it fits beside the panel (menu 200 + panel 520 + preview 320 + two 20px gaps); it never drops below.
   return (
-    <aside className="flex min-w-0 max-w-[380px] flex-[1_1_320px] flex-col gap-[10px] max-[760px]:max-w-none" aria-label="Prévia ao vivo">
+    <aside className="hidden min-w-0 max-w-[380px] flex-[1_1_320px] flex-col gap-[10px] @[1080px]:flex" aria-label="Prévia ao vivo">
       <div className="flex items-center justify-between gap-2">
         <span className={LBL}>Prévia ao vivo</span>
         <Seg label="Tamanho da prévia" width={170} value={device} options={[["desk", "Computador"], ["mob", "Celular"]]} onChange={setDevice} />

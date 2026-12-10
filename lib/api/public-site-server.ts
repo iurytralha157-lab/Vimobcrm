@@ -12,6 +12,7 @@ import {
   validateDomainResponse,
 } from "@/lib/validation";
 import type { ZodTypeAny } from "zod";
+import { defaultSiteExtras, readSiteExtras, type PublicSiteExtras, type SiteExtras } from "@/lib/site/site-extras";
 import { getVimobServerAPIBaseURL } from "@/lib/api/vimob-server-url";
 
 const PUBLIC_SITE_REVALIDATE_SECONDS = 60;
@@ -20,6 +21,8 @@ const PUBLIC_SITE_STALE_FALLBACK_MS = 1000 * 60 * 60 * 24;
 type PublicSiteQuery = Record<string, string | number | boolean | null | undefined>;
 
 export interface PublicSiteConfig {
+  /** Extra settings, attached by the route renderer after the site resolves. */
+  extras?: PublicSiteExtras;
   id: string;
   organization_id: string;
   organization_name?: string | null;
@@ -337,6 +340,23 @@ export async function getPublicSearchFilters(organizationId: string) {
     return filters;
   } catch {
     return readFallbackCache<SiteSearchFilter[]>(cacheKey) || [];
+  }
+}
+
+/** Extra site settings; any failure (API older than the setting, network) falls back to the defaults. */
+export async function getPublicSiteExtras(organizationId: string): Promise<SiteExtras> {
+  const cacheKey = publicCacheKey(["extras", organizationId]);
+
+  try {
+    const response = await requestPublicAPI<Envelope<unknown>>("/v1/public/site/extras", {
+      query: { organization_id: organizationId },
+      tags: [`public-site:${organizationId}:extras`],
+    }, undefined, "public-site-server.extras");
+    const extras = readSiteExtras(response.data);
+    writeFallbackCache(cacheKey, extras);
+    return extras;
+  } catch {
+    return readFallbackCache<SiteExtras>(cacheKey) || defaultSiteExtras();
   }
 }
 

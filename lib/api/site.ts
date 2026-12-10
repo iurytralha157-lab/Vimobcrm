@@ -21,6 +21,8 @@ import {
   validateDomainResponse,
 } from '@/lib/validation'
 
+import { readSiteExtras, type SiteExtras } from '@/lib/site/site-extras'
+
 type Envelope<T> = {
   data: T
 }
@@ -222,6 +224,23 @@ export const siteAPI = {
       body,
     })
     validateDomainResponse(okResponseSchema, response, 'site.menu.reorder')
+  },
+
+  /** Extra site settings (contact form, WhatsApp button, home sections…). */
+  async getExtras(organizationId?: string | null) {
+    const response = await vimobAPIRequest<Envelope<unknown>>('/v1/site/extras', {
+      organizationId,
+    })
+    return readSiteExtras(response.data)
+  },
+
+  async updateExtras(extras: SiteExtras, organizationId?: string | null) {
+    const response = await vimobAPIRequest<Envelope<unknown>>('/v1/site/extras', {
+      method: 'PUT',
+      organizationId,
+      body: extras,
+    })
+    return readSiteExtras(response.data)
   },
 
   async listSearchFilters(organizationId?: string | null) {

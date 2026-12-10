@@ -152,7 +152,7 @@ export function LeadSourceSelect({
           aria-label="Origem do lead"
           aria-expanded={open}
           disabled={disabled}
-          className="flex h-10 w-full items-center justify-between rounded-md border-0 bg-[var(--app-surface-soft)] px-3 text-sm font-normal text-[var(--app-text-primary)] hover:bg-[var(--app-surface-soft)]"
+          className="flex h-10 w-full items-center justify-between rounded-[6px] border-0 bg-[var(--app-surface-soft)] px-3 text-[12px] font-normal text-[var(--app-text-primary)] hover:bg-[var(--app-surface-soft)]"
         >
           <span className={cn('truncate', !selectedOption && 'text-muted-foreground')}>
             {selectedOption ? selectedOption.label : 'Não informado'}
@@ -185,7 +185,7 @@ export function LeadSourceSelect({
                   handleOpenChange(false)
                 }
               }}
-              className="h-8 py-1 pl-8 text-sm"
+              className="h-8 py-1 pl-8 !text-[12px]"
             />
           </div>
           {error ? (
@@ -205,7 +205,7 @@ export function LeadSourceSelect({
               type="button"
               onClick={() => selectOption(null)}
               className={cn(
-                'flex w-full items-center gap-2 rounded-[6px] px-2 py-1.5 text-left text-sm transition-colors hover:bg-accent',
+                'flex w-full items-center gap-2 rounded-[6px] px-2 py-1.5 text-left text-[12px] transition-colors hover:bg-accent',
                 !value && 'bg-accent'
               )}
             >
@@ -219,7 +219,7 @@ export function LeadSourceSelect({
                 type="button"
                 onClick={() => selectOption(option)}
                 className={cn(
-                  'flex w-full items-center gap-2 rounded-[6px] px-2 py-1.5 text-left text-sm transition-colors hover:bg-accent',
+                  'flex w-full items-center gap-2 rounded-[6px] px-2 py-1.5 text-left text-[12px] transition-colors hover:bg-accent',
                   value === option.value && 'bg-accent'
                 )}
               >
@@ -229,7 +229,7 @@ export function LeadSourceSelect({
             ))}
 
             {filteredOptions.length === 0 && (
-              <p className="text-sm text-muted-foreground text-center py-3 px-2">
+              <p className="text-[12px] text-muted-foreground text-center py-3 px-2">
                 Nenhuma origem encontrada
               </p>
             )}
@@ -252,7 +252,7 @@ export function LeadSourceSelect({
               }
             }}
             disabled={isCreating}
-            className="flex w-full items-center gap-2 rounded-sm px-2 py-1.5 text-left text-sm text-primary transition-colors hover:bg-accent disabled:pointer-events-none disabled:opacity-50"
+            className="flex w-full items-center gap-2 rounded-[6px] px-2 py-1.5 text-left text-[12px] text-primary transition-colors hover:bg-accent disabled:pointer-events-none disabled:opacity-50"
           >
             {isCreating ? (
               <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />

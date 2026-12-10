@@ -636,7 +636,7 @@ export function PublicPropertyDetailScreen({
             </dl>
           ) : null}
           <div className="mt-6">
-            <PublicContactForm
+            <PublicContactForm extras={site.extras}
               defaultMessage={contactMessage}
               organizationId={site.organization_id}
               primaryColor={tokens.primary}
@@ -843,7 +843,7 @@ export function PublicContactScreen({
           </p>
           <ContactLine icon={<Phone className="h-5 w-5" />} label="Telefone" site={site} value={site.phone} href={phoneHref || undefined} />
           {site.whatsapp ? (
-            <PublicContactLeadDialog
+            <PublicContactLeadDialog extras={site.extras}
               className="text-[var(--site-fg)]"
               organizationId={site.organization_id}
               primaryColor={tokens.primary}
@@ -858,7 +858,7 @@ export function PublicContactScreen({
         </div>
 
         <div className="rounded-[8px] p-6" style={{ backgroundColor: tokens.card, color: tokens.cardForeground }}>
-          <PublicContactForm organizationId={site.organization_id} primaryColor={tokens.primary} privacyHref={privacyHref} siteTitle={getSiteTitle(site)} />
+          <PublicContactForm extras={site.extras} organizationId={site.organization_id} primaryColor={tokens.primary} privacyHref={privacyHref} siteTitle={getSiteTitle(site)} />
         </div>
       </section>
     </>

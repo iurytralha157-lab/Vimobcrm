@@ -13,7 +13,7 @@ export function LeadCustomFieldsFields({ definitions, values, onChange, disabled
 }) {
   if (definitions.length === 0) return null;
   return (
-    <div className="grid gap-3 sm:grid-cols-2">
+    <div className="grid gap-2.5 sm:grid-cols-2">
       {definitions.map((definition) => {
         const id = `${idPrefix}-custom-${definition.key}`;
         return (

@@ -73,7 +73,8 @@ export function SearchableFilterSelect({
         data-filter-layer={layerScope}
         onOpenAutoFocus={(event) => { event.preventDefault(); searchRef.current?.focus(); }}
         className={cn("app-header-popover z-[140] w-[var(--radix-popover-trigger-width)] min-w-64 rounded-[8px] border-0 p-1", FILTER_UI.panelViewport, popupClassName)}>
-        <Command shouldFilter={false} label={`Buscar opções: ${ariaLabel}`} className="bg-transparent">
+        {/* The search box is a soft gray field: the bare `border-b` of the input wrapper drew a dark line across the list. */}
+        <Command shouldFilter={false} label={`Buscar opções: ${ariaLabel}`} className="bg-transparent [&_[cmdk-input-wrapper]]:mb-1 [&_[cmdk-input-wrapper]]:rounded-[6px] [&_[cmdk-input-wrapper]]:border-0 [&_[cmdk-input-wrapper]]:bg-[var(--app-surface-soft)] [&_[cmdk-input-wrapper]]:px-2.5">
           <CommandInput ref={searchRef} aria-label={`Buscar opções: ${ariaLabel}`} placeholder="Buscar opções..." value={search} onValueChange={setSearch} className="h-9 py-0 text-[12px] font-light" />
           <CommandList className="max-h-[min(260px,50dvh)]">
             <CommandGroup>

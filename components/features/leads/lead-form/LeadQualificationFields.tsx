@@ -17,7 +17,7 @@ type LeadQualificationFieldsProps = {
 export function LeadQualificationFields({ formData, fieldIdPrefix, isSubmitting, updateField }: LeadQualificationFieldsProps) {
   const incomeId = `${fieldIdPrefix}-lead-income`;
   return (
-    <div className="space-y-3">
+    <div className="space-y-2.5">
       <div className="space-y-1.5">
         <Label>Para quê</Label>
         <LeadFormChips label="Para quê" value={formData.finalidade_compra || ''} options={PURCHASE_PURPOSE_OPTIONS}

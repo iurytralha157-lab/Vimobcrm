@@ -123,7 +123,7 @@ export function EditorialProperties({
             </div>
             <div style={{ display: "flex", justifyContent: "flex-end" }}>
               {site.whatsapp ? (
-                <PublicContactLeadDialog
+                <PublicContactLeadDialog extras={site.extras}
                   className="ed-btn ed-btn-ink"
                   defaultMessage="Olá, vim pelo site e não encontrei o imóvel que procuro. Podem me ajudar?"
                   organizationId={site.organization_id}

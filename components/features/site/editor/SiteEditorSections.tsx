@@ -3,23 +3,23 @@
 /* eslint-disable @next/next/no-img-element */
 
 import { useState } from "react";
-import Link from "next/link";
 
 import { SITE_THEME_COLOR_PRESETS } from "@/config/site-theme";
 import { getSiteAssetAccept } from "@/hooks/use-organization-site";
+import { SITE_EXTRA_SOCIAL, SITE_FORM_SUCCESS_DEFAULT, SITE_LEAD_FORM_MAX_QUESTIONS, SITE_WHATSAPP_MESSAGE_DEFAULT, type SiteExtras, type SiteHomeSectionId, type SiteLeadFormFieldKey, type SiteLeadFormQuestion } from "@/lib/site/site-extras";
 import { cn } from "@/lib/utils";
 import {
   AreaField,
   B_I,
   B_SM,
   Badge,
-  GripIcon,
   IN,
   LBL,
   ROW,
   SI,
   SS,
   Section,
+  PlusIcon,
   Seg,
   SelectField,
   Svg,
@@ -28,10 +28,12 @@ import {
   ToggleRow,
   UploadDrop,
   grid,
+  useConfirm,
   useFilePicker,
 } from "./site-editor-ui";
 import type { AboutFeature, SiteSectionProps } from "./site-editor-types";
 import type { SiteAddressError } from "./site-editor-publication";
+import { Grip, useDragOrder } from "./SiteEditorLists";
 
 export const SERIF = "[font-family:var(--ed-serif,'Instrument_Serif'),Georgia,serif] font-normal";
 export const EDITORIAL_COLORS = Object.freeze({ paper: "#F3F0EA", ink: "#121417", accent: "#E8772E" });
@@ -53,6 +55,8 @@ function Proposal() {
 }
 
 /* ============================================================== GERAL */
+
+const MAINTENANCE_DEFAULT = "Estamos atualizando nosso site. Volte em instantes ou fale com a gente pelo WhatsApp.";
 
 export function GeneralStep({
   site,
@@ -90,9 +94,9 @@ export function GeneralStep({
           disabled={!canManage}
           onToggle={() => set({
             maintenance_mode: !form.maintenance_mode,
-            ...(!form.maintenance_mode && !form.maintenance_message.trim()
-              ? { maintenance_message: "Estamos atualizando nosso site. Volte em instantes ou fale com a gente pelo WhatsApp." }
-              : {}),
+            ...(!form.maintenance_mode && !form.maintenance_message.trim() ? { maintenance_message: MAINTENANCE_DEFAULT } : {}),
+            // Turning it back off drops the suggested text, so nothing is left to save.
+            ...(form.maintenance_mode && form.maintenance_message === MAINTENANCE_DEFAULT ? { maintenance_message: site.maintenance_message || "" } : {}),
           })}
         />
         {form.maintenance_mode ? (
@@ -127,7 +131,7 @@ export function GeneralStep({
         </div>
         <div className={ROW}>
           {domainChanged ? <Badge tone="o">Alteração não salva</Badge> : verified ? <Badge>Verificado</Badge> : domain ? <Badge tone="o">Aguardando verificação</Badge> : <Badge tone="g">Sem domínio próprio</Badge>}
-          <span className={cn(SS, "flex-1")}>
+          <span className={cn(SS, "flex-1 max-[760px]:hidden")}>
             {domainChanged
               ? "Salve o endereço para atualizar a configuração de domínio."
               : verified
@@ -136,7 +140,7 @@ export function GeneralStep({
                 ? "Siga o passo a passo para apontar o DNS e ativar o certificado."
                 : "Você pode usar só o endereço Vimob ou conectar um domínio seu."}
           </span>
-          <button type="button" className={B_SM} onClick={onOpenGuide}>Ver passo a passo</button>
+          <button type="button" className={cn(B_SM, "max-[760px]:ml-auto")} onClick={onOpenGuide}>Ver passo a passo</button>
         </div>
       </Section>
 
@@ -341,19 +345,28 @@ export function ModelStep({ form, set, canManage }: SiteSectionProps) {
 
 /* ============================================================== PÁGINA INICIAL */
 
-const HOME_SECTIONS = [
-  ["destaque", "Imóveis de destaque", "Carrossel com os imóveis marcados como destaque"],
-  ["novos", "Chegaram agora", "Últimos imóveis cadastrados"],
-  ["categorias", "Categorias", "Apartamentos, casas, coberturas…"],
-  ["aluguel", "Para alugar", "Faixa com imóveis de aluguel"],
-  ["ajuda", "Como podemos ajudar", "Comprar, alugar e anunciar"],
-  ["sobre", "Nossa história", "Resumo da página Sobre com os números"],
-  ["bairros", "Bairros", "Lista de bairros com imóveis"],
-] as const;
+const HOME_SECTIONS: Record<SiteHomeSectionId, readonly [string, string]> = {
+  destaque: ["Imóveis de destaque", "Carrossel com os imóveis marcados como destaque"],
+  novos: ["Chegaram agora", "Últimos imóveis cadastrados"],
+  categorias: ["Categorias", "Apartamentos, casas, coberturas…"],
+  aluguel: ["Para alugar", "Faixa com imóveis de aluguel"],
+  ajuda: ["Como podemos ajudar", "Comprar, alugar e anunciar"],
+  sobre: ["Nossa história", "Resumo da página Sobre com os números"],
+  bairros: ["Bairros", "Lista de bairros com imóveis"],
+};
 
-export function HomeStep({ site, form, set, canManage, saveAsset }: SiteSectionProps) {
+export function HomeStep({ site, form, set, canManage, saveAsset, extras, setExtras, extrasReady }: SiteSectionProps) {
+  const editorial = form.site_theme === "editorial";
+  // The Classic models build their home page another way, so the list only acts on the Editorial model.
+  const sectionsLocked = !canManage || !extrasReady || !editorial;
+  const sections = extras.home_sections;
+  const drag = useDragOrder(sections, (next) => setExtras((current) => ({
+    ...current,
+    home_sections: next.flatMap(({ id }) => current.home_sections.filter((section) => section.id === id)),
+  })), sectionsLocked);
   const hero = useFilePicker((file) => saveAsset("hero", file), getSiteAssetAccept("hero"));
   const banner = useFilePicker((file) => saveAsset("banner", file), getSiteAssetAccept("banner"));
+  const confirm = useConfirm();
   const place = [form.city.trim(), form.state.trim()].filter(Boolean).join(" · ") || "sua cidade";
   return (
     <>
@@ -367,9 +380,8 @@ export function HomeStep({ site, form, set, canManage, saveAsset }: SiteSectionP
             {site.hero_image_url ? <img src={site.hero_image_url} alt="Foto de capa atual" className="block h-full w-full object-cover" /> : null}
             {hero.busy ? <span className="absolute inset-0 grid place-items-center bg-white/70 text-[11px]">Salvando…</span> : null}
             <span className="absolute inset-x-2 bottom-2 flex flex-wrap gap-[6px]">
-              <button type="button" className={B_SM} disabled={!canManage || hero.busy} onClick={hero.open}>{site.hero_image_url ? "Trocar foto" : "Enviar foto"}</button>
-              {site.hero_image_url ? <button type="button" className={B_SM} disabled={!canManage || hero.busy} onClick={() => hero.run(() => saveAsset("hero", null))}>Remover capa</button> : null}
-              <button type="button" className={B_SM} disabled title="Em breve">Ajustar enquadramento</button>
+              <button type="button" className={cn(B_SM, "text-[10px]")} disabled={!canManage || hero.busy} onClick={hero.open}>{site.hero_image_url ? "Trocar foto" : "Enviar foto"}</button>
+              {site.hero_image_url ? <button type="button" className={cn(B_SM, "text-[10px]")} disabled={!canManage || hero.busy} onClick={() => confirm.ask({ title: "Remover a foto de capa?", text: "A capa sai do site na hora. Você pode enviar outra foto depois.", action: "Remover", run: () => hero.run(() => saveAsset("hero", null)) })}>Remover capa</button> : null}
             </span>
             {hero.input}
           </div>
@@ -390,31 +402,42 @@ export function HomeStep({ site, form, set, canManage, saveAsset }: SiteSectionP
             disabled={!canManage || banner.busy}
             onChange={(value) => {
               if (value === "other") banner.open();
-              else if (site.page_banner_url) banner.run(() => saveAsset("banner", null));
+              else if (site.page_banner_url) confirm.ask({ title: "Voltar a usar a foto da capa?", text: "A foto das páginas internas é removida na hora e o site passa a usar a mesma da capa.", action: "Remover foto", run: () => banner.run(() => saveAsset("banner", null)) });
             }}
           />
           {banner.input}
+          {confirm.dialog}
         </div>
       </Section>
 
       <Section
         icon={<Svg><path d="M4 6h16M4 12h16M4 18h10" /></Svg>}
         title="Seções da página inicial"
-        sub="Ligue, desligue e arraste para mudar a ordem"
-        actions={<Proposal />}
+        sub={editorial ? "Ligue, desligue e arraste para mudar a ordem" : "A ordem e o liga e desliga valem no modelo Editorial"}
+        actions={editorial ? null : <Proposal />}
       >
-        {HOME_SECTIONS.map(([id, name, description]) => (
-          <ToggleRow
-            key={id}
-            leading={<GripIcon />}
-            title={name}
-            sub={description}
-            label={`Mostrar ${name}`}
-            on={id === "sobre" ? form.show_about_on_home : true}
-            disabled={!canManage || id !== "sobre"}
-            onToggle={id === "sobre" ? () => set({ show_about_on_home: !form.show_about_on_home }) : undefined}
-          />
-        ))}
+        {sections.map((section, index) => {
+          const [name, description] = HOME_SECTIONS[section.id];
+          const about = section.id === "sobre";
+          return (
+            <div key={section.id} {...drag.rowProps(index)} className={cn(ROW, drag.dragIndex === index && "opacity-50", drag.overIndex === index && drag.dragIndex !== index && "shadow-[inset_0_2px_0_#ff4529]")}>
+              <Grip label={name} disabled={sectionsLocked} onMove={(direction) => drag.move(index, index + direction)} />
+              <div className="min-w-0 flex-1">
+                <div>{name}</div>
+                <div className={SS}>{description}</div>
+              </div>
+              <Toggle
+                on={about ? form.show_about_on_home : !editorial || section.on}
+                label={`Mostrar ${name}`}
+                disabled={about ? !canManage : sectionsLocked}
+                onClick={() => {
+                  if (about) set({ show_about_on_home: !form.show_about_on_home });
+                  else setExtras((current) => ({ ...current, home_sections: current.home_sections.map((item) => (item.id === section.id ? { ...item, on: !item.on } : item)) }));
+                }}
+              />
+            </div>
+          );
+        })}
       </Section>
     </>
   );
@@ -422,59 +445,172 @@ export function HomeStep({ site, form, set, canManage, saveAsset }: SiteSectionP
 
 /* ============================================================== FORMULÁRIO E LEADS */
 
-const FORM_FIELDS = [
-  ["nome", "Nome", "Sempre pedido para criar o lead", true, "req"],
-  ["tel", "Telefone / WhatsApp", "Sempre pedido; é por ele que o corretor chama", true, "req"],
-  ["email", "E-mail", "Campo do lead", false, "opt"],
-  ["horario", "Melhor horário para contato", "Manhã, tarde ou noite", false, "opt"],
-  ["interesse", "Interesse", "Comprar, alugar ou anunciar", false, "off"],
-  ["msg", "Mensagem", "Texto livre", false, "opt"],
-] as const;
+const FORM_FIELDS: ReadonlyArray<{ key: SiteLeadFormFieldKey; name: string; description: string }> = [
+  { key: "email", name: "E-mail", description: "Campo do lead" },
+  { key: "best_time", name: "Melhor horário para contato", description: "Manhã, tarde ou noite" },
+  { key: "interest", name: "Interesse", description: "Comprar, alugar ou anunciar" },
+  { key: "message", name: "Mensagem", description: "Texto livre" },
+];
 const FIELD_MODES = [["off", "Não pedir"], ["opt", "Opcional"], ["req", "Obrigatório"]] as const;
+const QUESTION_TYPES = [["text", "Texto"], ["options", "Opções"]] as const;
+const SOFT = "bg-[#f4f5f6] dark:bg-white/[.04]";
 
-export function FormStep({ form }: SiteSectionProps) {
+function newQuestionId() {
+  return `q_${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
+}
+
+export function FormStep({ form, canManage, extras, setExtras, extrasReady }: SiteSectionProps) {
   const hasWhatsapp = Boolean(form.whatsapp.trim());
+  const leadForm = extras.lead_form;
+  const button = extras.whatsapp_button;
+  const locked = !canManage || !extrasReady;
+  const setLeadForm = (change: (current: SiteExtras["lead_form"]) => SiteExtras["lead_form"]) =>
+    setExtras((current) => ({ ...current, lead_form: change(current.lead_form) }));
+  const setQuestion = (id: string, patch: Partial<SiteLeadFormQuestion>) =>
+    setLeadForm((current) => ({ ...current, questions: current.questions.map((question) => (question.id === id ? { ...question, ...patch } : question)) }));
+  const setButton = (patch: Partial<SiteExtras["whatsapp_button"]>) =>
+    setExtras((current) => ({ ...current, whatsapp_button: { ...current.whatsapp_button, ...patch } }));
+
   return (
     <>
-      <Section
-        icon={<Svg><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" /><circle cx="9" cy="7" r="4" /><path d="M19 8v6M22 11h-6" /></Svg>}
-        title="Quem recebe os leads do site"
-        sub="Vale para o formulário, o botão de WhatsApp e o “Agendar visita”"
-        actions={<Proposal />}
-      >
-        <Seg label="Destino dos leads" value="fila" options={[["fila", "Fila de distribuição"], ["usuario", "Um usuário direto"]]} disabled />
-        <div style={grid(220)}>
-          <SelectField
-            label="Fila de distribuição"
-            required
-            value="site"
-            options={[["site", "Fila com origem “Site”"]]}
-            disabled
-            help={<>Hoje é a fila com origem “Site” que decide · <Link href="/crm/management/distribution" className="text-[#b3330f] underline-offset-2 hover:underline dark:text-[#ff8a73]">Abrir filas</Link></>}
-          />
-          <SelectField label="Funil e coluna de entrada" value="fila" options={[["fila", "Definido pela fila"]]} disabled />
+      {extrasReady ? null : (
+        <div className={cn(ROW, "bg-[#fff4ef] dark:bg-[#ff4529]/10")}>
+          <span className={SI} style={{ width: 24, height: 24 }}>!</span>
+          <span className="flex-1">Não foi possível carregar estas configurações agora. Os controles ficam travados até elas carregarem.</span>
         </div>
-        <ToggleRow title="Aluguel vai para outro destino" sub="Leads de imóveis para alugar seguem para outra fila" on={false} disabled />
-      </Section>
+      )}
 
       <Section
         icon={<Svg><rect x="4" y="3" width="16" height="18" rx="2" /><path d="M8 8h8M8 12h8M8 16h5" /></Svg>}
         title="Campos do formulário"
-        sub="O que o visitante preenche no Contato e na ficha do imóvel"
-        actions={<Proposal />}
+        sub="O que o visitante preenche no Contato, na ficha do imóvel e antes do WhatsApp"
       >
-        {FORM_FIELDS.map(([id, name, description, locked, mode]) => (
-          <div key={id} className={cn(ROW, "flex-wrap")}>
+        {[["Nome", "Sempre pedido para criar o lead"], ["Telefone / WhatsApp", "Sempre pedido; é por ele que o corretor chama"]].map(([name, description]) => (
+          <div key={name} className={cn(ROW, "flex-wrap")}>
             <span className="min-w-0 flex-[1_1_200px]">
               <span className="block">{name}</span>
               <span className={SS}>{description}</span>
             </span>
-            {locked
-              ? <Badge tone="g" dot={false}>Sempre pedido</Badge>
-              : <Seg label={name} width={236} value={mode} options={FIELD_MODES} disabled />}
+            <Badge tone="g" dot={false}>Sempre pedido</Badge>
           </div>
         ))}
-        <TextField label="Mensagem depois de enviar" value="Recebemos seu contato! Um corretor vai falar com você em instantes." disabled />
+        {FORM_FIELDS.map((field) => (
+          <div key={field.key} className={cn(ROW, "flex-wrap")}>
+            <span className="min-w-0 flex-[1_1_200px]">
+              <span className="block">{field.name}</span>
+              <span className={SS}>{field.description}</span>
+            </span>
+            <span className="w-[236px] max-w-full max-[760px]:w-full">
+              <Seg
+                label={field.name}
+                value={leadForm.fields[field.key]}
+                options={FIELD_MODES}
+                disabled={locked}
+                onChange={(mode) => setLeadForm((current) => ({ ...current, fields: { ...current.fields, [field.key]: mode } }))}
+              />
+            </span>
+          </div>
+        ))}
+        <TextField
+          label="Mensagem depois de enviar"
+          value={leadForm.success_message}
+          maxLength={200}
+          placeholder={SITE_FORM_SUCCESS_DEFAULT}
+          help="Em branco, o site mostra o texto acima."
+          disabled={locked}
+          onChange={(value) => setLeadForm((current) => ({ ...current, success_message: value }))}
+        />
+      </Section>
+
+      <Section
+        icon={<Svg><circle cx="12" cy="12" r="9" /><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.7.4-1 .9-1 1.7M12 17h.01" /></Svg>}
+        title="Perguntas próprias"
+        sub="Perguntas extras do formulário; as respostas chegam junto com a mensagem do lead"
+        actions={(
+          <button
+            type="button"
+            className={B_SM}
+            disabled={locked || leadForm.questions.length >= SITE_LEAD_FORM_MAX_QUESTIONS}
+            onClick={() => setLeadForm((current) => ({ ...current, questions: [...current.questions, { id: newQuestionId(), label: "", type: "text", options: [], required: false }] }))}
+          >
+            <PlusIcon /> Adicionar pergunta
+          </button>
+        )}
+      >
+        {leadForm.questions.length === 0 ? <p className={SS}>Nenhuma pergunta criada. Use “Adicionar pergunta”.</p> : null}
+        {leadForm.questions.map((question, index) => (
+          <div key={question.id} className={cn(ROW, "flex-col items-stretch gap-2 p-3")}>
+            <div className="flex flex-wrap items-center gap-2">
+              <span className={cn(LBL, "w-[22px]")}>{String(index + 1).padStart(2, "0")}</span>
+              <input
+                className={cn(IN, SOFT, "min-w-0 flex-[1_1_220px]")}
+                value={question.label}
+                maxLength={120}
+                placeholder="Ex.: Qual faixa de valor você procura?"
+                aria-label={`Texto da pergunta ${index + 1}`}
+                disabled={locked}
+                onChange={(event) => setQuestion(question.id, { label: event.target.value })}
+              />
+              <span className="w-[160px] max-w-full max-[760px]:w-full">
+                <Seg
+                  label="Tipo de resposta"
+                  value={question.type}
+                  options={QUESTION_TYPES}
+                  disabled={locked}
+                  onChange={(type) => setQuestion(question.id, { type, options: type === "options" && question.options.length < 2 ? ["", ""] : question.options })}
+                />
+              </span>
+            </div>
+            {question.type === "options" ? (
+              <div className="flex flex-col gap-[6px] pl-[30px] max-[760px]:pl-0">
+                {question.options.map((option, optionIndex) => (
+                  <div key={optionIndex} className="flex items-center gap-[6px]">
+                    <input
+                      className={cn(IN, SOFT)}
+                      value={option}
+                      maxLength={60}
+                      placeholder={`Opção ${optionIndex + 1}`}
+                      aria-label={`Opção ${optionIndex + 1} da pergunta ${index + 1}`}
+                      disabled={locked}
+                      onChange={(event) => setQuestion(question.id, { options: question.options.map((item, i) => (i === optionIndex ? event.target.value : item)) })}
+                    />
+                    <button
+                      type="button"
+                      className={B_I}
+                      aria-label={`Remover opção ${optionIndex + 1}`}
+                      disabled={locked || question.options.length <= 2}
+                      onClick={() => setQuestion(question.id, { options: question.options.filter((_, i) => i !== optionIndex) })}
+                    >
+                      <Svg size={13}><path d="M6 6l12 12M18 6 6 18" /></Svg>
+                    </button>
+                  </div>
+                ))}
+                <button
+                  type="button"
+                  className={cn(B_SM, SOFT, "self-start")}
+                  disabled={locked || question.options.length >= 12}
+                  onClick={() => setQuestion(question.id, { options: [...question.options, ""] })}
+                >
+                  <PlusIcon /> Adicionar opção
+                </button>
+              </div>
+            ) : null}
+            <div className="flex flex-wrap items-center gap-[10px]">
+              <span className="flex flex-1 items-center gap-[10px]">
+                <Toggle on={question.required} label={`Resposta obrigatória na pergunta ${index + 1}`} disabled={locked} onClick={() => setQuestion(question.id, { required: !question.required })} />
+                <span>Resposta obrigatória</span>
+              </span>
+              <button
+                type="button"
+                className={cn(B_SM, SOFT, "text-[#d6331a]")}
+                disabled={locked}
+                onClick={() => setLeadForm((current) => ({ ...current, questions: current.questions.filter((item) => item.id !== question.id) }))}
+              >
+                Remover pergunta
+              </button>
+            </div>
+          </div>
+        ))}
       </Section>
 
       <Section
@@ -482,15 +618,27 @@ export function FormStep({ form }: SiteSectionProps) {
         iconStyle={{ background: "rgba(37,211,102,.55)" }}
         title="Botão de WhatsApp"
         sub={hasWhatsapp ? "Botão flutuante e “Chamar no WhatsApp” da ficha" : "Escondido: cadastre o número em Contato e redes"}
-        actions={<span className="flex items-center gap-2"><Proposal /><Toggle on={hasWhatsapp} label="Botão de WhatsApp" disabled /></span>}
+        actions={<Toggle on={hasWhatsapp && button.enabled} label="Botão de WhatsApp" disabled={locked || !hasWhatsapp} onClick={() => setButton({ enabled: !button.enabled })} />}
       >
-        {hasWhatsapp ? (
+        {hasWhatsapp && button.enabled ? (
           <>
-            <div style={grid(220)}>
-              <SelectField label="Antes de abrir o WhatsApp" value="lead" options={[["lead", "Pedir nome e telefone (vira lead)"]]} disabled />
-              <SelectField label="Número que atende" value="site" options={[["site", `Número da imobiliária · ${form.whatsapp}`]]} disabled />
-            </div>
-            <TextField label="Mensagem pronta" value="Olá, vim pelo site e tenho interesse no imóvel {código}." disabled />
+            <SelectField
+              label="Antes de abrir o WhatsApp"
+              value={button.ask_first ? "lead" : "direct"}
+              options={[["lead", "Pedir nome e telefone (vira lead)"], ["direct", "Abrir o WhatsApp direto (não vira lead)"]]}
+              disabled={locked}
+              onChange={(value) => setButton({ ask_first: value === "lead" })}
+              help={`Atende no número da imobiliária · ${form.whatsapp}`}
+            />
+            <TextField
+              label="Mensagem pronta"
+              value={button.message}
+              maxLength={300}
+              placeholder={SITE_WHATSAPP_MESSAGE_DEFAULT}
+              help="Texto que já vem escrito na conversa. Em branco, o site usa o texto acima."
+              disabled={locked}
+              onChange={(value) => setButton({ message: value })}
+            />
           </>
         ) : null}
       </Section>
@@ -602,7 +750,16 @@ export function AboutStep({ site, form, set, canManage, saveAsset }: SiteSection
 
 /* ============================================================== CONTATO E REDES */
 
-export function ContactStep({ form, set, canManage }: SiteSectionProps) {
+const SOCIAL_NETWORKS = [
+  { key: "instagram", name: "Instagram", placeholder: "instagram.com/suaimobiliaria" },
+  { key: "facebook", name: "Facebook", placeholder: "facebook.com/suaimobiliaria" },
+  { key: "youtube", name: "YouTube", placeholder: "youtube.com/@suaimobiliaria" },
+  { key: "linkedin", name: "LinkedIn", placeholder: "linkedin.com/company/suaimobiliaria" },
+] as const;
+
+export function ContactStep({ form, set, canManage, extras, setExtras, extrasReady }: SiteSectionProps) {
+  // A network switched on stays open while its link is still empty.
+  const [opened, setOpened] = useState<string[]>([]);
   return (
     <>
       <Section
@@ -620,20 +777,88 @@ export function ContactStep({ form, set, canManage }: SiteSectionProps) {
           <TextField label="Cidade" value={form.city} placeholder="Brasília" disabled={!canManage} onChange={(value) => set({ city: value })} />
           <TextField label="UF" value={form.state} placeholder="DF" maxLength={2} disabled={!canManage} onChange={(value) => set({ state: value.toUpperCase() })} />
         </div>
-        <ToggleRow title="Mostrar mapa do escritório" sub="Aparece sozinho na página Contato quando o endereço está preenchido" on={Boolean(form.address.trim())} disabled />
+        <ToggleRow
+          title="Mostrar mapa do escritório"
+          sub={form.address.trim() ? "Mapa na página Contato, a partir do endereço" : "Preencha o endereço para o mapa poder aparecer"}
+          on={Boolean(form.address.trim()) && extras.show_map}
+          disabled={!canManage || !extrasReady || !form.address.trim()}
+          onToggle={() => setExtras((current) => ({ ...current, show_map: !current.show_map }))}
+        />
       </Section>
 
       <Section
         icon={<Svg><circle cx="18" cy="5" r="3" /><circle cx="6" cy="12" r="3" /><circle cx="18" cy="19" r="3" /><path d="m8.6 13.5 6.8 4M15.4 6.5l-6.8 4" /></Svg>}
         title="Redes sociais"
-        sub="Só aparecem no site as que estiverem preenchidas"
+        sub="Ligue as que a imobiliária usa e cole o link de cada uma"
       >
-        <div style={grid(200)}>
-          <TextField label="Instagram" inputMode="url" value={form.instagram} placeholder="instagram.com/suaimobiliaria" disabled={!canManage} onChange={(value) => set({ instagram: value })} />
-          <TextField label="Facebook" inputMode="url" value={form.facebook} placeholder="facebook.com/suaimobiliaria" disabled={!canManage} onChange={(value) => set({ facebook: value })} />
-          <TextField label="YouTube" inputMode="url" value={form.youtube} placeholder="youtube.com/@suaimobiliaria" disabled={!canManage} onChange={(value) => set({ youtube: value })} />
-          <TextField label="LinkedIn" inputMode="url" value={form.linkedin} placeholder="linkedin.com/company/suaimobiliaria" disabled={!canManage} onChange={(value) => set({ linkedin: value })} />
-        </div>
+        {SOCIAL_NETWORKS.map((network) => {
+          const value = form[network.key];
+          const on = Boolean(value.trim()) || opened.includes(network.key);
+          return (
+            <div key={network.key} className={cn(ROW, "flex-col items-stretch gap-2")}>
+              <div className="flex items-center gap-[10px]">
+                <div className="min-w-0 flex-1">
+                  <div>{network.name}</div>
+                  <div className={cn(SS, "truncate")}>{on ? (value.trim() ? "Aparece no rodapé e na página Contato" : "Cole o link para ela aparecer no site") : "Desligada"}</div>
+                </div>
+                <Toggle
+                  on={on}
+                  label={`Mostrar ${network.name}`}
+                  disabled={!canManage}
+                  onClick={() => {
+                    if (on) { setOpened(opened.filter((key) => key !== network.key)); set({ [network.key]: "" }); }
+                    else setOpened([...opened, network.key]);
+                  }}
+                />
+              </div>
+              {on ? (
+                <input
+                  className={cn(IN, "bg-[#f4f5f6] dark:bg-white/[.04]")}
+                  inputMode="url"
+                  aria-label={`Link do ${network.name}`}
+                  placeholder={network.placeholder}
+                  value={value}
+                  disabled={!canManage}
+                  onChange={(event) => set({ [network.key]: event.target.value })}
+                />
+              ) : null}
+            </div>
+          );
+        })}
+        {SITE_EXTRA_SOCIAL.map((network) => {
+          const value = extras.social[network.key] || "";
+          const on = Boolean(value.trim()) || opened.includes(network.key);
+          return (
+            <div key={network.key} className={cn(ROW, "flex-col items-stretch gap-2")}>
+              <div className="flex items-center gap-[10px]">
+                <div className="min-w-0 flex-1">
+                  <div>{network.name}</div>
+                  <div className={cn(SS, "truncate")}>{on ? (value.trim() ? "Aparece no rodapé e na página Contato" : "Cole o link para ela aparecer no site") : "Desligada"}</div>
+                </div>
+                <Toggle
+                  on={on}
+                  label={`Mostrar ${network.name}`}
+                  disabled={!canManage || !extrasReady}
+                  onClick={() => {
+                    if (on) { setOpened(opened.filter((key) => key !== network.key)); setExtras((current) => ({ ...current, social: { ...current.social, [network.key]: "" } })); }
+                    else setOpened([...opened, network.key]);
+                  }}
+                />
+              </div>
+              {on ? (
+                <input
+                  className={cn(IN, "bg-[#f4f5f6] dark:bg-white/[.04]")}
+                  inputMode="url"
+                  aria-label={`Link do ${network.name}`}
+                  placeholder={network.placeholder}
+                  value={value}
+                  disabled={!canManage || !extrasReady}
+                  onChange={(event) => setExtras((current) => ({ ...current, social: { ...current.social, [network.key]: event.target.value } }))}
+                />
+              ) : null}
+            </div>
+          );
+        })}
       </Section>
     </>
   );
@@ -641,14 +866,15 @@ export function ContactStep({ form, set, canManage }: SiteSectionProps) {
 
 /* ============================================================== SEO E RASTREAMENTO */
 
-export function SeoStep({ form, set, canManage, googleUrl, searchConsoleOk, onOpenIntegration }: SiteSectionProps & { googleUrl: string; searchConsoleOk: boolean; onOpenIntegration: (id: string) => void }) {
+export function SeoStep({ form, set, canManage, googleUrl, searchConsoleOk, domainReady, onOpenIntegration }: SiteSectionProps & { googleUrl: string; searchConsoleOk: boolean; domainReady: boolean; onOpenIntegration: (id: string) => void }) {
   const [editingId, setEditingId] = useState<"meta" | "ads" | null>(null);
-  const [scriptsOpen, setScriptsOpen] = useState(() => Boolean(form.head_scripts.trim() || form.body_scripts.trim()));
+  const hasScripts = Boolean(form.head_scripts.trim() || form.body_scripts.trim());
+  const [scriptsOpen, setScriptsOpen] = useState(hasScripts);
   const title = form.seo_title || form.site_title || "Nome da imobiliária";
   const description = form.seo_description || form.site_description || "Casas e apartamentos para comprar e alugar.";
   const trackers = [
     { id: "google-analytics", name: "Google Analytics", help: "Visitas e origem do tráfego", ok: Boolean(form.google_analytics_id), okText: "Conectado", cta: form.google_analytics_id ? "Abrir integração" : "Conectar" },
-    { id: "google-tag-manager", name: "Google Tag Manager", help: "Tags do site", ok: Boolean(form.gtm_id), okText: "Conectado", cta: form.gtm_id ? "Abrir integração" : "Conectar" },
+    { id: "google-tag-manager", name: "Google Tag Manager", help: "Tags do site · roda só em domínio liberado pela equipe Vimob", ok: Boolean(form.gtm_id), okText: "Conectado", cta: form.gtm_id ? "Abrir integração" : "Conectar" },
     { id: "google-search-console", name: "Google Search Console", help: "Aparecer no Google", ok: searchConsoleOk, okText: "Verificado", cta: searchConsoleOk ? "Abrir integração" : "Conectar" },
     { id: "meta", name: "Meta Pixel", help: "Anúncios do Facebook e Instagram", ok: Boolean(form.meta_pixel_id.trim()), okText: "Conectado", cta: form.meta_pixel_id.trim() ? "Editar ID" : "Adicionar ID" },
     { id: "ads", name: "Google Ads", help: "Conversões de anúncios", ok: Boolean(form.google_ads_id.trim()), okText: "Conectado", cta: form.google_ads_id.trim() ? "Editar ID" : "Adicionar ID" },
@@ -660,12 +886,12 @@ export function SeoStep({ form, set, canManage, googleUrl, searchConsoleOk, onOp
         title="Como aparece no Google"
         sub="Título e descrição da página inicial"
       >
-        <div className="grid items-start gap-3 md:grid-cols-2">
+        <div className="grid items-stretch gap-3 md:grid-cols-2">
           <div className="flex flex-col gap-[10px]">
             <TextField label={`Título no Google · ${form.seo_title.length}/60`} value={form.seo_title} placeholder={form.site_title} disabled={!canManage} onChange={(value) => set({ seo_title: value.slice(0, 70) })} />
             <AreaField label="Descrição · até 160 caracteres" value={form.seo_description} maxLength={170} placeholder={form.site_description || "Casas e apartamentos para comprar e alugar…"} disabled={!canManage} onChange={(value) => set({ seo_description: value })} />
           </div>
-          <div className={cn(ROW, "flex-col items-start gap-[3px] p-[14px]")}>
+          <div className={cn(ROW, "h-full flex-col items-start justify-center gap-[3px] p-[14px]")}>
             <span className={SS}>{googleUrl}</span>
             <span className="text-[16px] text-[#1a0dab] [font-family:Arial,sans-serif] dark:text-[#8ab4f8]">{title}</span>
             <span className="text-[12px] leading-[1.5] text-[#4d5156] [font-family:Arial,sans-serif] dark:text-[var(--app-text-secondary)]">{description}</span>
@@ -676,8 +902,14 @@ export function SeoStep({ form, set, canManage, googleUrl, searchConsoleOk, onOp
       <Section
         icon={<Svg><path d="M3 3v18h18" /><path d="m7 15 4-4 3 3 5-6" /></Svg>}
         title="Rastreamento"
-        sub="Ferramentas que medem visitas e anúncios"
+        sub="Disparam depois que o visitante aceita os cookies. Formulário enviado conta como Lead e WhatsApp aberto como Contato"
       >
+        {domainReady ? null : (
+          <div className={cn(ROW, "bg-[#fff4ef] dark:bg-[#ff4529]/10")}>
+            <span className={SI} style={{ width: 24, height: 24 }}>!</span>
+            <span className="flex-1">O rastreamento só dispara no domínio próprio verificado. Enquanto o site usa só o endereço Vimob, os IDs ficam guardados, mas não rodam.</span>
+          </div>
+        )}
         {trackers.map((tracker) => (
           <div key={tracker.id} className="flex flex-col gap-[6px]">
             <div className={cn(ROW, "flex-wrap")}>
@@ -685,7 +917,9 @@ export function SeoStep({ form, set, canManage, googleUrl, searchConsoleOk, onOp
                 <span className="block">{tracker.name}</span>
                 <span className={SS}>{tracker.help}</span>
               </span>
-              <Badge tone={tracker.ok ? "ok" : "g"}>{tracker.ok ? tracker.okText : "Não configurado"}</Badge>
+              {tracker.ok && !domainReady && tracker.id !== "google-search-console"
+                ? <Badge tone="o">Aguarda domínio</Badge>
+                : <Badge tone={tracker.ok ? "ok" : "g"}>{tracker.ok ? tracker.okText : "Não configurado"}</Badge>}
               <button
                 type="button"
                 className={cn(B_SM, "bg-[#f4f5f6] dark:bg-white/[.04]")}
@@ -717,7 +951,7 @@ export function SeoStep({ form, set, canManage, googleUrl, searchConsoleOk, onOp
         icon={<Svg><path d="m16 18 6-6-6-6M8 6l-6 6 6 6" /></Svg>}
         title="Scripts personalizados"
         sub="Executam apenas no domínio próprio verificado e autorizado para scripts."
-        actions={<Toggle on={scriptsOpen} label="Mostrar scripts" onClick={() => setScriptsOpen(!scriptsOpen)} />}
+        actions={<button type="button" className={B_SM} aria-expanded={scriptsOpen} onClick={() => setScriptsOpen(!scriptsOpen)}>{scriptsOpen ? "Ocultar" : hasScripts ? "Ver scripts" : "Adicionar scripts"}</button>}
       >
         {scriptsOpen ? (
           <div style={grid(240)}>
@@ -729,21 +963,3 @@ export function SeoStep({ form, set, canManage, googleUrl, searchConsoleOk, onOp
     </>
   );
 }
-
-/* ============================================================== IMÓVEIS E BUSCA (topo) */
-
-export function PurposesSection() {
-  return (
-    <Section
-      icon={<Svg><path d="M3 10 12 3l9 7v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1z" /></Svg>}
-      title="O que aparece no site"
-      sub="Abas do topo e da busca"
-      actions={<Proposal />}
-    >
-      {[["Comprar", "Imóveis à venda"], ["Alugar", "Imóveis para alugar"], ["Lançamentos", "Imóveis com finalidade Lançamento"]].map(([name, description]) => (
-        <ToggleRow key={name} title={name} sub={description} label={`Mostrar ${name}`} on disabled />
-      ))}
-    </Section>
-  );
-}
-

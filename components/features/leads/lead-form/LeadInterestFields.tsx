@@ -30,12 +30,12 @@ export function LeadInterestFields({
   onRemoveProperty,
 }: LeadInterestFieldsProps) {
   return (
-    <div className="space-y-3">
+    <div className="space-y-2.5">
 
       {hasPropertiesModule && <div className="space-y-2">
         <Label>Imóveis de interesse</Label>
         {selectedInterestProperties.map((property, index) => (
-          <div key={property.id} className="flex items-center gap-3 rounded-[6px] bg-[var(--app-surface-solid)] px-3 py-2">
+          <div key={property.id} className="flex items-center gap-2.5 rounded-[6px] bg-[var(--app-surface-solid)] px-3 py-2">
             <Building2 strokeWidth={1.5} className="h-4 w-4 shrink-0 text-primary" />
             <div className="min-w-0 flex-1">
               <p className="truncate text-[13px] font-normal text-[var(--app-text-primary)]">{[property.code, property.title].filter(Boolean).join(' - ')}</p>
@@ -62,7 +62,7 @@ export function LeadInterestFields({
           isLoading={propertiesLoading}
           onSelect={onSelectProperty}
           trigger={(
-            <button type="button" disabled={isSubmitting || !canViewProperties} className="flex h-9 w-full items-center justify-center gap-2 rounded-[6px] bg-[var(--app-surface-solid)] px-3 text-xs font-light text-[var(--app-text-secondary)] hover:text-[var(--app-text-primary)] disabled:cursor-not-allowed disabled:opacity-50">
+            <button type="button" disabled={isSubmitting || !canViewProperties} className="flex h-[34px] w-full items-center justify-center gap-2 rounded-[6px] bg-[var(--app-surface-solid)] px-3 text-xs font-light text-[var(--app-text-secondary)] hover:text-[var(--app-text-primary)] disabled:cursor-not-allowed disabled:opacity-50">
               <Plus strokeWidth={1.5} className="h-3.5 w-3.5" />{selectedInterestProperties.length > 0 ? 'Adicionar outro imóvel' : 'Adicionar imóvel'}
             </button>
           )}

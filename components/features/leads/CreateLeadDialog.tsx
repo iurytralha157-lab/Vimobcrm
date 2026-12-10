@@ -32,6 +32,8 @@ import { LeadInterestFields } from '@/components/features/leads/lead-form/LeadIn
 import { LeadCustomFieldsFields } from '@/components/features/leads/lead-form/LeadCustomFieldsFields';
 import { useLeadCustomFieldDefinitions } from '@/hooks/leads/use-lead-custom-fields';
 import { saveLeadCustomFieldValues, type LeadCustomFieldValues } from '@/lib/api/lead-custom-fields';
+import { EMPTY_LEAD_SEARCH_CRITERIA, hasLeadSearchCriteria, saveLeadSearchCriteria, type LeadSearchCriteria } from '@/lib/api/lead-search-criteria';
+import { LeadSearchCriteriaFields } from '@/components/features/leads/lead-form/LeadSearchCriteriaFields';
 import { LeadManagementFields, dealStatusOptions } from '@/components/features/leads/lead-form/LeadManagementFields';
 import { LeadQualificationFields } from '@/components/features/leads/lead-form/LeadQualificationFields';
 import { LeadNotesFields } from '@/components/features/leads/lead-form/LeadNotesFields';
@@ -174,6 +176,27 @@ export function CreateLeadDialog({
       .then(() => queryClient.invalidateQueries({ queryKey: ['lead-custom-field-values', organizationId] }))
       .catch(() => { toast.warning('Lead criado, mas os dados do cadastro não foram salvos. Complete pelo card.'); })
       .finally(() => setCustomDraft({ identity: '', values: {} }));
+  });
+
+  // What the lead is looking for (type, place, value, rooms…) follows the same path: asked here,
+  // saved beside the lead right after it is created, edited afterwards in the card.
+  const [criteriaDraft, setCriteriaDraft] = useState<{ identity: string; criteria: LeadSearchCriteria }>({ identity: '', criteria: EMPTY_LEAD_SEARCH_CRITERIA });
+  const searchCriteria = criteriaDraft.identity === formIdentity ? criteriaDraft.criteria : EMPTY_LEAD_SEARCH_CRITERIA;
+  const criteriaSavedForLeadRef = useRef<string | null>(null);
+  useEffect(() => {
+    const organizationId = activeOrganization.organizationId;
+    if (isEditMode || !createdLead?.id || !organizationId || criteriaSavedForLeadRef.current === createdLead.id) return;
+    criteriaSavedForLeadRef.current = createdLead.id;
+    if (!hasLeadSearchCriteria(searchCriteria)) return;
+    const lead = 'lead' in createdLead ? createdLead.lead : createdLead;
+    if (lead?.can_operate !== true) {
+      toast.warning('Lead criado. O que ele procura não foi salvo porque o lead foi para outro responsável.');
+      return;
+    }
+    void saveLeadSearchCriteria(organizationId, createdLead.id, searchCriteria)
+      .then(() => queryClient.invalidateQueries({ queryKey: ['lead-search-criteria', organizationId] }))
+      .catch(() => { toast.warning('Lead criado, mas o que ele procura não foi salvo. Complete pela aba Imóveis do card.'); })
+      .finally(() => setCriteriaDraft({ identity: '', criteria: EMPTY_LEAD_SEARCH_CRITERIA }));
   });
 
   const getEmptyFormData = useCallback(() => buildLeadFormData({
@@ -932,19 +955,19 @@ export function CreateLeadDialog({
         }}
       >
         <header className={cn('flex shrink-0 items-center gap-2.5 px-4 pb-2 pt-4', mobile && 'px-4')}>
-          <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-[6px] bg-primary/50 text-white">
+          <span className="flex h-[34px] w-[34px] shrink-0 items-center justify-center rounded-[6px] bg-primary/50 text-white">
             {fromConversation ? <MessageCircle strokeWidth={1.5} className="h-4 w-4" /> : <User strokeWidth={1.5} className="h-4 w-4" />}
           </span>
           <div className="min-w-0 flex-1">
-            <SheetTitle className="text-base font-normal text-[var(--app-text-primary)]">{isEditMode ? 'Editar lead' : 'Novo lead'}</SheetTitle>
-            <SheetDescription className="truncate text-xs font-light text-[var(--app-text-tertiary)]">
+            <SheetTitle className="text-[14px] font-normal leading-tight text-[var(--app-text-primary)]">{isEditMode ? 'Editar lead' : 'Novo lead'}</SheetTitle>
+            <SheetDescription className="truncate text-[10px] font-light text-[var(--app-text-tertiary)]">
               {isEditMode
                 ? editableLead?.name || 'Carregando…'
                 : [pipelineName, stageName].filter(Boolean).join(' › ') || 'Escolha o funil em Atendimento'}
             </SheetDescription>
           </div>
           <button type="button" aria-label="Fechar" disabled={isSubmitting} onClick={() => handleOpenChange(false)}
-            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[6px] text-[var(--app-text-secondary)] hover:bg-[var(--app-surface-soft)]">
+            className="flex h-[34px] w-[34px] shrink-0 items-center justify-center rounded-[6px] bg-[var(--app-surface-soft)] text-[var(--app-text-secondary)] hover:bg-[var(--app-surface-hover)] hover:text-[var(--app-text-primary)]">
             <X strokeWidth={1.5} className="h-4 w-4" />
           </button>
         </header>
@@ -954,7 +977,7 @@ export function CreateLeadDialog({
             {(isEditMode ? LEAD_FORM_SECTIONS : createFormSections).map((section) => (
               <button key={section.id} type="button" data-tour={section.tourId} aria-current={activeTab === section.id ? 'true' : undefined}
                 disabled={isSubmitting} onClick={() => handleStepChange(section.id)}
-                className={cn('flex h-7 shrink-0 items-center gap-1.5 rounded-[6px] px-2.5 text-xs transition-colors',
+                className={cn('flex h-7 shrink-0 items-center gap-1.5 rounded-[6px] px-2.5 text-[12px] transition-colors',
                   activeTab === section.id ? 'bg-[var(--app-surface-soft)] font-normal text-[var(--app-text-primary)]' : 'font-light text-[var(--app-text-tertiary)] hover:text-[var(--app-text-primary)]')}>
                 {filled[section.id] && <span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-emerald-500" />}
                 {section.id === 'interest' && customSectionLabel ? customSectionLabel : section.label}
@@ -1033,10 +1056,14 @@ export function CreateLeadDialog({
                 <LeadQualificationFields formData={formData} fieldIdPrefix={fieldIdPrefix} isSubmitting={isSubmitting} updateField={updateField} />
               </LeadFormSection>
 
-              <LeadFormSection {...sectionProps('interest')} icon={Home} title={customSectionLabel ?? 'O que procura'} subtitle={customSectionLabel ? 'Informações próprias do seu negócio' : 'Imóveis de interesse e valor'} tourId="lead-form-interest">
+              <LeadFormSection {...sectionProps('interest')} icon={Home} title={customSectionLabel ?? 'O que procura'} subtitle={customSectionLabel ? 'Informações próprias do seu negócio' : 'Tipo, região, valor e imóveis de interesse'} tourId="lead-form-interest">
                 {showCustomFields && (
                   <LeadCustomFieldsFields definitions={customFields} values={customValues} disabled={isSubmitting} idPrefix={fieldIdPrefix}
                     onChange={(key, value) => setCustomDraft({ identity: formIdentity, values: { ...customValues, [key]: value } })} />
+                )}
+                {!isEditMode && hasPropertiesModule && (
+                  <LeadSearchCriteriaFields criteria={searchCriteria} disabled={isSubmitting} canSearch={canViewProperties}
+                    onChange={(patch) => setCriteriaDraft({ identity: formIdentity, criteria: { ...searchCriteria, ...patch } })} />
                 )}
                 <LeadInterestFields
                   interestValue={formData.valor_interesse}

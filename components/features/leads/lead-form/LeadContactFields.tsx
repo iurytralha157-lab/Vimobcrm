@@ -33,8 +33,8 @@ export function LeadContactFields({
   };
   const describedBy = (...ids: Array<string | false | null | undefined>) => ids.filter(Boolean).join(' ') || undefined;
   return (
-    <div className="space-y-3">
-      <div className="grid gap-3 sm:grid-cols-2">
+    <div className="space-y-2.5">
+      <div className="grid gap-2.5 sm:grid-cols-2">
         <div className="space-y-1.5 sm:col-span-2">
           <Label htmlFor={fieldIds.name}>
             {formData.person_type === 'company' ? 'Nome do contato / responsável' : 'Nome'} <span className="text-primary">*</span>

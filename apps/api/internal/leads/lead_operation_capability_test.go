@@ -28,7 +28,7 @@ func TestLeadOperationCapabilityMatchesBoardAndDetail(t *testing.T) {
 		progress   bool
 	}{
 		{"leader's team lead", leader, "broker", "team-a", true, true},
-		{"leader's broker under another team", leader, "broker", "team-b", false, true},
+		{"leader's broker under another team", leader, "broker", "team-b", true, true},
 		{"leader's unassigned queue lead", leader, "", "team-a", true, true},
 		{"unrelated broker from led queue", leader, "outside", "team-a", false, false},
 		{"broker's own cross-team lead", broker, "broker", "team-b", true, true},
@@ -85,13 +85,8 @@ func TestLeadOperationCapabilityJSONUsesExistingResponseConventions(t *testing.T
 	if detailPayload["canOperate"] != true {
 		t.Fatalf("detail JSON canOperate=%v, want true", detailPayload["canOperate"])
 	}
-	leader := tenant.Context{
-		UserID:      "leader",
-		Permissions: []string{permissions.LeadViewTeam, permissions.LeadOperate},
-		LedTeamIDs:  []string{"team-a"},
-		LedUserIDs:  []string{"broker"},
-	}
-	readOnlyDetail, err := json.Marshal(withLeadOperationCapability(leader, Lead{
+	auditor := tenant.Context{UserID: "auditor", Permissions: []string{permissions.LeadViewAll}}
+	readOnlyDetail, err := json.Marshal(withLeadOperationCapability(auditor, Lead{
 		AssignedUserID: "broker",
 		TeamID:         "team-b",
 	}))
@@ -105,8 +100,8 @@ func TestLeadOperationCapabilityJSONUsesExistingResponseConventions(t *testing.T
 	if readOnlyPayload["canOperate"] != false {
 		t.Fatalf("read-only detail must explicitly report canOperate=false, got %v", readOnlyPayload["canOperate"])
 	}
-	if readOnlyPayload["canProgress"] != true {
-		t.Fatalf("detail JSON canProgress=%v, want true", readOnlyPayload["canProgress"])
+	if readOnlyPayload["canProgress"] != false {
+		t.Fatalf("read-only detail must explicitly report canProgress=false, got %v", readOnlyPayload["canProgress"])
 	}
 
 	undecorated, err := json.Marshal(Lead{})

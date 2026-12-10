@@ -36,6 +36,8 @@ interface TagSelectorProps {
   placeholder?: string;
   /** Custom class for the trigger */
   triggerClassName?: string;
+  /** Custom class for the list that opens (it renders outside the trigger's container) */
+  contentClassName?: string;
   /** Compact mode - just show a + button */
   compact?: boolean;
   /** Disabled state */
@@ -50,6 +52,7 @@ export function TagSelector({
   showSelectedBadges = true,
   placeholder = 'Selecionar tags...',
   triggerClassName,
+  contentClassName,
   compact = false,
   disabled = false
 }: TagSelectorProps) {
@@ -198,7 +201,7 @@ export function TagSelector({
             </Button>
           )}
         </PopoverTrigger>
-        <PopoverContent className="w-64 p-0" align="start">
+        <PopoverContent className={cn("w-64 p-0", contentClassName)} align="start">
           {/* Search input — same treatment as the DDI search box */}
           <div className="p-2">
             <div className="relative">

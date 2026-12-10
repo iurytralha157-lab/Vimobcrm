@@ -200,7 +200,7 @@ export function EditorialPropertyDetail({
               ) : null}
               <a className="ed-btn ed-btn-ac" href="#ed-contato-imovel">Agendar uma visita <span className="ed-arr">→</span></a>
               {site.whatsapp ? (
-                <PublicContactLeadDialog
+                <PublicContactLeadDialog extras={site.extras}
                   className="ed-btn ed-btn-wa"
                   defaultMessage={contactMessage}
                   organizationId={site.organization_id}
@@ -216,7 +216,7 @@ export function EditorialPropertyDetail({
             </div>
             <div id="ed-contato-imovel" className="ed-form" style={{ background: "var(--ed-paper2)", borderRadius: 8, padding: 24, scrollMarginTop: 110 }}>
               <div style={{ fontSize: 15, fontWeight: 400, marginBottom: 12 }}>Prefere que a gente ligue?</div>
-              <PublicContactForm
+              <PublicContactForm extras={site.extras}
                 defaultMessage={contactMessage}
                 organizationId={site.organization_id}
                 primaryColor={colors.accent}

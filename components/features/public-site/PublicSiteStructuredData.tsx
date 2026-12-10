@@ -39,7 +39,7 @@ export function PublicSiteStructuredData({
     telephone: site.phone || site.whatsapp || undefined,
     email: site.email || undefined,
     address: buildAddress(site),
-    sameAs: [site.instagram, site.facebook, site.youtube, site.linkedin].filter(Boolean),
+    sameAs: [site.instagram, site.facebook, site.youtube, site.linkedin, ...Object.values(site.extras?.social ?? {})].filter(Boolean),
   });
 
   const payload = JSON.stringify({

@@ -9,17 +9,28 @@
 
 import { useId, useRef, useState, type ChangeEvent, type CSSProperties, type ReactNode } from "react";
 
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 import { cn } from "@/lib/utils";
 
 /* ---------------------------------------------------------------- class names */
 
 export const TEXT = "text-[#151515] dark:text-[var(--app-text-primary)]";
 export const LBL = "m-0 text-[10px] font-normal uppercase tracking-[.06em] text-[#666] dark:text-[var(--app-text-secondary)]";
-export const SS = "m-0 text-[11px] text-[#666] dark:text-[var(--app-text-secondary)]";
+export const SS = "m-0 text-[10px] text-[#666] dark:text-[var(--app-text-secondary)]";
 export const ST = "m-0 text-[13px] font-normal";
 export const SEC = "flex flex-col gap-3 rounded-[8px] bg-[#f4f5f6] p-4 dark:bg-white/[.04]";
 export const SI = "flex h-7 w-7 shrink-0 items-center justify-center rounded-[6px] bg-[rgba(255,69,41,.5)] font-normal text-white";
-export const FL = "text-[11px] text-[#5c5c5c] dark:text-[var(--app-text-secondary)]";
+/** `!` because the CRM shell sets a global size on every `label` (`.app-shell label`), which would win over the utility. */
+export const FL = "!text-[11px] text-[#5c5c5c] dark:text-[var(--app-text-secondary)]";
 export const IN =
   "block h-[34px] w-full rounded-[6px] border-0 bg-white px-[11px] text-[12px] font-light text-[#151515] outline-none placeholder:text-[#8f959b] focus:shadow-[inset_0_0_0_1px_#ff4529] disabled:cursor-not-allowed dark:bg-white/[.06] dark:text-[var(--app-text-primary)]";
 export const TEXTAREA = cn(IN, "h-[76px] resize-none py-[10px] leading-[1.45]");
@@ -102,7 +113,7 @@ export function Badge({ tone = "ok", dot = true, children, className }: Readonly
   return (
     <span
       className={cn(
-        "inline-flex h-5 items-center gap-[5px] whitespace-nowrap rounded-full px-2 text-[10px] font-normal",
+        "inline-flex h-5 items-center gap-[5px] whitespace-nowrap rounded-[6px] px-2 text-[10px] font-normal",
         tone === "ok" && "bg-[#e8f6ee] text-[#166c3b] dark:bg-emerald-500/15 dark:text-emerald-300",
         tone === "o" && "bg-[#fff1ec] text-[#b3330f] dark:bg-[#ff4529]/15 dark:text-[#ff8a73]",
         tone === "g" && "bg-[rgba(15,23,42,.06)] text-[#5c5c5c] dark:bg-white/[.08] dark:text-[var(--app-text-secondary)]",
@@ -280,6 +291,35 @@ export function ToggleRow({
   );
 }
 
+type ConfirmRequest = Readonly<{ title: string; text: string; action: string; run: () => void }>;
+
+/** Asks before an action that takes effect on the site right away (removing an image, a filter, a link). */
+export function useConfirm() {
+  const [request, setRequest] = useState<ConfirmRequest | null>(null);
+  const [open, setOpen] = useState(false);
+  const ask = (next: ConfirmRequest) => { setRequest(next); setOpen(true); };
+  const dialog = (
+    <AlertDialog open={open} onOpenChange={setOpen}>
+      <AlertDialogContent>
+        <AlertDialogHeader>
+          <AlertDialogTitle>{request?.title}</AlertDialogTitle>
+          <AlertDialogDescription>{request?.text}</AlertDialogDescription>
+        </AlertDialogHeader>
+        <AlertDialogFooter>
+          <AlertDialogCancel>Cancelar</AlertDialogCancel>
+          <AlertDialogAction
+            className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+            onClick={() => { setOpen(false); request?.run(); }}
+          >
+            {request?.action}
+          </AlertDialogAction>
+        </AlertDialogFooter>
+      </AlertDialogContent>
+    </AlertDialog>
+  );
+  return { ask, dialog };
+}
+
 /** Hidden file input driven by any button ("Trocar foto", a `.drop` box…). */
 export function useFilePicker(onFile: (file: File) => Promise<unknown>, accept: string) {
   const inputRef = useRef<HTMLInputElement>(null);
@@ -310,6 +350,7 @@ export function UploadDrop({
   accept,
 }: Readonly<{ children: ReactNode; onFile: (file: File) => Promise<unknown>; onRemove?: () => Promise<unknown>; disabled?: boolean; className?: string; style?: CSSProperties; label: string; accept: string }>) {
   const picker = useFilePicker(onFile, accept);
+  const confirm = useConfirm();
   const action = `${onRemove ? "Trocar" : "Enviar"} ${label}`;
   return (
     <div className="flex min-w-0 flex-col gap-[5px]">
@@ -330,10 +371,11 @@ export function UploadDrop({
       </button>
       {picker.input}
       {onRemove ? (
-        <button type="button" className={cn(B_SM, "self-end")} aria-label={`Remover ${label}`} disabled={disabled || picker.busy} onClick={() => picker.run(onRemove)}>
+        <button type="button" className={cn(B_SM, "self-end")} aria-label={`Remover ${label}`} disabled={disabled || picker.busy} onClick={() => confirm.ask({ title: `Remover ${label}?`, text: "A imagem sai do site na hora. Você pode enviar outra depois.", action: "Remover", run: () => picker.run(onRemove) })}>
           Remover
         </button>
       ) : null}
+      {confirm.dialog}
     </div>
   );
 }

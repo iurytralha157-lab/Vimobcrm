@@ -3,7 +3,7 @@ import { ChevronDown, Plus } from 'lucide-react';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { LeadFormSegmented } from '@/components/features/leads/lead-form/LeadFormSection';
+import { LeadFormSegmented, LEAD_FORM_OPTIONS } from '@/components/features/leads/lead-form/LeadFormSection';
 import { maskCNPJ, maskCPF, maskRG } from '@/lib/masks';
 import type { LeadFormData, LeadFormErrors, UpdateLeadFormField } from '@/components/features/leads/lead-form/lead-form-data';
 
@@ -36,21 +36,22 @@ export function LeadProfileFields({
   );
 
   return (
-    <div className="space-y-3">
+    <div className="space-y-2.5">
       <LeadFormSegmented label="Tipo de pessoa" value={formData.person_type} disabled={isSubmitting}
         options={[{ value: 'individual', label: 'Pessoa física' }, { value: 'company', label: 'Pessoa jurídica' }]}
         onChange={(value) => updateField('person_type', value)} />
 
       {formData.person_type === 'individual' ? (
-        <div className="grid gap-3 sm:grid-cols-2">
+        <div className="grid gap-2.5 sm:grid-cols-2">
           <div className="space-y-1.5">
             <Label>CPF</Label>
             <Input value={formData.cpf} onChange={(e) => updateField('cpf', maskCPF(e.target.value))} placeholder="000.000.000-00" inputMode="numeric" aria-invalid={Boolean(errors.cpf)} />
             {errorText(errors.cpf)}
           </div>
-          <div className="space-y-1.5">
+          {/* iOS gives date fields a minimum width that pushes the form sideways; min-w-0 and no native look keep it inside the block. */}
+          <div className="min-w-0 space-y-1.5">
             <Label>Nascimento</Label>
-            <Input type="date" value={formData.birth_date} max={new Date().toISOString().slice(0, 10)} onChange={(e) => updateField('birth_date', e.target.value)} aria-invalid={Boolean(errors.birth_date)} />
+            <Input type="date" className="min-w-0 max-w-full max-md:appearance-none max-md:[-webkit-appearance:none]" value={formData.birth_date} max={new Date().toISOString().slice(0, 10)} onChange={(e) => updateField('birth_date', e.target.value)} aria-invalid={Boolean(errors.birth_date)} />
             {errorText(errors.birth_date)}
           </div>
           <div className="space-y-1.5">
@@ -75,7 +76,7 @@ export function LeadProfileFields({
                 <Label>Gênero</Label>
                 <Select disabled={isSubmitting} value={formData.gender || '__none__'} onValueChange={(value) => updateField('gender', value === '__none__' ? '' : value as typeof formData.gender)}>
                   <SelectTrigger><SelectValue placeholder="Selecione" /></SelectTrigger>
-                  <SelectContent>
+                  <SelectContent className={LEAD_FORM_OPTIONS}>
                     <SelectItem value="__none__">Não informado</SelectItem>
                     <SelectItem value="male">Masculino</SelectItem>
                     <SelectItem value="female">Feminino</SelectItem>
@@ -91,7 +92,7 @@ export function LeadProfileFields({
           )}
         </div>
       ) : (
-        <div className="grid gap-3 sm:grid-cols-2">
+        <div className="grid gap-2.5 sm:grid-cols-2">
           <div className="space-y-1.5 sm:col-span-2">
             <Label>Razão social</Label>
             <Input value={formData.corporate_name} onChange={(e) => updateField('corporate_name', e.target.value)} placeholder="Razão social da empresa" />

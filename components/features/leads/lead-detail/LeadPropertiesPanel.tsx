@@ -8,10 +8,12 @@ import { Button } from '@/components/ui/button';
 import { usePropertyPickerSearch } from '@/hooks/properties';
 import { usePropertyCities, usePropertyNeighborhoods } from '@/hooks/use-property-locations';
 import { usePropertyTypes } from '@/hooks/use-property-types';
+import { useLeadSearchCriteria, useSaveLeadSearchCriteria } from '@/hooks/leads/use-lead-search-criteria';
 import { formatLocalizedBRLCurrency } from '@/lib/utils/formatting';
 import { getSafePropertyImageSource } from '@/lib/property-media';
 import { searchTextEquals } from '@/lib/search-text';
 import { cn } from '@/lib/utils';
+import { toast } from 'sonner';
 import { getPropertyCatalogLocationId } from '@/lib/validation/property-filter-input';
 
 /** The property fields the lead card shows; structurally compatible with the property picker records. */
@@ -99,8 +101,12 @@ function Stepper({ label, value, onChange, mobile }: { label: string; value: num
 }
 
 export function LeadPropertiesPanel({
-  leadFirstName, property, profile, picker, canSearch, canLink, mobile, onLink, onSchedule,
+  leadId, leadFirstName, property, profile, picker, canSearch, canLink, canSave, mobile, onLink, onSchedule,
 }: {
+  /** With the lead id the criteria are read from, and can be saved to, the lead. */
+  leadId?: string;
+  /** Who may operate the lead may save what it is looking for. */
+  canSave?: boolean;
   leadFirstName: string;
   property: LeadLinkedProperty | null;
   profile: LeadPropertyProfile;
@@ -118,15 +124,19 @@ export function LeadPropertiesPanel({
   const neighborhoodsQuery = usePropertyNeighborhoods(undefined, { enabled: canSearch });
   const typesQuery = usePropertyTypes({ enabled: canSearch });
   const pick = <K extends keyof Criteria>(key: K, fallback: Criteria[K]): Criteria[K] => (key in overrides ? overrides[key] as Criteria[K] : fallback);
+  // What was saved for the lead comes first; without it, the linked property and the lead's place fill the filter.
+  const savedQuery = useLeadSearchCriteria(leadId, { enabled: Boolean(leadId) });
+  const saveCriteria = useSaveLeadSearchCriteria(leadId);
+  const saved = savedQuery.data;
   const criteria: Criteria = {
-    tipo: pick('tipo', property?.tipo_de_imovel || ''),
-    cidade: pick('cidade', property?.cidade || profile.cidade || ''),
-    bairro: pick('bairro', property?.bairro || profile.bairro || ''),
-    valorMax: pick('valorMax', property?.preco && property.preco > 0 ? String(Math.round(property.preco)) : ''),
-    quartos: pick('quartos', property?.quartos ?? 0),
-    suites: pick('suites', property?.suites ?? 0),
-    banheiros: pick('banheiros', property?.banheiros ?? 0),
-    vagas: pick('vagas', property?.vagas ?? 0),
+    tipo: pick('tipo', saved?.tipo || property?.tipo_de_imovel || ''),
+    cidade: pick('cidade', saved?.cidade || property?.cidade || profile.cidade || ''),
+    bairro: pick('bairro', saved?.bairro || property?.bairro || profile.bairro || ''),
+    valorMax: pick('valorMax', saved?.valor_max ? String(saved.valor_max) : property?.preco && property.preco > 0 ? String(Math.round(property.preco)) : ''),
+    quartos: pick('quartos', saved?.quartos || (property?.quartos ?? 0)),
+    suites: pick('suites', saved?.suites || (property?.suites ?? 0)),
+    banheiros: pick('banheiros', saved?.banheiros || (property?.banheiros ?? 0)),
+    vagas: pick('vagas', saved?.vagas || (property?.vagas ?? 0)),
   };
   const cidade = criteria.cidade.trim() || undefined;
   const bairro = criteria.bairro.trim() || undefined;
@@ -264,7 +274,26 @@ export function LeadPropertiesPanel({
         <div className="flex items-center justify-between gap-2">
           <h3 className={TITLE}>O que {leadFirstName} procura</h3>
           {edited && (
-            <button type="button" onClick={() => setOverrides({})} className="text-xs font-extralight! text-[var(--app-text-secondary)] hover:text-[var(--app-text-primary)]">Desfazer mudanças</button>
+            <span className="flex items-center gap-3">
+              <button type="button" onClick={() => setOverrides({})} className="text-xs font-extralight! text-[var(--app-text-secondary)] hover:text-[var(--app-text-primary)]">Desfazer mudanças</button>
+              {leadId && canSave && savedQuery.isSuccess && (
+                <button
+                  type="button"
+                  disabled={saveCriteria.isPending}
+                  onClick={() => saveCriteria.mutate({
+                    tipo: criteria.tipo.trim(), cidade: criteria.cidade.trim(), bairro: criteria.bairro.trim(),
+                    valor_max: Number(criteria.valorMax.replace(/\D/g, '')) || 0,
+                    quartos: criteria.quartos, suites: criteria.suites, banheiros: criteria.banheiros, vagas: criteria.vagas,
+                  }, {
+                    onSuccess: () => { setOverrides({}); toast.success('O que o lead procura foi salvo.'); },
+                    onError: () => { toast.error('Não foi possível salvar o que o lead procura.'); },
+                  })}
+                  className="text-xs font-extralight! text-primary hover:opacity-80 disabled:opacity-50"
+                >
+                  {saveCriteria.isPending ? 'Salvando…' : 'Salvar'}
+                </button>
+              )}
+            </span>
           )}
         </div>
         <div className={cn('grid', mobile ? 'grid-cols-1 gap-2' : 'grid-cols-2 gap-1.5')}>
@@ -280,8 +309,10 @@ export function LeadPropertiesPanel({
                 disabled={!canSearch}
                 loading={canSearch && query.isLoading}
                 error={canSearch && query.isError}
-                className={cn('h-full flex-1 bg-transparent px-1 [&>span]:justify-end', mobile ? 'text-sm' : 'text-xs')}
+                className={cn('h-full flex-1 bg-transparent px-1 [&>span]:justify-end', mobile ? 'text-sm' : '!text-[12px]')}
                 popupClassName="z-[165]"
+                // Inside the card (a dialog) only a modal popover receives the mouse wheel.
+                modal
               />
             </div>
           ))}

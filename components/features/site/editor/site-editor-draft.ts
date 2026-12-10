@@ -16,6 +16,9 @@ const NULLABLE_TEXT_FIELDS = new Set<keyof SiteFormData>([
   "subdomain", "custom_domain", "meta_pixel_id", "google_ads_id", "head_scripts", "body_scripts",
 ]);
 
+const COLOR_FIELDS = new Set<keyof SiteFormData>(["primary_color", "secondary_color", "accent_color", "background_color", "text_color", "card_color"]);
+const HEX_COLOR = /^#(?:[\da-f]{3}|[\da-f]{6})$/i;
+
 type SiteField = keyof SiteFormData;
 
 export type SiteEditorDraft = {
@@ -173,6 +176,10 @@ export function prepareSiteEditorSave(site: OrganizationSite, baseline: SiteForm
         }
       }
       payload[field] = features;
+    } else if (field === "site_title" && !String(value ?? "").trim()) {
+      return { status: "invalid", message: "Informe o nome do site antes de salvar." };
+    } else if (COLOR_FIELDS.has(field) && !HEX_COLOR.test(String(value ?? ""))) {
+      return { status: "invalid", message: "Uma das cores em “Modelo e cores” não é válida. Use o formato #RRGGBB, por exemplo #FF4529." };
     } else {
       payload[field] = typeof value === "string" && NULLABLE_TEXT_FIELDS.has(field) ? value.trim() || null : value;
     }

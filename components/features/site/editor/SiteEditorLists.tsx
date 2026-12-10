@@ -25,13 +25,13 @@ import {
 } from "@/hooks/use-site-search-filters";
 import { siteAPI } from "@/lib/api/site";
 import { getErrorMessageOrFallback } from "@/lib/api/vimob-error";
-import { resolveEditorialMenu, type EditorialFixedMenuItem } from "@/lib/site/editorial-menu";
+import { resolveEditorialMenu, type EditorialFixedKey, type EditorialFixedMenuItem } from "@/lib/site/editorial-menu";
 import { cn } from "@/lib/utils";
-import { B_SM, Badge, GripIcon, PlusIcon, ROW, SS, Section, Seg, Svg, TextField, Toggle } from "./site-editor-ui";
+import { B_SM, Badge, GripIcon, PlusIcon, ROW, SS, Section, Seg, Svg, TextField, Toggle, ToggleRow, useConfirm } from "./site-editor-ui";
 
 /* ---------------------------------------------------------------- drag to reorder */
 
-function useDragOrder<T extends { id: string }>(items: T[], onReorder: (next: Array<{ id: string; position: number }>) => void, disabled: boolean) {
+export function useDragOrder<T extends { id: string }>(items: T[], onReorder: (next: Array<{ id: string; position: number }>) => void, disabled: boolean) {
   const [dragIndex, setDragIndex] = useState<number | null>(null);
   const [overIndex, setOverIndex] = useState<number | null>(null);
   const move = (from: number, to: number) => {
@@ -52,7 +52,7 @@ function useDragOrder<T extends { id: string }>(items: T[], onReorder: (next: Ar
 }
 
 /** Grip that also moves the row with ↑ / ↓ for keyboard users. */
-function Grip({ label, onMove, disabled }: Readonly<{ label: string; onMove: (direction: -1 | 1) => void; disabled: boolean }>) {
+export function Grip({ label, onMove, disabled }: Readonly<{ label: string; onMove: (direction: -1 | 1) => void; disabled: boolean }>) {
   return (
     <button
       type="button"
@@ -79,6 +79,7 @@ export function SearchFiltersSection({ canManage, isEditorial }: Readonly<{ canM
   const deleteItem = useDeleteSearchFilter();
   const reorderItems = useReorderSearchFilters();
   const [adding, setAdding] = useState(false);
+  const confirm = useConfirm();
   const items = useMemo(() => [...raw].sort((a, b) => a.position - b.position), [raw]);
   const busy = createItem.isPending || updateItem.isPending || deleteItem.isPending || reorderItems.isPending;
   const drag = useDragOrder(items, (next) => reorderItems.mutate(next), !canManage || busy);
@@ -123,10 +124,101 @@ export function SearchFiltersSection({ canManage, isEditorial }: Readonly<{ canM
             <span className="block">{item.label}</span>
             <span className={SS}>{describe(item.filter_key)}</span>
           </span>
-          <button type="button" className="border-0 bg-transparent p-0 text-[11px] text-[#666] hover:text-[#d6331a] disabled:opacity-40" disabled={!canManage || busy} onClick={() => deleteItem.mutate(item.id)}>Remover</button>
+          <button type="button" className="border-0 bg-transparent p-0 text-[11px] text-[#666] hover:text-[#d6331a] disabled:opacity-40" disabled={!canManage || busy} onClick={() => confirm.ask({ title: `Remover o filtro “${item.label}”?`, text: "Ele sai da busca do site na hora. Você pode adicionar de novo depois.", action: "Remover", run: () => deleteItem.mutate(item.id) })}>Remover</button>
           <Toggle on={item.is_active} label={`Mostrar ${item.label}`} disabled={!canManage || busy} onClick={() => updateItem.mutate({ id: item.id, is_active: !item.is_active })} />
         </div>
       ))}
+      {confirm.dialog}
+    </Section>
+  );
+}
+
+/* ---------------------------------------------------------------- finalidades (Imóveis e busca) */
+
+const PURPOSES: ReadonlyArray<{ key: EditorialFixedKey; name: string; on: string; off: string }> = [
+  { key: "venda", name: "Comprar", on: "Imóveis à venda", off: "Fora do menu; a busca do site continua mostrando os imóveis à venda" },
+  { key: "locacao", name: "Alugar", on: "Imóveis para alugar", off: "Fora do menu, da busca e da página inicial" },
+  { key: "lancamento", name: "Lançamentos", on: "Imóveis com finalidade Lançamento", off: "Fora do menu, da busca e da página inicial" },
+];
+
+/**
+ * Editorial: the same switches as the Menu tab (one row per item in `site_menu_items`),
+ * so turning Alugar or Lançamentos off here takes the purpose out of the whole site.
+ * The Classic models have no such setting yet and always show the three.
+ */
+export function PurposesSection({ canManage, isEditorial }: Readonly<{ canManage: boolean; isEditorial: boolean }>) {
+  const { data: raw = [], isLoading, isError } = useSiteMenuItems();
+  const organizationId = useOptionalActiveOrganizationId();
+  const queryClient = useQueryClient();
+  const confirm = useConfirm();
+  const [working, setWorking] = useState(false);
+  const entries = useMemo(() => resolveEditorialMenu(raw), [raw]);
+  const isOn = (key: EditorialFixedKey) => entries.some((entry) => entry.kind === "fixed" && entry.fixed.key === key && entry.active);
+  const locked = !isEditorial || !canManage || working || isLoading || isError;
+
+  const toggle = async (key: EditorialFixedKey) => {
+    const target = entries.find((entry) => entry.kind === "fixed" && entry.fixed.key === key);
+    if (!organizationId || !target || working) return;
+    setWorking(true);
+    try {
+      // Like the Menu tab: model items that have no row yet are written first, in the order shown.
+      const ids = new Map<string, string>();
+      let created = false;
+      for (const [position, entry] of entries.entries()) {
+        if (entry.row) { ids.set(entry.id, entry.row.id); continue; }
+        if (entry.kind !== "fixed") continue;
+        const row = await siteAPI.createMenuItem({ label: entry.fixed.label, link_type: entry.fixed.link_type, href: entry.fixed.href, open_in_new_tab: false, is_active: true, position }, organizationId);
+        ids.set(entry.id, row.id);
+        created = true;
+      }
+      if (created) {
+        const shown = entries.map((entry) => ids.get(entry.id) || entry.id);
+        const hidden = raw.map((row) => row.id).filter((id) => !shown.includes(id));
+        await siteAPI.reorderMenuItems([...shown, ...hidden].map((id, position) => ({ id, position })), organizationId);
+      }
+      await siteAPI.updateMenuItem({ id: ids.get(target.id) || target.id, is_active: !target.active }, organizationId);
+      const name = PURPOSES.find((purpose) => purpose.key === key)?.name || "Item";
+      toast.success(target.active ? `${name} desligado no site.` : `${name} ligado no site.`);
+    } catch (error) {
+      toast.error(`Erro ao atualizar: ${getErrorMessageOrFallback(error)}`);
+    } finally {
+      await queryClient.invalidateQueries({ queryKey: ["site-menu-items", organizationId] });
+      setWorking(false);
+    }
+  };
+
+  return (
+    <Section
+      icon={<Svg><path d="M3 10 12 3l9 7v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1z" /></Svg>}
+      title="O que aparece no site"
+      sub={isEditorial ? "Ligue e desligue na hora; vale junto com a aba Menu" : "Abas do topo e da busca"}
+      actions={isEditorial ? null : <Badge tone="g" dot={false}>Proposta</Badge>}
+    >
+      {PURPOSES.map((purpose) => {
+        const on = !isEditorial || isOn(purpose.key);
+        return (
+          <ToggleRow
+            key={purpose.key}
+            title={purpose.name}
+            sub={on ? purpose.on : purpose.off}
+            label={`Mostrar ${purpose.name}`}
+            on={on}
+            disabled={locked}
+            onToggle={() => {
+              if (!on) { void toggle(purpose.key); return; }
+              confirm.ask({
+                title: `Desligar ${purpose.name} no site?`,
+                text: purpose.key === "venda"
+                  ? "O link Comprar sai do menu do site na hora. A busca continua mostrando os imóveis à venda."
+                  : `${purpose.name} sai do menu, da busca e da página inicial na hora. Os imóveis continuam no CRM e você pode ligar de novo quando quiser.`,
+                action: "Desligar",
+                run: () => void toggle(purpose.key),
+              });
+            }}
+          />
+        );
+      })}
+      {confirm.dialog}
     </Section>
   );
 }
@@ -150,6 +242,7 @@ export function MenuSection({ canManage, isEditorial }: Readonly<{ canManage: bo
   const reorderItems = useReorderMenuItems();
   const [draft, setDraft] = useState<Draft | null>(null);
   const [working, setWorking] = useState(false);
+  const confirm = useConfirm();
   const items = useMemo(() => [...raw].sort((a, b) => a.position - b.position), [raw]);
   const describe = (item: SiteMenuItem) => (item.link_type === "external" ? item.href.replace(/^https?:\/\//, "") : `/${item.href}`);
   // No Editorial a lista mostra o que o site realmente exibe: os cinco itens do modelo e os links extras.
@@ -177,7 +270,7 @@ export function MenuSection({ canManage, isEditorial }: Readonly<{ canManage: bo
    * Editorial: grava os itens do modelo que ainda não têm linha (na ordem em que
    * estão na tela) e só então aplica a mudança pedida. Devolve o id real de cada linha.
    */
-  const runEditorial = async (action: (rowId: (lineId: string) => string, organizationId: string) => Promise<void>) => {
+  const runEditorial = async (action: (rowId: (lineId: string) => string, organizationId: string) => Promise<void>, done?: string) => {
     if (!organizationId || working) return false;
     setWorking(true);
     try {
@@ -192,6 +285,8 @@ export function MenuSection({ canManage, isEditorial }: Readonly<{ canManage: bo
       }
       if (created) await siteAPI.reorderMenuItems(orderWithHidden(lines.map((line) => ids.get(line.id) || line.id)), organizationId);
       await action((lineId) => ids.get(lineId) || lineId, organizationId);
+      // Same answers the Classic models give through the menu mutations.
+      if (done) toast.success(done);
       return true;
     } catch (error) {
       toast.error(`Erro ao atualizar o menu: ${getErrorMessageOrFallback(error)}`);
@@ -217,7 +312,7 @@ export function MenuSection({ canManage, isEditorial }: Readonly<{ canManage: bo
     if (!isEditorial) { if (line.row) updateItem.mutate({ id: line.row.id, is_active: !line.active }); return; }
     void runEditorial(async (rowId, organization) => {
       await siteAPI.updateMenuItem({ id: rowId(line.id), is_active: !line.active }, organization);
-    });
+    }, "Item atualizado!");
   };
   const drag = useDragOrder(lines, reorder, !canManage || busy);
 
@@ -229,7 +324,7 @@ export function MenuSection({ canManage, isEditorial }: Readonly<{ canManage: bo
         if (draft.fixed && draft.id) await siteAPI.updateMenuItem({ id: rowId(draft.id), label: payload.label }, organization);
         else if (draft.id) await siteAPI.updateMenuItem({ id: draft.id, ...payload }, organization);
         else await siteAPI.createMenuItem({ ...payload, is_active: true, position: items.length + lines.length }, organization);
-      });
+      }, draft.id ? "Item atualizado!" : "Item de menu adicionado!");
       if (saved) setDraft(null);
       return;
     }
@@ -320,7 +415,7 @@ export function MenuSection({ canManage, isEditorial }: Readonly<{ canManage: bo
               ) : null}
             </span>
             {draft.id && !draft.fixed ? (
-              <button type="button" className={cn(B_SM, "bg-[#f4f5f6] text-[#d6331a] dark:bg-white/[.04]")} disabled={busy} onClick={() => { const id = draft.id; if (id) deleteItem.mutate(id, { onSuccess: () => setDraft(null) }); }}>
+              <button type="button" className={cn(B_SM, "bg-[#f4f5f6] text-[#d6331a] dark:bg-white/[.04]")} disabled={busy} onClick={() => { const id = draft.id; if (id) confirm.ask({ title: `Remover o link “${draft.label}”?`, text: "Ele sai do menu do site na hora.", action: "Remover", run: () => deleteItem.mutate(id, { onSuccess: () => setDraft(null) }) }); }}>
                 Remover link
               </button>
             ) : null}
@@ -337,6 +432,7 @@ export function MenuSection({ canManage, isEditorial }: Readonly<{ canManage: bo
         </div>
       ) : null}
       {!isEditorial && !isLoading && !isError && items.length === 0 && !draft ? <p className={SS}>Nenhum link no menu. Use “Adicionar link”.</p> : null}
+      {confirm.dialog}
     </Section>
   );
 }

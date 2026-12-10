@@ -24,20 +24,22 @@ export function LeadNotesFields({
   const feedbackId = `${fieldIdPrefix}-lead-feedback`;
   const attachmentsId = `${fieldIdPrefix}-lead-attachments`;
   return (
-    <div className="space-y-3">
+    <div className="space-y-2.5">
       <div className="space-y-1.5">
         <Label htmlFor={feedbackId}>{isEditMode ? 'Observação' : 'Observação inicial'}</Label>
         <Textarea id={feedbackId} value={feedback} rows={3} placeholder="Contexto do atendimento, o que o cliente quer, próximos passos…"
           onChange={(event) => updateField('feedback', event.target.value)} />
       </div>
       {!isEditMode && (
-        <div className="space-y-2">
+        // `relative` keeps the hidden file input inside the scrolling form. Without it the input is laid out against
+        // the dialog, below its visible area, and focusing it (a click on the label) scrolls the whole dialog up.
+        <div className="relative space-y-2">
           <Input id={attachmentsId} type="file" multiple disabled={isSubmitting || !canUploadAttachments}
             accept=".pdf,.doc,.docx,.jpg,.jpeg,.png,.webp" className="sr-only"
             onChange={(event) => { onSelectAttachments(event.target.files); event.currentTarget.value = ''; }} />
           {canUploadAttachments ? (
             <label htmlFor={attachmentsId}
-              className="flex h-10 cursor-pointer items-center justify-center gap-2 rounded-[6px] bg-[var(--app-surface-solid)] text-xs font-light text-[var(--app-text-secondary)] hover:text-[var(--app-text-primary)]">
+              className="flex h-[34px] cursor-pointer items-center justify-center gap-2 rounded-[6px] bg-[var(--app-surface-solid)] text-xs font-light text-[var(--app-text-secondary)] hover:text-[var(--app-text-primary)]">
               <Paperclip strokeWidth={1.5} className="h-3.5 w-3.5" />Anexar documentos · até 10 arquivos de 25 MB
             </label>
           ) : (

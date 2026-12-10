@@ -18,6 +18,8 @@ import { PublicSiteTracker } from "../PublicSiteTracker";
 import { PublicContactLeadDialog } from "../PublicContactLeadDialog";
 import { PublicCookieConsent } from "../PublicCookieConsent";
 import { PublicSiteScripts } from "../PublicSiteScripts";
+import { EXTRA_SOCIAL_ICONS } from "../extra-social-icons";
+import { SITE_EXTRA_SOCIAL } from "@/lib/site/site-extras";
 import { PublicSiteStructuredData } from "../PublicSiteStructuredData";
 import { EditorialHeader, type EditorialNavItem } from "./EditorialHeader";
 import { editorialFontClassName } from "./editorial-fonts";
@@ -93,7 +95,7 @@ export function EditorialShell({
       <main id="public-site-content" tabIndex={-1}>{children}</main>
 
       {site.whatsapp ? (
-        <PublicContactLeadDialog
+        <PublicContactLeadDialog extras={site.extras}
           className="ed-wa-float"
           defaultMessage={whatsAppMessage}
           organizationId={site.organization_id}
@@ -122,6 +124,7 @@ export function EditorialShell({
                 <SocialLink href={site.facebook} label="Facebook" icon={<path d="M15 8h-2a2 2 0 0 0-2 2v11M8 13h6" />} />
                 <SocialLink href={site.youtube} label="YouTube" icon={<><rect x="2" y="5" width="20" height="14" rx="4" /><path d="m10 9 5 3-5 3Z" /></>} />
                 <SocialLink href={site.linkedin} label="LinkedIn" icon={<><rect x="3" y="3" width="18" height="18" rx="3" /><path d="M8 10v7M8 7v.01M12 17v-4a2 2 0 0 1 4 0v4M12 10v7" /></>} />
+                {SITE_EXTRA_SOCIAL.map((network) => <SocialLink key={network.key} href={site.extras?.social[network.key]} label={network.name} icon={EXTRA_SOCIAL_ICONS[network.key]} />)}
               </div>
             </div>
             <FooterColumn title="Encontrar">

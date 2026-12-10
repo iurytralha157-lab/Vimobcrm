@@ -190,27 +190,16 @@ func TestMoveStageRevisionPreservesTenantPermissionAndStageGuards(t *testing.T) 
 	}
 }
 
-func TestMoveStageProgressScopeLeavesAutomationAndResourceEditsRestricted(t *testing.T) {
+func TestMoveStageFollowsLedBrokerAcrossTeams(t *testing.T) {
 	actor := tenant.Context{
 		OrganizationID: moveRevisionOrg, UserID: "leader",
 		Permissions: []string{permissions.LeadViewTeam, permissions.LeadOperate},
 		LedTeamIDs:  []string{"current-team"}, LedUserIDs: []string{"broker"},
 	}
 	input := moveStageInput{StageID: moveRevisionDestination}
-	newTx := func() *moveRevisionTx {
-		return &moveRevisionTx{organization: moveRevisionOrg, status: "open", team: "former-team", assignee: "broker"}
-	}
-	repo := Repository{}
-	if _, err := repo.lockLeadForStageMove(context.Background(), newTx(), actor, moveRevisionLead, input, canProgressLeadSnapshot); err != nil {
+	tx := &moveRevisionTx{organization: moveRevisionOrg, status: "open", team: "former-team", assignee: "broker"}
+	if _, err := (Repository{}).lockLeadForStageMove(context.Background(), tx, actor, moveRevisionLead, input, canProgressLeadSnapshot); err != nil {
 		t.Fatalf("manual progression was denied: %v", err)
-	}
-	if _, err := repo.moveStageTx(context.Background(), newTx(), actor, moveRevisionLead, input, &automationStageProvenance{}); !errors.Is(err, tenant.ErrOrganizationAccessDenied) {
-		t.Fatalf("automation progression crossed the team scope: %v", err)
-	}
-	value := true
-	input.IsOwnResource = &value
-	if _, err := repo.moveStageTx(context.Background(), newTx(), actor, moveRevisionLead, input, nil); !errors.Is(err, tenant.ErrOrganizationAccessDenied) {
-		t.Fatalf("resource edit crossed the team scope: %v", err)
 	}
 }
 

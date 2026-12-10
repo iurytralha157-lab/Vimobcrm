@@ -59,7 +59,8 @@ export function useUpdateOrganizationSite() {
     },
     onError: (error) => {
       console.error('Error updating site:', error)
-      toast.error('Erro ao atualizar site')
+      const reason = getErrorMessage(error)
+      toast.error(reason ? `Não foi possível salvar o site: ${reason}` : 'Não foi possível salvar o site. Tente novamente.')
     },
   })
 }

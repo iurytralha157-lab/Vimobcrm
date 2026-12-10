@@ -219,11 +219,11 @@ export function InternationalPhoneInput({
             aria-label="Selecionar DDI do telefone"
             aria-expanded={countryPopoverOpen}
             disabled={disabled}
-            className="w-[100px] shrink-0 justify-between px-2 font-normal"
+            className="w-[100px] shrink-0 justify-between rounded-[6px] px-2 font-normal"
           >
             <span className="flex items-center gap-1 truncate">
-              <span className="text-base">{selectedCountry?.flag || '🌐'}</span>
-              <span className="text-sm text-muted-foreground">
+              <span className="text-[13px]">{selectedCountry?.flag || '🌐'}</span>
+              <span className="text-[12px] text-muted-foreground">
                 {selectedCountry ? `+${selectedCountry.code}` : 'DDI'}
               </span>
             </span>
@@ -239,7 +239,7 @@ export function InternationalPhoneInput({
                 placeholder="Buscar país..."
                 value={searchQuery}
                 onChange={(event) => setSearchQuery(event.target.value)}
-                className="h-8 py-1 pl-8 text-sm"
+                className="h-8 py-1 pl-8 !text-[12px]"
               />
             </div>
           </div>
@@ -256,11 +256,11 @@ export function InternationalPhoneInput({
                   type="button"
                   onClick={() => handleCountrySelect(country)}
                   className={cn(
-                    'flex w-full items-center gap-2 rounded px-2 py-1.5 text-left text-sm hover:bg-accent',
+                    'flex w-full items-center gap-2 rounded-[6px] px-2 py-1.5 text-left text-[12px] hover:bg-accent',
                     selectedCountry?.name === country.name && 'bg-accent'
                   )}
                 >
-                  <span className="text-lg">{country.flag}</span>
+                  <span className="text-[14px]">{country.flag}</span>
                   <span className="flex-1 truncate">{country.name}</span>
                   <span className="text-muted-foreground">+{country.code}</span>
                 </button>

@@ -153,7 +153,8 @@ export function EditorialContact({ basePath, site }: Readonly<{ basePath: string
   const phoneHref = getPublicPhoneHref(site.phone);
   const emailHref = getPublicEmailHref(site.email);
   const address = [site.address, site.city, site.state].filter(Boolean).join(", ");
-  const mapSrc = address ? `https://www.google.com/maps?q=${encodeURIComponent(address)}&output=embed` : "";
+  // "Mostrar mapa do escritório" (Configurações › Site) can hide it even with an address.
+  const mapSrc = address && site.extras?.show_map !== false ? `https://www.google.com/maps?q=${encodeURIComponent(address)}&output=embed` : "";
 
   return (
     <>
@@ -166,12 +167,12 @@ export function EditorialContact({ basePath, site }: Readonly<{ basePath: string
           <div id="ed-contato-form" className="ed-form ed-fade-in" style={{ background: "#fff", borderRadius: 8, padding: 44, animationDelay: ".4s", scrollMarginTop: 110 }}>
             <div className="ed-serif" style={{ fontSize: 32, lineHeight: 1.1, marginBottom: 6 }}>Como podemos ajudar?</div>
             <p className="ed-muted" style={{ margin: "0 0 22px", fontSize: 14 }}>Seu contato entra direto no atendimento da {title}.</p>
-            <PublicContactForm organizationId={site.organization_id} primaryColor={colors.accent} privacyHref={privacyHref} siteTitle={title} />
+            <PublicContactForm extras={site.extras} organizationId={site.organization_id} primaryColor={colors.accent} privacyHref={privacyHref} siteTitle={title} />
           </div>
 
           <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
             {site.whatsapp ? (
-              <PublicContactLeadDialog
+              <PublicContactLeadDialog extras={site.extras}
                 className="ed-btn ed-btn-wa ed-fade-in"
                 organizationId={site.organization_id}
                 primaryColor="#25D366"

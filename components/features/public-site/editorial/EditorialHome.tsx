@@ -1,6 +1,6 @@
 /* eslint-disable @next/next/no-img-element */
 
-import type { CSSProperties, ReactNode } from "react";
+import { Fragment, type CSSProperties, type ReactNode } from "react";
 import Link from "next/link";
 
 import type { PublicHomeData, PublicProperty, PublicSiteConfig } from "@/lib/api/public-site-server";
@@ -18,6 +18,7 @@ import {
   normalizePublicImageUrl,
 } from "../public-site-utils";
 import type { EditorialPurposes } from "@/lib/site/editorial-menu";
+import { SITE_HOME_SECTION_IDS, type SiteHomeSectionId } from "@/lib/site/site-extras";
 import { EditorialHeroSearch } from "./EditorialHeroSearch";
 import { EditorialPropertyCard, getPurposeTag, isLaunchProperty } from "./EditorialPropertyCard";
 import { EditorialSpotlight, type EditorialSpotlightItem } from "./EditorialSpotlight";
@@ -70,6 +71,100 @@ export function EditorialHome({
   const kicker = site.hero_subtitle?.trim() || `Imóveis para ${purposes.rent ? "comprar e alugar" : "comprar"} em ${[site.city, site.state].filter(Boolean).join(" · ") || place}`;
   const spotlight = spotlightSource.map((property) => toSpotlightItem(basePath, property));
 
+  // Seções do meio da página: a conta escolhe quais aparecem e em que ordem (Configurações › Site).
+  // "Nossa história" segue o seu próprio liga/desliga (show_about_on_home).
+  const order = (site.extras?.home_sections ?? SITE_HOME_SECTION_IDS.map((id) => ({ id, on: true })))
+    .filter((section) => section.id === "sobre" || section.on)
+    .map((section) => section.id);
+  const previous = (id: SiteHomeSectionId) => order[order.indexOf(id) - 1];
+  const sections: Record<SiteHomeSectionId, ReactNode> = {
+    destaque: spotlight.length > 0 ? (
+        <section className="ed-dark" style={{ padding: "100px 0 110px" }}>
+          <div className="ed-wrap">
+            <EditorialSpotlight contactHref={href("/contato")} items={spotlight} />
+          </div>
+        </section>
+      ) : null,
+    novos: latest.length > 0 ? (
+        <section aria-labelledby="editorial-latest-title" style={{ padding: "110px 0 100px" }}>
+          <div className="ed-wrap">
+            <SectionHead titleId="editorial-latest-title" eyebrow="Novidades" title={<>Chegaram <em>agora</em>.</>} linkHref={href("/imoveis")} linkLabel="Ver todos os imóveis" />
+            <div className="ed-g3" style={{ display: "grid", gridTemplateColumns: "repeat(3, minmax(0, 1fr))", gap: "40px 28px" }}>
+              {latest.map((property) => <EditorialPropertyCard key={property.id} basePath={basePath} property={property} site={site} />)}
+            </div>
+          </div>
+        </section>
+      ) : null,
+    categorias: categories.length > 0 ? (
+        <section style={{ padding: latest.length && previous("categorias") === "novos" ? "0 0 120px" : "110px 0 120px" }}>
+          <div className="ed-wrap">
+            <div className="ed-g4" style={{ display: "grid", gridTemplateColumns: mosaic ? "1.4fr 1fr 1fr" : `repeat(${categories.length === 4 ? 2 : categories.length}, minmax(0, 1fr))`, gridAutoRows: 260, gap: 20 }}>
+              {categories.map((category, index) => (
+                <Link
+                  key={category.tipo}
+                  href={href(`/imoveis?tipo=${encodeURIComponent(category.tipo)}`)}
+                  className={`ed-card ed-ph ed-rv-img ed-category${category.image ? "" : " ed-category-text"}`}
+                  style={{ display: "block", gridRow: index === 0 && mosaic ? "span 2" : undefined }}
+                >
+                  {category.image ? <img src={category.image} alt="" loading="lazy" decoding="async" /> : null}
+                  <span className="ed-category-label">
+                    <span className="ed-serif" style={{ fontSize: index === 0 ? 40 : 30, lineHeight: 1 }}>{category.label}</span>
+                    <span className="ed-arr" aria-hidden="true">→</span>
+                  </span>
+                </Link>
+              ))}
+            </div>
+          </div>
+        </section>
+      ) : null,
+    aluguel: rentals.length >= 2 ? (
+        <section style={{ background: "var(--ed-paper2)", padding: "110px 0" }}>
+          <div className="ed-wrap">
+            <SectionHead eyebrow="Para alugar" title={<>Prontos para <em>morar agora</em>.</>} linkHref={href("/imoveis?finalidade=locacao")} linkLabel="Ver todos para alugar" />
+            <div className="ed-hscroll">
+              {rentals.map((property) => <EditorialPropertyCard key={property.id} basePath={basePath} property={property} site={site} />)}
+            </div>
+          </div>
+        </section>
+      ) : null,
+    ajuda: (
+      <section style={{ padding: "120px 0" }}>
+        <div className="ed-wrap">
+          <div className="ed-rv" style={{ display: "flex", flexDirection: "column", gap: 18, marginBottom: 56, maxWidth: 760 }}>
+            <span className="ed-mono ed-muted">Como podemos ajudar</span>
+            <h2 className="ed-serif ed-h2" style={{ margin: 0, fontSize: 48, lineHeight: 1 }}>Um caminho <em>para cada</em> momento.</h2>
+          </div>
+          <div className="ed-g3" style={{ display: "grid", gridTemplateColumns: `repeat(${purposes.rent ? 3 : 2}, minmax(0, 1fr))`, gap: 20 }}>
+            <HelpCard tone="dark" eyebrow="Para quem quer comprar" title="Encontre seu imóvel com curadoria." text="Opções selecionadas e atendimento do primeiro contato às chaves." cta="Ver imóveis à venda" href={href("/imoveis?finalidade=venda")} />
+            {purposes.rent ? <HelpCard tone="soft" eyebrow="Para quem quer alugar" title="Mude sem burocracia." text="Imóveis prontos para morar, com visita agendada direto pelo site." cta="Ver imóveis para alugar" href={href("/imoveis?finalidade=locacao")} /> : null}
+            <HelpCard tone="accent" eyebrow="Para proprietários" title="Anuncie seu imóvel com a gente." text="Avaliação, fotos e divulgação para quem procura no seu bairro." cta="Quero anunciar" href={href("/contato")} />
+          </div>
+        </div>
+      </section>
+    ),
+    sobre: site.show_about_on_home ? <EditorialAboutTeaser basePath={basePath} site={site} /> : null,
+    bairros: neighborhoods.length >= 3 ? (
+        <section className="ed-dark" style={{ padding: site.show_about_on_home && previous("bairros") === "sobre" ? "0 0 120px" : "120px 0" }}>
+          <div className="ed-wrap">
+            <div className="ed-rv" style={{ display: "flex", flexDirection: "column", gap: 18, marginBottom: 40 }}>
+              <span className="ed-mono" style={{ color: "var(--ed-ac)" }}>Explore por região</span>
+              <h2 className="ed-serif ed-h2" style={{ margin: 0, fontSize: 48, lineHeight: 1 }}>{place} muda <em>a cada bairro</em>.</h2>
+            </div>
+            <div style={{ borderBottom: "1px solid var(--ed-line-d)" }}>
+              {neighborhoods.slice(0, 6).map((name, index) => (
+                <Link key={name} href={href(`/imoveis?bairro=${encodeURIComponent(name)}`)} className="ed-row">
+                  <span className="ed-mono ed-muted-d">{String(index + 1).padStart(2, "0")}</span>
+                  <span className="ed-serif" style={{ fontSize: 32, lineHeight: 1 }}>{name}</span>
+                  <span className="ed-hide-md ed-muted-d" style={{ fontSize: 13 }}>Ver imóveis</span>
+                  <span className="ed-arr" style={{ fontSize: 22 }}>→</span>
+                </Link>
+              ))}
+            </div>
+          </div>
+        </section>
+      ) : null,
+  };
+
   return (
     <>
       {/* TOPO */}
@@ -105,96 +200,7 @@ export function EditorialHome({
         </div>
       ) : null}
 
-      {spotlight.length > 0 ? (
-        <section className="ed-dark" style={{ padding: "100px 0 110px" }}>
-          <div className="ed-wrap">
-            <EditorialSpotlight contactHref={href("/contato")} items={spotlight} />
-          </div>
-        </section>
-      ) : null}
-
-      {latest.length > 0 ? (
-        <section aria-labelledby="editorial-latest-title" style={{ padding: "110px 0 100px" }}>
-          <div className="ed-wrap">
-            <SectionHead titleId="editorial-latest-title" eyebrow="Novidades" title={<>Chegaram <em>agora</em>.</>} linkHref={href("/imoveis")} linkLabel="Ver todos os imóveis" />
-            <div className="ed-g3" style={{ display: "grid", gridTemplateColumns: "repeat(3, minmax(0, 1fr))", gap: "40px 28px" }}>
-              {latest.map((property) => <EditorialPropertyCard key={property.id} basePath={basePath} property={property} site={site} />)}
-            </div>
-          </div>
-        </section>
-      ) : null}
-
-      {categories.length > 0 ? (
-        <section style={{ padding: latest.length ? "0 0 120px" : "110px 0 120px" }}>
-          <div className="ed-wrap">
-            <div className="ed-g4" style={{ display: "grid", gridTemplateColumns: mosaic ? "1.4fr 1fr 1fr" : `repeat(${categories.length === 4 ? 2 : categories.length}, minmax(0, 1fr))`, gridAutoRows: 260, gap: 20 }}>
-              {categories.map((category, index) => (
-                <Link
-                  key={category.tipo}
-                  href={href(`/imoveis?tipo=${encodeURIComponent(category.tipo)}`)}
-                  className={`ed-card ed-ph ed-rv-img ed-category${category.image ? "" : " ed-category-text"}`}
-                  style={{ display: "block", gridRow: index === 0 && mosaic ? "span 2" : undefined }}
-                >
-                  {category.image ? <img src={category.image} alt="" loading="lazy" decoding="async" /> : null}
-                  <span className="ed-category-label">
-                    <span className="ed-serif" style={{ fontSize: index === 0 ? 40 : 30, lineHeight: 1 }}>{category.label}</span>
-                    <span className="ed-arr" aria-hidden="true">→</span>
-                  </span>
-                </Link>
-              ))}
-            </div>
-          </div>
-        </section>
-      ) : null}
-
-      {rentals.length >= 2 ? (
-        <section style={{ background: "var(--ed-paper2)", padding: "110px 0" }}>
-          <div className="ed-wrap">
-            <SectionHead eyebrow="Para alugar" title={<>Prontos para <em>morar agora</em>.</>} linkHref={href("/imoveis?finalidade=locacao")} linkLabel="Ver todos para alugar" />
-            <div className="ed-hscroll">
-              {rentals.map((property) => <EditorialPropertyCard key={property.id} basePath={basePath} property={property} site={site} />)}
-            </div>
-          </div>
-        </section>
-      ) : null}
-
-      {/* COMO PODEMOS AJUDAR */}
-      <section style={{ padding: "120px 0" }}>
-        <div className="ed-wrap">
-          <div className="ed-rv" style={{ display: "flex", flexDirection: "column", gap: 18, marginBottom: 56, maxWidth: 760 }}>
-            <span className="ed-mono ed-muted">Como podemos ajudar</span>
-            <h2 className="ed-serif ed-h2" style={{ margin: 0, fontSize: 48, lineHeight: 1 }}>Um caminho <em>para cada</em> momento.</h2>
-          </div>
-          <div className="ed-g3" style={{ display: "grid", gridTemplateColumns: `repeat(${purposes.rent ? 3 : 2}, minmax(0, 1fr))`, gap: 20 }}>
-            <HelpCard tone="dark" eyebrow="Para quem quer comprar" title="Encontre seu imóvel com curadoria." text="Opções selecionadas e atendimento do primeiro contato às chaves." cta="Ver imóveis à venda" href={href("/imoveis?finalidade=venda")} />
-            {purposes.rent ? <HelpCard tone="soft" eyebrow="Para quem quer alugar" title="Mude sem burocracia." text="Imóveis prontos para morar, com visita agendada direto pelo site." cta="Ver imóveis para alugar" href={href("/imoveis?finalidade=locacao")} /> : null}
-            <HelpCard tone="accent" eyebrow="Para proprietários" title="Anuncie seu imóvel com a gente." text="Avaliação, fotos e divulgação para quem procura no seu bairro." cta="Quero anunciar" href={href("/contato")} />
-          </div>
-        </div>
-      </section>
-
-      {site.show_about_on_home ? <EditorialAboutTeaser basePath={basePath} site={site} /> : null}
-
-      {neighborhoods.length >= 3 ? (
-        <section className="ed-dark" style={{ padding: site.show_about_on_home ? "0 0 120px" : "120px 0" }}>
-          <div className="ed-wrap">
-            <div className="ed-rv" style={{ display: "flex", flexDirection: "column", gap: 18, marginBottom: 40 }}>
-              <span className="ed-mono" style={{ color: "var(--ed-ac)" }}>Explore por região</span>
-              <h2 className="ed-serif ed-h2" style={{ margin: 0, fontSize: 48, lineHeight: 1 }}>{place} muda <em>a cada bairro</em>.</h2>
-            </div>
-            <div style={{ borderBottom: "1px solid var(--ed-line-d)" }}>
-              {neighborhoods.slice(0, 6).map((name, index) => (
-                <Link key={name} href={href(`/imoveis?bairro=${encodeURIComponent(name)}`)} className="ed-row">
-                  <span className="ed-mono ed-muted-d">{String(index + 1).padStart(2, "0")}</span>
-                  <span className="ed-serif" style={{ fontSize: 32, lineHeight: 1 }}>{name}</span>
-                  <span className="ed-hide-md ed-muted-d" style={{ fontSize: 13 }}>Ver imóveis</span>
-                  <span className="ed-arr" style={{ fontSize: 22 }}>→</span>
-                </Link>
-              ))}
-            </div>
-          </div>
-        </section>
-      ) : null}
+      {order.map((id) => <Fragment key={id}>{sections[id]}</Fragment>)}
 
       {/* CHAMADA FINAL */}
       <section id="contato" className="ed-dark" style={{ position: "relative", overflow: "hidden" }}>
@@ -225,7 +231,7 @@ export function EditorialHome({
           <div className="ed-rv ed-form" style={{ background: "#fff", color: "var(--ed-ink)", borderRadius: 8, padding: 32 }}>
             <div className="ed-serif" style={{ fontSize: 28 }}>A gente te liga.</div>
             <p className="ed-muted" style={{ margin: "4px 0 18px", fontSize: 13 }}>Deixe seu contato para a equipe te ligar e ajudar a marcar uma visita.</p>
-            <PublicContactForm organizationId={site.organization_id} primaryColor={colors.accent} privacyHref={href("/politica-de-privacidade")} siteTitle={getSiteTitle(site)} />
+            <PublicContactForm extras={site.extras} organizationId={site.organization_id} primaryColor={colors.accent} privacyHref={href("/politica-de-privacidade")} siteTitle={getSiteTitle(site)} />
           </div>
         </div>
       </section>
