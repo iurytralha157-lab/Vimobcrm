@@ -1242,6 +1242,14 @@
     {
       "file": "20261209121500_lead_custom_fields.sql",
       "sha256": "418a22e9442f0fa4f882404e7e3b6ce4d63a37784418f80980fe3dd528625548"
+    },
+    {
+      "file": "20261210040000_site_extras.sql",
+      "sha256": "e6ad7a8da2dfc3a1c3896df21a7e659c8aece5475c3d1b78e87818b7fcb40aac"
+    },
+    {
+      "file": "20261210150000_lead_search_criteria.sql",
+      "sha256": "d1978f405a70fc6c5da87c2256ee7aff4c1b7a4c3fabe3b100a81e8e5a68caac"
     }
   ]
 }

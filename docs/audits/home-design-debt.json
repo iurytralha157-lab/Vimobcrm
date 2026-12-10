@@ -1,26 +1,26 @@
 {
   "schemaVersion": 2,
-  "sourceDigestSha256": "35c54d310c1319d969d0babaed570227dd1b8ddf1462a8996532cc597edeedb9",
-  "surfaceInventoryDigestSha256": "fd67406ea763d12f93aa14baf4dd11b54e5f66a4670937460e63dcd1c99b9013",
+  "sourceDigestSha256": "e518d45b6fa6bd663f336c8ddb70f4031b6a339755afdb107eff611fced3691c",
+  "surfaceInventoryDigestSha256": "b48df3461b7c1ef5e2aa5262da1d39c853c89fc79135f9a4a2cb9d65314c2b2e",
   "scope": {
     "excluded": "components/ui, testes, stories e arquivos fora do grafo conservador do inventário de superfícies",
-    "filesScanned": 717,
+    "filesScanned": 719,
     "note": "Achados são candidatos estáticos. Cores de dados e estados semânticos exigem revisão humana antes da troca."
   },
   "counts": {
-    "filesWithFindings": 101,
-    "findings": 448,
-    "protectedReachableFilesWithFindings": 90,
-    "protectedReachableFindings": 432,
+    "filesWithFindings": 103,
+    "findings": 477,
+    "protectedReachableFilesWithFindings": 92,
+    "protectedReachableFindings": 461,
     "bySurfaceScope": {
-      "protected-only": 310,
+      "protected-only": 339,
       "protected-and-public": 122,
       "public-only": 14,
       "infrastructure": 2
     },
     "byPriority": {
-      "P1": 312,
-      "P2": 100,
+      "P1": 331,
+      "P2": 110,
       "P3": 36
     },
     "byRule": {
@@ -49,13 +49,13 @@
         "priority": "P1"
       },
       "hardcoded-color": {
-        "count": 233,
+        "count": 252,
         "guidance": "Usar tokens --app-* ou cores semânticas do domínio.",
         "label": "Cor hardcoded",
         "priority": "P1"
       },
       "hardcoded-surface": {
-        "count": 89,
+        "count": 99,
         "guidance": "Usar --app-surface-solid, --app-surface-soft ou --app-surface-hover.",
         "label": "Superfície branca/preta fixa",
         "priority": "P2"
@@ -83,11 +83,11 @@
   "topFiles": [
     {
       "file": "components/features/site/editor/SiteEditorSections.tsx",
-      "count": 67,
-      "score": 250,
+      "count": 77,
+      "score": 284,
       "rules": {
-        "hardcoded-color": 58,
-        "hardcoded-surface": 9
+        "hardcoded-color": 65,
+        "hardcoded-surface": 12
       }
     },
     {
@@ -123,21 +123,21 @@
       }
     },
     {
+      "file": "components/features/site/editor/SiteEditorScreen.tsx",
+      "count": 28,
+      "score": 90,
+      "rules": {
+        "hardcoded-color": 17,
+        "hardcoded-surface": 11
+      }
+    },
+    {
       "file": "components/features/site/editor/SiteEditorLists.tsx",
       "count": 19,
       "score": 66,
       "rules": {
         "hardcoded-color": 14,
         "hardcoded-surface": 5
-      }
-    },
-    {
-      "file": "components/features/site/editor/SiteEditorScreen.tsx",
-      "count": 20,
-      "score": 64,
-      "rules": {
-        "hardcoded-color": 12,
-        "hardcoded-surface": 8
       }
     },
     {
@@ -187,6 +187,15 @@
       }
     },
     {
+      "file": "components/features/site/DnsVerificationStatus.tsx",
+      "count": 6,
+      "score": 20,
+      "rules": {
+        "hardcoded-color": 4,
+        "hardcoded-surface": 2
+      }
+    },
+    {
       "file": "components/features/integrations/MetaFormConfigDialog.tsx",
       "count": 7,
       "score": 17,
@@ -215,6 +224,15 @@
         "uppercase-tracking": 1,
         "heavy-shadow": 1,
         "hardcoded-color": 1,
+        "hardcoded-surface": 2
+      }
+    },
+    {
+      "file": "components/features/site/DomainConnectionGuide.tsx",
+      "count": 5,
+      "score": 16,
+      "rules": {
+        "hardcoded-color": 3,
         "hardcoded-surface": 2
       }
     },
@@ -500,32 +518,16 @@
       "rules": {
         "hardcoded-color": 1
       }
-    },
-    {
-      "file": "components/features/public-site/editorial/EditorialPropertyCard.tsx",
-      "count": 1,
-      "score": 4,
-      "rules": {
-        "hardcoded-color": 1
-      }
-    },
-    {
-      "file": "components/features/public-site/editorial/EditorialSpotlight.tsx",
-      "count": 1,
-      "score": 4,
-      "rules": {
-        "hardcoded-color": 1
-      }
     }
   ],
   "topProtectedFiles": [
     {
       "file": "components/features/site/editor/SiteEditorSections.tsx",
-      "count": 67,
-      "score": 250,
+      "count": 77,
+      "score": 284,
       "rules": {
-        "hardcoded-color": 58,
-        "hardcoded-surface": 9
+        "hardcoded-color": 65,
+        "hardcoded-surface": 12
       }
     },
     {
@@ -561,21 +563,21 @@
       }
     },
     {
+      "file": "components/features/site/editor/SiteEditorScreen.tsx",
+      "count": 28,
+      "score": 90,
+      "rules": {
+        "hardcoded-color": 17,
+        "hardcoded-surface": 11
+      }
+    },
+    {
       "file": "components/features/site/editor/SiteEditorLists.tsx",
       "count": 19,
       "score": 66,
       "rules": {
         "hardcoded-color": 14,
         "hardcoded-surface": 5
-      }
-    },
-    {
-      "file": "components/features/site/editor/SiteEditorScreen.tsx",
-      "count": 20,
-      "score": 64,
-      "rules": {
-        "hardcoded-color": 12,
-        "hardcoded-surface": 8
       }
     },
     {
@@ -625,6 +627,15 @@
       }
     },
     {
+      "file": "components/features/site/DnsVerificationStatus.tsx",
+      "count": 6,
+      "score": 20,
+      "rules": {
+        "hardcoded-color": 4,
+        "hardcoded-surface": 2
+      }
+    },
+    {
       "file": "components/features/integrations/MetaFormConfigDialog.tsx",
       "count": 7,
       "score": 17,
@@ -653,6 +664,15 @@
         "uppercase-tracking": 1,
         "heavy-shadow": 1,
         "hardcoded-color": 1,
+        "hardcoded-surface": 2
+      }
+    },
+    {
+      "file": "components/features/site/DomainConnectionGuide.tsx",
+      "count": 5,
+      "score": 16,
+      "rules": {
+        "hardcoded-color": 3,
         "hardcoded-surface": 2
       }
     },
@@ -937,22 +957,6 @@
       "score": 3,
       "rules": {
         "uppercase-tracking": 3
-      }
-    },
-    {
-      "file": "components/features/auth/AuthSplitLayout.tsx",
-      "count": 1,
-      "score": 3,
-      "rules": {
-        "oversized-radius": 1
-      }
-    },
-    {
-      "file": "components/features/automations/ExecutionHistory.tsx",
-      "count": 1,
-      "score": 3,
-      "rules": {
-        "heavy-font": 1
       }
     }
   ],
@@ -2093,7 +2097,7 @@
     },
     {
       "file": "components/features/public-site/editorial/EditorialHome.tsx",
-      "line": 225,
+      "line": 231,
       "match": "#fff",
       "priority": "P1",
       "rule": "hardcoded-color",
@@ -2102,7 +2106,7 @@
     },
     {
       "file": "components/features/public-site/editorial/EditorialPages.tsx",
-      "line": 166,
+      "line": 167,
       "match": "#fff",
       "priority": "P1",
       "rule": "hardcoded-color",
@@ -2111,7 +2115,7 @@
     },
     {
       "file": "components/features/public-site/editorial/EditorialPages.tsx",
-      "line": 177,
+      "line": 178,
       "match": "#25D366",
       "priority": "P1",
       "rule": "hardcoded-color",
@@ -3136,8 +3140,107 @@
       "weight": 3
     },
     {
+      "file": "components/features/site/DnsVerificationStatus.tsx",
+      "line": 15,
+      "match": "#b3330f",
+      "priority": "P1",
+      "rule": "hardcoded-color",
+      "surfaceScope": "protected-only",
+      "weight": 4
+    },
+    {
+      "file": "components/features/site/DnsVerificationStatus.tsx",
+      "line": 15,
+      "match": "#ff8a73",
+      "priority": "P1",
+      "rule": "hardcoded-color",
+      "surfaceScope": "protected-only",
+      "weight": 4
+    },
+    {
+      "file": "components/features/site/DnsVerificationStatus.tsx",
+      "line": 69,
+      "match": "bg-white",
+      "priority": "P2",
+      "rule": "hardcoded-surface",
+      "surfaceScope": "protected-only",
+      "weight": 2
+    },
+    {
+      "file": "components/features/site/DnsVerificationStatus.tsx",
+      "line": 69,
+      "match": "bg-white",
+      "priority": "P2",
+      "rule": "hardcoded-surface",
+      "surfaceScope": "protected-only",
+      "weight": 2
+    },
+    {
+      "file": "components/features/site/DnsVerificationStatus.tsx",
+      "line": 70,
+      "match": "#b3330f",
+      "priority": "P1",
+      "rule": "hardcoded-color",
+      "surfaceScope": "protected-only",
+      "weight": 4
+    },
+    {
+      "file": "components/features/site/DnsVerificationStatus.tsx",
+      "line": 70,
+      "match": "#ff8a73",
+      "priority": "P1",
+      "rule": "hardcoded-color",
+      "surfaceScope": "protected-only",
+      "weight": 4
+    },
+    {
+      "file": "components/features/site/DomainConnectionGuide.tsx",
+      "line": 105,
+      "match": "#b3330f",
+      "priority": "P1",
+      "rule": "hardcoded-color",
+      "surfaceScope": "protected-only",
+      "weight": 4
+    },
+    {
+      "file": "components/features/site/DomainConnectionGuide.tsx",
+      "line": 105,
+      "match": "#ff8a73",
+      "priority": "P1",
+      "rule": "hardcoded-color",
+      "surfaceScope": "protected-only",
+      "weight": 4
+    },
+    {
+      "file": "components/features/site/DomainConnectionGuide.tsx",
+      "line": 143,
+      "match": "#454545",
+      "priority": "P1",
+      "rule": "hardcoded-color",
+      "surfaceScope": "protected-only",
+      "weight": 4
+    },
+    {
+      "file": "components/features/site/DomainConnectionGuide.tsx",
+      "line": 143,
+      "match": "bg-white",
+      "priority": "P2",
+      "rule": "hardcoded-surface",
+      "surfaceScope": "protected-only",
+      "weight": 2
+    },
+    {
+      "file": "components/features/site/DomainConnectionGuide.tsx",
+      "line": 143,
+      "match": "bg-white",
+      "priority": "P2",
+      "rule": "hardcoded-surface",
+      "surfaceScope": "protected-only",
+      "weight": 2
+    },
+    {
       "file": "components/features/site/editor/site-editor-ui.tsx",
-      "line": 16,
+      "line": 26,
       "match": "#151515",
       "priority": "P1",
       "rule": "hardcoded-color",
@@ -3146,7 +3249,7 @@
     },
     {
       "file": "components/features/site/editor/site-editor-ui.tsx",
-      "line": 17,
+      "line": 27,
       "match": "#666",
       "priority": "P1",
       "rule": "hardcoded-color",
@@ -3155,7 +3258,7 @@
     },
     {
       "file": "components/features/site/editor/site-editor-ui.tsx",
-      "line": 17,
+      "line": 27,
       "match": "uppercase",
       "priority": "P3",
       "rule": "uppercase-tracking",
@@ -3164,7 +3267,7 @@
     },
     {
       "file": "components/features/site/editor/site-editor-ui.tsx",
-      "line": 18,
+      "line": 28,
       "match": "#666",
       "priority": "P1",
       "rule": "hardcoded-color",
@@ -3173,7 +3276,7 @@
     },
     {
       "file": "components/features/site/editor/site-editor-ui.tsx",
-      "line": 20,
+      "line": 30,
       "match": "#f4f5f6",
       "priority": "P1",
       "rule": "hardcoded-color",
@@ -3182,7 +3285,7 @@
     },
     {
       "file": "components/features/site/editor/site-editor-ui.tsx",
-      "line": 20,
+      "line": 30,
       "match": "bg-white",
       "priority": "P2",
       "rule": "hardcoded-surface",
@@ -3191,7 +3294,7 @@
     },
     {
       "file": "components/features/site/editor/site-editor-ui.tsx",
-      "line": 22,
+      "line": 33,
       "match": "#5c5c5c",
       "priority": "P1",
       "rule": "hardcoded-color",
@@ -3200,7 +3303,7 @@
     },
     {
       "file": "components/features/site/editor/site-editor-ui.tsx",
-      "line": 24,
+      "line": 35,
       "match": "#151515",
       "priority": "P1",
       "rule": "hardcoded-color",
@@ -3209,7 +3312,7 @@
     },
     {
       "file": "components/features/site/editor/site-editor-ui.tsx",
-      "line": 24,
+      "line": 35,
       "match": "#8f959b",
       "priority": "P1",
       "rule": "hardcoded-color",
@@ -3218,7 +3321,7 @@
     },
     {
       "file": "components/features/site/editor/site-editor-ui.tsx",
-      "line": 24,
+      "line": 35,
       "match": "#ff4529",
       "priority": "P1",
       "rule": "hardcoded-color",
@@ -3227,7 +3330,7 @@
     },
     {
       "file": "components/features/site/editor/site-editor-ui.tsx",
-      "line": 24,
+      "line": 35,
       "match": "bg-white",
       "priority": "P2",
       "rule": "hardcoded-surface",
@@ -3236,7 +3339,7 @@
     },
     {
       "file": "components/features/site/editor/site-editor-ui.tsx",
-      "line": 24,
+      "line": 35,
       "match": "bg-white",
       "priority": "P2",
       "rule": "hardcoded-surface",
@@ -3245,7 +3348,7 @@
     },
     {
       "file": "components/features/site/editor/site-editor-ui.tsx",
-      "line": 32,
+      "line": 43,
       "match": "bg-[rgba(15,23,42,.06)]",
       "priority": "P1",
       "rule": "hardcoded-color",
@@ -3254,7 +3357,7 @@
     },
     {
       "file": "components/features/site/editor/site-editor-ui.tsx",
-      "line": 32,
+      "line": 43,
       "match": "#151515",
       "priority": "P1",
       "rule": "hardcoded-color",
@@ -3263,7 +3366,7 @@
     },
     {
       "file": "components/features/site/editor/site-editor-ui.tsx",
-      "line": 32,
+      "line": 43,
       "match": "bg-white",
       "priority": "P2",
       "rule": "hardcoded-surface",
@@ -3272,7 +3375,7 @@
     },
     {
       "file": "components/features/site/editor/site-editor-ui.tsx",
-      "line": 33,
+      "line": 44,
       "match": "#ff4529",
       "priority": "P1",
       "rule": "hardcoded-color",
@@ -3281,7 +3384,7 @@
     },
     {
       "file": "components/features/site/editor/site-editor-ui.tsx",
-      "line": 33,
+      "line": 44,
       "match": "#ff4529",
       "priority": "P1",
       "rule": "hardcoded-color",
@@ -3290,7 +3393,7 @@
     },
     {
       "file": "components/features/site/editor/site-editor-ui.tsx",
-      "line": 36,
+      "line": 47,
       "match": "#666",
       "priority": "P1",
       "rule": "hardcoded-color",
@@ -3299,7 +3402,7 @@
     },
     {
       "file": "components/features/site/editor/site-editor-ui.tsx",
-      "line": 65,
+      "line": 76,
       "match": "#9aa0a6",
       "priority": "P1",
       "rule": "hardcoded-color",
@@ -3308,7 +3411,7 @@
     },
     {
       "file": "components/features/site/editor/site-editor-ui.tsx",
-      "line": 106,
+      "line": 117,
       "match": "#e8f6ee",
       "priority": "P1",
       "rule": "hardcoded-color",
@@ -3317,7 +3420,7 @@
     },
     {
       "file": "components/features/site/editor/site-editor-ui.tsx",
-      "line": 106,
+      "line": 117,
       "match": "#166c3b",
       "priority": "P1",
       "rule": "hardcoded-color",
@@ -3326,7 +3429,7 @@
     },
     {
       "file": "components/features/site/editor/site-editor-ui.tsx",
-      "line": 107,
+      "line": 118,
       "match": "#fff1ec",
       "priority": "P1",
       "rule": "hardcoded-color",
@@ -3335,7 +3438,7 @@
     },
     {
       "file": "components/features/site/editor/site-editor-ui.tsx",
-      "line": 107,
+      "line": 118,
       "match": "#b3330f",
       "priority": "P1",
       "rule": "hardcoded-color",
@@ -3344,7 +3447,7 @@
     },
     {
       "file": "components/features/site/editor/site-editor-ui.tsx",
-      "line": 107,
+      "line": 118,
       "match": "#ff4529",
       "priority": "P1",
       "rule": "hardcoded-color",
@@ -3353,7 +3456,7 @@
     },
     {
       "file": "components/features/site/editor/site-editor-ui.tsx",
-      "line": 107,
+      "line": 118,
       "match": "#ff8a73",
       "priority": "P1",
       "rule": "hardcoded-color",
@@ -3362,7 +3465,7 @@
     },
     {
       "file": "components/features/site/editor/site-editor-ui.tsx",
-      "line": 108,
+      "line": 119,
       "match": "bg-[rgba(15,23,42,.06)]",
       "priority": "P1",
       "rule": "hardcoded-color",
@@ -3371,7 +3474,7 @@
     },
     {
       "file": "components/features/site/editor/site-editor-ui.tsx",
-      "line": 108,
+      "line": 119,
       "match": "#5c5c5c",
       "priority": "P1",
       "rule": "hardcoded-color",
@@ -3380,7 +3483,7 @@
     },
     {
       "file": "components/features/site/editor/site-editor-ui.tsx",
-      "line": 108,
+      "line": 119,
       "match": "bg-white",
       "priority": "P2",
       "rule": "hardcoded-surface",
@@ -3389,7 +3492,7 @@
     },
     {
       "file": "components/features/site/editor/site-editor-ui.tsx",
-      "line": 129,
+      "line": 140,
       "match": "#ff4529",
       "priority": "P1",
       "rule": "hardcoded-color",
@@ -3398,7 +3501,7 @@
     },
     {
       "file": "components/features/site/editor/site-editor-ui.tsx",
-      "line": 129,
+      "line": 140,
       "match": "bg-[rgba(15,23,42,.18)]",
       "priority": "P1",
       "rule": "hardcoded-color",
@@ -3407,7 +3510,7 @@
     },
     {
       "file": "components/features/site/editor/site-editor-ui.tsx",
-      "line": 129,
+      "line": 140,
       "match": "bg-white/20",
       "priority": "P2",
       "rule": "hardcoded-surface",
@@ -3416,7 +3519,7 @@
     },
     {
       "file": "components/features/site/editor/site-editor-ui.tsx",
-      "line": 132,
+      "line": 143,
       "match": "bg-white",
       "priority": "P2",
       "rule": "hardcoded-surface",
@@ -3425,7 +3528,7 @@
     },
     {
       "file": "components/features/site/editor/site-editor-ui.tsx",
-      "line": 146,
+      "line": 157,
       "match": "bg-[rgba(15,23,42,.06)]",
       "priority": "P1",
       "rule": "hardcoded-color",
@@ -3434,7 +3537,7 @@
     },
     {
       "file": "components/features/site/editor/site-editor-ui.tsx",
-      "line": 146,
+      "line": 157,
       "match": "bg-white",
       "priority": "P2",
       "rule": "hardcoded-surface",
@@ -3443,7 +3546,7 @@
     },
     {
       "file": "components/features/site/editor/site-editor-ui.tsx",
-      "line": 155,
+      "line": 166,
       "match": "#5c5c5c",
       "priority": "P1",
       "rule": "hardcoded-color",
@@ -3452,7 +3555,7 @@
     },
     {
       "file": "components/features/site/editor/site-editor-ui.tsx",
-      "line": 156,
+      "line": 167,
       "match": "#151515",
       "priority": "P1",
       "rule": "hardcoded-color",
@@ -3461,7 +3564,7 @@
     },
     {
       "file": "components/features/site/editor/site-editor-ui.tsx",
-      "line": 156,
+      "line": 167,
       "match": "bg-white",
       "priority": "P2",
       "rule": "hardcoded-surface",
@@ -3470,7 +3573,7 @@
     },
     {
       "file": "components/features/site/editor/site-editor-ui.tsx",
-      "line": 156,
+      "line": 167,
       "match": "bg-white",
       "priority": "P2",
       "rule": "hardcoded-surface",
@@ -3479,7 +3582,7 @@
     },
     {
       "file": "components/features/site/editor/site-editor-ui.tsx",
-      "line": 172,
+      "line": 183,
       "match": "#d6331a",
       "priority": "P1",
       "rule": "hardcoded-color",
@@ -3488,7 +3591,7 @@
     },
     {
       "file": "components/features/site/editor/site-editor-ui.tsx",
-      "line": 323,
+      "line": 364,
       "match": "shadow-[inset_0_0_0_1px_rgba",
       "priority": "P1",
       "rule": "heavy-shadow",
@@ -3497,7 +3600,7 @@
     },
     {
       "file": "components/features/site/editor/site-editor-ui.tsx",
-      "line": 323,
+      "line": 364,
       "match": "shadow-[inset_0_0_0_1px_rgba",
       "priority": "P1",
       "rule": "heavy-shadow",
@@ -3506,7 +3609,7 @@
     },
     {
       "file": "components/features/site/editor/site-editor-ui.tsx",
-      "line": 323,
+      "line": 364,
       "match": "#666",
       "priority": "P1",
       "rule": "hardcoded-color",
@@ -3515,7 +3618,7 @@
     },
     {
       "file": "components/features/site/editor/site-editor-ui.tsx",
-      "line": 323,
+      "line": 364,
       "match": "bg-white",
       "priority": "P2",
       "rule": "hardcoded-surface",
@@ -3524,7 +3627,7 @@
     },
     {
       "file": "components/features/site/editor/site-editor-ui.tsx",
-      "line": 323,
+      "line": 364,
       "match": "bg-white",
       "priority": "P2",
       "rule": "hardcoded-surface",
@@ -3533,7 +3636,7 @@
     },
     {
       "file": "components/features/site/editor/site-editor-ui.tsx",
-      "line": 329,
+      "line": 370,
       "match": "#151515",
       "priority": "P1",
       "rule": "hardcoded-color",
@@ -3542,7 +3645,7 @@
     },
     {
       "file": "components/features/site/editor/site-editor-ui.tsx",
-      "line": 329,
+      "line": 370,
       "match": "bg-white/70",
       "priority": "P2",
       "rule": "hardcoded-surface",
@@ -3551,7 +3654,7 @@
     },
     {
       "file": "components/features/site/editor/site-editor-ui.tsx",
-      "line": 329,
+      "line": 370,
       "match": "bg-black/60",
       "priority": "P2",
       "rule": "hardcoded-surface",
@@ -3560,7 +3663,7 @@
     },
     {
       "file": "components/features/site/editor/SiteEditorLists.tsx",
-      "line": 108,
+      "line": 109,
       "match": "#454545",
       "priority": "P1",
       "rule": "hardcoded-color",
@@ -3569,7 +3672,7 @@
     },
     {
       "file": "components/features/site/editor/SiteEditorLists.tsx",
-      "line": 108,
+      "line": 109,
       "match": "bg-white",
       "priority": "P2",
       "rule": "hardcoded-surface",
@@ -3578,7 +3681,7 @@
     },
     {
       "file": "components/features/site/editor/SiteEditorLists.tsx",
-      "line": 108,
+      "line": 109,
       "match": "bg-white",
       "priority": "P2",
       "rule": "hardcoded-surface",
@@ -3587,7 +3690,7 @@
     },
     {
       "file": "components/features/site/editor/SiteEditorLists.tsx",
-      "line": 120,
+      "line": 121,
       "match": "#ff4529",
       "priority": "P1",
       "rule": "hardcoded-color",
@@ -3596,7 +3699,7 @@
     },
     {
       "file": "components/features/site/editor/SiteEditorLists.tsx",
-      "line": 126,
+      "line": 127,
       "match": "#666",
       "priority": "P1",
       "rule": "hardcoded-color",
@@ -3605,7 +3708,7 @@
     },
     {
       "file": "components/features/site/editor/SiteEditorLists.tsx",
-      "line": 126,
+      "line": 127,
       "match": "#d6331a",
       "priority": "P1",
       "rule": "hardcoded-color",
@@ -3614,7 +3717,7 @@
     },
     {
       "file": "components/features/site/editor/SiteEditorLists.tsx",
-      "line": 262,
+      "line": 357,
       "match": "#ff4529",
       "priority": "P1",
       "rule": "hardcoded-color",
@@ -3623,7 +3726,7 @@
     },
     {
       "file": "components/features/site/editor/SiteEditorLists.tsx",
-      "line": 302,
+      "line": 397,
       "match": "#f4f5f6",
       "priority": "P1",
       "rule": "hardcoded-color",
@@ -3632,7 +3735,7 @@
     },
     {
       "file": "components/features/site/editor/SiteEditorLists.tsx",
-      "line": 302,
+      "line": 397,
       "match": "#454545",
       "priority": "P1",
       "rule": "hardcoded-color",
@@ -3641,7 +3744,7 @@
     },
     {
       "file": "components/features/site/editor/SiteEditorLists.tsx",
-      "line": 302,
+      "line": 397,
       "match": "#ff4529",
       "priority": "P1",
       "rule": "hardcoded-color",
@@ -3650,7 +3753,7 @@
     },
     {
       "file": "components/features/site/editor/SiteEditorLists.tsx",
-      "line": 302,
+      "line": 397,
       "match": "#ff4529",
       "priority": "P1",
       "rule": "hardcoded-color",
@@ -3659,7 +3762,7 @@
     },
     {
       "file": "components/features/site/editor/SiteEditorLists.tsx",
-      "line": 302,
+      "line": 397,
       "match": "bg-white",
       "priority": "P2",
       "rule": "hardcoded-surface",
@@ -3668,7 +3771,7 @@
     },
     {
       "file": "components/features/site/editor/SiteEditorLists.tsx",
-      "line": 323,
+      "line": 418,
       "match": "#f4f5f6",
       "priority": "P1",
       "rule": "hardcoded-color",
@@ -3677,7 +3780,7 @@
     },
     {
       "file": "components/features/site/editor/SiteEditorLists.tsx",
-      "line": 323,
+      "line": 418,
       "match": "#d6331a",
       "priority": "P1",
       "rule": "hardcoded-color",
@@ -3686,7 +3789,7 @@
     },
     {
       "file": "components/features/site/editor/SiteEditorLists.tsx",
-      "line": 323,
+      "line": 418,
       "match": "bg-white",
       "priority": "P2",
       "rule": "hardcoded-surface",
@@ -3695,7 +3798,7 @@
     },
     {
       "file": "components/features/site/editor/SiteEditorLists.tsx",
-      "line": 327,
+      "line": 422,
       "match": "#f4f5f6",
       "priority": "P1",
       "rule": "hardcoded-color",
@@ -3704,7 +3807,7 @@
     },
     {
       "file": "components/features/site/editor/SiteEditorLists.tsx",
-      "line": 327,
+      "line": 422,
       "match": "bg-white",
       "priority": "P2",
       "rule": "hardcoded-surface",
@@ -3713,7 +3816,7 @@
     },
     {
       "file": "components/features/site/editor/SiteEditorLists.tsx",
-      "line": 330,
+      "line": 425,
       "match": "#ff4529",
       "priority": "P1",
       "rule": "hardcoded-color",
@@ -3722,7 +3825,7 @@
     },
     {
       "file": "components/features/site/editor/SiteEditorLists.tsx",
-      "line": 330,
+      "line": 425,
       "match": "#ff4529",
       "priority": "P1",
       "rule": "hardcoded-color",
@@ -3812,7 +3915,7 @@
     },
     {
       "file": "components/features/site/editor/SiteEditorPreview.tsx",
-      "line": 38,
+      "line": 39,
       "match": "#f4f5f6",
       "priority": "P1",
       "rule": "hardcoded-color",
@@ -3821,7 +3924,7 @@
     },
     {
       "file": "components/features/site/editor/SiteEditorPreview.tsx",
-      "line": 38,
+      "line": 39,
       "match": "bg-white",
       "priority": "P2",
       "rule": "hardcoded-surface",
@@ -3830,17 +3933,8 @@
     },
     {
       "file": "components/features/site/editor/SiteEditorPreview.tsx",
-      "line": 51,
-      "match": "#ffffff",
-      "priority": "P1",
-      "rule": "hardcoded-color",
-      "surfaceScope": "protected-only",
-      "weight": 4
-    },
-    {
-      "file": "components/features/site/editor/SiteEditorPreview.tsx",
       "line": 52,
-      "match": "bg-[rgba(15,23,42,.08)]",
+      "match": "#ffffff",
       "priority": "P1",
       "rule": "hardcoded-color",
       "surfaceScope": "protected-only",
@@ -3857,7 +3951,16 @@
     },
     {
       "file": "components/features/site/editor/SiteEditorPreview.tsx",
-      "line": 63,
+      "line": 54,
+      "match": "bg-[rgba(15,23,42,.08)]",
+      "priority": "P1",
+      "rule": "hardcoded-color",
+      "surfaceScope": "protected-only",
+      "weight": 4
+    },
+    {
+      "file": "components/features/site/editor/SiteEditorPreview.tsx",
+      "line": 64,
       "match": "#c9bfae",
       "priority": "P1",
       "rule": "hardcoded-color",
@@ -3866,7 +3969,7 @@
     },
     {
       "file": "components/features/site/editor/SiteEditorScreen.tsx",
-      "line": 214,
+      "line": 295,
       "match": "#f4f5f6",
       "priority": "P1",
       "rule": "hardcoded-color",
@@ -3875,7 +3978,7 @@
     },
     {
       "file": "components/features/site/editor/SiteEditorScreen.tsx",
-      "line": 214,
+      "line": 295,
       "match": "bg-white",
       "priority": "P2",
       "rule": "hardcoded-surface",
@@ -3884,7 +3987,7 @@
     },
     {
       "file": "components/features/site/editor/SiteEditorScreen.tsx",
-      "line": 215,
+      "line": 296,
       "match": "#f4f5f6",
       "priority": "P1",
       "rule": "hardcoded-color",
@@ -3893,7 +3996,7 @@
     },
     {
       "file": "components/features/site/editor/SiteEditorScreen.tsx",
-      "line": 215,
+      "line": 296,
       "match": "bg-white",
       "priority": "P2",
       "rule": "hardcoded-surface",
@@ -3902,7 +4005,7 @@
     },
     {
       "file": "components/features/site/editor/SiteEditorScreen.tsx",
-      "line": 216,
+      "line": 297,
       "match": "#f4f5f6",
       "priority": "P1",
       "rule": "hardcoded-color",
@@ -3911,7 +4014,7 @@
     },
     {
       "file": "components/features/site/editor/SiteEditorScreen.tsx",
-      "line": 216,
+      "line": 297,
       "match": "bg-white",
       "priority": "P2",
       "rule": "hardcoded-surface",
@@ -3920,7 +4023,25 @@
     },
     {
       "file": "components/features/site/editor/SiteEditorScreen.tsx",
-      "line": 275,
+      "line": 355,
+      "match": "#138a43",
+      "priority": "P1",
+      "rule": "hardcoded-color",
+      "surfaceScope": "protected-only",
+      "weight": 4
+    },
+    {
+      "file": "components/features/site/editor/SiteEditorScreen.tsx",
+      "line": 355,
+      "match": "#138a43",
+      "priority": "P1",
+      "rule": "hardcoded-color",
+      "surfaceScope": "protected-only",
+      "weight": 4
+    },
+    {
+      "file": "components/features/site/editor/SiteEditorScreen.tsx",
+      "line": 358,
       "match": "#b3330f",
       "priority": "P1",
       "rule": "hardcoded-color",
@@ -3929,7 +4050,7 @@
     },
     {
       "file": "components/features/site/editor/SiteEditorScreen.tsx",
-      "line": 275,
+      "line": 358,
       "match": "#ff8a73",
       "priority": "P1",
       "rule": "hardcoded-color",
@@ -3938,7 +4059,43 @@
     },
     {
       "file": "components/features/site/editor/SiteEditorScreen.tsx",
-      "line": 318,
+      "line": 368,
+      "match": "bg-[rgba(255,69,41,.5)]",
+      "priority": "P1",
+      "rule": "hardcoded-color",
+      "surfaceScope": "protected-only",
+      "weight": 4
+    },
+    {
+      "file": "components/features/site/editor/SiteEditorScreen.tsx",
+      "line": 368,
+      "match": "bg-[rgba(255,69,41,.5)]",
+      "priority": "P1",
+      "rule": "hardcoded-color",
+      "surfaceScope": "protected-only",
+      "weight": 4
+    },
+    {
+      "file": "components/features/site/editor/SiteEditorScreen.tsx",
+      "line": 388,
+      "match": "#f4f5f6",
+      "priority": "P1",
+      "rule": "hardcoded-color",
+      "surfaceScope": "protected-only",
+      "weight": 4
+    },
+    {
+      "file": "components/features/site/editor/SiteEditorScreen.tsx",
+      "line": 388,
+      "match": "bg-white",
+      "priority": "P2",
+      "rule": "hardcoded-surface",
+      "surfaceScope": "protected-only",
+      "weight": 2
+    },
+    {
+      "file": "components/features/site/editor/SiteEditorScreen.tsx",
+      "line": 404,
       "match": "#454545",
       "priority": "P1",
       "rule": "hardcoded-color",
@@ -3947,7 +4104,7 @@
     },
     {
       "file": "components/features/site/editor/SiteEditorScreen.tsx",
-      "line": 319,
+      "line": 406,
       "match": "#f4f5f6",
       "priority": "P1",
       "rule": "hardcoded-color",
@@ -3956,7 +4113,7 @@
     },
     {
       "file": "components/features/site/editor/SiteEditorScreen.tsx",
-      "line": 319,
+      "line": 406,
       "match": "#151515",
       "priority": "P1",
       "rule": "hardcoded-color",
@@ -3965,7 +4122,7 @@
     },
     {
       "file": "components/features/site/editor/SiteEditorScreen.tsx",
-      "line": 319,
+      "line": 406,
       "match": "bg-white",
       "priority": "P2",
       "rule": "hardcoded-surface",
@@ -3974,7 +4131,25 @@
     },
     {
       "file": "components/features/site/editor/SiteEditorScreen.tsx",
-      "line": 322,
+      "line": 406,
+      "match": "bg-white",
+      "priority": "P2",
+      "rule": "hardcoded-surface",
+      "surfaceScope": "protected-only",
+      "weight": 2
+    },
+    {
+      "file": "components/features/site/editor/SiteEditorScreen.tsx",
+      "line": 406,
+      "match": "bg-white",
+      "priority": "P2",
+      "rule": "hardcoded-surface",
+      "surfaceScope": "protected-only",
+      "weight": 2
+    },
+    {
+      "file": "components/features/site/editor/SiteEditorScreen.tsx",
+      "line": 409,
       "match": "bg-[rgba(15,23,42,.18)]",
       "priority": "P1",
       "rule": "hardcoded-color",
@@ -3983,7 +4158,7 @@
     },
     {
       "file": "components/features/site/editor/SiteEditorScreen.tsx",
-      "line": 322,
+      "line": 409,
       "match": "bg-white/15",
       "priority": "P2",
       "rule": "hardcoded-surface",
@@ -3992,7 +4167,7 @@
     },
     {
       "file": "components/features/site/editor/SiteEditorScreen.tsx",
-      "line": 382,
+      "line": 474,
       "match": "#f4f5f6",
       "priority": "P1",
       "rule": "hardcoded-color",
@@ -4001,7 +4176,7 @@
     },
     {
       "file": "components/features/site/editor/SiteEditorScreen.tsx",
-      "line": 382,
+      "line": 474,
       "match": "bg-white",
       "priority": "P2",
       "rule": "hardcoded-surface",
@@ -4010,7 +4185,7 @@
     },
     {
       "file": "components/features/site/editor/SiteEditorScreen.tsx",
-      "line": 419,
+      "line": 529,
       "match": "#151515",
       "priority": "P1",
       "rule": "hardcoded-color",
@@ -4019,7 +4194,7 @@
     },
     {
       "file": "components/features/site/editor/SiteEditorScreen.tsx",
-      "line": 419,
+      "line": 529,
       "match": "bg-white",
       "priority": "P2",
       "rule": "hardcoded-surface",
@@ -4028,7 +4203,7 @@
     },
     {
       "file": "components/features/site/editor/SiteEditorScreen.tsx",
-      "line": 428,
+      "line": 538,
       "match": "#f4f5f6",
       "priority": "P1",
       "rule": "hardcoded-color",
@@ -4037,7 +4212,7 @@
     },
     {
       "file": "components/features/site/editor/SiteEditorScreen.tsx",
-      "line": 428,
+      "line": 538,
       "match": "bg-white",
       "priority": "P2",
       "rule": "hardcoded-surface",
@@ -4046,7 +4221,7 @@
     },
     {
       "file": "components/features/site/editor/SiteEditorSections.tsx",
-      "line": 37,
+      "line": 39,
       "match": "#F3F0EA",
       "priority": "P1",
       "rule": "hardcoded-color",
@@ -4055,7 +4230,7 @@
     },
     {
       "file": "components/features/site/editor/SiteEditorSections.tsx",
-      "line": 37,
+      "line": 39,
       "match": "#121417",
       "priority": "P1",
       "rule": "hardcoded-color",
@@ -4064,7 +4239,7 @@
     },
     {
       "file": "components/features/site/editor/SiteEditorSections.tsx",
-      "line": 37,
+      "line": 39,
       "match": "#E8772E",
       "priority": "P1",
       "rule": "hardcoded-color",
@@ -4073,7 +4248,7 @@
     },
     {
       "file": "components/features/site/editor/SiteEditorSections.tsx",
-      "line": 163,
+      "line": 167,
       "match": "#151515",
       "priority": "P1",
       "rule": "hardcoded-color",
@@ -4082,7 +4257,7 @@
     },
     {
       "file": "components/features/site/editor/SiteEditorSections.tsx",
-      "line": 168,
+      "line": 172,
       "match": "#121417",
       "priority": "P1",
       "rule": "hardcoded-color",
@@ -4091,7 +4266,7 @@
     },
     {
       "file": "components/features/site/editor/SiteEditorSections.tsx",
-      "line": 168,
+      "line": 172,
       "match": "#bbb",
       "priority": "P1",
       "rule": "hardcoded-color",
@@ -4100,7 +4275,7 @@
     },
     {
       "file": "components/features/site/editor/SiteEditorSections.tsx",
-      "line": 179,
+      "line": 183,
       "match": "#aaa",
       "priority": "P1",
       "rule": "hardcoded-color",
@@ -4109,7 +4284,7 @@
     },
     {
       "file": "components/features/site/editor/SiteEditorSections.tsx",
-      "line": 203,
+      "line": 207,
       "match": "#F3F0EA",
       "priority": "P1",
       "rule": "hardcoded-color",
@@ -4118,7 +4293,7 @@
     },
     {
       "file": "components/features/site/editor/SiteEditorSections.tsx",
-      "line": 203,
+      "line": 207,
       "match": "#121417",
       "priority": "P1",
       "rule": "hardcoded-color",
@@ -4127,7 +4302,7 @@
     },
     {
       "file": "components/features/site/editor/SiteEditorSections.tsx",
-      "line": 203,
+      "line": 207,
       "match": "#121417",
       "priority": "P1",
       "rule": "hardcoded-color",
@@ -4136,7 +4311,7 @@
     },
     {
       "file": "components/features/site/editor/SiteEditorSections.tsx",
-      "line": 203,
+      "line": 207,
       "match": "#ddd4c4",
       "priority": "P1",
       "rule": "hardcoded-color",
@@ -4145,7 +4320,7 @@
     },
     {
       "file": "components/features/site/editor/SiteEditorSections.tsx",
-      "line": 204,
+      "line": 208,
       "match": "#0D0D0D",
       "priority": "P1",
       "rule": "hardcoded-color",
@@ -4154,7 +4329,7 @@
     },
     {
       "file": "components/features/site/editor/SiteEditorSections.tsx",
-      "line": 204,
+      "line": 208,
       "match": "#1E293B",
       "priority": "P1",
       "rule": "hardcoded-color",
@@ -4163,7 +4338,7 @@
     },
     {
       "file": "components/features/site/editor/SiteEditorSections.tsx",
-      "line": 204,
+      "line": 208,
       "match": "#ffffff",
       "priority": "P1",
       "rule": "hardcoded-color",
@@ -4172,7 +4347,7 @@
     },
     {
       "file": "components/features/site/editor/SiteEditorSections.tsx",
-      "line": 204,
+      "line": 208,
       "match": "#262626",
       "priority": "P1",
       "rule": "hardcoded-color",
@@ -4181,7 +4356,7 @@
     },
     {
       "file": "components/features/site/editor/SiteEditorSections.tsx",
-      "line": 205,
+      "line": 209,
       "match": "#ffffff",
       "priority": "P1",
       "rule": "hardcoded-color",
@@ -4190,7 +4365,7 @@
     },
     {
       "file": "components/features/site/editor/SiteEditorSections.tsx",
-      "line": 205,
+      "line": 209,
       "match": "#1E293B",
       "priority": "P1",
       "rule": "hardcoded-color",
@@ -4199,7 +4374,7 @@
     },
     {
       "file": "components/features/site/editor/SiteEditorSections.tsx",
-      "line": 205,
+      "line": 209,
       "match": "#1A1A1A",
       "priority": "P1",
       "rule": "hardcoded-color",
@@ -4208,7 +4383,7 @@
     },
     {
       "file": "components/features/site/editor/SiteEditorSections.tsx",
-      "line": 205,
+      "line": 209,
       "match": "#eef0f2",
       "priority": "P1",
       "rule": "hardcoded-color",
@@ -4217,25 +4392,25 @@
     },
     {
       "file": "components/features/site/editor/SiteEditorSections.tsx",
-      "line": 216,
-      "match": "#1E293B",
-      "priority": "P1",
-      "rule": "hardcoded-color",
-      "surfaceScope": "protected-only",
-      "weight": 4
-    },
-    {
-      "file": "components/features/site/editor/SiteEditorSections.tsx",
-      "line": 217,
-      "match": "#1E293B",
-      "priority": "P1",
-      "rule": "hardcoded-color",
-      "surfaceScope": "protected-only",
-      "weight": 4
-    },
-    {
-      "file": "components/features/site/editor/SiteEditorSections.tsx",
       "line": 220,
+      "match": "#1E293B",
+      "priority": "P1",
+      "rule": "hardcoded-color",
+      "surfaceScope": "protected-only",
+      "weight": 4
+    },
+    {
+      "file": "components/features/site/editor/SiteEditorSections.tsx",
+      "line": 221,
+      "match": "#1E293B",
+      "priority": "P1",
+      "rule": "hardcoded-color",
+      "surfaceScope": "protected-only",
+      "weight": 4
+    },
+    {
+      "file": "components/features/site/editor/SiteEditorSections.tsx",
+      "line": 224,
       "match": "#E8772E",
       "priority": "P1",
       "rule": "hardcoded-color",
@@ -4244,7 +4419,7 @@
     },
     {
       "file": "components/features/site/editor/SiteEditorSections.tsx",
-      "line": 220,
+      "line": 224,
       "match": "#C9A15B",
       "priority": "P1",
       "rule": "hardcoded-color",
@@ -4253,7 +4428,7 @@
     },
     {
       "file": "components/features/site/editor/SiteEditorSections.tsx",
-      "line": 220,
+      "line": 224,
       "match": "#2F6FD6",
       "priority": "P1",
       "rule": "hardcoded-color",
@@ -4262,7 +4437,7 @@
     },
     {
       "file": "components/features/site/editor/SiteEditorSections.tsx",
-      "line": 220,
+      "line": 224,
       "match": "#2E8B57",
       "priority": "P1",
       "rule": "hardcoded-color",
@@ -4271,7 +4446,7 @@
     },
     {
       "file": "components/features/site/editor/SiteEditorSections.tsx",
-      "line": 221,
+      "line": 225,
       "match": "#121417",
       "priority": "P1",
       "rule": "hardcoded-color",
@@ -4280,7 +4455,7 @@
     },
     {
       "file": "components/features/site/editor/SiteEditorSections.tsx",
-      "line": 221,
+      "line": 225,
       "match": "#14233A",
       "priority": "P1",
       "rule": "hardcoded-color",
@@ -4289,7 +4464,7 @@
     },
     {
       "file": "components/features/site/editor/SiteEditorSections.tsx",
-      "line": 221,
+      "line": 225,
       "match": "#1E2B24",
       "priority": "P1",
       "rule": "hardcoded-color",
@@ -4298,7 +4473,7 @@
     },
     {
       "file": "components/features/site/editor/SiteEditorSections.tsx",
-      "line": 221,
+      "line": 225,
       "match": "#7B8794",
       "priority": "P1",
       "rule": "hardcoded-color",
@@ -4307,7 +4482,7 @@
     },
     {
       "file": "components/features/site/editor/SiteEditorSections.tsx",
-      "line": 222,
+      "line": 226,
       "match": "#0D0D0D",
       "priority": "P1",
       "rule": "hardcoded-color",
@@ -4316,7 +4491,7 @@
     },
     {
       "file": "components/features/site/editor/SiteEditorSections.tsx",
-      "line": 222,
+      "line": 226,
       "match": "#111827",
       "priority": "P1",
       "rule": "hardcoded-color",
@@ -4325,7 +4500,7 @@
     },
     {
       "file": "components/features/site/editor/SiteEditorSections.tsx",
-      "line": 222,
+      "line": 226,
       "match": "#1A1A1A",
       "priority": "P1",
       "rule": "hardcoded-color",
@@ -4334,7 +4509,7 @@
     },
     {
       "file": "components/features/site/editor/SiteEditorSections.tsx",
-      "line": 222,
+      "line": 226,
       "match": "#0B1320",
       "priority": "P1",
       "rule": "hardcoded-color",
@@ -4343,7 +4518,7 @@
     },
     {
       "file": "components/features/site/editor/SiteEditorSections.tsx",
-      "line": 222,
+      "line": 226,
       "match": "#F3F0EA",
       "priority": "P1",
       "rule": "hardcoded-color",
@@ -4352,7 +4527,7 @@
     },
     {
       "file": "components/features/site/editor/SiteEditorSections.tsx",
-      "line": 222,
+      "line": 226,
       "match": "#FFFFFF",
       "priority": "P1",
       "rule": "hardcoded-color",
@@ -4361,7 +4536,7 @@
     },
     {
       "file": "components/features/site/editor/SiteEditorSections.tsx",
-      "line": 222,
+      "line": 226,
       "match": "#F2F3F5",
       "priority": "P1",
       "rule": "hardcoded-color",
@@ -4370,7 +4545,7 @@
     },
     {
       "file": "components/features/site/editor/SiteEditorSections.tsx",
-      "line": 222,
+      "line": 226,
       "match": "#F4EFE6",
       "priority": "P1",
       "rule": "hardcoded-color",
@@ -4379,7 +4554,7 @@
     },
     {
       "file": "components/features/site/editor/SiteEditorSections.tsx",
-      "line": 250,
+      "line": 254,
       "match": "#ff4529",
       "priority": "P1",
       "rule": "hardcoded-color",
@@ -4388,7 +4563,7 @@
     },
     {
       "file": "components/features/site/editor/SiteEditorSections.tsx",
-      "line": 296,
+      "line": 300,
       "match": "#fff",
       "priority": "P1",
       "rule": "hardcoded-color",
@@ -4397,7 +4572,7 @@
     },
     {
       "file": "components/features/site/editor/SiteEditorSections.tsx",
-      "line": 296,
+      "line": 300,
       "match": "#ff4529",
       "priority": "P1",
       "rule": "hardcoded-color",
@@ -4406,7 +4581,7 @@
     },
     {
       "file": "components/features/site/editor/SiteEditorSections.tsx",
-      "line": 301,
+      "line": 305,
       "match": "#f4f5f6",
       "priority": "P1",
       "rule": "hardcoded-color",
@@ -4415,7 +4590,7 @@
     },
     {
       "file": "components/features/site/editor/SiteEditorSections.tsx",
-      "line": 301,
+      "line": 305,
       "match": "bg-white",
       "priority": "P2",
       "rule": "hardcoded-surface",
@@ -4424,7 +4599,7 @@
     },
     {
       "file": "components/features/site/editor/SiteEditorSections.tsx",
-      "line": 317,
+      "line": 321,
       "match": "#fff4ef",
       "priority": "P1",
       "rule": "hardcoded-color",
@@ -4433,7 +4608,7 @@
     },
     {
       "file": "components/features/site/editor/SiteEditorSections.tsx",
-      "line": 317,
+      "line": 321,
       "match": "#ff4529",
       "priority": "P1",
       "rule": "hardcoded-color",
@@ -4442,7 +4617,7 @@
     },
     {
       "file": "components/features/site/editor/SiteEditorSections.tsx",
-      "line": 366,
+      "line": 379,
       "match": "#ddd",
       "priority": "P1",
       "rule": "hardcoded-color",
@@ -4451,7 +4626,7 @@
     },
     {
       "file": "components/features/site/editor/SiteEditorSections.tsx",
-      "line": 366,
+      "line": 379,
       "match": "bg-white/10",
       "priority": "P2",
       "rule": "hardcoded-surface",
@@ -4460,7 +4635,7 @@
     },
     {
       "file": "components/features/site/editor/SiteEditorSections.tsx",
-      "line": 368,
+      "line": 381,
       "match": "bg-white/70",
       "priority": "P2",
       "rule": "hardcoded-surface",
@@ -4469,7 +4644,7 @@
     },
     {
       "file": "components/features/site/editor/SiteEditorSections.tsx",
-      "line": 383,
+      "line": 395,
       "match": "#666",
       "priority": "P1",
       "rule": "hardcoded-color",
@@ -4478,97 +4653,7 @@
     },
     {
       "file": "components/features/site/editor/SiteEditorSections.tsx",
-      "line": 453,
-      "match": "#b3330f",
-      "priority": "P1",
-      "rule": "hardcoded-color",
-      "surfaceScope": "protected-only",
-      "weight": 4
-    },
-    {
-      "file": "components/features/site/editor/SiteEditorSections.tsx",
-      "line": 453,
-      "match": "#ff8a73",
-      "priority": "P1",
-      "rule": "hardcoded-color",
-      "surfaceScope": "protected-only",
-      "weight": 4
-    },
-    {
-      "file": "components/features/site/editor/SiteEditorSections.tsx",
-      "line": 550,
-      "match": "#f4f5f6",
-      "priority": "P1",
-      "rule": "hardcoded-color",
-      "surfaceScope": "protected-only",
-      "weight": 4
-    },
-    {
-      "file": "components/features/site/editor/SiteEditorSections.tsx",
-      "line": 550,
-      "match": "bg-white",
-      "priority": "P2",
-      "rule": "hardcoded-surface",
-      "surfaceScope": "protected-only",
-      "weight": 2
-    },
-    {
-      "file": "components/features/site/editor/SiteEditorSections.tsx",
-      "line": 551,
-      "match": "#f4f5f6",
-      "priority": "P1",
-      "rule": "hardcoded-color",
-      "surfaceScope": "protected-only",
-      "weight": 4
-    },
-    {
-      "file": "components/features/site/editor/SiteEditorSections.tsx",
-      "line": 551,
-      "match": "bg-white",
-      "priority": "P2",
-      "rule": "hardcoded-surface",
-      "surfaceScope": "protected-only",
-      "weight": 2
-    },
-    {
-      "file": "components/features/site/editor/SiteEditorSections.tsx",
-      "line": 577,
-      "match": "#f4f5f6",
-      "priority": "P1",
-      "rule": "hardcoded-color",
-      "surfaceScope": "protected-only",
-      "weight": 4
-    },
-    {
-      "file": "components/features/site/editor/SiteEditorSections.tsx",
-      "line": 577,
-      "match": "bg-white",
-      "priority": "P2",
-      "rule": "hardcoded-surface",
-      "surfaceScope": "protected-only",
-      "weight": 2
-    },
-    {
-      "file": "components/features/site/editor/SiteEditorSections.tsx",
-      "line": 578,
-      "match": "#f4f5f6",
-      "priority": "P1",
-      "rule": "hardcoded-color",
-      "surfaceScope": "protected-only",
-      "weight": 4
-    },
-    {
-      "file": "components/features/site/editor/SiteEditorSections.tsx",
-      "line": 578,
-      "match": "bg-white",
-      "priority": "P2",
-      "rule": "hardcoded-surface",
-      "surfaceScope": "protected-only",
-      "weight": 2
-    },
-    {
-      "file": "components/features/site/editor/SiteEditorSections.tsx",
-      "line": 582,
+      "line": 423,
       "match": "#ff4529",
       "priority": "P1",
       "rule": "hardcoded-color",
@@ -4577,7 +4662,34 @@
     },
     {
       "file": "components/features/site/editor/SiteEditorSections.tsx",
-      "line": 582,
+      "line": 456,
+      "match": "#f4f5f6",
+      "priority": "P1",
+      "rule": "hardcoded-color",
+      "surfaceScope": "protected-only",
+      "weight": 4
+    },
+    {
+      "file": "components/features/site/editor/SiteEditorSections.tsx",
+      "line": 456,
+      "match": "bg-white",
+      "priority": "P2",
+      "rule": "hardcoded-surface",
+      "surfaceScope": "protected-only",
+      "weight": 2
+    },
+    {
+      "file": "components/features/site/editor/SiteEditorSections.tsx",
+      "line": 477,
+      "match": "#fff4ef",
+      "priority": "P1",
+      "rule": "hardcoded-color",
+      "surfaceScope": "protected-only",
+      "weight": 4
+    },
+    {
+      "file": "components/features/site/editor/SiteEditorSections.tsx",
+      "line": 477,
       "match": "#ff4529",
       "priority": "P1",
       "rule": "hardcoded-color",
@@ -4586,7 +4698,142 @@
     },
     {
       "file": "components/features/site/editor/SiteEditorSections.tsx",
-      "line": 670,
+      "line": 605,
+      "match": "#d6331a",
+      "priority": "P1",
+      "rule": "hardcoded-color",
+      "surfaceScope": "protected-only",
+      "weight": 4
+    },
+    {
+      "file": "components/features/site/editor/SiteEditorSections.tsx",
+      "line": 698,
+      "match": "#f4f5f6",
+      "priority": "P1",
+      "rule": "hardcoded-color",
+      "surfaceScope": "protected-only",
+      "weight": 4
+    },
+    {
+      "file": "components/features/site/editor/SiteEditorSections.tsx",
+      "line": 698,
+      "match": "bg-white",
+      "priority": "P2",
+      "rule": "hardcoded-surface",
+      "surfaceScope": "protected-only",
+      "weight": 2
+    },
+    {
+      "file": "components/features/site/editor/SiteEditorSections.tsx",
+      "line": 699,
+      "match": "#f4f5f6",
+      "priority": "P1",
+      "rule": "hardcoded-color",
+      "surfaceScope": "protected-only",
+      "weight": 4
+    },
+    {
+      "file": "components/features/site/editor/SiteEditorSections.tsx",
+      "line": 699,
+      "match": "bg-white",
+      "priority": "P2",
+      "rule": "hardcoded-surface",
+      "surfaceScope": "protected-only",
+      "weight": 2
+    },
+    {
+      "file": "components/features/site/editor/SiteEditorSections.tsx",
+      "line": 725,
+      "match": "#f4f5f6",
+      "priority": "P1",
+      "rule": "hardcoded-color",
+      "surfaceScope": "protected-only",
+      "weight": 4
+    },
+    {
+      "file": "components/features/site/editor/SiteEditorSections.tsx",
+      "line": 725,
+      "match": "bg-white",
+      "priority": "P2",
+      "rule": "hardcoded-surface",
+      "surfaceScope": "protected-only",
+      "weight": 2
+    },
+    {
+      "file": "components/features/site/editor/SiteEditorSections.tsx",
+      "line": 726,
+      "match": "#f4f5f6",
+      "priority": "P1",
+      "rule": "hardcoded-color",
+      "surfaceScope": "protected-only",
+      "weight": 4
+    },
+    {
+      "file": "components/features/site/editor/SiteEditorSections.tsx",
+      "line": 726,
+      "match": "bg-white",
+      "priority": "P2",
+      "rule": "hardcoded-surface",
+      "surfaceScope": "protected-only",
+      "weight": 2
+    },
+    {
+      "file": "components/features/site/editor/SiteEditorSections.tsx",
+      "line": 730,
+      "match": "#ff4529",
+      "priority": "P1",
+      "rule": "hardcoded-color",
+      "surfaceScope": "protected-only",
+      "weight": 4
+    },
+    {
+      "file": "components/features/site/editor/SiteEditorSections.tsx",
+      "line": 730,
+      "match": "#ff4529",
+      "priority": "P1",
+      "rule": "hardcoded-color",
+      "surfaceScope": "protected-only",
+      "weight": 4
+    },
+    {
+      "file": "components/features/site/editor/SiteEditorSections.tsx",
+      "line": 816,
+      "match": "#f4f5f6",
+      "priority": "P1",
+      "rule": "hardcoded-color",
+      "surfaceScope": "protected-only",
+      "weight": 4
+    },
+    {
+      "file": "components/features/site/editor/SiteEditorSections.tsx",
+      "line": 816,
+      "match": "bg-white",
+      "priority": "P2",
+      "rule": "hardcoded-surface",
+      "surfaceScope": "protected-only",
+      "weight": 2
+    },
+    {
+      "file": "components/features/site/editor/SiteEditorSections.tsx",
+      "line": 850,
+      "match": "#f4f5f6",
+      "priority": "P1",
+      "rule": "hardcoded-color",
+      "surfaceScope": "protected-only",
+      "weight": 4
+    },
+    {
+      "file": "components/features/site/editor/SiteEditorSections.tsx",
+      "line": 850,
+      "match": "bg-white",
+      "priority": "P2",
+      "rule": "hardcoded-surface",
+      "surfaceScope": "protected-only",
+      "weight": 2
+    },
+    {
+      "file": "components/features/site/editor/SiteEditorSections.tsx",
+      "line": 896,
       "match": "#1a0dab",
       "priority": "P1",
       "rule": "hardcoded-color",
@@ -4595,7 +4842,7 @@
     },
     {
       "file": "components/features/site/editor/SiteEditorSections.tsx",
-      "line": 670,
+      "line": 896,
       "match": "#8ab4f8",
       "priority": "P1",
       "rule": "hardcoded-color",
@@ -4604,7 +4851,7 @@
     },
     {
       "file": "components/features/site/editor/SiteEditorSections.tsx",
-      "line": 671,
+      "line": 897,
       "match": "#4d5156",
       "priority": "P1",
       "rule": "hardcoded-color",
@@ -4613,7 +4860,25 @@
     },
     {
       "file": "components/features/site/editor/SiteEditorSections.tsx",
-      "line": 691,
+      "line": 908,
+      "match": "#fff4ef",
+      "priority": "P1",
+      "rule": "hardcoded-color",
+      "surfaceScope": "protected-only",
+      "weight": 4
+    },
+    {
+      "file": "components/features/site/editor/SiteEditorSections.tsx",
+      "line": 908,
+      "match": "#ff4529",
+      "priority": "P1",
+      "rule": "hardcoded-color",
+      "surfaceScope": "protected-only",
+      "weight": 4
+    },
+    {
+      "file": "components/features/site/editor/SiteEditorSections.tsx",
+      "line": 925,
       "match": "#f4f5f6",
       "priority": "P1",
       "rule": "hardcoded-color",
@@ -4622,7 +4887,7 @@
     },
     {
       "file": "components/features/site/editor/SiteEditorSections.tsx",
-      "line": 691,
+      "line": 925,
       "match": "bg-white",
       "priority": "P2",
       "rule": "hardcoded-surface",
@@ -4631,7 +4896,7 @@
     },
     {
       "file": "components/features/site/editor/SiteEditorSections.tsx",
-      "line": 702,
+      "line": 936,
       "match": "#f4f5f6",
       "priority": "P1",
       "rule": "hardcoded-color",
@@ -4640,7 +4905,7 @@
     },
     {
       "file": "components/features/site/editor/SiteEditorSections.tsx",
-      "line": 702,
+      "line": 936,
       "match": "bg-white",
       "priority": "P2",
       "rule": "hardcoded-surface",

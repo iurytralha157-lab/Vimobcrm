@@ -7,7 +7,7 @@
     "overlayDefinition": "cada raiz Dialog/AlertDialog/Sheet/DropdownMenu/Popover importada da primitiva UI, fora de components/ui",
     "routeDefinition": "cada app/**/page.tsx; grupos (x) e slots @x nao compoem a URL"
   },
-  "sourceDigestSha256": "fd67406ea763d12f93aa14baf4dd11b54e5f66a4670937460e63dcd1c99b9013",
+  "sourceDigestSha256": "b48df3461b7c1ef5e2aa5262da1d39c853c89fc79135f9a4a2cb9d65314c2b2e",
   "stableIdIndex": {
     "schemaVersion": 1,
     "algorithm": "sha256/80-bit",
@@ -1866,10 +1866,10 @@
           "kind": "dialog"
         },
         {
-          "id": "overlay:3d93f5459f3206462c24",
+          "id": "overlay:2e255b898e930c0da7c2",
           "column": 5,
           "file": "components/features/leads/CreateLeadDialog.tsx",
-          "line": 920,
+          "line": 943,
           "owner": "CreateLeadDialog",
           "routes": [
             "/agenda",
@@ -1925,10 +1925,10 @@
           "kind": "sheet"
         },
         {
-          "id": "overlay:cb44ac6610bac8fdd2b5",
+          "id": "overlay:58dedc809cdffda82e83",
           "column": 9,
           "file": "components/features/leads/CreateLeadDialog.tsx",
-          "line": 1105,
+          "line": 1132,
           "owner": "CreateLeadDialog",
           "routes": [
             "/agenda",
@@ -2128,10 +2128,10 @@
           "kind": "popover"
         },
         {
-          "id": "overlay:275f58a9c67b84fc2899",
+          "id": "overlay:2e7c8816074da39350c4",
           "column": 5,
           "file": "components/features/leads/LeadDetailDialog.tsx",
-          "line": 2025,
+          "line": 2027,
           "owner": "LeadDetailDialog",
           "routes": [
             "/crm/contacts",
@@ -4318,10 +4318,33 @@
           "kind": "dialog"
         },
         {
-          "id": "overlay:d58add747325ae6b0469",
+          "id": "overlay:e5cdb712d9f1e8610440",
+          "column": 5,
+          "file": "components/features/site/editor/site-editor-ui.tsx",
+          "line": 302,
+          "owner": "useConfirm",
+          "routes": [
+            "/dashboard/site",
+            "/settings/site"
+          ],
+          "kind": "alertDialog"
+        },
+        {
+          "id": "overlay:e757584b9d51b0aadb0c",
           "column": 7,
           "file": "components/features/site/editor/SiteEditorScreen.tsx",
-          "line": 392,
+          "line": 484,
+          "owner": "SiteEditor",
+          "routes": [
+            "/settings/site"
+          ],
+          "kind": "alertDialog"
+        },
+        {
+          "id": "overlay:4bbccbbd3d8ee441f877",
+          "column": 7,
+          "file": "components/features/site/editor/SiteEditorScreen.tsx",
+          "line": 503,
           "owner": "SiteEditor",
           "routes": [
             "/settings/site"
@@ -6549,10 +6572,10 @@
           "hasSubmitHandler": true
         },
         {
-          "id": "form:a279d000a994af9d5172",
+          "id": "form:84c19026285dfdc9dced",
           "column": 345,
           "file": "components/features/leads/CreateLeadDialog.tsx",
-          "line": 999,
+          "line": 1022,
           "owner": "CreateLeadDialog",
           "routes": [
             "/agenda",
@@ -7071,10 +7094,10 @@
           "hasSubmitHandler": true
         },
         {
-          "id": "form:24fb7b87cfd3d71ec3e3",
+          "id": "form:ddaf3d8d4e2cfe953a22",
           "column": 5,
           "file": "components/features/public-site/PublicContactForm.tsx",
-          "line": 128,
+          "line": 157,
           "owner": "PublicContactForm",
           "routes": [
             "/",
@@ -17173,10 +17196,10 @@
           "tag": "Button"
         },
         {
-          "id": "cta:483e5071c175cebc0b97",
+          "id": "cta:9713e20ea8077b4880a5",
           "column": 11,
           "file": "components/features/leads/CreateLeadDialog.tsx",
-          "line": 946,
+          "line": 969,
           "owner": "CreateLeadDialog",
           "routes": [
             "/agenda",
@@ -17233,10 +17256,10 @@
           "tag": "button"
         },
         {
-          "id": "cta:ac3a10eeab669f7a8859",
+          "id": "cta:68e8364dbf636b86bd56",
           "column": 15,
           "file": "components/features/leads/CreateLeadDialog.tsx",
-          "line": 955,
+          "line": 978,
           "owner": "CreateLeadDialog",
           "routes": [
             "/agenda",
@@ -17293,10 +17316,10 @@
           "tag": "button"
         },
         {
-          "id": "cta:58cd9f2fc1d6d7bb7970",
+          "id": "cta:489e8776feb3a5346bcd",
           "column": 11,
           "file": "components/features/leads/CreateLeadDialog.tsx",
-          "line": 977,
+          "line": 1000,
           "owner": "CreateLeadDialog",
           "routes": [
             "/agenda",
@@ -17353,10 +17376,10 @@
           "tag": "Button"
         },
         {
-          "id": "cta:1ecaa3c33f8b6c1f8e41",
+          "id": "cta:8b6cba1ee5613c72bff3",
           "column": 13,
           "file": "components/features/leads/CreateLeadDialog.tsx",
-          "line": 987,
+          "line": 1010,
           "owner": "CreateLeadDialog",
           "routes": [
             "/agenda",
@@ -17413,10 +17436,10 @@
           "tag": "button"
         },
         {
-          "id": "cta:36e0032ec50ba38b7f38",
+          "id": "cta:0aa2942799ff47e83a47",
           "column": 21,
           "file": "components/features/leads/CreateLeadDialog.tsx",
-          "line": 1080,
+          "line": 1107,
           "owner": "CreateLeadDialog",
           "routes": [
             "/agenda",
@@ -17473,10 +17496,10 @@
           "tag": "button"
         },
         {
-          "id": "cta:b2d0b1b8418268be8556",
+          "id": "cta:16d0851fb4950813ddf6",
           "column": 15,
           "file": "components/features/leads/CreateLeadDialog.tsx",
-          "line": 1088,
+          "line": 1115,
           "owner": "CreateLeadDialog",
           "routes": [
             "/agenda",
@@ -17533,10 +17556,10 @@
           "tag": "Button"
         },
         {
-          "id": "cta:1624a857b9a9b9c20e3e",
+          "id": "cta:67ee903a1f9f373aae97",
           "column": 15,
           "file": "components/features/leads/CreateLeadDialog.tsx",
-          "line": 1093,
+          "line": 1120,
           "owner": "CreateLeadDialog",
           "routes": [
             "/agenda",
@@ -19026,10 +19049,10 @@
           "tag": "button"
         },
         {
-          "id": "cta:7a495cbc8dcd8ac62a0e",
+          "id": "cta:96452796df023d647fda",
           "column": 9,
           "file": "components/features/leads/lead-detail/LeadPropertiesPanel.tsx",
-          "line": 89,
+          "line": 91,
           "owner": "Stepper",
           "routes": [
             "/crm/contacts",
@@ -19039,10 +19062,10 @@
           "tag": "button"
         },
         {
-          "id": "cta:c395ce467cc909e965dc",
+          "id": "cta:c69a08813af142c5fb32",
           "column": 9,
           "file": "components/features/leads/lead-detail/LeadPropertiesPanel.tsx",
-          "line": 93,
+          "line": 95,
           "owner": "Stepper",
           "routes": [
             "/crm/contacts",
@@ -19052,10 +19075,10 @@
           "tag": "button"
         },
         {
-          "id": "cta:07beb02c2f2d87fd850d",
+          "id": "cta:f4bbb03b03161afdf5e7",
           "column": 17,
           "file": "components/features/leads/lead-detail/LeadPropertiesPanel.tsx",
-          "line": 244,
+          "line": 254,
           "owner": "LeadPropertiesPanel",
           "routes": [
             "/crm/contacts",
@@ -19065,10 +19088,10 @@
           "tag": "Button"
         },
         {
-          "id": "cta:bcf490ad7137941b6efb",
-          "column": 13,
+          "id": "cta:944c741cebe4cdadeb38",
+          "column": 15,
           "file": "components/features/leads/lead-detail/LeadPropertiesPanel.tsx",
-          "line": 267,
+          "line": 278,
           "owner": "LeadPropertiesPanel",
           "routes": [
             "/crm/contacts",
@@ -19078,10 +19101,23 @@
           "tag": "button"
         },
         {
-          "id": "cta:e3e5338bbdd63f1e4cac",
+          "id": "cta:76e61941192ef71f6ff7",
+          "column": 17,
+          "file": "components/features/leads/lead-detail/LeadPropertiesPanel.tsx",
+          "line": 280,
+          "owner": "LeadPropertiesPanel",
+          "routes": [
+            "/crm/contacts",
+            "/crm/pipelines"
+          ],
+          "kind": "actionButton",
+          "tag": "button"
+        },
+        {
+          "id": "cta:e1b1d398bc54f990b11f",
           "column": 23,
           "file": "components/features/leads/lead-detail/LeadPropertiesPanel.tsx",
-          "line": 336,
+          "line": 367,
           "owner": "LeadPropertiesPanel",
           "routes": [
             "/crm/contacts",
@@ -19091,10 +19127,10 @@
           "tag": "Button"
         },
         {
-          "id": "cta:739dff14fab6687e77a7",
+          "id": "cta:b59371ec7e737ca17baa",
           "column": 15,
           "file": "components/features/leads/lead-detail/LeadPropertiesPanel.tsx",
-          "line": 349,
+          "line": 380,
           "owner": "LeadPropertiesPanel",
           "routes": [
             "/crm/contacts",
@@ -19391,10 +19427,10 @@
           "tag": "button"
         },
         {
-          "id": "cta:4a7d7857d4acdb840d9e",
+          "id": "cta:73fce1dbca5ca2867114",
           "column": 11,
           "file": "components/features/leads/lead-form/LeadFormSection.tsx",
-          "line": 53,
+          "line": 69,
           "owner": "LeadFormSection",
           "routes": [
             "/agenda",
@@ -19451,10 +19487,10 @@
           "tag": "button"
         },
         {
-          "id": "cta:a1a446e9a33d6e2f92cf",
+          "id": "cta:d943c1f9cb273fc28007",
           "column": 9,
           "file": "components/features/leads/lead-form/LeadFormSection.tsx",
-          "line": 82,
+          "line": 99,
           "owner": "LeadFormSegmented",
           "routes": [
             "/agenda",
@@ -19511,10 +19547,10 @@
           "tag": "button"
         },
         {
-          "id": "cta:4f79cb3dacbd118ce37e",
+          "id": "cta:3d52a19d204594fe6ceb",
           "column": 11,
           "file": "components/features/leads/lead-form/LeadFormSection.tsx",
-          "line": 112,
+          "line": 129,
           "owner": "LeadFormYesNo",
           "routes": [
             "/agenda",
@@ -19571,10 +19607,10 @@
           "tag": "button"
         },
         {
-          "id": "cta:6a96202846cc488f05ed",
+          "id": "cta:951262ac901de6be289b",
           "column": 9,
           "file": "components/features/leads/lead-form/LeadFormSection.tsx",
-          "line": 136,
+          "line": 153,
           "owner": "LeadFormChips",
           "routes": [
             "/agenda",
@@ -19751,10 +19787,10 @@
           "tag": "button"
         },
         {
-          "id": "cta:95a112ca6a07bad24812",
+          "id": "cta:a69765e204b0cbd90f64",
           "column": 15,
           "file": "components/features/leads/lead-form/LeadNotesFields.tsx",
-          "line": 53,
+          "line": 55,
           "owner": "LeadNotesFields",
           "routes": [
             "/agenda",
@@ -19877,6 +19913,126 @@
           "file": "components/features/leads/lead-form/LeadProfileFields.tsx",
           "line": 31,
           "owner": "LeadProfileFields",
+          "routes": [
+            "/agenda",
+            "/automations",
+            "/crm/contacts",
+            "/crm/conversas",
+            "/crm/management",
+            "/crm/management/distribution/[id]/edit",
+            "/crm/management/distribution/new",
+            "/crm/management/teams/[id]/edit",
+            "/crm/management/teams/new",
+            "/crm/pipelines",
+            "/dashboard",
+            "/dashboard/site",
+            "/financeiro",
+            "/financeiro/comissoes",
+            "/financeiro/contas",
+            "/financeiro/contratos",
+            "/financeiro/contratos/[id]",
+            "/financeiro/corretor",
+            "/financeiro/dre",
+            "/financeiro/relatorios",
+            "/gamificacao",
+            "/help/[slug]",
+            "/inicio",
+            "/marketing",
+            "/notifications",
+            "/properties",
+            "/properties/[id]",
+            "/properties/[id]/edit",
+            "/properties/condominiums",
+            "/properties/developments",
+            "/properties/developments/[id]",
+            "/properties/launches",
+            "/properties/locations",
+            "/properties/map",
+            "/properties/new",
+            "/properties/owners",
+            "/properties/ready",
+            "/properties/rentals",
+            "/properties/search",
+            "/properties/settings",
+            "/properties/third-party",
+            "/settings",
+            "/settings/integrations/meta",
+            "/settings/integrations/meta-marketing",
+            "/settings/integrations/whatsapp",
+            "/settings/site",
+            "/settings/users/[id]",
+            "/suporte",
+            "/suporte/[slug]"
+          ],
+          "kind": "actionButton",
+          "tag": "button"
+        },
+        {
+          "id": "cta:1079ad63d56c3fd0b0ac",
+          "column": 9,
+          "file": "components/features/leads/lead-form/LeadSearchCriteriaFields.tsx",
+          "line": 27,
+          "owner": "Count",
+          "routes": [
+            "/agenda",
+            "/automations",
+            "/crm/contacts",
+            "/crm/conversas",
+            "/crm/management",
+            "/crm/management/distribution/[id]/edit",
+            "/crm/management/distribution/new",
+            "/crm/management/teams/[id]/edit",
+            "/crm/management/teams/new",
+            "/crm/pipelines",
+            "/dashboard",
+            "/dashboard/site",
+            "/financeiro",
+            "/financeiro/comissoes",
+            "/financeiro/contas",
+            "/financeiro/contratos",
+            "/financeiro/contratos/[id]",
+            "/financeiro/corretor",
+            "/financeiro/dre",
+            "/financeiro/relatorios",
+            "/gamificacao",
+            "/help/[slug]",
+            "/inicio",
+            "/marketing",
+            "/notifications",
+            "/properties",
+            "/properties/[id]",
+            "/properties/[id]/edit",
+            "/properties/condominiums",
+            "/properties/developments",
+            "/properties/developments/[id]",
+            "/properties/launches",
+            "/properties/locations",
+            "/properties/map",
+            "/properties/new",
+            "/properties/owners",
+            "/properties/ready",
+            "/properties/rentals",
+            "/properties/search",
+            "/properties/settings",
+            "/properties/third-party",
+            "/settings",
+            "/settings/integrations/meta",
+            "/settings/integrations/meta-marketing",
+            "/settings/integrations/whatsapp",
+            "/settings/site",
+            "/settings/users/[id]",
+            "/suporte",
+            "/suporte/[slug]"
+          ],
+          "kind": "actionButton",
+          "tag": "button"
+        },
+        {
+          "id": "cta:19a074419949724b3029",
+          "column": 9,
+          "file": "components/features/leads/lead-form/LeadSearchCriteriaFields.tsx",
+          "line": 31,
+          "owner": "Count",
           "routes": [
             "/agenda",
             "/automations",
@@ -20256,10 +20412,10 @@
           "tag": "Button"
         },
         {
-          "id": "cta:8984d0e5452fec2e7ff2",
+          "id": "cta:91ec4f9d75600a579f28",
           "column": 13,
           "file": "components/features/leads/LeadDetailDialog.tsx",
-          "line": 1770,
+          "line": 1772,
           "owner": "renderLeadLayout",
           "routes": [
             "/crm/contacts",
@@ -20269,10 +20425,10 @@
           "tag": "Button"
         },
         {
-          "id": "cta:58e0b7953887d617852b",
+          "id": "cta:d6d766946760b4a2f1a0",
           "column": 9,
           "file": "components/features/leads/LeadDetailDialog.tsx",
-          "line": 1846,
+          "line": 1848,
           "owner": "renderLeadLayout",
           "routes": [
             "/crm/contacts",
@@ -20282,10 +20438,10 @@
           "tag": "button"
         },
         {
-          "id": "cta:ad5a0ffe65d45f5c92f0",
+          "id": "cta:06ff1b892adef3c53c62",
           "column": 9,
           "file": "components/features/leads/LeadDetailDialog.tsx",
-          "line": 1847,
+          "line": 1849,
           "owner": "renderLeadLayout",
           "routes": [
             "/crm/contacts",
@@ -20295,10 +20451,10 @@
           "tag": "button"
         },
         {
-          "id": "cta:965b2e2f97a46f8a46c3",
+          "id": "cta:b8a787e9221374553a81",
           "column": 9,
           "file": "components/features/leads/LeadDetailDialog.tsx",
-          "line": 1878,
+          "line": 1880,
           "owner": "renderLeadLayout",
           "routes": [
             "/crm/contacts",
@@ -20308,10 +20464,10 @@
           "tag": "button"
         },
         {
-          "id": "cta:864043fa0dfa505d11b7",
+          "id": "cta:d3d579cecb5e7ea83f14",
           "column": 9,
           "file": "components/features/leads/LeadDetailDialog.tsx",
-          "line": 1901,
+          "line": 1903,
           "owner": "renderLeadLayout",
           "routes": [
             "/crm/contacts",
@@ -20321,10 +20477,10 @@
           "tag": "button"
         },
         {
-          "id": "cta:ef63979946b179096c92",
+          "id": "cta:8d909f7184f53f1fb910",
           "column": 13,
           "file": "components/features/leads/LeadDetailDialog.tsx",
-          "line": 1923,
+          "line": 1925,
           "owner": "renderLeadLayout",
           "routes": [
             "/crm/contacts",
@@ -20334,10 +20490,10 @@
           "tag": "Button"
         },
         {
-          "id": "cta:63522bf3eb46b5bcb06b",
+          "id": "cta:0b57e2ce0af3f781bd37",
           "column": 13,
           "file": "components/features/leads/LeadDetailDialog.tsx",
-          "line": 1929,
+          "line": 1931,
           "owner": "renderLeadLayout",
           "routes": [
             "/crm/contacts",
@@ -20347,10 +20503,10 @@
           "tag": "Button"
         },
         {
-          "id": "cta:4f4879125e1aeb93dd4a",
+          "id": "cta:6e9eed2ca2ec35498723",
           "column": 11,
           "file": "components/features/leads/LeadDetailDialog.tsx",
-          "line": 2033,
+          "line": 2035,
           "owner": "LeadDetailDialog",
           "routes": [
             "/crm/contacts",
@@ -28141,29 +28297,10 @@
           "tag": "button"
         },
         {
-          "id": "cta:870e1ce8310449c406f4",
+          "id": "cta:9d8c5c9e8fe922dc6781",
           "column": 17,
           "file": "components/features/public-site/editorial/EditorialHome.tsx",
-          "line": 100,
-          "owner": "EditorialHome",
-          "routes": [
-            "/",
-            "/contato",
-            "/favoritos",
-            "/imoveis/[[...path]]",
-            "/imovel/[code]",
-            "/sites/[slug]/[[...path]]",
-            "/sobre"
-          ],
-          "href": "href(`/imoveis?bairro=${encodeURIComponent(name)}`)",
-          "kind": "internalDynamic",
-          "tag": "Link"
-        },
-        {
-          "id": "cta:2f67d29e8388e3e44b4d",
-          "column": 17,
-          "file": "components/features/public-site/editorial/EditorialHome.tsx",
-          "line": 132,
+          "line": 103,
           "owner": "EditorialHome",
           "routes": [
             "/",
@@ -28179,10 +28316,10 @@
           "tag": "Link"
         },
         {
-          "id": "cta:7b6d9701638c7b0cafdc",
+          "id": "cta:c2c7e286d2387ec215f7",
           "column": 17,
           "file": "components/features/public-site/editorial/EditorialHome.tsx",
-          "line": 187,
+          "line": 155,
           "owner": "EditorialHome",
           "routes": [
             "/",
@@ -28198,10 +28335,29 @@
           "tag": "Link"
         },
         {
-          "id": "cta:6ed1c1841eafc2bba7f8",
+          "id": "cta:6b1bf5b0bc5e99f53d04",
+          "column": 17,
+          "file": "components/features/public-site/editorial/EditorialHome.tsx",
+          "line": 195,
+          "owner": "EditorialHome",
+          "routes": [
+            "/",
+            "/contato",
+            "/favoritos",
+            "/imoveis/[[...path]]",
+            "/imovel/[code]",
+            "/sites/[slug]/[[...path]]",
+            "/sobre"
+          ],
+          "href": "href(`/imoveis?bairro=${encodeURIComponent(name)}`)",
+          "kind": "internalDynamic",
+          "tag": "Link"
+        },
+        {
+          "id": "cta:eff6abf33dc99b6829fe",
           "column": 11,
           "file": "components/features/public-site/editorial/EditorialHome.tsx",
-          "line": 255,
+          "line": 261,
           "owner": "EditorialAboutTeaser",
           "routes": [
             "/",
@@ -28217,10 +28373,10 @@
           "tag": "Link"
         },
         {
-          "id": "cta:df7f71a815b19fd7a7c3",
+          "id": "cta:1678284cf65d48c20bc7",
           "column": 9,
           "file": "components/features/public-site/editorial/EditorialHome.tsx",
-          "line": 294,
+          "line": 300,
           "owner": "SectionHead",
           "routes": [
             "/",
@@ -28236,10 +28392,10 @@
           "tag": "Link"
         },
         {
-          "id": "cta:2d81a63eb83d914876d7",
+          "id": "cta:bc0e8860d75cdf5511cd",
           "column": 5,
           "file": "components/features/public-site/editorial/EditorialHome.tsx",
-          "line": 307,
+          "line": 313,
           "owner": "HelpCard",
           "routes": [
             "/",
@@ -28293,10 +28449,10 @@
           "tag": "Link"
         },
         {
-          "id": "cta:4483a07485c499f73e85",
+          "id": "cta:ff30852e06317bc48eba",
           "column": 15,
           "file": "components/features/public-site/editorial/EditorialPages.tsx",
-          "line": 203,
+          "line": 204,
           "owner": "EditorialContact",
           "routes": [
             "/",
@@ -28312,10 +28468,10 @@
           "tag": "a"
         },
         {
-          "id": "cta:ff30852e06317bc48eba",
+          "id": "cta:74dd5160e28818333711",
           "column": 15,
           "file": "components/features/public-site/editorial/EditorialPages.tsx",
-          "line": 204,
+          "line": 205,
           "owner": "EditorialContact",
           "routes": [
             "/",
@@ -28331,10 +28487,10 @@
           "tag": "Link"
         },
         {
-          "id": "cta:5e473a6e459f27eaa275",
+          "id": "cta:2762c9bd1227e2423a47",
           "column": 11,
           "file": "components/features/public-site/editorial/EditorialPages.tsx",
-          "line": 288,
+          "line": 289,
           "owner": "EditorialNotFound",
           "routes": [
             "/",
@@ -28350,10 +28506,10 @@
           "tag": "Link"
         },
         {
-          "id": "cta:2762c9bd1227e2423a47",
+          "id": "cta:544caa0d389b3d8907d6",
           "column": 11,
           "file": "components/features/public-site/editorial/EditorialPages.tsx",
-          "line": 289,
+          "line": 290,
           "owner": "EditorialNotFound",
           "routes": [
             "/",
@@ -28634,10 +28790,10 @@
           "tag": "button"
         },
         {
-          "id": "cta:6d516f23d7d06debed1f",
+          "id": "cta:0903f6ff0f848c18c1b4",
           "column": 7,
           "file": "components/features/public-site/editorial/EditorialShell.tsx",
-          "line": 74,
+          "line": 76,
           "owner": "EditorialShell",
           "routes": [
             "/",
@@ -28651,63 +28807,6 @@
           "href": "#public-site-content",
           "kind": "internal",
           "tag": "a"
-        },
-        {
-          "id": "cta:d30c2294311e6d32892c",
-          "column": 15,
-          "file": "components/features/public-site/editorial/EditorialShell.tsx",
-          "line": 128,
-          "owner": "EditorialShell",
-          "routes": [
-            "/",
-            "/contato",
-            "/favoritos",
-            "/imoveis/[[...path]]",
-            "/imovel/[code]",
-            "/sites/[slug]/[[...path]]",
-            "/sobre"
-          ],
-          "href": "href(\"/imoveis?finalidade=venda\")",
-          "kind": "internalDynamic",
-          "tag": "Link"
-        },
-        {
-          "id": "cta:fc0fc58a59b09b6bdceb",
-          "column": 32,
-          "file": "components/features/public-site/editorial/EditorialShell.tsx",
-          "line": 129,
-          "owner": "EditorialShell",
-          "routes": [
-            "/",
-            "/contato",
-            "/favoritos",
-            "/imoveis/[[...path]]",
-            "/imovel/[code]",
-            "/sites/[slug]/[[...path]]",
-            "/sobre"
-          ],
-          "href": "href(\"/imoveis?finalidade=locacao\")",
-          "kind": "internalDynamic",
-          "tag": "Link"
-        },
-        {
-          "id": "cta:1cfa46344de7eb8e9048",
-          "column": 34,
-          "file": "components/features/public-site/editorial/EditorialShell.tsx",
-          "line": 130,
-          "owner": "EditorialShell",
-          "routes": [
-            "/",
-            "/contato",
-            "/favoritos",
-            "/imoveis/[[...path]]",
-            "/imovel/[code]",
-            "/sites/[slug]/[[...path]]",
-            "/sobre"
-          ],
-          "href": "href(\"/imoveis?finalidade=lancamento\")",
-          "kind": "internalDynamic",
-          "tag": "Link"
         },
         {
           "id": "cta:8541b3f59229a2845c77",
@@ -28724,7 +28823,45 @@
             "/sites/[slug]/[[...path]]",
             "/sobre"
           ],
-          "href": "href(\"/favoritos\")",
+          "href": "href(\"/imoveis?finalidade=venda\")",
+          "kind": "internalDynamic",
+          "tag": "Link"
+        },
+        {
+          "id": "cta:0f0347effcddb7835460",
+          "column": 32,
+          "file": "components/features/public-site/editorial/EditorialShell.tsx",
+          "line": 132,
+          "owner": "EditorialShell",
+          "routes": [
+            "/",
+            "/contato",
+            "/favoritos",
+            "/imoveis/[[...path]]",
+            "/imovel/[code]",
+            "/sites/[slug]/[[...path]]",
+            "/sobre"
+          ],
+          "href": "href(\"/imoveis?finalidade=locacao\")",
+          "kind": "internalDynamic",
+          "tag": "Link"
+        },
+        {
+          "id": "cta:4702739e4d148e501f1f",
+          "column": 34,
+          "file": "components/features/public-site/editorial/EditorialShell.tsx",
+          "line": 133,
+          "owner": "EditorialShell",
+          "routes": [
+            "/",
+            "/contato",
+            "/favoritos",
+            "/imoveis/[[...path]]",
+            "/imovel/[code]",
+            "/sites/[slug]/[[...path]]",
+            "/sobre"
+          ],
+          "href": "href(\"/imoveis?finalidade=lancamento\")",
           "kind": "internalDynamic",
           "tag": "Link"
         },
@@ -28743,45 +28880,7 @@
             "/sites/[slug]/[[...path]]",
             "/sobre"
           ],
-          "href": "href(\"/sobre\")",
-          "kind": "internalDynamic",
-          "tag": "Link"
-        },
-        {
-          "id": "cta:a6bb66130f1a81b6da44",
-          "column": 15,
-          "file": "components/features/public-site/editorial/EditorialShell.tsx",
-          "line": 135,
-          "owner": "EditorialShell",
-          "routes": [
-            "/",
-            "/contato",
-            "/favoritos",
-            "/imoveis/[[...path]]",
-            "/imovel/[code]",
-            "/sites/[slug]/[[...path]]",
-            "/sobre"
-          ],
-          "href": "href(\"/contato\")",
-          "kind": "internalDynamic",
-          "tag": "Link"
-        },
-        {
-          "id": "cta:95de3db0040945e23b8b",
-          "column": 15,
-          "file": "components/features/public-site/editorial/EditorialShell.tsx",
-          "line": 136,
-          "owner": "EditorialShell",
-          "routes": [
-            "/",
-            "/contato",
-            "/favoritos",
-            "/imoveis/[[...path]]",
-            "/imovel/[code]",
-            "/sites/[slug]/[[...path]]",
-            "/sobre"
-          ],
-          "href": "href(\"/contato\")",
+          "href": "href(\"/favoritos\")",
           "kind": "internalDynamic",
           "tag": "Link"
         },
@@ -28800,15 +28899,72 @@
             "/sites/[slug]/[[...path]]",
             "/sobre"
           ],
+          "href": "href(\"/sobre\")",
+          "kind": "internalDynamic",
+          "tag": "Link"
+        },
+        {
+          "id": "cta:5a9c4b53aaf6d66712ea",
+          "column": 15,
+          "file": "components/features/public-site/editorial/EditorialShell.tsx",
+          "line": 138,
+          "owner": "EditorialShell",
+          "routes": [
+            "/",
+            "/contato",
+            "/favoritos",
+            "/imoveis/[[...path]]",
+            "/imovel/[code]",
+            "/sites/[slug]/[[...path]]",
+            "/sobre"
+          ],
+          "href": "href(\"/contato\")",
+          "kind": "internalDynamic",
+          "tag": "Link"
+        },
+        {
+          "id": "cta:a83fd87dd71dfd900930",
+          "column": 15,
+          "file": "components/features/public-site/editorial/EditorialShell.tsx",
+          "line": 139,
+          "owner": "EditorialShell",
+          "routes": [
+            "/",
+            "/contato",
+            "/favoritos",
+            "/imoveis/[[...path]]",
+            "/imovel/[code]",
+            "/sites/[slug]/[[...path]]",
+            "/sobre"
+          ],
+          "href": "href(\"/contato\")",
+          "kind": "internalDynamic",
+          "tag": "Link"
+        },
+        {
+          "id": "cta:f464ab6a5a8f2251b114",
+          "column": 15,
+          "file": "components/features/public-site/editorial/EditorialShell.tsx",
+          "line": 140,
+          "owner": "EditorialShell",
+          "routes": [
+            "/",
+            "/contato",
+            "/favoritos",
+            "/imoveis/[[...path]]",
+            "/imovel/[code]",
+            "/sites/[slug]/[[...path]]",
+            "/sobre"
+          ],
           "href": "privacyHref",
           "kind": "internalDynamic",
           "tag": "Link"
         },
         {
-          "id": "cta:7afc4f8dccc08e9a806e",
+          "id": "cta:364b2b365c84cf29e15c",
           "column": 13,
           "file": "components/features/public-site/editorial/EditorialShell.tsx",
-          "line": 150,
+          "line": 153,
           "owner": "EditorialShell",
           "routes": [
             "/",
@@ -28953,10 +29109,10 @@
           "tag": "button"
         },
         {
-          "id": "cta:82ad87e81d77c76e6263",
+          "id": "cta:fb8fd62c39de1407da75",
           "column": 7,
           "file": "components/features/public-site/PublicContactForm.tsx",
-          "line": 287,
+          "line": 387,
           "owner": "PublicContactForm",
           "routes": [
             "/",
@@ -28971,10 +29127,10 @@
           "tag": "button"
         },
         {
-          "id": "cta:f2b485991af18706ac5e",
+          "id": "cta:914dcd5249708bec5234",
           "column": 7,
           "file": "components/features/public-site/PublicContactLeadDialog.tsx",
-          "line": 110,
+          "line": 143,
           "owner": "PublicContactLeadDialog",
           "routes": [
             "/",
@@ -28989,10 +29145,10 @@
           "tag": "button"
         },
         {
-          "id": "cta:3258f97e1d09cae7388b",
+          "id": "cta:4fe839e3226d56293bde",
           "column": 15,
           "file": "components/features/public-site/PublicContactLeadDialog.tsx",
-          "line": 155,
+          "line": 188,
           "owner": "PublicContactLeadDialog",
           "routes": [
             "/",
@@ -29469,10 +29625,10 @@
           "tag": "Link"
         },
         {
-          "id": "cta:be4641f91c71f2d350c1",
+          "id": "cta:0ba9a8ebcb99528755b3",
           "column": 7,
           "file": "components/features/public-site/PublicSiteShell.tsx",
-          "line": 95,
+          "line": 97,
           "owner": "PublicSiteShell",
           "routes": [
             "/",
@@ -29488,10 +29644,10 @@
           "tag": "a"
         },
         {
-          "id": "cta:f69eb181f6646312161b",
+          "id": "cta:c48d8ab11b5d273fd38c",
           "column": 11,
           "file": "components/features/public-site/PublicSiteShell.tsx",
-          "line": 104,
+          "line": 106,
           "owner": "PublicSiteShell",
           "routes": [
             "/",
@@ -29507,10 +29663,10 @@
           "tag": "Link"
         },
         {
-          "id": "cta:abea73a12cf47b71f1c1",
+          "id": "cta:03cf235e58b6c64ab4b9",
           "column": 13,
           "file": "components/features/public-site/PublicSiteShell.tsx",
-          "line": 137,
+          "line": 139,
           "owner": "PublicSiteShell",
           "routes": [
             "/",
@@ -29526,10 +29682,10 @@
           "tag": "Link"
         },
         {
-          "id": "cta:f70881057d190016cded",
+          "id": "cta:af07f05bc316497fe448",
           "column": 13,
           "file": "components/features/public-site/PublicSiteShell.tsx",
-          "line": 144,
+          "line": 146,
           "owner": "PublicSiteShell",
           "routes": [
             "/",
@@ -29545,10 +29701,10 @@
           "tag": "Link"
         },
         {
-          "id": "cta:9052c5df557cbaf2b4f8",
+          "id": "cta:bd38c793853e86e0fb3c",
           "column": 15,
           "file": "components/features/public-site/PublicSiteShell.tsx",
-          "line": 165,
+          "line": 167,
           "owner": "PublicSiteShell",
           "routes": [
             "/",
@@ -29564,10 +29720,10 @@
           "tag": "Link"
         },
         {
-          "id": "cta:9c6230d8ab760637b3dd",
+          "id": "cta:4de1c9c08956eac6fa47",
           "column": 15,
           "file": "components/features/public-site/PublicSiteShell.tsx",
-          "line": 171,
+          "line": 173,
           "owner": "PublicSiteShell",
           "routes": [
             "/",
@@ -29583,10 +29739,10 @@
           "tag": "Link"
         },
         {
-          "id": "cta:b00df5313863af23fd6a",
+          "id": "cta:5a8ec1d712ecc31f2ae1",
           "column": 17,
           "file": "components/features/public-site/PublicSiteShell.tsx",
-          "line": 227,
+          "line": 229,
           "owner": "PublicSiteShell",
           "routes": [
             "/",
@@ -29602,10 +29758,10 @@
           "tag": "Link"
         },
         {
-          "id": "cta:7b6c097737c183bd3628",
+          "id": "cta:6573d9f5d31095a5c671",
           "column": 5,
           "file": "components/features/public-site/PublicSiteShell.tsx",
-          "line": 408,
+          "line": 418,
           "owner": "SiteMenuLink",
           "routes": [
             "/",
@@ -35148,70 +35304,58 @@
           "tag": "button"
         },
         {
-          "id": "cta:50affa4da648ed6d9337",
+          "id": "cta:ddf140d234bd33be0ceb",
           "column": 9,
           "file": "components/features/site/DnsVerificationStatus.tsx",
-          "line": 68,
+          "line": 63,
           "owner": "DnsVerificationStatus",
           "routes": [
             "/settings/site"
           ],
           "kind": "actionButton",
-          "tag": "Button"
+          "tag": "button"
         },
         {
-          "id": "cta:01f01c99698849329599",
-          "column": 11,
+          "id": "cta:68251bfdffcccf99d2dd",
+          "column": 9,
           "file": "components/features/site/DomainConnectionGuide.tsx",
-          "line": 101,
+          "line": 71,
           "owner": "DomainConnectionGuide",
           "routes": [
             "/settings/site"
           ],
           "kind": "actionButton",
-          "tag": "Button"
+          "tag": "button"
         },
         {
-          "id": "cta:b8d652b8edcdad7127b2",
+          "id": "cta:7a5f3bd2e500701af146",
           "column": 11,
           "file": "components/features/site/DomainConnectionGuide.tsx",
-          "line": 119,
+          "line": 79,
           "owner": "DomainConnectionGuide",
           "routes": [
             "/settings/site"
           ],
           "kind": "actionButton",
-          "tag": "Button"
+          "tag": "button"
         },
         {
-          "id": "cta:060116699e399d5cd044",
-          "column": 11,
-          "file": "components/features/site/DomainConnectionGuide.tsx",
-          "line": 176,
-          "owner": "DomainConnectionGuide",
-          "routes": [
-            "/settings/site"
-          ],
-          "kind": "actionButton",
-          "tag": "Button"
-        },
-        {
-          "id": "cta:74b861b687201f521d49",
+          "id": "cta:c18f1ebca2422f758eaf",
           "column": 13,
           "file": "components/features/site/DomainConnectionGuide.tsx",
-          "line": 209,
+          "line": 146,
           "owner": "DomainConnectionGuide",
           "routes": [
             "/settings/site"
           ],
           "kind": "actionButton",
-          "tag": "Button"
+          "tag": "button"
         },
         {
-          "id": "cta:9b7ff330b91d4566e573",
+          "id": "cta:8f4f017c1a7af4708bcb",
           "column": 5,
           "file": "components/features/site/editor/site-editor-ui.tsx",
-          "line": 120,
+          "line": 131,
           "owner": "Toggle",
           "routes": [
             "/dashboard/site",
@@ -35221,10 +35365,10 @@
           "tag": "button"
         },
         {
-          "id": "cta:57804359a8b336586472",
+          "id": "cta:7a80b9d8565a583bec0d",
           "column": 9,
           "file": "components/features/site/editor/site-editor-ui.tsx",
-          "line": 148,
+          "line": 159,
           "owner": "Seg",
           "routes": [
             "/dashboard/site",
@@ -35234,10 +35378,10 @@
           "tag": "button"
         },
         {
-          "id": "cta:580a5bd54b5791aeb809",
+          "id": "cta:81a38a5b59486bcc4a18",
           "column": 7,
           "file": "components/features/site/editor/site-editor-ui.tsx",
-          "line": 316,
+          "line": 357,
           "owner": "UploadDrop",
           "routes": [
             "/dashboard/site",
@@ -35247,10 +35391,10 @@
           "tag": "button"
         },
         {
-          "id": "cta:f6b2a725a0934c9fa871",
+          "id": "cta:8f3f718438c9e71ca08b",
           "column": 9,
           "file": "components/features/site/editor/site-editor-ui.tsx",
-          "line": 333,
+          "line": 374,
           "owner": "UploadDrop",
           "routes": [
             "/dashboard/site",
@@ -35272,10 +35416,10 @@
           "tag": "button"
         },
         {
-          "id": "cta:5bfa3105f952c33af25d",
+          "id": "cta:b452e87c1f4ea0aac42d",
           "column": 9,
           "file": "components/features/site/editor/SiteEditorLists.tsx",
-          "line": 96,
+          "line": 97,
           "owner": "SearchFiltersSection",
           "routes": [
             "/settings/site"
@@ -35284,10 +35428,10 @@
           "tag": "button"
         },
         {
-          "id": "cta:53707cb6306ea15c91cd",
+          "id": "cta:4f5b65f9f2f95e1e7c7a",
           "column": 13,
           "file": "components/features/site/editor/SiteEditorLists.tsx",
-          "line": 104,
+          "line": 105,
           "owner": "SearchFiltersSection",
           "routes": [
             "/settings/site"
@@ -35296,10 +35440,10 @@
           "tag": "button"
         },
         {
-          "id": "cta:b02814c0f035c989da1a",
+          "id": "cta:4ea7a35fe0bff5237ece",
           "column": 108,
           "file": "components/features/site/editor/SiteEditorLists.tsx",
-          "line": 117,
+          "line": 118,
           "owner": "SearchFiltersSection",
           "routes": [
             "/settings/site"
@@ -35308,10 +35452,10 @@
           "tag": "button"
         },
         {
-          "id": "cta:26c79e08b12861a99862",
+          "id": "cta:830c57b64f987b6ee5e8",
           "column": 11,
           "file": "components/features/site/editor/SiteEditorLists.tsx",
-          "line": 126,
+          "line": 127,
           "owner": "SearchFiltersSection",
           "routes": [
             "/settings/site"
@@ -35320,10 +35464,10 @@
           "tag": "button"
         },
         {
-          "id": "cta:d2b32627fa450e55be94",
+          "id": "cta:f2b1dcaf02de02ad34ba",
           "column": 9,
           "file": "components/features/site/editor/SiteEditorLists.tsx",
-          "line": 253,
+          "line": 348,
           "owner": "MenuSection",
           "routes": [
             "/settings/site"
@@ -35332,10 +35476,10 @@
           "tag": "button"
         },
         {
-          "id": "cta:e09f959a233a5124a631",
+          "id": "cta:ea87c7d38a3d0949a496",
           "column": 104,
           "file": "components/features/site/editor/SiteEditorLists.tsx",
-          "line": 259,
+          "line": 354,
           "owner": "MenuSection",
           "routes": [
             "/settings/site"
@@ -35344,10 +35488,10 @@
           "tag": "button"
         },
         {
-          "id": "cta:987e027712d8288e7b2c",
+          "id": "cta:bd1d555e95b19c00ed5d",
           "column": 11,
           "file": "components/features/site/editor/SiteEditorLists.tsx",
-          "line": 264,
+          "line": 359,
           "owner": "MenuSection",
           "routes": [
             "/settings/site"
@@ -35356,10 +35500,10 @@
           "tag": "button"
         },
         {
-          "id": "cta:260a342681ed52a90a31",
+          "id": "cta:a632811b65f1fd34b665",
           "column": 17,
           "file": "components/features/site/editor/SiteEditorLists.tsx",
-          "line": 297,
+          "line": 392,
           "owner": "MenuSection",
           "routes": [
             "/settings/site"
@@ -35368,10 +35512,10 @@
           "tag": "button"
         },
         {
-          "id": "cta:5512042f383e67d399be",
+          "id": "cta:e2363ebbd9cd34b7a195",
           "column": 15,
           "file": "components/features/site/editor/SiteEditorLists.tsx",
-          "line": 323,
+          "line": 418,
           "owner": "MenuSection",
           "routes": [
             "/settings/site"
@@ -35380,10 +35524,10 @@
           "tag": "button"
         },
         {
-          "id": "cta:a7e7db0d3a53c745b7c2",
+          "id": "cta:8d6d9a6c68dfcd316b14",
           "column": 13,
           "file": "components/features/site/editor/SiteEditorLists.tsx",
-          "line": 327,
+          "line": 422,
           "owner": "MenuSection",
           "routes": [
             "/settings/site"
@@ -35392,10 +35536,10 @@
           "tag": "button"
         },
         {
-          "id": "cta:c835cebf09e39657c0da",
+          "id": "cta:6a26aec4ff09754b3ec5",
           "column": 13,
           "file": "components/features/site/editor/SiteEditorLists.tsx",
-          "line": 328,
+          "line": 423,
           "owner": "MenuSection",
           "routes": [
             "/settings/site"
@@ -35404,10 +35548,10 @@
           "tag": "button"
         },
         {
-          "id": "cta:521081ef659fd1662153",
+          "id": "cta:89b4fc69151140f89d16",
           "column": 11,
           "file": "components/features/site/editor/SiteEditorScreen.tsx",
-          "line": 228,
+          "line": 309,
           "owner": "SiteEditor",
           "routes": [
             "/settings/site"
@@ -35416,10 +35560,10 @@
           "tag": "button"
         },
         {
-          "id": "cta:3132fa005eb967afed55",
+          "id": "cta:7a82ff1e3d8005166087",
           "column": 13,
           "file": "components/features/site/editor/SiteEditorScreen.tsx",
-          "line": 238,
+          "line": 319,
           "owner": "SiteEditor",
           "routes": [
             "/settings/site"
@@ -35428,10 +35572,10 @@
           "tag": "button"
         },
         {
-          "id": "cta:dc234a3f07fdcbee84c9",
+          "id": "cta:1c57a9541b9be08f367a",
           "column": 15,
           "file": "components/features/site/editor/SiteEditorScreen.tsx",
-          "line": 281,
+          "line": 364,
           "owner": "SiteEditor",
           "routes": [
             "/settings/site"
@@ -35440,10 +35584,10 @@
           "tag": "button"
         },
         {
-          "id": "cta:d0dfc2c2d5203c06603f",
+          "id": "cta:bf2fe6c6463bd623ff17",
           "column": 13,
           "file": "components/features/site/editor/SiteEditorScreen.tsx",
-          "line": 285,
+          "line": 368,
           "owner": "SiteEditor",
           "routes": [
             "/settings/site"
@@ -35452,10 +35596,10 @@
           "tag": "button"
         },
         {
-          "id": "cta:530eaa301c3b7ccd3e95",
+          "id": "cta:7af689da332e136e776b",
           "column": 19,
           "file": "components/features/site/editor/SiteEditorScreen.tsx",
-          "line": 308,
+          "line": 392,
           "owner": "SiteEditor",
           "routes": [
             "/settings/site"
@@ -35464,10 +35608,10 @@
           "tag": "button"
         },
         {
-          "id": "cta:3b8cc5a971df7b71eb1f",
+          "id": "cta:e13fe25ddff668c40417",
           "column": 15,
           "file": "components/features/site/editor/SiteEditorScreen.tsx",
-          "line": 381,
+          "line": 473,
           "owner": "SiteEditor",
           "routes": [
             "/settings/site"
@@ -35476,10 +35620,10 @@
           "tag": "button"
         },
         {
-          "id": "cta:adb966a366b487d136ef",
+          "id": "cta:39b4e039dde3e77fb739",
           "column": 15,
           "file": "components/features/site/editor/SiteEditorScreen.tsx",
-          "line": 382,
+          "line": 474,
           "owner": "SiteEditor",
           "routes": [
             "/settings/site"
@@ -35488,10 +35632,10 @@
           "tag": "button"
         },
         {
-          "id": "cta:1a7e2572824db2cc2823",
+          "id": "cta:d1e5ac239cbb15ba0620",
           "column": 11,
           "file": "components/features/site/editor/SiteEditorSections.tsx",
-          "line": 139,
+          "line": 143,
           "owner": "GeneralStep",
           "routes": [
             "/settings/site"
@@ -35500,10 +35644,10 @@
           "tag": "button"
         },
         {
-          "id": "cta:6a75078dc468d235e352",
+          "id": "cta:70a352b29de24326a260",
           "column": 15,
           "file": "components/features/site/editor/SiteEditorSections.tsx",
-          "line": 242,
+          "line": 246,
           "owner": "ModelStep",
           "routes": [
             "/settings/site"
@@ -35512,10 +35656,10 @@
           "tag": "button"
         },
         {
-          "id": "cta:86ab3db190e1d922f689",
+          "id": "cta:78763c7b270a56633ef1",
           "column": 21,
           "file": "components/features/site/editor/SiteEditorSections.tsx",
-          "line": 288,
+          "line": 292,
           "owner": "ModelStep",
           "routes": [
             "/settings/site"
@@ -35524,10 +35668,10 @@
           "tag": "button"
         },
         {
-          "id": "cta:0999dc8cc3a65fb9071b",
+          "id": "cta:871f902932db80b370bb",
           "column": 15,
           "file": "components/features/site/editor/SiteEditorSections.tsx",
-          "line": 370,
+          "line": 383,
           "owner": "HomeStep",
           "routes": [
             "/settings/site"
@@ -35536,10 +35680,10 @@
           "tag": "button"
         },
         {
-          "id": "cta:4e0157cc0754d5067c17",
+          "id": "cta:ee1e14c3ff18a49120d9",
           "column": 38,
           "file": "components/features/site/editor/SiteEditorSections.tsx",
-          "line": 371,
+          "line": 384,
           "owner": "HomeStep",
           "routes": [
             "/settings/site"
@@ -35548,35 +35692,58 @@
           "tag": "button"
         },
         {
-          "id": "cta:48db766262d861759678",
-          "column": 15,
+          "id": "cta:9365a6e8c6466fe2cf36",
+          "column": 11,
           "file": "components/features/site/editor/SiteEditorSections.tsx",
-          "line": 372,
-          "owner": "HomeStep",
-          "routes": [
-            "/settings/site"
-          ],
-          "kind": "actionButton",
-          "tag": "button"
-        },
-        {
-          "id": "cta:b94b28ec0e899eaa3bea",
-          "column": 66,
-          "file": "components/features/site/editor/SiteEditorSections.tsx",
-          "line": 453,
+          "line": 530,
           "owner": "FormStep",
           "routes": [
             "/settings/site"
           ],
-          "href": "/crm/management/distribution",
-          "kind": "internal",
-          "tag": "Link"
+          "kind": "actionButton",
+          "tag": "button"
         },
         {
-          "id": "cta:f6bb8053bd99198e9b56",
+          "id": "cta:a28057713f156d2bb12f",
+          "column": 21,
+          "file": "components/features/site/editor/SiteEditorSections.tsx",
+          "line": 577,
+          "owner": "FormStep",
+          "routes": [
+            "/settings/site"
+          ],
+          "kind": "actionButton",
+          "tag": "button"
+        },
+        {
+          "id": "cta:8a8efbe141f6ab4edbd0",
+          "column": 17,
+          "file": "components/features/site/editor/SiteEditorSections.tsx",
+          "line": 588,
+          "owner": "FormStep",
+          "routes": [
+            "/settings/site"
+          ],
+          "kind": "actionButton",
+          "tag": "button"
+        },
+        {
+          "id": "cta:fc6de209f5bf03f1ca14",
+          "column": 15,
+          "file": "components/features/site/editor/SiteEditorSections.tsx",
+          "line": 603,
+          "owner": "FormStep",
+          "routes": [
+            "/settings/site"
+          ],
+          "kind": "actionButton",
+          "tag": "button"
+        },
+        {
+          "id": "cta:262a15aabc6496f1ca04",
           "column": 11,
           "file": "components/features/site/editor/SiteEditorSections.tsx",
-          "line": 562,
+          "line": 710,
           "owner": "AboutStep",
           "routes": [
             "/settings/site"
@@ -35585,10 +35752,10 @@
           "tag": "button"
         },
         {
-          "id": "cta:132ebd9a815f2c2585e6",
+          "id": "cta:f4e833789cffb8979c91",
           "column": 17,
           "file": "components/features/site/editor/SiteEditorSections.tsx",
-          "line": 581,
+          "line": 729,
           "owner": "AboutStep",
           "routes": [
             "/settings/site"
@@ -35597,10 +35764,10 @@
           "tag": "button"
         },
         {
-          "id": "cta:4faba5c21122ce5f1729",
+          "id": "cta:7ebdb6d6bc411ce555f7",
           "column": 17,
           "file": "components/features/site/editor/SiteEditorSections.tsx",
-          "line": 582,
+          "line": 730,
           "owner": "AboutStep",
           "routes": [
             "/settings/site"
@@ -35609,10 +35776,10 @@
           "tag": "button"
         },
         {
-          "id": "cta:dafac784be1f54a201f2",
+          "id": "cta:03f7664dd3de449fd9bc",
           "column": 15,
           "file": "components/features/site/editor/SiteEditorSections.tsx",
-          "line": 592,
+          "line": 740,
           "owner": "AboutStep",
           "routes": [
             "/settings/site"
@@ -35621,10 +35788,10 @@
           "tag": "button"
         },
         {
-          "id": "cta:3eff3d4b17cca732c8ff",
+          "id": "cta:8ce4193247bbbf4f9cc0",
           "column": 15,
           "file": "components/features/site/editor/SiteEditorSections.tsx",
-          "line": 689,
+          "line": 923,
           "owner": "SeoStep",
           "routes": [
             "/settings/site"
@@ -35633,10 +35800,22 @@
           "tag": "button"
         },
         {
-          "id": "cta:954df7b78c63843d3e53",
+          "id": "cta:3e0e2c78a7e89cf81136",
           "column": 17,
           "file": "components/features/site/editor/SiteEditorSections.tsx",
-          "line": 709,
+          "line": 943,
+          "owner": "SeoStep",
+          "routes": [
+            "/settings/site"
+          ],
+          "kind": "actionButton",
+          "tag": "button"
+        },
+        {
+          "id": "cta:11b9b2ebe19f9152deb0",
+          "column": 18,
+          "file": "components/features/site/editor/SiteEditorSections.tsx",
+          "line": 954,
           "owner": "SeoStep",
           "routes": [
             "/settings/site"
@@ -48226,10 +48405,10 @@
           "tag": "AlertDialogAction"
         },
         {
-          "id": "control:8d792808820b60856338",
+          "id": "control:544fadcf96c390a2501d",
           "column": 32,
           "file": "components/features/leads/CreateLeadDialog.tsx",
-          "line": 1108,
+          "line": 1135,
           "owner": "CreateLeadDialog",
           "routes": [
             "/agenda",
@@ -48286,10 +48465,10 @@
           "tag": "AlertDialogCancel"
         },
         {
-          "id": "control:43fa8185ed665e1169a8",
+          "id": "control:e53be14f2d42ecef5def",
           "column": 90,
           "file": "components/features/leads/CreateLeadDialog.tsx",
-          "line": 1108,
+          "line": 1135,
           "owner": "CreateLeadDialog",
           "routes": [
             "/agenda",
@@ -48476,10 +48655,10 @@
           "tag": "AlertDialogAction"
         },
         {
-          "id": "control:44426d7c7e6d31ed5988",
+          "id": "control:031820567a1a3ddac903",
           "column": 11,
           "file": "components/features/leads/LeadDetailDialog.tsx",
-          "line": 2032,
+          "line": 2034,
           "owner": "LeadDetailDialog",
           "routes": [
             "/crm/contacts",
@@ -50315,10 +50494,36 @@
           "tag": "AlertDialogAction"
         },
         {
-          "id": "control:8a48e459264e8363277c",
+          "id": "control:fab1cb5d69e516715d3e",
+          "column": 11,
+          "file": "components/features/site/editor/site-editor-ui.tsx",
+          "line": 309,
+          "owner": "useConfirm",
+          "routes": [
+            "/dashboard/site",
+            "/settings/site"
+          ],
+          "kind": "AlertDialogCancel",
+          "tag": "AlertDialogCancel"
+        },
+        {
+          "id": "control:f7158e04498011fa281a",
+          "column": 11,
+          "file": "components/features/site/editor/site-editor-ui.tsx",
+          "line": 310,
+          "owner": "useConfirm",
+          "routes": [
+            "/dashboard/site",
+            "/settings/site"
+          ],
+          "kind": "AlertDialogAction",
+          "tag": "AlertDialogAction"
+        },
+        {
+          "id": "control:eaca7d1f3f6452758d58",
           "column": 13,
           "file": "components/features/site/editor/SiteEditorScreen.tsx",
-          "line": 399,
+          "line": 491,
           "owner": "SiteEditor",
           "routes": [
             "/settings/site"
@@ -50327,10 +50532,34 @@
           "tag": "AlertDialogCancel"
         },
         {
-          "id": "control:2fb52321954fa5302147",
+          "id": "control:753a18390609b111d557",
           "column": 13,
           "file": "components/features/site/editor/SiteEditorScreen.tsx",
-          "line": 400,
+          "line": 492,
+          "owner": "SiteEditor",
+          "routes": [
+            "/settings/site"
+          ],
+          "kind": "AlertDialogAction",
+          "tag": "AlertDialogAction"
+        },
+        {
+          "id": "control:93182362b111c7dd06ce",
+          "column": 13,
+          "file": "components/features/site/editor/SiteEditorScreen.tsx",
+          "line": 510,
+          "owner": "SiteEditor",
+          "routes": [
+            "/settings/site"
+          ],
+          "kind": "AlertDialogCancel",
+          "tag": "AlertDialogCancel"
+        },
+        {
+          "id": "control:971855feea5c270c584c",
+          "column": 13,
+          "file": "components/features/site/editor/SiteEditorScreen.tsx",
+          "line": 511,
           "owner": "SiteEditor",
           "routes": [
             "/settings/site"
@@ -52172,7 +52401,7 @@
         }
       ]
     },
-    "digestSha256": "9b53c1dbbd5919c8c58763fcb7152379c2e125ab67da5555ccb890f4f492c891"
+    "digestSha256": "57acbd6af65e58ddc506d8bc651faf7e3f011f4bd9955bea510509342ea7648c"
   },
   "routes": [
     {
@@ -58503,6 +58732,64 @@
         "protected",
         "public"
       ],
+      "file": "components/features/leads/lead-form/LeadSearchCriteriaFields.tsx",
+      "routes": [
+        "/agenda",
+        "/automations",
+        "/crm/contacts",
+        "/crm/conversas",
+        "/crm/management",
+        "/crm/management/distribution/[id]/edit",
+        "/crm/management/distribution/new",
+        "/crm/management/teams/[id]/edit",
+        "/crm/management/teams/new",
+        "/crm/pipelines",
+        "/dashboard",
+        "/dashboard/site",
+        "/financeiro",
+        "/financeiro/comissoes",
+        "/financeiro/contas",
+        "/financeiro/contratos",
+        "/financeiro/contratos/[id]",
+        "/financeiro/corretor",
+        "/financeiro/dre",
+        "/financeiro/relatorios",
+        "/gamificacao",
+        "/help/[slug]",
+        "/inicio",
+        "/marketing",
+        "/notifications",
+        "/properties",
+        "/properties/[id]",
+        "/properties/[id]/edit",
+        "/properties/condominiums",
+        "/properties/developments",
+        "/properties/developments/[id]",
+        "/properties/launches",
+        "/properties/locations",
+        "/properties/map",
+        "/properties/new",
+        "/properties/owners",
+        "/properties/ready",
+        "/properties/rentals",
+        "/properties/search",
+        "/properties/settings",
+        "/properties/third-party",
+        "/settings",
+        "/settings/integrations/meta",
+        "/settings/integrations/meta-marketing",
+        "/settings/integrations/whatsapp",
+        "/settings/site",
+        "/settings/users/[id]",
+        "/suporte",
+        "/suporte/[slug]"
+      ]
+    },
+    {
+      "access": [
+        "protected",
+        "public"
+      ],
       "file": "components/features/leads/LeadAttachmentRecovery.tsx",
       "routes": [
         "/agenda",
@@ -61434,6 +61721,22 @@
         "publicSite"
       ],
       "file": "components/features/public-site/editorial/EditorialSpotlight.tsx",
+      "routes": [
+        "/",
+        "/contato",
+        "/favoritos",
+        "/imoveis/[[...path]]",
+        "/imovel/[code]",
+        "/sites/[slug]/[[...path]]",
+        "/sobre"
+      ]
+    },
+    {
+      "access": [
+        "public",
+        "publicSite"
+      ],
+      "file": "components/features/public-site/extra-social-icons.tsx",
       "routes": [
         "/",
         "/contato",
@@ -68086,38 +68389,38 @@
       "asChildButtonsWithUnrecognizedChild": 0,
       "asChildPrimitiveControlsExcluded": 101,
       "asChildPrimitiveControlsWithUnrecognizedChild": 3,
-      "ctasAll": 1892,
+      "ctasAll": 1898,
       "ctasByKind": {
-        "actionButton": 1646,
+        "actionButton": 1652,
         "external": 7,
-        "internal": 47,
+        "internal": 46,
         "internalDynamic": 124,
-        "unknownDynamic": 68
+        "unknownDynamic": 69
       },
       "forms": 57,
       "formsRouteReachable": 57,
       "formsWithoutLocalSubmitContract": 0,
-      "internalCtas": 1817,
-      "internalCtasRouteReachable": 1727,
-      "overlays": 261,
+      "internalCtas": 1822,
+      "internalCtasRouteReachable": 1732,
+      "overlays": 263,
       "overlaysByKind": {
-        "alertDialog": 75,
+        "alertDialog": 77,
         "dialog": 97,
         "dropdownMenu": 33,
         "popover": 41,
         "sheet": 15
       },
-      "overlaysRouteReachable": 246,
-      "supplementalControls": 302,
+      "overlaysRouteReachable": 248,
+      "supplementalControls": 306,
       "supplementalControlsByKind": {
-        "AlertDialogAction": 69,
-        "AlertDialogCancel": 72,
+        "AlertDialogAction": 71,
+        "AlertDialogCancel": 74,
         "DropdownMenuItem": 104,
         "DropdownMenuRadioItem": 1,
         "DropdownMenuSubTrigger": 1,
         "TabsTrigger": 55
       },
-      "supplementalControlsRouteReachable": 289
+      "supplementalControlsRouteReachable": 293
     }
   },
   "qaDenominators": {
@@ -68126,9 +68429,9 @@
     "protectedAccessChecksThreePersonas": 204,
     "renderableRouteViewportChecksDesktopAndMobile": 178,
     "routeReachableFormImplementations": 57,
-    "routeReachableInternalCtaImplementations": 1727,
-    "routeReachableOverlayImplementations": 246,
-    "routeReachableSupplementalOverlayAndTabControls": 289
+    "routeReachableInternalCtaImplementations": 1732,
+    "routeReachableOverlayImplementations": 248,
+    "routeReachableSupplementalOverlayAndTabControls": 293
   },
   "diagnostics": {
     "formsWithoutLocalSubmitContract": [],

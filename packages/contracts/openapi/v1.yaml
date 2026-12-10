@@ -3702,6 +3702,130 @@ paths:
           $ref: "#/components/responses/APIError"
         "404":
           $ref: "#/components/responses/APIError"
+  /v1/leads/{id}/search-criteria:
+    get:
+      summary: Read what the lead is looking for
+      description: Property type, city, neighborhood, maximum value and minimum room counts. Follows the same visibility as reading the lead; a lead without saved criteria returns empty values.
+      parameters:
+        - $ref: "#/components/parameters/OrganizationIdHeader"
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: Saved search criteria of the lead.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    type: object
+                    required: [criteria]
+                    properties:
+                      criteria:
+                        type: object
+                        properties:
+                          tipo:
+                            type: string
+                          cidade:
+                            type: string
+                          bairro:
+                            type: string
+                          valor_max:
+                            type: integer
+                          quartos:
+                            type: integer
+                          suites:
+                            type: integer
+                          banheiros:
+                            type: integer
+                          vagas:
+                            type: integer
+        "403":
+          $ref: "#/components/responses/APIError"
+        "404":
+          $ref: "#/components/responses/APIError"
+    put:
+      summary: Save what the lead is looking for
+      description: Replaces the saved criteria. Requires operating the lead.
+      parameters:
+        - $ref: "#/components/parameters/OrganizationIdHeader"
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [criteria]
+              properties:
+                criteria:
+                  type: object
+                  properties:
+                    tipo:
+                      type: string
+                    cidade:
+                      type: string
+                    bairro:
+                      type: string
+                    valor_max:
+                      type: integer
+                    quartos:
+                      type: integer
+                    suites:
+                      type: integer
+                    banheiros:
+                      type: integer
+                    vagas:
+                      type: integer
+      responses:
+        "200":
+          description: Search criteria after the save.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    type: object
+                    required: [criteria]
+                    properties:
+                      criteria:
+                        type: object
+                        properties:
+                          tipo:
+                            type: string
+                          cidade:
+                            type: string
+                          bairro:
+                            type: string
+                          valor_max:
+                            type: integer
+                          quartos:
+                            type: integer
+                          suites:
+                            type: integer
+                          banheiros:
+                            type: integer
+                          vagas:
+                            type: integer
+        "400":
+          $ref: "#/components/responses/APIError"
+        "403":
+          $ref: "#/components/responses/APIError"
+        "404":
+          $ref: "#/components/responses/APIError"
   /v1/leads/{id}/redistribute:
     post:
       summary: Assign a lead using the active round-robin queue
@@ -5285,6 +5409,75 @@ paths:
         "413":
           $ref: "#/components/responses/APIError"
         "429":
+          $ref: "#/components/responses/APIError"
+  /v1/public/site/extras:
+    get:
+      summary: Read the public-site options of an organization
+      description: Lead form fields and questions, WhatsApp button, home sections, extra social links and map switch. Organizations that never saved options receive the defaults.
+      security: []
+      parameters:
+        - name: organization_id
+          in: query
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: Public-site options.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    $ref: "#/components/schemas/SiteExtras"
+        "400":
+          $ref: "#/components/responses/APIError"
+  /v1/site/extras:
+    get:
+      summary: Read the site options the organization edits in Settings
+      parameters:
+        - $ref: "#/components/parameters/OrganizationIdHeader"
+      responses:
+        "200":
+          description: Site options, or the defaults when none were saved.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    $ref: "#/components/schemas/SiteExtras"
+        "403":
+          $ref: "#/components/responses/APIError"
+    put:
+      summary: Save the site options
+      description: Replaces the saved options after normalizing them.
+      parameters:
+        - $ref: "#/components/parameters/OrganizationIdHeader"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SiteExtras"
+      responses:
+        "200":
+          description: Site options after the save.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    $ref: "#/components/schemas/SiteExtras"
+        "400":
+          $ref: "#/components/responses/APIError"
+        "403":
           $ref: "#/components/responses/APIError"
   /v1/public/site/contact:
     post:
@@ -10346,6 +10539,61 @@ components:
           schema:
             $ref: "#/components/schemas/ChavesNaMaoHomologationRequiredErrorEnvelope"
   schemas:
+    SiteExtras:
+      type: object
+      properties:
+        lead_form:
+          type: object
+          properties:
+            fields:
+              type: object
+              additionalProperties:
+                type: string
+            questions:
+              type: array
+              items:
+                type: object
+                required: [id, label, type]
+                properties:
+                  id:
+                    type: string
+                  label:
+                    type: string
+                  type:
+                    type: string
+                  options:
+                    type: array
+                    items:
+                      type: string
+                  required:
+                    type: boolean
+            success_message:
+              type: string
+        whatsapp_button:
+          type: object
+          properties:
+            enabled:
+              type: boolean
+            ask_first:
+              type: boolean
+            message:
+              type: string
+        home_sections:
+          type: array
+          items:
+            type: object
+            required: [id, "on"]
+            properties:
+              id:
+                type: string
+              "on":
+                type: boolean
+        social:
+          type: object
+          additionalProperties:
+            type: string
+        show_map:
+          type: boolean
     PropertyPortfolioType:
       type: string
       enum: [ready, launch, third_party]
