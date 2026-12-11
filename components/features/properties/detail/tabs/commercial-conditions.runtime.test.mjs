@@ -26,6 +26,7 @@ function load(relative, dependencies = {}) {
 }
 const display = load("../../property-display.ts");
 const fields = load("../../property-ui.tsx", {
+  "lucide-react": new Proxy({}, { get: () => node }),
   "@/components/features/marketing/marketing-ui": { PANEL_SOFT: "" },
   "@/components/ui/avatar": { Avatar: node, AvatarFallback: node, AvatarImage: node },
   "@/components/ui/tooltip": { Tooltip: node, TooltipContent: node, TooltipProvider: node, TooltipTrigger: node },

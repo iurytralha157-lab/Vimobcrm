@@ -473,7 +473,7 @@ test("lancamentos reutilizam o catalogo de imoveis com modalidade predefinida", 
   assert.ok(catalogSource.includes('preset === "launches"'));
   assert.ok(presetsSource.includes('tipo_de_negocio: "Lançamento"'));
   assert.ok(catalogSource.includes('? "developments"'));
-  assert.ok(catalogSource.includes('isLaunchCatalog ? "imóveis em lançamento"'));
+  assert.ok(catalogSource.includes('? "Buscar imóveis em lançamento"'));
 });
 
 test("configuracoes de imoveis vivem no dominio e o link antigo redireciona", () => {

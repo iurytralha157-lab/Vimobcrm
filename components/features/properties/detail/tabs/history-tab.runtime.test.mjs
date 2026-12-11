@@ -19,7 +19,7 @@ const dependencies = {
   "@/components/ui/skeleton": { Skeleton: node },
   "@/lib/property-display-utils": { formatPropertyDate: () => "15/11/2026" },
   "@/lib/utils": { cn: (...values) => values.filter(Boolean).join(" ") },
-  "../../property-ui": { PROPERTY_SECONDARY_BUTTON_CLASS: "", PropertyChipTabs: () => null, PropertyFieldGrid: () => null, filledFields: () => [] },
+  "../../property-ui": { Panel: node, PROPERTY_SECONDARY_BUTTON_CLASS: "", PropertyChipTabs: () => null, PropertyFieldGrid: () => null, filledFields: () => [] },
   "../property-workspace-model": { HISTORY_CATEGORY_LABELS: { registration: "Cadastro" }, KEY_MOVEMENT_LABELS: {}, hasField: () => false, historyCategory: () => "registration" },
 };
 const compiled = ts.transpileModule(readFileSync(new URL("./HistoryTab.tsx", import.meta.url), "utf8"), {
