@@ -153,8 +153,7 @@ import {
   catalogLocationIdForMutation,
   catalogLocationsOnly,
 } from "./property-locations/model";
-import { PropertyFormBody, PropertyFormHeader, PropertyFormPage } from "@/components/features/properties/property-form/PropertyFormPage";
-import { B, B_P, Badge, SS } from "@/components/features/site/editor/site-editor-ui";
+import { PROPERTY_FORM_BUTTON as B, PROPERTY_FORM_HELP as SS, PROPERTY_FORM_NOTE_BADGE, PROPERTY_FORM_PRIMARY_BUTTON as B_P, PropertyFormBody, PropertyFormHeader, PropertyFormPage } from "@/components/features/properties/property-form/PropertyFormPage";
 import {
   dealForPortfolioType,
   getPortfolioLocks,
@@ -1917,7 +1916,7 @@ export default function PropertyForm() {
           title={pageTitle}
           subtitle={isEditing ? [property?.code, property?.title].filter(Boolean).join(" · ") || undefined : "Preencha as seções e cadastre o imóvel na carteira"}
         >
-          {hasDraft && !isEditing ? <Badge tone="g" dot={false}>Rascunho restaurado</Badge> : null}
+          {hasDraft && !isEditing ? <span className={PROPERTY_FORM_NOTE_BADGE}>Rascunho restaurado</span> : null}
           {hasUnsavedChanges ? <span className={cn(SS, "!text-[#b3330f] dark:!text-[#ff8a73] max-[760px]:basis-full")}>Alterações não salvas</span> : null}
           {isEditing && property ? (
             <button type="button" className={cn(B, "max-[760px]:hidden")} onClick={() => setHistoryOpen(true)}>

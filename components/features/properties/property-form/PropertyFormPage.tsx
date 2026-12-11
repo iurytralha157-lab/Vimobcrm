@@ -3,11 +3,23 @@
 import type { KeyboardEvent, ReactNode } from "react";
 import type { LucideIcon } from "lucide-react";
 
-import { SI, SS } from "@/components/features/site/editor/site-editor-ui";
 import { AppLayout } from "@/components/shared/layout/AppLayout";
 import { cn } from "@/lib/utils";
 
 import styles from "./property-form-fields.module.css";
+
+/*
+ * Same values as the pieces of Configurações › Site (site/editor/site-editor-ui).
+ * They are repeated here because one feature may not import another feature's internals.
+ */
+const SI = "flex h-7 w-7 shrink-0 items-center justify-center rounded-[6px] bg-[rgba(255,69,41,.5)] font-normal text-white";
+export const PROPERTY_FORM_HELP = "m-0 text-[10px] text-[#666] dark:text-[var(--app-text-secondary)]";
+const SS = PROPERTY_FORM_HELP;
+export const PROPERTY_FORM_BUTTON =
+  "inline-flex h-[34px] cursor-pointer items-center justify-center gap-[6px] whitespace-nowrap rounded-[6px] border-0 bg-[rgba(15,23,42,.06)] px-[13px] text-[12px] font-light text-[#151515] no-underline disabled:cursor-not-allowed dark:bg-white/[.08] dark:text-[var(--app-text-primary)]";
+export const PROPERTY_FORM_PRIMARY_BUTTON = cn(PROPERTY_FORM_BUTTON, "bg-[#ff4529] font-normal text-white dark:bg-[#ff4529] dark:text-white");
+export const PROPERTY_FORM_NOTE_BADGE =
+  "inline-flex h-5 items-center whitespace-nowrap rounded-[6px] bg-[rgba(15,23,42,.06)] px-2 text-[10px] font-normal text-[#5c5c5c] dark:bg-white/[.08] dark:text-[var(--app-text-secondary)]";
 
 export type PropertyFormPageTab = {
   value: string;

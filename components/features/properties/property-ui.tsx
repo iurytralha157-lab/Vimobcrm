@@ -11,6 +11,9 @@ import {
 } from "@/components/ui/tooltip";
 import { cn } from "@/lib/utils";
 
+/** Soft grey fill of the small blocks inside a panel. */
+export const PROPERTY_SOFT_BLOCK = PANEL_SOFT;
+
 export type PropertyChipTone = "surface" | "neutral" | "success" | "warning" | "danger" | "primary";
 
 const CHIP_TONES: Record<PropertyChipTone, string> = {

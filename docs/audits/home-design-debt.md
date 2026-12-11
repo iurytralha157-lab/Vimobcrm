@@ -8,12 +8,12 @@ Ele prioriza candidatos a revisão; não substitui inspeção renderizada. Cores
 
 - Arquivos analisados: 719
 - Arquivos com achados: 102
-- Achados: 509
+- Achados: 518
 - Arquivos protegidos/mistos com achados: 91
-- Achados alcançáveis pelo CRM protegido: 493
-- Distribuição por superfície: protected-only 371, protected-and-public 122, public-only 14, infraestrutura 2
-- P1: 347
-- P2: 126
+- Achados alcançáveis pelo CRM protegido: 502
+- Distribuição por superfície: protected-only 380, protected-and-public 122, public-only 14, infraestrutura 2
+- P1: 354
+- P2: 128
 - P3: 36
 
 ## Regras
@@ -24,8 +24,8 @@ Ele prioriza candidatos a revisão; não substitui inspeção renderizada. Cores
 | P2 | Sombra fora do padrão | 7 | Blocos Home não usam sombra; validar se a elevação é realmente necessária. |
 | P1 | Raio acima de 8px | 54 | Blocos usam 8px; controles 6px; microelementos 4px. |
 | P1 | Tipografia pesada | 4 | Texto normal usa 300; títulos usam 400. |
-| P1 | Cor hardcoded | 277 | Usar tokens --app-* ou cores semânticas do domínio. |
-| P2 | Superfície branca/preta fixa | 116 | Usar --app-surface-solid, --app-surface-soft ou --app-surface-hover. |
+| P1 | Cor hardcoded | 284 | Usar tokens --app-* ou cores semânticas do domínio. |
+| P2 | Superfície branca/preta fixa | 118 | Usar --app-surface-solid, --app-surface-soft ou --app-surface-hover. |
 | P2 | Movimento agressivo | 0 | Remover scale/translate decorativo de cards e ações operacionais. |
 | P3 | Caixa alta/tracking | 36 | Preferir texto natural em 10–12px e peso 300. |
 | P2 | Blur no painel | 3 | O overlay pode escurecer; o painel deve usar superfície sólida. |
@@ -41,9 +41,9 @@ Ele prioriza candidatos a revisão; não substitui inspeção renderizada. Cores
 | `components/features/schedule/event-sheet/event-form-ui.tsx` | 147 | 42 | hardcoded-color: 32, uppercase-tracking: 1, hardcoded-surface: 9 |
 | `components/features/schedule/event-sheet/EventFormSections.tsx` | 141 | 43 | hardcoded-color: 26, hardcoded-surface: 14, uppercase-tracking: 1, heavy-shadow: 2 |
 | `components/features/site/editor/SiteEditorScreen.tsx` | 90 | 28 | hardcoded-color: 17, hardcoded-surface: 11 |
+| `components/features/properties/property-form/PropertyFormPage.tsx` | 72 | 23 | hardcoded-color: 13, hardcoded-surface: 10 |
 | `components/features/site/editor/SiteEditorLists.tsx` | 66 | 19 | hardcoded-color: 14, hardcoded-surface: 5 |
 | `components/features/site/editor/SiteEditorPreview.tsx` | 58 | 15 | hardcoded-color: 14, hardcoded-surface: 1 |
-| `components/features/properties/property-form/PropertyFormPage.tsx` | 40 | 14 | hardcoded-color: 6, hardcoded-surface: 8 |
 | `components/shared/SearchableTagPicker.tsx` | 40 | 11 | hardcoded-color: 9, hardcoded-surface: 2 |
 | `components/features/marketing/MarketingScopeFilters.tsx` | 30 | 8 | oversized-radius: 2, hardcoded-color: 6 |
 | `components/features/properties/PropertyFormScreen.tsx` | 30 | 8 | hardcoded-color: 7, hardcoded-surface: 1 |
@@ -96,9 +96,9 @@ Ele prioriza candidatos a revisão; não substitui inspeção renderizada. Cores
 | `components/features/schedule/event-sheet/event-form-ui.tsx` | 147 | 42 | hardcoded-color: 32, uppercase-tracking: 1, hardcoded-surface: 9 |
 | `components/features/schedule/event-sheet/EventFormSections.tsx` | 141 | 43 | hardcoded-color: 26, hardcoded-surface: 14, uppercase-tracking: 1, heavy-shadow: 2 |
 | `components/features/site/editor/SiteEditorScreen.tsx` | 90 | 28 | hardcoded-color: 17, hardcoded-surface: 11 |
+| `components/features/properties/property-form/PropertyFormPage.tsx` | 72 | 23 | hardcoded-color: 13, hardcoded-surface: 10 |
 | `components/features/site/editor/SiteEditorLists.tsx` | 66 | 19 | hardcoded-color: 14, hardcoded-surface: 5 |
 | `components/features/site/editor/SiteEditorPreview.tsx` | 58 | 15 | hardcoded-color: 14, hardcoded-surface: 1 |
-| `components/features/properties/property-form/PropertyFormPage.tsx` | 40 | 14 | hardcoded-color: 6, hardcoded-surface: 8 |
 | `components/shared/SearchableTagPicker.tsx` | 40 | 11 | hardcoded-color: 9, hardcoded-surface: 2 |
 | `components/features/marketing/MarketingScopeFilters.tsx` | 30 | 8 | oversized-radius: 2, hardcoded-color: 6 |
 | `components/features/properties/PropertyFormScreen.tsx` | 30 | 8 | hardcoded-color: 7, hardcoded-surface: 1 |

@@ -2,7 +2,6 @@
 
 import { BedDouble, Car, Bath, MapPin, Ruler } from "lucide-react";
 
-import { PANEL_SOFT } from "@/components/features/marketing/marketing-ui";
 import type { PropertyWorkspaceOffer } from "@/lib/validation";
 import { cn } from "@/lib/utils";
 
@@ -16,6 +15,7 @@ import {
   propertyStatusKind,
 } from "../property-display";
 import {
+  PROPERTY_SOFT_BLOCK,
   PersonAvatar,
   PropertyChip,
   PropertyTile,
@@ -68,7 +68,7 @@ export function PropertyWorkspaceSummary({
   ownerName: string | null;
 }) {
   const statusKind = propertyStatusKind(property.status);
-  const softTile = cn("rounded-[8px] px-3 py-2", PANEL_SOFT);
+  const softTile = cn("rounded-[8px] px-3 py-2", PROPERTY_SOFT_BLOCK);
   const price = primaryOffer?.price ?? property.preco ?? property.valor_locacao;
   const area = property.area_util || property.area_total;
   const perSquareMeter = pricePerSquareMeter(price, area);
