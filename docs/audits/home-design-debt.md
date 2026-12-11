@@ -7,13 +7,13 @@ Ele prioriza candidatos a revisão; não substitui inspeção renderizada. Cores
 ## Resumo
 
 - Arquivos analisados: 719
-- Arquivos com achados: 103
-- Achados: 477
-- Arquivos protegidos/mistos com achados: 92
-- Achados alcançáveis pelo CRM protegido: 461
-- Distribuição por superfície: protected-only 339, protected-and-public 122, public-only 14, infraestrutura 2
-- P1: 331
-- P2: 110
+- Arquivos com achados: 102
+- Achados: 509
+- Arquivos protegidos/mistos com achados: 91
+- Achados alcançáveis pelo CRM protegido: 493
+- Distribuição por superfície: protected-only 371, protected-and-public 122, public-only 14, infraestrutura 2
+- P1: 347
+- P2: 126
 - P3: 36
 
 ## Regras
@@ -21,11 +21,11 @@ Ele prioriza candidatos a revisão; não substitui inspeção renderizada. Cores
 | Prioridade | Regra | Quantidade | Direção |
 | --- | --- | ---: | --- |
 | P1 | Sombra forte | 12 | Usar shadow-none ou a sombra sutil dos pop-ups globais. |
-| P2 | Sombra fora do padrão | 8 | Blocos Home não usam sombra; validar se a elevação é realmente necessária. |
-| P1 | Raio acima de 8px | 63 | Blocos usam 8px; controles 6px; microelementos 4px. |
+| P2 | Sombra fora do padrão | 7 | Blocos Home não usam sombra; validar se a elevação é realmente necessária. |
+| P1 | Raio acima de 8px | 54 | Blocos usam 8px; controles 6px; microelementos 4px. |
 | P1 | Tipografia pesada | 4 | Texto normal usa 300; títulos usam 400. |
-| P1 | Cor hardcoded | 252 | Usar tokens --app-* ou cores semânticas do domínio. |
-| P2 | Superfície branca/preta fixa | 99 | Usar --app-surface-solid, --app-surface-soft ou --app-surface-hover. |
+| P1 | Cor hardcoded | 277 | Usar tokens --app-* ou cores semânticas do domínio. |
+| P2 | Superfície branca/preta fixa | 116 | Usar --app-surface-solid, --app-surface-soft ou --app-surface-hover. |
 | P2 | Movimento agressivo | 0 | Remover scale/translate decorativo de cards e ações operacionais. |
 | P3 | Caixa alta/tracking | 36 | Preferir texto natural em 10–12px e peso 300. |
 | P2 | Blur no painel | 3 | O overlay pode escurecer; o painel deve usar superfície sólida. |
@@ -43,14 +43,18 @@ Ele prioriza candidatos a revisão; não substitui inspeção renderizada. Cores
 | `components/features/site/editor/SiteEditorScreen.tsx` | 90 | 28 | hardcoded-color: 17, hardcoded-surface: 11 |
 | `components/features/site/editor/SiteEditorLists.tsx` | 66 | 19 | hardcoded-color: 14, hardcoded-surface: 5 |
 | `components/features/site/editor/SiteEditorPreview.tsx` | 58 | 15 | hardcoded-color: 14, hardcoded-surface: 1 |
+| `components/features/properties/property-form/PropertyFormPage.tsx` | 40 | 14 | hardcoded-color: 6, hardcoded-surface: 8 |
 | `components/shared/SearchableTagPicker.tsx` | 40 | 11 | hardcoded-color: 9, hardcoded-surface: 2 |
 | `components/features/marketing/MarketingScopeFilters.tsx` | 30 | 8 | oversized-radius: 2, hardcoded-color: 6 |
+| `components/features/properties/PropertyFormScreen.tsx` | 30 | 8 | hardcoded-color: 7, hardcoded-surface: 1 |
 | `components/features/schedule/EventSheet.tsx` | 29 | 10 | heavy-shadow: 1, oversized-radius: 1, hardcoded-color: 3, hardcoded-surface: 5 |
+| `components/features/properties/property-form/sections/PortfolioFields.tsx` | 22 | 7 | hardcoded-color: 4, hardcoded-surface: 3 |
 | `components/features/properties/PropertySettingsScreen.tsx` | 21 | 7 | oversized-radius: 7 |
 | `components/features/site/DnsVerificationStatus.tsx` | 20 | 6 | hardcoded-color: 4, hardcoded-surface: 2 |
 | `components/features/integrations/MetaFormConfigDialog.tsx` | 17 | 7 | uppercase-tracking: 2, hardcoded-color: 2, hardcoded-surface: 2, oversized-radius: 1 |
 | `components/features/home/HomePublicationCarousel.tsx` | 16 | 8 | hardcoded-surface: 5, panel-blur: 3 |
 | `components/features/marketing/MarketingSocialTab.tsx` | 16 | 6 | oversized-radius: 1, uppercase-tracking: 1, heavy-shadow: 1, hardcoded-color: 1, hardcoded-surface: 2 |
+| `components/features/properties/FeatureSelector.tsx` | 16 | 5 | hardcoded-color: 3, hardcoded-surface: 2 |
 | `components/features/site/DomainConnectionGuide.tsx` | 16 | 5 | hardcoded-color: 3, hardcoded-surface: 2 |
 | `components/features/marketing/marketing-ui.tsx` | 14 | 4 | oversized-radius: 2, hardcoded-color: 2 |
 | `components/features/site/SiteAnalyticsTab.tsx` | 12 | 4 | oversized-radius: 4 |
@@ -62,13 +66,15 @@ Ele prioriza candidatos a revisão; não substitui inspeção renderizada. Cores
 | `components/features/schedule/dashboard/AgendaDashboard.tsx` | 9 | 3 | oversized-radius: 3 |
 | `components/features/dashboard/LeadDistributionSection.tsx` | 8 | 4 | uppercase-tracking: 2, oversized-radius: 2 |
 | `components/features/site/VisitorMap.tsx` | 8 | 4 | medium-shadow: 4 |
+| `components/features/properties/property-form/sections/StructureSection.tsx` | 8 | 3 | hardcoded-color: 1, hardcoded-surface: 2 |
+| `components/features/properties/property-form/PropertyFormFields.tsx` | 8 | 2 | hardcoded-color: 2 |
 | `components/features/leads/SdrDistributionButton.tsx` | 7 | 5 | medium-shadow: 2, uppercase-tracking: 3 |
 | `components/features/admin/home-publications/PublicationImageField.tsx` | 6 | 2 | hardcoded-color: 1, hardcoded-surface: 1 |
 | `components/features/dashboard/DashboardKpis.tsx` | 6 | 2 | oversized-radius: 2 |
 | `components/features/dashboard/DashboardScreen.tsx` | 6 | 2 | oversized-radius: 2 |
 | `components/features/integrations/marketing-connections/MarketingConnectionsScreen.tsx` | 6 | 2 | oversized-radius: 2 |
 | `components/features/marketing/MarketingMediaTab.tsx` | 6 | 2 | hardcoded-color: 1, hardcoded-surface: 1 |
-| `components/features/properties/detail/PropertyAssetManager.tsx` | 6 | 2 | oversized-radius: 2 |
+| `components/features/properties/property-form/sections/ValuesSection.tsx` | 6 | 2 | hardcoded-color: 1, hardcoded-surface: 1 |
 | `components/features/whatsapp/ScrollToLatestButton.tsx` | 6 | 2 | heavy-shadow: 1, hardcoded-surface: 1 |
 | `components/features/contacts/contacts-screen/ContactsLeadActionDialog.tsx` | 4 | 2 | oversized-radius: 1, uppercase-tracking: 1 |
 | `components/features/schedule/CalendarView.tsx` | 4 | 2 | hardcoded-surface: 2 |
@@ -79,13 +85,7 @@ Ele prioriza candidatos a revisão; não substitui inspeção renderizada. Cores
 | `components/features/contacts/contacts-screen/ContactsList.tsx` | 4 | 1 | hardcoded-color: 1 |
 | `components/features/leads/lead-detail/LeadTagPickerContent.tsx` | 4 | 1 | hardcoded-color: 1 |
 | `components/features/leads/LeadCard.tsx` | 4 | 1 | hardcoded-color: 1 |
-| `components/features/schedule/dashboard/AgendaDailyChart.tsx` | 4 | 1 | heavy-shadow: 1 |
-| `components/features/settings/UserPermissionsScreen.tsx` | 4 | 1 | heavy-shadow: 1 |
-| `components/features/whatsapp/conversations/ConversationFilters.tsx` | 4 | 1 | hardcoded-color: 1 |
-| `components/features/whatsapp/conversations/ConversationLeadBadges.tsx` | 4 | 1 | hardcoded-color: 1 |
-| `components/features/whatsapp/conversations/ConversationLeadTagBar.tsx` | 4 | 1 | hardcoded-color: 1 |
-| `components/shared/layout/AccessValidationNotice.tsx` | 4 | 1 | hardcoded-color: 1 |
-| `components/features/leads/lead-detail/LeadOriginPanel.tsx` | 3 | 3 | uppercase-tracking: 3 |
+| `components/features/properties/property-form/sections/OwnerSection.tsx` | 4 | 1 | hardcoded-color: 1 |
 
 ### Todas as superfícies
 
@@ -98,14 +98,18 @@ Ele prioriza candidatos a revisão; não substitui inspeção renderizada. Cores
 | `components/features/site/editor/SiteEditorScreen.tsx` | 90 | 28 | hardcoded-color: 17, hardcoded-surface: 11 |
 | `components/features/site/editor/SiteEditorLists.tsx` | 66 | 19 | hardcoded-color: 14, hardcoded-surface: 5 |
 | `components/features/site/editor/SiteEditorPreview.tsx` | 58 | 15 | hardcoded-color: 14, hardcoded-surface: 1 |
+| `components/features/properties/property-form/PropertyFormPage.tsx` | 40 | 14 | hardcoded-color: 6, hardcoded-surface: 8 |
 | `components/shared/SearchableTagPicker.tsx` | 40 | 11 | hardcoded-color: 9, hardcoded-surface: 2 |
 | `components/features/marketing/MarketingScopeFilters.tsx` | 30 | 8 | oversized-radius: 2, hardcoded-color: 6 |
+| `components/features/properties/PropertyFormScreen.tsx` | 30 | 8 | hardcoded-color: 7, hardcoded-surface: 1 |
 | `components/features/schedule/EventSheet.tsx` | 29 | 10 | heavy-shadow: 1, oversized-radius: 1, hardcoded-color: 3, hardcoded-surface: 5 |
+| `components/features/properties/property-form/sections/PortfolioFields.tsx` | 22 | 7 | hardcoded-color: 4, hardcoded-surface: 3 |
 | `components/features/properties/PropertySettingsScreen.tsx` | 21 | 7 | oversized-radius: 7 |
 | `components/features/site/DnsVerificationStatus.tsx` | 20 | 6 | hardcoded-color: 4, hardcoded-surface: 2 |
 | `components/features/integrations/MetaFormConfigDialog.tsx` | 17 | 7 | uppercase-tracking: 2, hardcoded-color: 2, hardcoded-surface: 2, oversized-radius: 1 |
 | `components/features/home/HomePublicationCarousel.tsx` | 16 | 8 | hardcoded-surface: 5, panel-blur: 3 |
 | `components/features/marketing/MarketingSocialTab.tsx` | 16 | 6 | oversized-radius: 1, uppercase-tracking: 1, heavy-shadow: 1, hardcoded-color: 1, hardcoded-surface: 2 |
+| `components/features/properties/FeatureSelector.tsx` | 16 | 5 | hardcoded-color: 3, hardcoded-surface: 2 |
 | `components/features/site/DomainConnectionGuide.tsx` | 16 | 5 | hardcoded-color: 3, hardcoded-surface: 2 |
 | `components/features/marketing/marketing-ui.tsx` | 14 | 4 | oversized-radius: 2, hardcoded-color: 2 |
 | `components/features/site/SiteAnalyticsTab.tsx` | 12 | 4 | oversized-radius: 4 |
@@ -118,6 +122,8 @@ Ele prioriza candidatos a revisão; não substitui inspeção renderizada. Cores
 | `components/features/schedule/dashboard/AgendaDashboard.tsx` | 9 | 3 | oversized-radius: 3 |
 | `components/features/dashboard/LeadDistributionSection.tsx` | 8 | 4 | uppercase-tracking: 2, oversized-radius: 2 |
 | `components/features/site/VisitorMap.tsx` | 8 | 4 | medium-shadow: 4 |
+| `components/features/properties/property-form/sections/StructureSection.tsx` | 8 | 3 | hardcoded-color: 1, hardcoded-surface: 2 |
+| `components/features/properties/property-form/PropertyFormFields.tsx` | 8 | 2 | hardcoded-color: 2 |
 | `components/features/public-site/editorial/EditorialGallery.tsx` | 8 | 2 | hardcoded-color: 2 |
 | `components/features/public-site/editorial/EditorialPages.tsx` | 8 | 2 | hardcoded-color: 2 |
 | `components/features/public-site/editorial/EditorialPropertyDetail.tsx` | 8 | 2 | hardcoded-color: 2 |
@@ -127,7 +133,7 @@ Ele prioriza candidatos a revisão; não substitui inspeção renderizada. Cores
 | `components/features/dashboard/DashboardScreen.tsx` | 6 | 2 | oversized-radius: 2 |
 | `components/features/integrations/marketing-connections/MarketingConnectionsScreen.tsx` | 6 | 2 | oversized-radius: 2 |
 | `components/features/marketing/MarketingMediaTab.tsx` | 6 | 2 | hardcoded-color: 1, hardcoded-surface: 1 |
-| `components/features/properties/detail/PropertyAssetManager.tsx` | 6 | 2 | oversized-radius: 2 |
+| `components/features/properties/property-form/sections/ValuesSection.tsx` | 6 | 2 | hardcoded-color: 1, hardcoded-surface: 1 |
 | `components/features/whatsapp/ScrollToLatestButton.tsx` | 6 | 2 | heavy-shadow: 1, hardcoded-surface: 1 |
 | `components/features/contacts/contacts-screen/ContactsLeadActionDialog.tsx` | 4 | 2 | oversized-radius: 1, uppercase-tracking: 1 |
 | `components/features/schedule/CalendarView.tsx` | 4 | 2 | hardcoded-surface: 2 |
@@ -135,9 +141,3 @@ Ele prioriza candidatos a revisão; não substitui inspeção renderizada. Cores
 | `components/features/chat/FloatingChatButton.tsx` | 4 | 1 | heavy-shadow: 1 |
 | `components/features/chat/FloatingConversationFilters.tsx` | 4 | 1 | heavy-shadow: 1 |
 | `components/features/contacts/ContactCard.tsx` | 4 | 1 | hardcoded-color: 1 |
-| `components/features/contacts/contacts-screen/ContactsList.tsx` | 4 | 1 | hardcoded-color: 1 |
-| `components/features/leads/lead-detail/LeadTagPickerContent.tsx` | 4 | 1 | hardcoded-color: 1 |
-| `components/features/leads/LeadCard.tsx` | 4 | 1 | hardcoded-color: 1 |
-| `components/features/marketing/MarketingTrendChart.tsx` | 4 | 1 | heavy-shadow: 1 |
-| `components/features/public-site/editorial/EditorialHome.tsx` | 4 | 1 | hardcoded-color: 1 |
-| `components/features/public-site/editorial/EditorialProperties.tsx` | 4 | 1 | hardcoded-color: 1 |

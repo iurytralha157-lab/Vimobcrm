@@ -16,12 +16,9 @@ import { AppLayout } from "@/components/shared/layout/AppLayout";
 import { ImageUploader } from "@/components/features/properties/ImageUploader";
 import { Button } from "@/components/ui/button";
 import { Tabs } from "@/components/ui/tabs";
-import { FormWizardLayout } from "@/components/shared/forms/FormWizardLayout";
-import { FORM_WIZARD_PRIMARY_BUTTON_CLASS_NAME, FORM_WIZARD_SECONDARY_BUTTON_CLASS_NAME } from "@/config/form-wizard";
 import { PropertyHistoryDialog } from "@/components/features/properties/PropertyHistoryDialog";
 import {
   Loader2,
-  Save,
   User,
   MapPin,
   Home,
@@ -33,8 +30,8 @@ import {
   Lock,
   Tag,
   AlertTriangle,
-  ChevronLeft,
-  ChevronRight,
+  Check,
+  History,
 } from "lucide-react";
 import {
   useProperty,
@@ -156,8 +153,8 @@ import {
   catalogLocationIdForMutation,
   catalogLocationsOnly,
 } from "./property-locations/model";
-import { PropertyFormDialog } from "@/components/features/properties/property-form/PropertyFormDialog";
-import { PropertyFormAside } from "@/components/features/properties/property-form/PropertyFormAside";
+import { PropertyFormBody, PropertyFormHeader, PropertyFormPage } from "@/components/features/properties/property-form/PropertyFormPage";
+import { B, B_P, Badge, SS } from "@/components/features/site/editor/site-editor-ui";
 import {
   dealForPortfolioType,
   getPortfolioLocks,
@@ -1759,24 +1756,6 @@ export default function PropertyForm() {
             <Button type="button" variant="outline" size="sm" disabled={isSaving} onClick={() => router.push("/properties")}>Abrir carteira</Button>
           </div>
         )}
-        {((isEditing && property) || (hasDraft && !isEditing)) && (
-          <div className="text-sm text-muted-foreground flex-shrink-0 flex items-center gap-2">
-            {isEditing && property && (
-              <span>
-                Código:{" "}
-                <span className="font-mono font-medium text-foreground">
-                  {property.code}
-                </span>
-              </span>
-            )}
-            {hasDraft && !isEditing && (
-              <span className="text-xs text-muted-foreground/80 bg-[var(--app-surface-soft)] px-2 py-0.5 rounded">
-                Rascunho restaurado
-              </span>
-            )}
-          </div>
-        )}
-
         {hasConcurrencyConflict && (
           <div
             role="alert"
@@ -1870,7 +1849,7 @@ export default function PropertyForm() {
   );
   if (mediaUploadFailure && createdPropertyId) {
     return (
-      <PropertyFormDialog title="Fotos pendentes" onClose={handleCancel} busy={isBusy}>
+      <PropertyFormPage title="Fotos pendentes">
         <form
           onSubmit={handleSubmit}
           className="mx-auto flex min-h-0 w-full max-w-4xl flex-1 flex-col gap-4 overflow-y-auto p-6"
@@ -1900,7 +1879,7 @@ export default function PropertyForm() {
               }
             />
             <div className="flex flex-wrap gap-2">
-              <Button type="submit" className={FORM_WIZARD_PRIMARY_BUTTON_CLASS_NAME} disabled={isBusy || isPreparingPhotos}>
+              <Button type="submit" className={B_P} disabled={isBusy || isPreparingPhotos}>
                 {isPersistingMedia && <Loader2 className="animate-spin" />}
                 Reenviar fotos
               </Button>
@@ -1916,15 +1895,13 @@ export default function PropertyForm() {
             </div>
           </div>
         </form>
-      </PropertyFormDialog>
+      </PropertyFormPage>
     );
   }
+  const pageTitle = isEditing ? "Editar imóvel" : "Novo imóvel";
+  const saveLabel = isEditing ? "Salvar alterações" : pendingCreation ? "Confirmar cadastro" : "Cadastrar imóvel";
   return (
-    <PropertyFormDialog
-      title={isEditing ? "Editar Imóvel" : "Novo Imóvel"}
-      onClose={handleCancel}
-      busy={isBusy}
-    >
+    <PropertyFormPage title={pageTitle}>
       <form
         data-tour="property-form"
         onSubmit={handleSubmit}
@@ -1933,42 +1910,40 @@ export default function PropertyForm() {
             ? "property-form-validation-summary"
             : undefined
         }
-        className="property-form-surface min-h-0 flex flex-1 flex-col gap-3 text-[12px] font-light [&_.app-card]:rounded-[8px] [&_.app-card-soft]:rounded-[6px] [&_button]:text-[12px] [&_button]:font-light [&_input]:rounded-[6px] [&_input]:text-[12px] [&_input]:font-light [&_label]:text-[12px] [&_label]:font-light [&_textarea]:rounded-[6px] [&_textarea]:text-[12px] [&_textarea]:font-light [&_[role=combobox]]:rounded-[6px] [&_[role=combobox]]:text-[12px] [&_[role=combobox]]:font-light"
+        className="property-form-surface flex h-full min-h-0 flex-col gap-3"
       >
+        <PropertyFormHeader
+          icon={Home}
+          title={pageTitle}
+          subtitle={isEditing ? [property?.code, property?.title].filter(Boolean).join(" · ") || undefined : "Preencha as seções e cadastre o imóvel na carteira"}
+        >
+          {hasDraft && !isEditing ? <Badge tone="g" dot={false}>Rascunho restaurado</Badge> : null}
+          {hasUnsavedChanges ? <span className={cn(SS, "!text-[#b3330f] dark:!text-[#ff8a73] max-[760px]:basis-full")}>Alterações não salvas</span> : null}
+          {isEditing && property ? (
+            <button type="button" className={cn(B, "max-[760px]:hidden")} onClick={() => setHistoryOpen(true)}>
+              <History size={14} strokeWidth={1.6} aria-hidden="true" /> Histórico
+            </button>
+          ) : null}
+          <button type="button" className={cn(B, "max-[760px]:min-w-0 max-[760px]:flex-[0_0_calc(30%-4px)] max-[760px]:px-0")} disabled={isBusy} onClick={handleCancel}>Cancelar</button>
+          <button
+            data-tour="property-save-button"
+            type="submit"
+            className={cn(B_P, !hasUnsavedChanges && "bg-[rgba(255,69,41,.5)] dark:bg-[rgba(255,69,41,.5)]", "disabled:bg-[rgba(255,69,41,.5)] dark:disabled:bg-[rgba(255,69,41,.5)] max-[760px]:min-w-0 max-[760px]:flex-[0_0_calc(70%-4px)]")}
+            disabled={isBusy || isCepLoading || isPreparingPhotos || hasConcurrencyConflict || Boolean(creationRecoveryError) || !canEdit}
+          >
+            {isBusy ? <Loader2 className="h-[15px] w-[15px] animate-spin" aria-hidden="true" /> : <Check size={15} strokeWidth={1.6} aria-hidden="true" />}
+            {isBusy ? "Salvando…" : saveLabel}
+          </button>
+        </PropertyFormHeader>
         <Tabs
           value={activeTab}
           onValueChange={setActiveTab}
           className="flex min-h-0 flex-1 flex-col"
         >
-          <FormWizardLayout
-            steps={tabs.map((tab) => ({ id: tab.value, label: tab.label, icon: tab.icon, buttonId: `property-tab-${tab.value}`, panelId: `property-panel-${tab.value}`, tourId: `property-tab-${tab.value}` }))}
-            navTourId="property-form-tabs"
-            activeStep={activeTab}
-            onStepChange={setActiveTab}
-            contentClassName="@container space-y-4"
-            asideTitle={isEditing ? "Histórico do imóvel" : "Prévia pública"}
-            aside={
-              <PropertyFormAside property={isEditing ? property : null} formData={formData} validationIssues={validationIssues} onOpenHistory={() => setHistoryOpen(true)} />
-            }
-            footer={
-              <>
-                <Button type="button" variant="ghost" className={FORM_WIZARD_SECONDARY_BUTTON_CLASS_NAME} disabled={isBusy} onClick={handleCancel}>Cancelar</Button>
-                <div className="ml-auto flex flex-wrap items-center justify-end gap-2">
-                  <Button type="button" variant="ghost" className={FORM_WIZARD_SECONDARY_BUTTON_CLASS_NAME} disabled={isBusy || activeStepIndex <= 0} onClick={() => setActiveTab(tabs[activeStepIndex - 1].value)}>
-                    <ChevronLeft className="mr-1 h-4 w-4" aria-hidden="true" />Voltar
-                  </Button>
-                  {!isLastStep && (
-                    <Button type="button" className={FORM_WIZARD_PRIMARY_BUTTON_CLASS_NAME} disabled={isBusy || isCepLoading} onClick={handleNextStep}>
-                      Avançar<ChevronRight className="ml-1 h-4 w-4" aria-hidden="true" />
-                    </Button>
-                  )}
-                  <Button data-tour="property-save-button" type="submit" className={FORM_WIZARD_PRIMARY_BUTTON_CLASS_NAME} disabled={isBusy || isCepLoading || isPreparingPhotos || hasConcurrencyConflict || Boolean(creationRecoveryError) || !canEdit}>
-                    {isBusy ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Save className="mr-2 h-4 w-4" />}
-                    {isEditing ? "Salvar" : pendingCreation ? "Confirmar cadastro" : "Cadastrar"}
-                  </Button>
-                </div>
-              </>
-            }
+          <PropertyFormBody
+            tabs={tabs}
+            activeTab={activeTab}
+            onTabChange={setActiveTab}
           >
             {formFeedback}
             <PropertyFormSectionsProvider key={`${formScope.actorId}:${formScope.organizationId}:${formScope.resourceId}:${formScope.accessSignature}`} value={sectionContext}>
@@ -1983,16 +1958,16 @@ export default function PropertyForm() {
               {showManagerOnlySections && <CommissionsSection />}
               {showManagerOnlySections && <ConfidentialSection />}
             </PropertyFormSectionsProvider>
-            <details className="app-card-soft p-3 sm:hidden">
-              <summary className="cursor-pointer text-[12px] font-normal">{isEditing ? "Histórico do imóvel" : "Prévia pública"}</summary>
-              <div className="mt-3">
-                <PropertyFormAside property={isEditing ? property : null} formData={formData} validationIssues={validationIssues} onOpenHistory={() => setHistoryOpen(true)} />
-              </div>
-            </details>
-          </FormWizardLayout>
+            <div className="flex flex-wrap justify-between gap-2">
+              <button type="button" className={B} disabled={isBusy || activeStepIndex <= 0} onClick={() => setActiveTab(tabs[activeStepIndex - 1].value)}>Voltar</button>
+              <button type="button" className={cn(B, "bg-[#f4f5f6] dark:bg-white/[.04]")} disabled={isBusy || isCepLoading || isLastStep} onClick={handleNextStep}>
+                {isLastStep ? "Última seção" : `Próxima: ${tabs[activeStepIndex + 1].label}`}
+              </button>
+            </div>
+          </PropertyFormBody>
         </Tabs>
       </form>
       {isEditing && property && <PropertyHistoryDialog property={property} open={historyOpen} onOpenChange={setHistoryOpen} />}
-    </PropertyFormDialog>
+    </PropertyFormPage>
   );
 }

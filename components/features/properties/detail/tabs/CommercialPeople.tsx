@@ -2,7 +2,7 @@
 
 import { Pencil, Plus } from "lucide-react";
 
-import { EmptyNote, Panel } from "@/components/features/marketing/marketing-ui";
+import { EmptyNote } from "@/components/features/marketing/marketing-ui";
 import { Button } from "@/components/ui/button";
 import { formatPropertyBoolean, formatPropertyDate } from "@/lib/property-display-utils";
 import type { PropertyWorkspaceMeta, PropertyWorkspaceOwnership } from "@/lib/validation";
@@ -14,8 +14,7 @@ import {
   PropertyChip,
   PropertyFieldGrid,
   ResponsibleAvatar,
-  filledFields,
-} from "../../property-ui";
+  filledFields, Panel } from "../../property-ui";
 import { hasField, type WorkspaceProperty } from "../property-workspace-model";
 
 function ownerContactFields(ownership: PropertyWorkspaceOwnership) {

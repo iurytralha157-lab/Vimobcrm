@@ -1,12 +1,12 @@
 "use client";
 
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent } from "@/components/ui/card";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { TabsContent } from "@/components/ui/tabs";
 import { Globe } from "lucide-react";
-import { togglePanelClass } from "../PropertyFormFields";
+import { togglePanelClass, PropertyFormSectionHead } from "../PropertyFormFields";
 import { usePropertyFormSections } from "../PropertyFormSectionsContext";
 import { getPropertyPublicationValidationIssues } from "../property-form-model";
 
@@ -24,23 +24,19 @@ export function PublicationSection() {
       data-tour="property-publication-section"
       className="app-card"
     >
-      <CardHeader>
-        <CardTitle className="text-[14px] font-normal">
-          Publicação na Web
-        </CardTitle>
-      </CardHeader>
+      <PropertyFormSectionHead icon="publication" title="Publicação na Web" sub="Destaques e site público" />
       <CardContent className="space-y-4">
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 @[760px]:grid-cols-4">
+        <div className="grid grid-cols-1 gap-4 @[480px]:grid-cols-3">
           <div
             data-testid="property-publication-guidance"
-            className="flex flex-col gap-3 rounded-[8px] border-0 bg-[var(--app-surface-soft)] p-4 @[480px]:col-span-2 sm:flex-row sm:items-center sm:justify-between @[760px]:col-span-4"
+            className="flex flex-col gap-3 rounded-[8px] border-0 bg-[var(--app-surface-soft)] p-3 @[480px]:col-span-3 sm:flex-row sm:items-center sm:justify-between"
           >
             <div className="flex items-start gap-3">
-              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[6px] bg-primary/50 text-primary-foreground">
+              <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-[6px] bg-primary/50 text-primary-foreground">
                 <Globe aria-hidden="true" className="h-4 w-4" />
               </span>
               <div>
-                <p className="text-sm font-medium">
+                <p className="!text-[12px] font-normal">
                   Publicação automática ao salvar
                 </p>
                 <p className="mt-1 text-xs leading-5 text-muted-foreground">

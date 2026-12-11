@@ -93,7 +93,7 @@ export const FILTER_SIDEBAR_STYLE = String.raw`
 
 .vimob-filter-sidebar-heading { display: flex; min-width: 0; flex-direction: column; gap: 4px; }
 .vimob-filter-sidebar[data-filter-sidebar] .vimob-filter-sidebar-title { margin: 0; font-size: 14px; line-height: 20px; font-weight: var(--app-font-weight-body) !important; }
-.vimob-filter-sidebar-close { width: 36px; height: 36px; flex: none; color: var(--app-text-secondary) !important; background: var(--filter-sidebar-control) !important; }
+.vimob-filter-sidebar-close { width: 28px; height: 28px; border-radius: 6px; flex: none; color: var(--app-text-secondary) !important; background: var(--filter-sidebar-control) !important; }
 .vimob-filter-sidebar-close:hover { background: var(--filter-sidebar-hover) !important; }
 
 .vimob-filter-sidebar-body {
@@ -149,7 +149,7 @@ export const FILTER_SIDEBAR_STYLE = String.raw`
 .vimob-filter-sidebar-actions > button[data-filter-sidebar-complete]:is(:hover, :active) { background: var(--primary); }
 
 @media (max-width: 767px) {
-  .vimob-filter-sidebar-close { width: 44px; height: 44px; }
+  .vimob-filter-sidebar-close { width: 32px; height: 32px; }
   .vimob-filter-sidebar-actions > button { min-height: 44px; }
 }
 

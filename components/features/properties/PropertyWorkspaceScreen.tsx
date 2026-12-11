@@ -50,7 +50,7 @@ import type {
   PropertyWorkspaceKey,
   PropertyWorkspaceOwnership,
 } from "@/lib/validation";
-import { Panel } from "@/components/features/marketing/marketing-ui";
+import { Panel } from "@/components/features/properties/property-ui";
 
 import { PropertyKeyCreateDialog } from "./detail/PropertyKeyCreateDialog";
 import { PropertyKeyMovementDialog } from "./detail/PropertyKeyMovementDialog";
@@ -72,12 +72,12 @@ import { OverviewTab } from "./detail/tabs/OverviewTab";
 import { TechnicalTab } from "./detail/tabs/TechnicalTab";
 import { PropertyAssetManager } from "./detail/PropertyAssetManager";
 import { findPropertyPerson, normalizeText, propertyStatusKind } from "./property-display";
-import { PROPERTY_PRIMARY_BUTTON_CLASS, PROPERTY_SECONDARY_BUTTON_CLASS, PropertyFieldGrid } from "./property-ui";
+import { PROPERTY_SECONDARY_BUTTON_CLASS, PropertyFieldGrid } from "./property-ui";
 import { PropertyPublicationCenter } from "./publication";
 import { getSitePublicationState } from "./publication/site-publication-state";
 
 const WORKSPACE_TAB_TRIGGER_CLASS =
-  "mx-0 h-6 shrink-0 gap-1 rounded-[6px] px-2.5 text-[11px] font-light shadow-none data-[state=active]:bg-[var(--app-surface-solid)] data-[state=active]:text-[var(--app-text-primary)] data-[state=active]:shadow-none sm:text-[12px]";
+  "mx-0 h-7 shrink-0 gap-1.5 rounded-[6px] px-3 text-[11px] font-light shadow-none data-[state=active]:bg-primary/50 data-[state=active]:!text-white data-[state=active]:shadow-none sm:text-[12px]";
 const WORKSPACE_TAB_ICON_CLASS = "h-3 w-3 shrink-0";
 
 const WORKSPACE_TABS = [
@@ -459,20 +459,26 @@ export function PropertyWorkspaceScreen({
       <div className="property-workspace-surface min-h-full bg-transparent text-[12px] font-light">
         <div className="space-y-3">
           <header className="space-y-3">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <Button
-                variant="ghost"
-                size="sm"
-                onClick={() => router.push("/properties")}
-                className="-ml-2 h-8 gap-1.5 px-2 text-[12px] font-light text-[var(--app-text-secondary)] hover:bg-[var(--app-surface-soft)]"
-              >
-                <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
-                Imóveis
-              </Button>
+            <div className="app-toolbar flex flex-wrap items-center justify-between gap-2 p-2">
+              <div className="flex min-w-0 flex-1 items-center gap-2">
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => router.push("/properties")}
+                  className="h-8 shrink-0 gap-1.5 rounded-[6px] bg-[var(--app-surface-soft)] px-2.5 text-[11px] font-light text-[var(--app-text-secondary)] hover:bg-[var(--app-surface-hover)]"
+                >
+                  <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
+                  Imóveis
+                </Button>
+                {property.code ? (
+                  <span className="inline-flex h-8 min-w-[64px] shrink-0 items-center justify-center rounded-[6px] bg-primary px-2.5 text-[11px] font-light text-white">{property.code}</span>
+                ) : null}
+                <span className="min-w-0 truncate text-[12px] font-light text-[var(--app-text-primary)]">{title}</span>
+              </div>
 
               <div className="flex items-center gap-1.5">
                 {propertySiteUrl && (
-                  <Button type="button" variant="ghost" className={`${PROPERTY_SECONDARY_BUTTON_CLASS} bg-[var(--app-surface-solid)]`} onClick={() => void handleShareProperty()}>
+                  <Button type="button" variant="ghost" className={`${PROPERTY_SECONDARY_BUTTON_CLASS} text-[11px]`} onClick={() => void handleShareProperty()}>
                     <Share2 className="h-3.5 w-3.5" aria-hidden="true" />
                     Compartilhar
                   </Button>
@@ -480,7 +486,7 @@ export function PropertyWorkspaceScreen({
                 {canEditProperty && (
                   <Button
                     onClick={() => router.push(`/properties/${property.id}/edit`)}
-                    className={PROPERTY_PRIMARY_BUTTON_CLASS}
+                    className="h-8 gap-1.5 rounded-[6px] bg-primary/50 px-2.5 text-[11px] font-light !text-white shadow-none hover:bg-primary hover:!text-white"
                   >
                     <Pencil className="h-3.5 w-3.5" aria-hidden="true" />
                     Editar imóvel
@@ -512,7 +518,7 @@ export function PropertyWorkspaceScreen({
                     `/properties/developments/${developmentLink.development.id}`,
                   )
                 }
-                className="group flex w-full items-center gap-3 rounded-[12px] border-0 bg-[var(--app-surface-solid)] px-3 py-2.5 text-left shadow-none transition-colors hover:bg-[var(--app-surface-hover)] sm:px-4"
+                className="group flex w-full items-center gap-3 rounded-[8px] border-0 bg-[var(--app-surface-solid)] px-3 py-2.5 text-left shadow-none transition-colors hover:bg-[var(--app-surface-hover)] sm:px-4"
               >
                 <Building2 className="h-4 w-4 shrink-0 text-[var(--app-text-secondary)]" aria-hidden="true" />
                 <span className="min-w-0 flex-1">
@@ -567,12 +573,12 @@ export function PropertyWorkspaceScreen({
           >
             <div
               data-collapse="compact"
-              className="app-responsive-tab-list min-w-0 flex-1"
+              className="app-responsive-tab-list app-toolbar min-w-0 flex-1 p-1.5"
             >
               <TabsList
                 data-responsive-tab-scroll
                 aria-label="Seções da ficha do imóvel"
-                className="inline-flex h-8 w-fit max-w-full justify-start overflow-x-auto rounded-[8px] bg-[var(--app-surface-soft)] p-1 text-[var(--app-text-secondary)] shadow-none [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+                className="inline-flex h-7 w-fit max-w-full justify-start gap-1 overflow-x-auto rounded-[8px] bg-transparent p-0 text-[var(--app-text-secondary)] shadow-none [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
               >
                 {WORKSPACE_TABS.map(({ value, label, icon: Icon }) => (
                   <TabsTrigger

@@ -1,12 +1,12 @@
 "use client";
 
 import { useState, type ReactNode } from "react";
-import { ChevronDown, SlidersHorizontal } from "lucide-react";
+import { ChevronDown } from "lucide-react";
 
 import { SearchableFilterSelect } from "@/components/shared/SearchableFilterSelect";
-import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger } from "@/components/ui/select";
+import { FILTER_UI } from "@/config/filter-ui";
 import type { PropertyFilters } from "@/hooks/use-properties";
 import type { PropertyCity, PropertyCondominium, PropertyNeighborhood } from "@/hooks/use-property-locations";
 import type { User } from "@/hooks/use-users";
@@ -14,11 +14,15 @@ import { cn } from "@/lib/utils";
 import { getUserFilterLabel } from "@/lib/user-display";
 
 import { PropertyOwnerCombobox } from "@/components/features/properties/PropertyOwnerCombobox";
+import { PROPERTY_FILTER_LAYER } from "@/components/features/properties/list/PropertyFilterSidebar";
 import type { PropertyCatalogPreset } from "@/components/features/properties/list/property-catalog-presets";
 
 export const ALL_FILTER_VALUE = "__all__";
 
-const TRIGGER_CLASS = "border-0 bg-[var(--app-surface-soft)]";
+/** Same control and option list as the shared filter sidebar (Pipeline, Contatos, Dashboard). */
+const CONTROL_CLASS = FILTER_UI.control;
+const SELECT_CONTENT_CLASS =
+  "app-header-popover z-[130] rounded-[8px] border-0 p-1 [&_[role=option]]:rounded-[6px] [&_[role=option]]:text-[12px] [&_[role=option]]:font-light";
 const COUNT_OPTIONS = ["1", "2", "3", "4", "5"];
 
 type FilterKey = keyof PropertyFilters;
@@ -41,10 +45,14 @@ function FilterSelect({
 }) {
   return (
     <Select value={value || ALL_FILTER_VALUE} onValueChange={onValueChange}>
-      <SelectTrigger aria-label={ariaLabel} className={TRIGGER_CLASS}>
-        <span className={cn("truncate", placeholder && "text-muted-foreground")}>{label}</span>
+      <SelectTrigger
+        aria-label={ariaLabel ?? label}
+        data-filter-active={!placeholder}
+        className={cn(CONTROL_CLASS, "justify-between gap-2", !placeholder && "text-primary")}
+      >
+        <span className="truncate">{label}</span>
       </SelectTrigger>
-      <SelectContent>{children}</SelectContent>
+      <SelectContent data-filter-layer={PROPERTY_FILTER_LAYER} className={SELECT_CONTENT_CLASS}>{children}</SelectContent>
     </Select>
   );
 }
@@ -139,7 +147,8 @@ function RangeInputs({
           onChange={(event) => updateFilter(field, event.target.value)}
           inputMode="numeric"
           placeholder={placeholder}
-          className={TRIGGER_CLASS}
+          data-filter-active={Boolean(filters[field])}
+          className={cn(CONTROL_CLASS, "font-light placeholder:font-light placeholder:text-[var(--app-text-primary)] md:!text-[12px]")}
         />
       ))}
     </div>
@@ -171,7 +180,6 @@ const PORTFOLIO_LABELS = {
 export function PropertyFiltersPanel({
   preset,
   filters,
-  activeFilterCount,
   numericFilterErrors,
   statusFilterValue,
   siteVisibilityValue,
@@ -183,18 +191,14 @@ export function PropertyFiltersPanel({
   hasSelectedCity,
   condominiums,
   users,
-  isMobile,
   updateFilter,
   updateCityFilter,
   updateNeighborhoodFilter,
   updateStatusFilter,
   updateSiteVisibilityFilter,
-  clearFilters,
-  onClose,
 }: {
   preset: PropertyCatalogPreset;
   filters: PropertyFilters;
-  activeFilterCount: number;
   numericFilterErrors: Partial<Record<string, string>>;
   statusFilterValue: string;
   siteVisibilityValue: string;
@@ -206,47 +210,20 @@ export function PropertyFiltersPanel({
   hasSelectedCity: boolean;
   condominiums: PropertyCondominium[];
   users: User[];
-  isMobile: boolean;
   updateFilter: UpdateFilter;
   updateCityFilter: (value: string) => void;
   updateNeighborhoodFilter: (value: string) => void;
   updateStatusFilter: (value: string) => void;
   updateSiteVisibilityFilter: (value: string) => void;
-  clearFilters: () => void;
-  onClose: () => void;
 }) {
   const [advancedOpen, setAdvancedOpen] = useState(false);
-  const [selectedOwnerLabel, setSelectedOwnerLabel] = useState("");
+  const [ownerLabel, setOwnerLabel] = useState("");
+  // Clearing the filters from the sidebar footer also drops the remembered owner name.
+  const selectedOwnerLabel = filters.owner_id ? ownerLabel : "";
   const shared = { filters, updateFilter };
 
   return (
-    <aside
-      data-tour="properties-filters-panel"
-      aria-label="Filtros dos imóveis"
-      className="properties-filter-panel flex h-full min-h-0 flex-col overflow-hidden rounded-[8px] bg-[var(--app-surface-solid)] p-0 shadow-none"
-    >
-      <div className="flex shrink-0 items-center justify-between gap-3 py-3 pl-4 pr-12">
-        <h2 className="flex min-w-0 items-center gap-2 text-[14px] font-normal">
-          <SlidersHorizontal className="h-4 w-4 text-[var(--app-text-secondary)]" aria-hidden="true" />
-          Filtros
-          {activeFilterCount > 0 && (
-            <span className="rounded-[4px] bg-primary/10 px-1.5 py-0.5 text-[11px] font-light text-primary">{activeFilterCount}</span>
-          )}
-        </h2>
-        {activeFilterCount > 0 && (
-          <Button
-            type="button"
-            variant="ghost"
-            size="sm"
-            onClick={() => { setSelectedOwnerLabel(""); clearFilters(); }}
-            className="h-8 rounded-[6px] border-0 bg-[var(--app-surface-soft)] px-3 text-[12px] font-light text-[var(--app-text-secondary)] shadow-none hover:bg-[var(--app-surface-hover)] hover:text-[var(--app-text-primary)]"
-          >
-            Limpar
-          </Button>
-        )}
-      </div>
-
-      <div className="app-scrollbar min-h-0 flex-1 space-y-2.5 overflow-y-auto px-4 pb-4 pt-1">
+    <div className="space-y-2.5">
         {Object.keys(numericFilterErrors).length > 0 && (
           <div id="property-filter-errors" role="alert" className="rounded-[6px] bg-destructive/10 p-2 text-[12px] text-destructive">
             {Object.values(numericFilterErrors).map((message) => <p key={message}>{message}</p>)}
@@ -326,16 +303,16 @@ export function PropertyFiltersPanel({
           </div>
 
           <div data-tour="properties-filter-type">
-            <SearchableFilterSelect value={filters.tipo_de_imovel || null} onChange={(value) => updateFilter("tipo_de_imovel", value || ALL_FILTER_VALUE)} options={propertyTypes.map((type) => ({ value: type, label: type }))} allLabel="Todos os tipos" ariaLabel="Tipo de imóvel" />
+            <SearchableFilterSelect value={filters.tipo_de_imovel || null} onChange={(value) => updateFilter("tipo_de_imovel", value || ALL_FILTER_VALUE)} options={propertyTypes.map((type) => ({ value: type, label: type }))} allLabel="Todos os tipos" ariaLabel="Tipo de imóvel" layerScope={PROPERTY_FILTER_LAYER} />
           </div>
 
           <div data-tour="properties-filter-location" className="grid grid-cols-2 gap-2">
-            <SearchableFilterSelect value={selectedCityId} onChange={(value) => updateCityFilter(value || ALL_FILTER_VALUE)} options={cities.map((city) => ({ value: city.id, label: `${city.name}${city.uf ? ` (${city.uf})` : ""}` }))} allLabel="Todas as cidades" ariaLabel="Cidade" />
-            <SearchableFilterSelect value={selectedNeighborhoodId} onChange={(value) => updateNeighborhoodFilter(value || ALL_FILTER_VALUE)} options={neighborhoods.map((item) => ({ value: item.id, label: hasSelectedCity ? item.name : [item.name, item.city?.name, item.city?.uf].filter(Boolean).join(", ") }))} allLabel="Todos os bairros" ariaLabel="Bairro" />
+            <SearchableFilterSelect value={selectedCityId} onChange={(value) => updateCityFilter(value || ALL_FILTER_VALUE)} options={cities.map((city) => ({ value: city.id, label: `${city.name}${city.uf ? ` (${city.uf})` : ""}` }))} allLabel="Todas as cidades" ariaLabel="Cidade" layerScope={PROPERTY_FILTER_LAYER} />
+            <SearchableFilterSelect value={selectedNeighborhoodId} onChange={(value) => updateNeighborhoodFilter(value || ALL_FILTER_VALUE)} options={neighborhoods.map((item) => ({ value: item.id, label: hasSelectedCity ? item.name : [item.name, item.city?.name, item.city?.uf].filter(Boolean).join(", ") }))} allLabel="Todos os bairros" ariaLabel="Bairro" layerScope={PROPERTY_FILTER_LAYER} />
           </div>
 
           <div data-tour="properties-filter-responsible">
-            <SearchableFilterSelect value={filters.responsavel_id || null} onChange={(value) => updateFilter("responsavel_id", value || ALL_FILTER_VALUE)} options={users.map((user) => ({ value: user.id, label: getUserFilterLabel(user) }))} allLabel="Todos os responsáveis" ariaLabel="Responsável" />
+            <SearchableFilterSelect value={filters.responsavel_id || null} onChange={(value) => updateFilter("responsavel_id", value || ALL_FILTER_VALUE)} options={users.map((user) => ({ value: user.id, label: getUserFilterLabel(user) }))} allLabel="Todos os responsáveis" ariaLabel="Responsável" layerScope={PROPERTY_FILTER_LAYER} />
           </div>
 
           <div data-tour="properties-filter-value">
@@ -348,24 +325,28 @@ export function PropertyFiltersPanel({
           type="button"
           onClick={() => setAdvancedOpen((open) => !open)}
           aria-expanded={advancedOpen}
-          className="flex h-9 w-full items-center justify-between rounded-[6px] bg-[var(--app-surface-soft)] px-3 text-[12px] font-light transition-colors hover:bg-[var(--app-surface-hover)]"
+          data-filter-active={false}
+          className={cn(CONTROL_CLASS, "flex items-center justify-between")}
         >
           Mais filtros
           <ChevronDown className={cn("h-4 w-4 transition-transform", advancedOpen && "rotate-180")} aria-hidden="true" />
         </button>
 
         {advancedOpen && (
-          <div data-tour="properties-filter-more-panel" className="space-y-3">
+          <div data-tour="properties-filter-more-panel" className="space-y-2.5">
             <PropertyOwnerCombobox
               value={filters.owner_id}
               selectedLabel={selectedOwnerLabel || "Proprietário"}
               ariaLabel="Filtrar por proprietário"
+              emptyLabel="Todos os proprietários"
+              layerScope={PROPERTY_FILTER_LAYER}
+              className={cn(CONTROL_CLASS, "h-9 px-2.5", filters.owner_id && "text-primary")}
               onSelect={(owner) => {
-                setSelectedOwnerLabel(owner?.name || "");
+                setOwnerLabel(owner?.name || "");
                 updateFilter("owner_id", owner?.id || ALL_FILTER_VALUE);
               }}
             />
-            <SearchableFilterSelect value={filters.condominium_id || null} onChange={(value) => updateFilter("condominium_id", value || ALL_FILTER_VALUE)} options={condominiums.map((item) => ({ value: item.id, label: item.name }))} allLabel="Todos os condomínios" ariaLabel="Condomínio" />
+            <SearchableFilterSelect value={filters.condominium_id || null} onChange={(value) => updateFilter("condominium_id", value || ALL_FILTER_VALUE)} options={condominiums.map((item) => ({ value: item.id, label: item.name }))} allLabel="Todos os condomínios" ariaLabel="Condomínio" layerScope={PROPERTY_FILTER_LAYER} />
             <FilterSelect value={filters.mobilia} placeholder={!filters.mobilia} label={filters.mobilia || "Mobília"} onValueChange={(value) => updateFilter("mobilia", value)}>
               <SelectItem value={ALL_FILTER_VALUE}>Todas</SelectItem>
               <SelectItem value="Mobiliado">Mobiliado</SelectItem>
@@ -388,16 +369,6 @@ export function PropertyFiltersPanel({
           </div>
         )}
 
-        {isMobile && (
-          <Button
-            type="button"
-            className="h-10 w-full rounded-[6px] bg-primary text-[12px] font-light text-primary-foreground shadow-none hover:bg-primary/90"
-            onClick={onClose}
-          >
-            Ver imóveis
-          </Button>
-        )}
-      </div>
-    </aside>
+    </div>
   );
 }

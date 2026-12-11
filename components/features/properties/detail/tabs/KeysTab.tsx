@@ -2,7 +2,7 @@
 
 import { KeyRound, Plus } from "lucide-react";
 
-import { KpiCard, KpiRow, Panel } from "@/components/features/marketing/marketing-ui";
+import { KpiCard, KpiRow } from "@/components/features/marketing/marketing-ui";
 import { formatCount } from "@/components/features/marketing/marketing-format";
 import { Button } from "@/components/ui/button";
 import { formatPropertyDate } from "@/lib/property-display-utils";
@@ -15,8 +15,7 @@ import {
   PropertyChip,
   PropertyFieldGrid,
   filledFields,
-  type PropertyChipTone,
-} from "../../property-ui";
+  type PropertyChipTone, Panel } from "../../property-ui";
 import { countOverdueKeys, hasField, type WorkspaceProperty } from "../property-workspace-model";
 import { KeyMovementTimeline } from "./KeyMovementTimeline";
 
@@ -141,14 +140,14 @@ export function KeysTab({
             type="button"
             onClick={onCreateKey}
             className={cn(
-              "flex min-h-[120px] items-center justify-center gap-2 rounded-[12px] border border-dashed border-[var(--app-border)] text-[13px] font-light text-[var(--app-text-secondary)] transition-colors hover:bg-[var(--app-surface-hover)] hover:text-[var(--app-text-primary)]",
+              "flex min-h-[120px] items-center justify-center gap-2 rounded-[8px] border border-dashed border-[var(--app-border)] text-[13px] font-light text-[var(--app-text-secondary)] transition-colors hover:bg-[var(--app-surface-hover)] hover:text-[var(--app-text-primary)]",
             )}
           >
             <Plus className="h-3.5 w-3.5" aria-hidden="true" />
             Cadastrar conjunto
           </button>
         ) : keys.length === 0 && normalizedResourcesAvailable ? (
-          <div className="flex items-center gap-2 rounded-[12px] bg-[var(--app-surface-solid)] p-4 text-[13px] font-light text-[var(--app-text-secondary)] md:col-span-2">
+          <div className="flex items-center gap-2 rounded-[8px] bg-[var(--app-surface-solid)] p-4 text-[13px] font-light text-[var(--app-text-secondary)] md:col-span-2">
             <KeyRound className="h-3.5 w-3.5" aria-hidden="true" />
             Nenhuma chave cadastrada para este imóvel.
           </div>

@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { AlertTriangle, AlignLeft, BedDouble, Database, DollarSign, FileText, Globe, History, Home, Image as ImageIcon, KeyRound, MapPin, Percent, Sparkles, UserRound, Users, type LucideIcon } from "lucide-react";
 
 import { PANEL_SOFT } from "@/components/features/marketing/marketing-ui";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
@@ -35,7 +36,7 @@ export function PropertyChip({
     <span
       {...rest}
       className={cn(
-        "inline-flex max-w-full items-center truncate rounded-[4px] px-1.5 py-0.5 text-[11px] font-light leading-4",
+        "inline-flex h-5 max-w-full items-center truncate rounded-[6px] px-2 text-[10px] font-normal leading-none",
         CHIP_TONES[tone],
         className,
       )}
@@ -119,8 +120,8 @@ export const isFilled = (value: unknown) =>
 export function PropertyField({ label, value, className }: PropertyFieldEntry & { className?: string }) {
   return (
     <div className={cn("min-w-0", className)}>
-      <dt className="text-[11px] font-light text-[var(--app-text-tertiary)]">{label}</dt>
-      <dd className="mt-0.5 break-words text-[13px] font-light text-[var(--app-text-primary)]">{value}</dd>
+      <dt className="text-[10px] font-light text-[var(--app-text-secondary)]">{label}</dt>
+      <dd className="mt-0.5 break-words text-[12px] font-light text-[var(--app-text-primary)]">{value}</dd>
     </div>
   );
 }
@@ -193,7 +194,7 @@ export function PropertyChipTabs<T extends string>({
 
 export function PropertyTile({ icon, children }: { icon?: ReactNode; children: ReactNode }) {
   return (
-    <div className={cn("flex min-w-0 items-center gap-2 rounded-[8px] px-3 py-2 text-[13px] font-light text-[var(--app-text-primary)]", PANEL_SOFT)}>
+    <div className={cn("flex min-w-0 items-center gap-2 rounded-[8px] px-3 py-2 text-[12px] font-light text-[var(--app-text-primary)]", PANEL_SOFT)}>
       {icon}
       <span className="truncate">{children}</span>
     </div>
@@ -201,6 +202,64 @@ export function PropertyTile({ icon, children }: { icon?: ReactNode; children: R
 }
 
 export const PROPERTY_SECONDARY_BUTTON_CLASS =
-  "h-8 gap-1.5 rounded-[6px] border-0 bg-[var(--app-surface-soft)] px-2.5 text-[12px] font-light text-[var(--app-text-primary)] shadow-none hover:bg-[var(--app-surface-hover)]";
+  "h-8 gap-1.5 rounded-[6px] border-0 bg-[var(--app-surface-soft)] px-2.5 text-[11px] font-light text-[var(--app-text-primary)] shadow-none hover:bg-[var(--app-surface-hover)] [&_svg]:size-3.5";
 export const PROPERTY_PRIMARY_BUTTON_CLASS =
-  "h-8 gap-1.5 rounded-[6px] bg-primary px-3 text-[12px] font-light text-primary-foreground shadow-none hover:bg-primary/90";
+  "h-8 gap-1.5 rounded-[6px] bg-primary/50 px-2.5 text-[11px] font-light !text-white shadow-none hover:bg-primary hover:!text-white disabled:opacity-100 [&_svg]:size-3.5";
+
+const PANEL_ICONS: Record<string, LucideIcon> = {
+  "Principais informações": Home,
+  "O imóvel": Home,
+  "Cômodos e áreas": BedDouble,
+  Comodidades: Sparkles,
+  "Localização": MapPin,
+  "Documentação": FileText,
+  "Descrição": AlignLeft,
+  "Custos do imóvel": DollarSign,
+  "Comissão e condições": Percent,
+  "Proprietários": UserRound,
+  Equipe: Users,
+  "Publicação": Globe,
+  "O que precisa de atenção": AlertTriangle,
+  "O que aconteceu neste imóvel": History,
+  "Histórico de movimentações": History,
+  "Local das chaves": KeyRound,
+  "Item selecionado": ImageIcon,
+  "Dados do sistema": Database,
+};
+
+/**
+ * Block of the property file, in the measures of Configurações › Site:
+ * orange icon block, 13px title, 10px subtitle and the content below.
+ */
+export function Panel({
+  title,
+  aside,
+  icon,
+  children,
+  className,
+}: {
+  title: string;
+  /** A short text becomes the subtitle; anything else sits at the right of the header. */
+  aside?: ReactNode;
+  icon?: LucideIcon;
+  children: ReactNode;
+  className?: string;
+}) {
+  const Icon = icon ?? PANEL_ICONS[title] ?? FileText;
+  const subtitle = typeof aside === "string" ? aside : null;
+  return (
+    <section className={cn("min-w-0 rounded-[8px] bg-[var(--app-surface-solid)] p-4", className)}>
+      <header className="mb-3 flex items-center gap-[10px]">
+        <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-[6px] bg-primary/50 text-white">
+          <Icon size={15} strokeWidth={1.6} aria-hidden="true" />
+        </span>
+        <div className="min-w-0 flex-1">
+          <h2 className="text-[13px] font-normal leading-[normal] text-[var(--app-text-primary)]">{title}</h2>
+          {subtitle ? <p className="text-[10px] font-light text-[var(--app-text-secondary)]">{subtitle}</p> : null}
+        </div>
+        {aside && !subtitle ? <div className="shrink-0 text-[11px] font-light text-[var(--app-text-secondary)]">{aside}</div> : null}
+      </header>
+      {children}
+    </section>
+  );
+}

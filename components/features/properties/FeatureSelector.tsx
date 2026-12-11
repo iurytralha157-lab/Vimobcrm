@@ -67,16 +67,16 @@ export function FeatureSelector({
   return (
     <div className="space-y-3" role="group" aria-labelledby={titleId}>
       <div className="flex items-center justify-between">
-        <h4 id={titleId} className="text-sm font-medium text-foreground">{title}</h4>
+        <h4 id={titleId} className="text-[13px] font-normal text-[var(--app-text-primary)]">{title}</h4>
         {allowAdd && !showInput && (
           <Button
             type="button"
             variant="ghost"
             size="sm"
-            className="h-7 text-xs"
+            className="inline-flex h-5 shrink-0 items-center gap-[3px] rounded-[6px] border-0 bg-[rgba(255,69,41,.5)] px-[6px] !text-[11px] !font-light leading-none text-white shadow-none hover:bg-primary hover:!text-white [&_svg]:size-[10px]"
             onClick={() => setShowInput(true)}
           >
-            <Plus className="h-3 w-3 mr-1" />
+            <Plus aria-hidden="true" />
             Adicionar
           </Button>
         )}
@@ -131,11 +131,11 @@ export function FeatureSelector({
           <span className="sr-only">Carregando opções de {title}</span>
         </div>
       ) : options.length === 0 ? (
-        <p className="text-sm text-muted-foreground py-2">
+        <p className="py-2 text-[10px] text-muted-foreground">
           Nenhuma opção disponível. Adicione a primeira!
         </p>
       ) : (
-        <div className="flex flex-wrap gap-2">
+        <div className="flex flex-wrap gap-1.5">
           {options.map((option) => {
             const isSelected = selected.includes(option);
             return (
@@ -145,11 +145,11 @@ export function FeatureSelector({
                 onClick={() => toggleItem(option)}
                 aria-pressed={isSelected}
                 className={cn(
-                  "px-3 py-1.5 rounded-full text-sm font-medium transition-all",
+                  "h-7 rounded-[6px] px-2.5 !text-[11px] !font-light transition-colors",
                   "border-0 focus:outline-none focus:ring-2 focus:ring-primary/20",
                   isSelected
                     ? "bg-primary text-primary-foreground"
-                    : "bg-[var(--app-surface-soft)] text-muted-foreground hover:bg-[var(--app-surface-hover)] hover:text-foreground"
+                    : "bg-white text-[#5c5c5c] hover:text-[#151515] dark:bg-white/[.06] dark:text-[var(--app-text-secondary)]"
                 )}
               >
                 {option}

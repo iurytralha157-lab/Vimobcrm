@@ -2,13 +2,13 @@
 
 import { Check, CircleAlert, Clock3 } from "lucide-react";
 
-import { EmptyNote, Panel } from "@/components/features/marketing/marketing-ui";
+import { EmptyNote } from "@/components/features/marketing/marketing-ui";
 import { cleanPropertyDescription } from "@/lib/property-description";
 import { formatPropertyBoolean, formatPropertyDate } from "@/lib/property-display-utils";
 import type { PropertyWorkspacePayload } from "@/lib/validation";
 import { cn } from "@/lib/utils";
 
-import { PropertyChip, PropertyFieldGrid, filledFields } from "../../property-ui";
+import { PropertyChip, PropertyFieldGrid, filledFields, Panel } from "../../property-ui";
 import { buildAttentionItems, hasField, localDateISO, type AttentionTone } from "../property-workspace-model";
 
 const ATTENTION_ICONS: Record<AttentionTone, { icon: typeof Clock3; className: string }> = {

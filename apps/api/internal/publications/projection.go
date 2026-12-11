@@ -78,15 +78,16 @@ func evaluatePublicationReadiness(scope publicationScope, source publicationSour
 
 func evaluateSiteReadiness(source publicationSource) ([]Check, int, string) {
 	property := source.Property
-	activeOffer := len(source.Offers) == 0 &&
+	offers := offersForReadiness(source.Offers, publicationStatusAvailable(source.Status))
+	activeOffer := len(offers) == 0 &&
 		(positiveNumber(property["valor_venda"]) || positiveNumber(property["valor_aluguel"]))
-	for _, offer := range source.Offers {
+	for _, offer := range offers {
 		if offer.Status == "active" && offer.Price > 0 {
 			activeOffer = true
 			break
 		}
 	}
-	compatiblePurpose := hasCompatiblePurpose(property, source.Offers)
+	compatiblePurpose := hasCompatiblePurpose(property, offers)
 	publicPhoto := len(publicAssetPhotos(source.Assets)) > 0
 	if !sourceHasPropertyAssetPhoto(source) {
 		publicPhoto = len(legacyPropertyImages(property)) > 0
@@ -281,6 +282,24 @@ func markPublicationModuleUnavailable(checks []Check, code string, label string,
 		}
 	}
 	return checks, resolved * 100 / len(checks), ReadinessBlocked
+}
+
+// offersForReadiness reads the draft offers of a property that is not available
+// yet (draft, inactive) as active. Such a property keeps its offers in draft, and
+// the status check already reports the real cause; without this a priced draft
+// would also be listed as a missing offer and a missing price.
+func offersForReadiness(offers []sourceOffer, statusAvailable bool) []sourceOffer {
+	if statusAvailable {
+		return offers
+	}
+	adjusted := make([]sourceOffer, len(offers))
+	copy(adjusted, offers)
+	for index := range adjusted {
+		if adjusted[index].Status == "draft" {
+			adjusted[index].Status = "active"
+		}
+	}
+	return adjusted
 }
 
 func hasCompatiblePurpose(property map[string]any, offers []sourceOffer) bool {

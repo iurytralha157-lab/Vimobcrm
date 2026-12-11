@@ -3,12 +3,11 @@
 import Image from "next/image";
 import { ArrowDown, ArrowUp, ExternalLink, Pencil, Star, Trash2 } from "lucide-react";
 
-import { Panel } from "@/components/features/marketing/marketing-ui";
 import { Button } from "@/components/ui/button";
 import { formatPropertyDate } from "@/lib/property-display-utils";
 import type { PropertyWorkspaceAsset } from "@/lib/validation";
 
-import { PROPERTY_SECONDARY_BUTTON_CLASS, PropertyFieldGrid, filledFields } from "../../property-ui";
+import { PROPERTY_SECONDARY_BUTTON_CLASS, PropertyFieldGrid, filledFields, Panel } from "../../property-ui";
 import { getAssetPreviewSource } from "../property-asset-preview";
 import { assetDisplayLabel, assetUsageLabel } from "./property-asset-labels";
 

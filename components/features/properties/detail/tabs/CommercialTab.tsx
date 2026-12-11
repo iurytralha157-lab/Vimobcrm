@@ -2,7 +2,6 @@
 
 import { Pencil, Plus } from "lucide-react";
 
-import { Panel } from "@/components/features/marketing/marketing-ui";
 import { Button } from "@/components/ui/button";
 import { formatPropertyDate } from "@/lib/property-display-utils";
 import type { PropertyOfferType, PropertyWorkspaceOffer } from "@/lib/validation";
@@ -13,8 +12,7 @@ import {
   PROPERTY_SECONDARY_BUTTON_CLASS,
   PropertyChip,
   PropertyFieldGrid,
-  filledFields,
-} from "../../property-ui";
+  filledFields, Panel } from "../../property-ui";
 import { hasField, type WorkspaceProperty } from "../property-workspace-model";
 
 const OFFER_LABELS: Record<PropertyOfferType, string> = {

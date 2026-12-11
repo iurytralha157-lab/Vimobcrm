@@ -235,7 +235,7 @@ export function PropertyPublicationCenter({ propertyId, assets, hasAssetPhotos }
           </p>
         </div>
       ) : (
-        <div className="grid min-w-0 items-start gap-3 md:grid-cols-2 xl:grid-cols-3">
+        <div className="grid min-w-0 items-stretch gap-3 md:grid-cols-2 xl:grid-cols-3">
           {publications.map((publication) => (
             <PropertyPublicationChannelCard
               key={`${publication.channel}:${publication.channel_account_key}`}

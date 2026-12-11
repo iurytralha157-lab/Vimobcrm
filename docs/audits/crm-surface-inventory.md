@@ -1,7 +1,7 @@
 # Inventario canonico de superficies do CRM
 
 Gerado por `node scripts/audits/inventory-crm-surfaces.mjs --write`.
-O conteudo e deterministico para o digest `b48df3461b7c1ef5e2aa5262da1d39c853c89fc79135f9a4a2cb9d65314c2b2e`.
+O conteudo e deterministico para o digest `98656831c799de9a91c935768f7cd86ff70db493d9c09c18cbd558ae1451dfe0`.
 
 ## Denominadores
 
@@ -16,23 +16,23 @@ O conteudo e deterministico para o digest `b48df3461b7c1ef5e2aa5262da1d39c853c89
 | Rotas dinamicas | 17 |
 | Overlays unicos | 263 |
 | Formularios HTML unicos | 57 |
-| CTAs internos unicos | 1822 |
+| CTAs internos unicos | 1826 |
 | Controles complementares de overlay/tab | 306 |
 
-Overlays: `alertDialog` 77, `dialog` 97, `dropdownMenu` 33, `popover` 41, `sheet` 15.
+Overlays: `alertDialog` 77, `dialog` 96, `dropdownMenu` 34, `popover` 41, `sheet` 15.
 
-CTAs declarados, inclusive externos/desconhecidos: `actionButton` 1652, `external` 7, `internal` 46, `internalDynamic` 124, `unknownDynamic` 69.
+CTAs declarados, inclusive externos/desconhecidos: `actionButton` 1654, `external` 7, `internal` 48, `internalDynamic` 124, `unknownDynamic` 69.
 
 ## Identificadores estaveis
 
-O indice JSON usa IDs no formato `tipo:00000000000000000000`, derivados por SHA-256 de tipo + caminho relativo + localizacao/assinatura estrutural. Nenhum caminho absoluto entra na chave. O digest do indice e `57acbd6af65e58ddc506d8bc651faf7e3f011f4bd9955bea510509342ea7648c`.
+O indice JSON usa IDs no formato `tipo:00000000000000000000`, derivados por SHA-256 de tipo + caminho relativo + localizacao/assinatura estrutural. Nenhum caminho absoluto entra na chave. O digest do indice e `a541fb0e974e965d4bf4cc6d0d8b3b6ecee8158e0ab064b1e8afd6c150d1dea4`.
 
 | Categoria enderecavel | IDs |
 | --- | ---: |
 | Rotas renderizaveis e aliases | 89 |
 | Overlays alcancaveis | 248 |
 | Formularios alcancaveis | 57 |
-| CTAs internos alcancaveis | 1732 |
+| CTAs internos alcancaveis | 1734 |
 | Controles complementares alcancaveis | 293 |
 
 Cada entrada de superficie preserva arquivo, linha, coluna, dono e rotas associadas, permitindo que um caso E2E declare exatamente o ID coberto sem criar uma segunda contagem.
@@ -46,7 +46,7 @@ Cada entrada de superficie preserva arquivo, linha, coluna, dono e rotas associa
 | Contrato dos aliases | 0 |
 | Overlays alcancaveis por implementacao | 248 |
 | Formularios alcancaveis por implementacao | 57 |
-| CTAs internos alcancaveis por implementacao | 1732 |
+| CTAs internos alcancaveis por implementacao | 1734 |
 | CTAs das telas de erro/infraestrutura | 2 |
 
 Nao se somam esses denominadores como se fossem equivalentes. A cobertura deve ser informada por categoria e, para o corte de 90%, tambem como `aprovados / planejados` com todo P0/P1 obrigatoriamente aprovado.
@@ -62,14 +62,14 @@ Nao se somam esses denominadores como se fossem equivalentes. A cobertura deve s
 
 ## Lacunas do inventario estatico
 
-- 26 arquivo(s) com superficie declarada nao aparecem no grafo conservador iniciado nas rotas.
+- 28 arquivo(s) com superficie declarada nao aparecem no grafo conservador iniciado nas rotas.
 - 17 rota(s) dinamica(s) exigem fixture valida e caso invalido; o inventario nao cria dados.
 - As 19 rotas /admin sao de superadministracao: ADM/Lider/Usuario da organizacao devem ter negacao esperada, e uma persona superadmin separada e necessaria para validar a tela.
 - Imports por barrel sao seguidos em nivel de arquivo e podem superestimar associacoes rota-componente; os denominadores unicos nao duplicam a implementacao.
 - Elementos gerados por map/lista contam uma implementacao de codigo, nao a quantidade dependente dos dados em runtime.
 - Handlers, feature flags, permissoes e destinos dinamicos precisam de verificacao em runtime; este auditor e deliberadamente estatico.
 
-Arquivos com superficie fora do grafo conservador: `components/features/crm-management/DistributionQueueTab.tsx`, `components/features/dashboard/DashboardAlertBar.tsx`, `components/features/dashboard/RecentActivities.tsx`, `components/features/dashboard/UpcomingTasksWidget.tsx`, `components/features/integrations/MetaFormManager.tsx`, `components/features/marketing/MarketingOverviewDashboard.tsx`, `components/features/round-robin/RulesManager.tsx`, `components/features/schedule/ScheduleOutcomeDialog.tsx`, `components/features/schedule/event-sheet/EventAssigneesSection.tsx`, `components/features/schedule/event-sheet/EventNotesAndComments.tsx`, `components/features/schedule/event-sheet/EventRelationsSections.tsx`, `components/features/schedule/event-sheet/EventSheetActions.tsx`, `components/features/schedule/event-sheet/EventSheetFeedback.tsx`, `components/features/schedule/event-sheet/EventSheetHeader.tsx`, `components/features/schedule/event-sheet/EventSheetPrimitives.tsx`, `components/features/schedule/event-sheet/EventTimingSection.tsx`, `components/features/schedule/event-sheet/EventVisibilitySection.tsx`, `components/features/site/AboutTab.tsx`, `components/features/site/MenuTab.tsx`, `components/features/site/SearchFiltersTab.tsx`, `components/features/site/SiteFooterLogoUpload.tsx`, `components/features/site/SiteFormPreview.tsx`, `components/features/site/SiteGeneralDashboard.tsx`, `components/features/site/SitePerformancePanel.tsx`, `components/features/site/SiteSettingsScreen.tsx`, `components/features/whatsapp/conversations/ConversationLeadContactInformation.tsx`.
+Arquivos com superficie fora do grafo conservador: `components/features/crm-management/DistributionQueueTab.tsx`, `components/features/dashboard/DashboardAlertBar.tsx`, `components/features/dashboard/RecentActivities.tsx`, `components/features/dashboard/UpcomingTasksWidget.tsx`, `components/features/integrations/MetaFormManager.tsx`, `components/features/marketing/MarketingOverviewDashboard.tsx`, `components/features/properties/property-form/PropertyFormAside.tsx`, `components/features/properties/property-form/PropertyFormPreview.tsx`, `components/features/round-robin/RulesManager.tsx`, `components/features/schedule/ScheduleOutcomeDialog.tsx`, `components/features/schedule/event-sheet/EventAssigneesSection.tsx`, `components/features/schedule/event-sheet/EventNotesAndComments.tsx`, `components/features/schedule/event-sheet/EventRelationsSections.tsx`, `components/features/schedule/event-sheet/EventSheetActions.tsx`, `components/features/schedule/event-sheet/EventSheetFeedback.tsx`, `components/features/schedule/event-sheet/EventSheetHeader.tsx`, `components/features/schedule/event-sheet/EventSheetPrimitives.tsx`, `components/features/schedule/event-sheet/EventTimingSection.tsx`, `components/features/schedule/event-sheet/EventVisibilitySection.tsx`, `components/features/site/AboutTab.tsx`, `components/features/site/MenuTab.tsx`, `components/features/site/SearchFiltersTab.tsx`, `components/features/site/SiteFooterLogoUpload.tsx`, `components/features/site/SiteFormPreview.tsx`, `components/features/site/SiteGeneralDashboard.tsx`, `components/features/site/SitePerformancePanel.tsx`, `components/features/site/SiteSettingsScreen.tsx`, `components/features/whatsapp/conversations/ConversationLeadContactInformation.tsx`.
 
 Superficies de erro/infraestrutura verificadas separadamente: `app/(protected)/error.tsx`, `app/error.tsx`.
 

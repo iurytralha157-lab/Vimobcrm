@@ -44,7 +44,7 @@ export function PropertyGallery({
   }
 
   return (
-    <section aria-label="Galeria do imóvel" className="min-w-0 space-y-2 rounded-[12px] bg-[var(--app-surface-solid)] p-3 sm:p-4">
+    <section aria-label="Galeria do imóvel" className="min-w-0 space-y-2 rounded-[8px] bg-[var(--app-surface-solid)] p-3 sm:p-4">
       <div className="relative aspect-[16/10] overflow-hidden rounded-[8px] bg-[var(--app-surface-soft)]">
         {activeImage ? (
           <Image

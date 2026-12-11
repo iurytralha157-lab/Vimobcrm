@@ -1,13 +1,13 @@
 "use client";
 
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
 import { TabsContent } from "@/components/ui/tabs";
 import { Textarea } from "@/components/ui/textarea";
-import { RequiredMark, togglePanelClass } from "../PropertyFormFields";
+import { RequiredMark, togglePanelClass, PropertyFormSectionHead } from "../PropertyFormFields";
 import { parseDecimalInput } from "../property-form-model";
 import { usePropertyFormSections } from "../PropertyFormSectionsContext";
 
@@ -31,11 +31,7 @@ export function CharacteristicsSection() {
     >
       {/* Detalhes do imóvel */}
       <Card className="app-card">
-        <CardHeader>
-          <CardTitle className="text-[14px] font-normal">
-            Detalhes do Imóvel
-          </CardTitle>
-        </CardHeader>
+        <PropertyFormSectionHead icon="details" title="Detalhes do Imóvel" sub="Cômodos, áreas e condições" />
         <CardContent className="space-y-4">
           {!isLand ? (
             <div className="grid grid-cols-2 @[480px]:grid-cols-4 gap-4">
@@ -308,11 +304,7 @@ export function CharacteristicsSection() {
 
       {/* Controle interno */}
       <Card className="app-card">
-        <CardHeader>
-          <CardTitle className="text-[14px] font-normal">
-            {showManagerOnlyFields ? "Controle interno" : "Zoneamento"}
-          </CardTitle>
-        </CardHeader>
+        <PropertyFormSectionHead icon="internal" title={showManagerOnlyFields ? "Controle interno" : "Zoneamento"} sub="Dados complementares do imóvel" />
         <CardContent className="space-y-4">
           <div className="grid grid-cols-1 gap-4 @[480px]:grid-cols-3">
             <div className="space-y-2">

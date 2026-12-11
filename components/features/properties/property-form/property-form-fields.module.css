@@ -79,3 +79,150 @@
     font-size: 16px !important;
   }
 }
+
+/* Page form (Novo/Editar imóvel) in the measures of Configurações › Site. */
+.page :global(.app-card) {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 16px;
+  border-radius: 8px;
+  background: #f4f5f6;
+}
+
+.page :global(.app-card) > div {
+  padding: 0;
+}
+
+.page :global(.app-card) label {
+  font-size: 11px !important;
+  font-weight: 300;
+  line-height: normal;
+  color: #5c5c5c;
+}
+
+.page :global(.app-card) :is(input:not([type="checkbox"]):not([type="radio"]):not([type="file"]), button[role="combobox"]) {
+  height: 34px;
+  min-height: 34px;
+  padding-block: 0;
+  border: 0;
+  border-radius: 6px;
+  background: #fff;
+  box-shadow: none;
+  font-size: 12px;
+  font-weight: 300;
+}
+
+.page :global(.app-card) textarea {
+  border: 0;
+  border-radius: 6px;
+  background: #fff;
+  box-shadow: none;
+  font-size: 12px;
+  font-weight: 300;
+}
+
+.page :global(.app-card) :is(input, textarea, button[role="combobox"]):focus-visible {
+  outline: none;
+  box-shadow: inset 0 0 0 1px #ff4529;
+}
+
+.page :global(.app-card) :global(.app-card-soft) {
+  border-radius: 6px;
+  background: #fff;
+}
+
+.page :global(.app-card) :global(.app-card-soft) :is(input:not([type="checkbox"]):not([type="radio"]):not([type="file"]), textarea, button[role="combobox"]) {
+  background: #f4f5f6;
+}
+
+.page :global(.app-card) :is(:global(.gap-4), :global(.gap-3)) {
+  gap: 10px;
+}
+
+.page :global(.app-card) :global(.space-y-4) > * {
+  margin-block: 0 !important;
+}
+
+.page :global(.app-card) :global(.space-y-4) > * + * {
+  margin-top: 10px !important;
+}
+
+.page :global(.app-card) :global(.space-y-2) > * {
+  margin-block: 0 !important;
+}
+
+.page :global(.app-card) :global(.space-y-2) > * + * {
+  margin-top: 5px !important;
+}
+
+.page :global(.app-card) p:is(:global(.text-xs), :global(.text-sm)) {
+  font-size: 10px;
+  line-height: normal;
+}
+
+.page :global(.app-card) button:is(:global(.h-10), :global(.h-9)) {
+  height: 34px;
+  font-size: 12px;
+}
+
+/* One line height for every label, with or without a "Novo" button beside it, so fields in a row line up. */
+.page :global(.app-card) label {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  min-height: 20px;
+}
+
+.page :global(.app-card) :global(.text-sm) {
+  font-size: 12px;
+  line-height: normal;
+}
+
+.page :global(.app-card) :is(:global(.font-medium), :global(.font-semibold)) {
+  font-weight: 400;
+}
+
+.page :global(.app-card) :global(.rounded-lg) {
+  border-radius: 6px;
+}
+
+.page :global(.app-card) button:global(.h-8) {
+  height: 34px;
+  font-size: 12px;
+}
+
+.page fieldset > * + * {
+  margin-top: 14px;
+}
+
+:global(.dark) .page :global(.app-card) {
+  background: rgb(255 255 255 / 0.04);
+}
+
+:global(.dark) .page :global(.app-card) label {
+  color: var(--app-text-secondary);
+}
+
+:global(.dark) .page :global(.app-card) :is(input:not([type="checkbox"]):not([type="radio"]):not([type="file"]), textarea, button[role="combobox"]),
+:global(.dark) .page :global(.app-card) :global(.app-card-soft) {
+  background: rgb(255 255 255 / 0.06);
+}
+
+@media (max-width: 767px) {
+  .page :global(.app-card) :is(input:not([type="checkbox"]):not([type="radio"]):not([type="file"]), button[role="combobox"]) {
+    height: 44px;
+    min-height: 44px;
+  }
+
+  .page input,
+  .page select,
+  .page textarea {
+    /* Keep native mobile text entry readable without Safari focus zoom. */
+    font-size: 16px !important;
+  }
+
+  .page button[role="combobox"] {
+    font-size: 14px !important;
+  }
+}

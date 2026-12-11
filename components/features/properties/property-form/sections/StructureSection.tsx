@@ -1,13 +1,13 @@
 "use client";
 
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { TabsContent } from "@/components/ui/tabs";
 import { Lock, Plus } from "lucide-react";
-import { RequiredMark } from "../PropertyFormFields";
+import { RequiredMark, PropertyFormSectionHead, inlineAddButtonClass } from "../PropertyFormFields";
 import { PortfolioFields } from "./PortfolioFields";
 import { isSupportedDealType } from "../property-form-model";
 import { usePropertyFormSections } from "../PropertyFormSectionsContext";
@@ -42,11 +42,7 @@ export function StructureSection() {
   <TabsContent value="structure" id="property-panel-structure" aria-labelledby="property-tab-structure" className="@container">
     <fieldset disabled={isSaving} className="min-w-0 border-0 p-0">
     <Card data-tour="property-structure-section" className="app-card">
-      <CardHeader>
-        <CardTitle className="text-[14px] font-normal">
-          Estrutura
-        </CardTitle>
-      </CardHeader>
+      <PropertyFormSectionHead icon="structure" title="Estrutura" sub="Título, tipo e modalidade" />
       <CardContent className="space-y-4">
         <PortfolioFields />
         <div className="space-y-2">
@@ -68,10 +64,10 @@ export function StructureSection() {
                 type="button"
                 variant="ghost"
                 size="sm"
-                className="h-6 border-0 px-2 text-xs shadow-none hover:bg-primary hover:text-primary-foreground"
+                className={inlineAddButtonClass}
                 onClick={() => setShowAddPurpose(!showAddPurpose)}
               >
-                <Plus className="h-3 w-3 mr-1" /> Nova
+                <Plus aria-hidden="true" /> Nova
               </Button>
             </div>
             {showAddPurpose && (
@@ -96,7 +92,8 @@ export function StructureSection() {
             )}
             <Select
               value={formData.finalidade}
-              onValueChange={(v) => set("finalidade", v)}
+              // Radix reports an empty value for a moment when the option was just created; keep the chosen one.
+              onValueChange={(v) => { if (v) set("finalidade", v); }}
             >
               <SelectTrigger id="property-purpose">
                 <span className="truncate">
@@ -117,7 +114,7 @@ export function StructureSection() {
               {isEditing ? (
                 <span
                   id="property-type-label"
-                  className="text-sm font-medium leading-none"
+                  className="flex min-h-5 items-center text-[11px] font-light text-[#5c5c5c] dark:text-[var(--app-text-secondary)]"
                 >
                   Tipo de Imóvel <RequiredMark />
                 </span>
@@ -131,10 +128,10 @@ export function StructureSection() {
                   type="button"
                   variant="ghost"
                   size="sm"
-                  className="h-6 border-0 px-2 text-xs shadow-none hover:bg-primary hover:text-primary-foreground"
+                  className={inlineAddButtonClass}
                   onClick={() => setShowAddType(!showAddType)}
                 >
-                  <Plus className="h-3 w-3 mr-1" /> Novo
+                  <Plus aria-hidden="true" /> Novo
                 </Button>
               )}
             </div>
@@ -162,7 +159,7 @@ export function StructureSection() {
             {isEditing ? (
               <div
                 aria-labelledby="property-type-label"
-                className="flex min-h-10 items-center gap-2 rounded-[6px] bg-[var(--app-surface-soft)] px-3 text-sm text-muted-foreground"
+                className="flex h-[34px] items-center gap-2 rounded-[6px] bg-white px-[11px] text-[12px] text-muted-foreground dark:bg-white/[.06] [&_svg]:size-[13px]"
               >
                 <Lock className="h-4 w-4 shrink-0" />
                 <span className="truncate font-medium text-foreground">
@@ -172,7 +169,7 @@ export function StructureSection() {
             ) : (
               <Select
                 value={formData.tipo_de_imovel}
-                onValueChange={(v) => set("tipo_de_imovel", v)}
+                onValueChange={(v) => { if (v) set("tipo_de_imovel", v); }}
               >
                 <SelectTrigger id="property-type">
                   <span className="truncate">

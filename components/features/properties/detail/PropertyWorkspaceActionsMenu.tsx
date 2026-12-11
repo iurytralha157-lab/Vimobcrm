@@ -59,7 +59,7 @@ export function PropertyWorkspaceActionsMenu({
           size="icon"
           aria-label={label}
           title="Mais ações"
-          className="h-8 w-8 rounded-[6px] border-0 bg-[var(--app-surface-solid)] text-[var(--app-text-secondary)] shadow-none hover:bg-[var(--app-surface-hover)] hover:text-[var(--app-text-primary)]"
+          className="h-8 w-8 rounded-[6px] border-0 bg-[var(--app-surface-soft)] text-[var(--app-text-secondary)] shadow-none hover:bg-[var(--app-surface-hover)] hover:text-[var(--app-text-primary)]"
         >
           <MoreHorizontal className="h-3.5 w-3.5" aria-hidden="true" />
         </Button>

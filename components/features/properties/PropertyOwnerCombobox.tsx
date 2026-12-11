@@ -33,6 +33,8 @@ type PropertyOwnerComboboxProps = {
   id?: string;
   ariaLabel?: string;
   className?: string;
+  /** Filter sidebar layer: keeps the sidebar open while this popover is used. */
+  layerScope?: string;
 };
 
 export function PropertyOwnerCombobox({
@@ -45,6 +47,7 @@ export function PropertyOwnerCombobox({
   id,
   ariaLabel = "Proprietário cadastrado",
   className,
+  layerScope,
 }: PropertyOwnerComboboxProps) {
   const [open, setOpen] = useState(false);
   const [search, setSearch] = useState("");
@@ -95,6 +98,7 @@ export function PropertyOwnerCombobox({
           aria-label={ariaLabel}
           aria-expanded={open}
           disabled={disabled}
+          data-filter-active={layerScope ? Boolean(value) : undefined}
           className={cn(
             "h-10 w-full justify-between rounded-[6px] border-0 bg-[var(--app-surface-soft)] px-3 text-[12px] font-light shadow-none hover:bg-[var(--app-surface-hover)]",
             !value && !allowManual && "text-muted-foreground",
@@ -114,6 +118,7 @@ export function PropertyOwnerCombobox({
       <PopoverContent
         align="start"
         collisionPadding={FILTER_UI.collisionPadding}
+        data-filter-layer={layerScope}
         className={cn(
           FILTER_UI.panelViewport,
           "flex w-[min(360px,calc(100vw-2rem))] flex-col overflow-hidden rounded-[8px] border-0 p-1",

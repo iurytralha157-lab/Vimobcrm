@@ -5,7 +5,6 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useQuery } from "@tanstack/react-query";
 import { AppLayout } from "@/components/shared/layout/AppLayout";
-import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
@@ -27,7 +26,8 @@ import { PropertyCard } from "@/components/features/properties/PropertyCard";
 import { PropertyDeleteDialog } from "@/components/features/properties/PropertyDeleteDialog";
 import { PropertyHistoryDialog } from "@/components/features/properties/PropertyHistoryDialog";
 import { PropertyPreviewDialog } from "@/components/features/properties/PropertyPreviewDialog";
-import { PropertyFilterSheet } from "@/components/features/properties/PropertyFilterSheet";
+import { PropertyFilterSidebar } from "@/components/features/properties/list/PropertyFilterSidebar";
+import { PropertyQuickFilters } from "@/components/features/properties/list/PropertyQuickFilters";
 import { PropertySectionTabs } from "@/components/features/properties/PropertySectionTabs";
 import { VimobLoader } from "@/components/shared/loading";
 import { useIsMobile } from "@/hooks/use-mobile";
@@ -51,7 +51,6 @@ import { LaunchDevelopmentsSection } from "@/components/features/properties/list
 import { getPresetFilters, type PropertyCatalogPreset } from "@/components/features/properties/list/property-catalog-presets";
 import { getPropertySiteInfo } from "@/lib/api/property-support";
 import { getPropertyNumericFilterErrors, getPropertyCatalogLocationId } from "@/lib/validation/property-filter-input";
-import { formatPtBRNumber } from "@/lib/utils/formatting";
 
 const formatPrice = (value: number | null, tipo: string | null) => {
   if (!value) return "Preço não informado";
@@ -187,7 +186,6 @@ export default function Properties({ preset = "all" }: PropertiesScreenProps) {
     }
     return Array.from(byId.values());
   }, [data]);
-  const totalCount = data?.pages[0]?.totalCount || 0;
   const updateProperty = useUpdateProperty();
 
   const openEdit = (property: Property) => {
@@ -325,11 +323,21 @@ export default function Properties({ preset = "all" }: PropertiesScreenProps) {
     : isLaunchCatalog
       ? "Buscar imóveis em lançamento"
       : "Buscar por endereço, nome, bairro ou código";
+  const createAction = canCreateProperty ? (
+    <Button
+      data-tour="properties-new-button"
+      onClick={() => router.push("/properties/new")}
+      className="h-8 shrink-0 gap-1.5 rounded-[6px] bg-primary/50 px-2.5 text-[11px] font-light !text-white shadow-none transition-colors hover:bg-primary hover:!text-white focus-visible:ring-1 focus-visible:ring-primary/30"
+    >
+      <Plus className="h-4 w-4" />
+      {isMobile ? "Cadastrar" : "Cadastrar imóvel"}
+    </Button>
+  ) : null;
   if (isLoading && !data) {
     return (
       <AppLayout title={pageTitle}>
         <div className="space-y-3">
-          <PropertySectionTabs activeSection={activeSection} />
+          <PropertySectionTabs activeSection={activeSection} action={createAction} />
           <div className="grid min-h-[360px] place-items-center">
             <VimobLoader size="lg" label="Carregando imóveis..." />
           </div>
@@ -341,12 +349,11 @@ export default function Properties({ preset = "all" }: PropertiesScreenProps) {
   return (
     <AppLayout title={pageTitle}>
       <div className="properties-screen animate-in space-y-3">
-        <PropertySectionTabs activeSection={activeSection} />
         <div className="min-w-0 space-y-3">
-            <div className="app-toolbar flex flex-col gap-2 p-2 sm:flex-row sm:items-center">
+            <PropertySectionTabs activeSection={activeSection} action={createAction}>
               <div
                 data-tour="properties-filter-search"
-                className="relative w-full min-w-0 flex-1"
+                className="relative w-full min-w-0 sm:w-[220px] sm:shrink"
               >
                 <Search className="absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[var(--app-text-tertiary)]" />
                 <Input
@@ -361,22 +368,17 @@ export default function Properties({ preset = "all" }: PropertiesScreenProps) {
                 )}
               </div>
 
-              <div className="flex w-full min-w-0 items-center justify-between gap-2 sm:ml-auto sm:w-auto sm:justify-end">
-                <span className="min-w-0 truncate text-[12px] font-light text-[var(--app-text-secondary)] sm:pl-1">
-                  {hasInvalidNumericFilters ? "Revise os filtros numéricos" : isFilterUpdating
-                    ? "Atualizando carteira..."
-                    : `${formatPtBRNumber(totalCount)} ${isRentalCatalog ? "imóveis para locação ou temporada" : isLaunchCatalog ? "imóveis em lançamento" : "imóveis"}`}
-                </span>
-                <PropertyFilterSheet
+              <div className="flex min-w-0 items-center gap-2">
+                <PropertyFilterSidebar
                   open={filtersOpen}
                   onOpenChange={setFiltersOpen}
                   activeCount={activeFilterCount}
-                  tourTarget="properties-filter-button"
+                  isMobile={isMobile}
+                  onClear={clearFilters}
                 >
                   <PropertyFiltersPanel
                     preset={preset}
                     filters={filters}
-                    activeFilterCount={activeFilterCount}
                     numericFilterErrors={numericFilterErrors}
                     statusFilterValue={statusFilterValue}
                     siteVisibilityValue={siteVisibilityValue}
@@ -388,28 +390,21 @@ export default function Properties({ preset = "all" }: PropertiesScreenProps) {
                     hasSelectedCity={Boolean(selectedCity)}
                     condominiums={condominiums}
                     users={users}
-                    isMobile={isMobile}
                     updateFilter={updateFilter}
                     updateCityFilter={updateCityFilter}
                     updateNeighborhoodFilter={updateNeighborhoodFilter}
                     updateStatusFilter={updateStatusFilter}
                     updateSiteVisibilityFilter={updateSiteVisibilityFilter}
-                    clearFilters={clearFilters}
-                    onClose={() => setFiltersOpen(false)}
                   />
-                </PropertyFilterSheet>
-                {canCreateProperty && (
-                  <Button
-                    data-tour="properties-new-button"
-                    onClick={() => router.push("/properties/new")}
-                    className="h-8 shrink-0 gap-1.5 rounded-[6px] bg-primary/50 px-2.5 text-[11px] font-light text-primary-foreground shadow-none transition-colors hover:bg-primary hover:text-primary-foreground focus-visible:ring-1 focus-visible:ring-primary/30"
-                  >
-                    <Plus className="h-4 w-4" />
-                    {isMobile ? "Novo" : "Novo imóvel"}
-                  </Button>
-                )}
+                </PropertyFilterSidebar>
+                <PropertyQuickFilters
+                  preset={preset}
+                  filters={filters}
+                  propertyTypes={propertyTypes}
+                  updateFilter={updateFilter}
+                />
               </div>
-            </div>
+            </PropertySectionTabs>
 
             {isLaunchCatalog ? (
               <LaunchDevelopmentsSection canManageCatalog={canCreateProperty} />
@@ -435,7 +430,7 @@ export default function Properties({ preset = "all" }: PropertiesScreenProps) {
               {error && (
                 <div className="app-card-soft flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between">
                   <div className="flex items-start gap-3">
-                    <span className="grid h-8 w-8 shrink-0 place-items-center rounded-[6px] bg-destructive/10 text-destructive">
+                    <span className="grid h-[34px] w-[34px] shrink-0 place-items-center rounded-[6px] bg-destructive/10 text-destructive">
                       <AlertTriangle className="h-4 w-4" aria-hidden="true" />
                     </span>
                     <div>
@@ -444,7 +439,7 @@ export default function Properties({ preset = "all" }: PropertiesScreenProps) {
                           ? "Carteira aguardando configuração"
                           : "Não foi possível carregar os imóveis"}
                       </h2>
-                      <p className="mt-1 text-[12px] font-light leading-[18px] text-[var(--app-text-secondary)]">
+                      <p className="mt-1 text-[10px] font-light text-[var(--app-text-secondary)]">
                         {isMissingPropertiesSchema
                           ? "A estrutura de imóveis ainda precisa ser criada para ativar a carteira real."
                           : "Tente novamente para atualizar a carteira."}
@@ -455,7 +450,7 @@ export default function Properties({ preset = "all" }: PropertiesScreenProps) {
                     type="button"
                     variant="ghost"
                     onClick={() => refetch()}
-                    className="h-9 shrink-0 rounded-[6px] border-0 bg-[var(--app-surface-solid)] text-[12px] font-light shadow-none hover:bg-[var(--app-surface-hover)]"
+                    className="h-[34px] shrink-0 rounded-[6px] border-0 bg-[var(--app-surface-solid)] text-[12px] font-light shadow-none hover:bg-[var(--app-surface-hover)]"
                   >
                     <RefreshCw className="mr-1.5 h-3.5 w-3.5" />
                     Tentar novamente
@@ -464,10 +459,10 @@ export default function Properties({ preset = "all" }: PropertiesScreenProps) {
               )}
 
               {!error && properties.length === 0 && (
-                <Card className="app-card">
-                  <CardContent className="py-12 text-center">
-                    <div className="mx-auto mb-3 grid h-10 w-10 place-items-center rounded-[6px] bg-[var(--app-surface-soft)] text-[var(--app-text-secondary)]">
-                      <Building2 className="h-5 w-5" aria-hidden="true" />
+                <div className="app-card grid min-h-[360px] place-items-center px-4 py-12 text-center">
+                  <div>
+                    <div className="mx-auto mb-3 grid h-[34px] w-[34px] place-items-center rounded-[6px] bg-primary/50 text-white">
+                      <Building2 className="h-4 w-4" strokeWidth={1.6} aria-hidden="true" />
                     </div>
                     <h3 className="mb-1 text-[14px] font-normal">
                       {activeFilterCount > 0
@@ -482,7 +477,7 @@ export default function Properties({ preset = "all" }: PropertiesScreenProps) {
                                 ? "Nenhum imóvel de terceiro"
                                 : "Nenhum imóvel cadastrado"}
                     </h3>
-                    <p className="mb-4 text-[12px] font-light text-[var(--app-text-secondary)]">
+                    <p className="mb-4 text-[10px] font-light text-[var(--app-text-secondary)]">
                       {activeFilterCount > 0
                         ? "Ajuste os filtros para ampliar a busca."
                         : isRentalCatalog
@@ -498,7 +493,7 @@ export default function Properties({ preset = "all" }: PropertiesScreenProps) {
                         type="button"
                         variant="ghost"
                         onClick={clearFilters}
-                        className="h-9 rounded-[6px] border-0 bg-[var(--app-surface-soft)] text-[12px] font-light shadow-none hover:bg-[var(--app-surface-hover)]"
+                        className="h-[34px] rounded-[6px] border-0 bg-[var(--app-surface-soft)] text-[12px] font-light shadow-none hover:bg-[var(--app-surface-hover)]"
                       >
                         <X className="mr-1.5 h-3.5 w-3.5" />
                         Limpar filtros
@@ -507,14 +502,14 @@ export default function Properties({ preset = "all" }: PropertiesScreenProps) {
                       <Button
                         type="button"
                         onClick={() => router.push("/properties/new")}
-                        className="h-9 rounded-[6px] bg-primary text-[12px] font-light text-primary-foreground shadow-none hover:bg-primary/90"
+                        className="h-[34px] rounded-[6px] bg-primary text-[12px] font-light text-primary-foreground shadow-none hover:bg-primary/90"
                       >
                         <Plus className="mr-1.5 h-3.5 w-3.5" />
                         Cadastrar imóvel
                       </Button>
                     ) : null}
-                  </CardContent>
-                </Card>
+                  </div>
+                </div>
               )}
 
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
@@ -556,7 +551,7 @@ export default function Properties({ preset = "all" }: PropertiesScreenProps) {
                     type="button"
                     onClick={() => fetchNextPage()}
                     disabled={isFetchingNextPage}
-                    className="h-9 min-w-[200px] rounded-[6px] bg-[var(--app-surface-solid)] text-[12px] font-light text-[var(--app-text-primary)] shadow-none hover:bg-[var(--app-surface-hover)]"
+                    className="h-[34px] min-w-[200px] rounded-[6px] bg-[var(--app-surface-solid)] text-[12px] font-light text-[var(--app-text-primary)] shadow-none hover:bg-[var(--app-surface-hover)]"
                   >
                     {isFetchingNextPage ? (
                       <>

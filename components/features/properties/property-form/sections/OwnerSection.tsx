@@ -1,7 +1,7 @@
 "use client";
 
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -9,8 +9,9 @@ import { Switch } from "@/components/ui/switch";
 import { TabsContent } from "@/components/ui/tabs";
 import { Loader2, Plus } from "lucide-react";
 import Link from "next/link";
+import { maskPhone } from "@/lib/masks";
 import { PropertyOwnerCombobox } from "@/components/features/properties/PropertyOwnerCombobox";
-import { RequiredMark, togglePanelClass } from "../PropertyFormFields";
+import { RequiredMark, togglePanelClass, PropertyFormSectionHead } from "../PropertyFormFields";
 import { usePropertyFormSections } from "../PropertyFormSectionsContext";
 
 export function OwnerSection() {
@@ -35,11 +36,7 @@ export function OwnerSection() {
   <TabsContent value="owner" id="property-panel-owner" aria-labelledby="property-tab-owner" className="@container">
     <fieldset disabled={isSaving} className="min-w-0 border-0 p-0">
     <Card data-tour="property-owner-section" className="app-card">
-      <CardHeader>
-        <CardTitle className="text-[14px] font-normal">
-          Responsável e Proprietário
-        </CardTitle>
-      </CardHeader>
+      <PropertyFormSectionHead icon="owner" title="Responsável e Proprietário" sub="Quem captou e de quem é o imóvel" />
       <CardContent className="space-y-4">
         {!canEditOwnerDetails && (
           <p
@@ -65,7 +62,7 @@ export function OwnerSection() {
           </p>
         )}
         <div className="app-card-soft border-0 p-4">
-          <div className="grid grid-cols-1 gap-4 @[760px]:grid-cols-[minmax(0,1fr)_minmax(0,1.25fr)_184px] @[760px]:items-end">
+          <div className="grid grid-cols-1 gap-4 @[560px]:grid-cols-[minmax(0,1fr)_minmax(0,1.25fr)_auto] @[560px]:items-end">
             <div className="space-y-2">
               <Label htmlFor="property-captor">
                 Responsável pela captação <RequiredMark />
@@ -119,12 +116,12 @@ export function OwnerSection() {
                   !formData.owner_name.trim() ||
                   !canEditInlineOwnerDetails
                 }
-                className="h-10 w-full rounded-[6px] border-0 bg-[var(--app-surface)] px-5 shadow-none hover:bg-primary hover:text-primary-foreground disabled:hover:bg-[var(--app-surface)] disabled:hover:text-muted-foreground @[760px]:mb-2"
+                className="h-[34px] w-full gap-[6px] rounded-[6px] border-0 bg-[rgba(255,69,41,.5)] px-[13px] !text-[12px] !font-light text-white shadow-none hover:bg-primary hover:!text-white disabled:opacity-100 [&_svg]:size-[13px]"
               >
                 {createPropertyOwner.isPending && (
-                  <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                  <Loader2 className="animate-spin" aria-hidden="true" />
                 )}
-                <Plus className="mr-2 h-4 w-4" />
+                <Plus aria-hidden="true" />
                 Salvar proprietário
               </Button>
             )}
@@ -190,7 +187,7 @@ export function OwnerSection() {
                     : undefined
               }
               onChange={(e) =>
-                set("owner_phone_residential", e.target.value)
+                set("owner_phone_residential", maskPhone(e.target.value))
               }
               placeholder="(00) 0000-0000"
             />
@@ -209,7 +206,7 @@ export function OwnerSection() {
                     : undefined
               }
               onChange={(e) =>
-                set("owner_phone_commercial", e.target.value)
+                set("owner_phone_commercial", maskPhone(e.target.value))
               }
               placeholder="(00) 0000-0000"
             />
@@ -227,7 +224,7 @@ export function OwnerSection() {
                     ? "property-owner-catalog-notice"
                     : undefined
               }
-              onChange={(e) => set("owner_cellphone", e.target.value)}
+              onChange={(e) => set("owner_cellphone", maskPhone(e.target.value))}
               placeholder="(00) 00000-0000"
             />
           </div>

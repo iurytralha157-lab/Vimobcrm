@@ -3,7 +3,7 @@
 import { useMemo, useState } from "react";
 import { CircleDollarSign, FileText, Globe2, KeyRound, Plus, type LucideIcon } from "lucide-react";
 
-import { EmptyNote, PANEL_SOFT, Panel } from "@/components/features/marketing/marketing-ui";
+import { EmptyNote, PANEL_SOFT } from "@/components/features/marketing/marketing-ui";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import type { PropertyHistoryEvent } from "@/lib/api/properties";
@@ -11,7 +11,7 @@ import { formatPropertyDate } from "@/lib/property-display-utils";
 import type { PropertyWorkspacePayload } from "@/lib/validation";
 import { cn } from "@/lib/utils";
 
-import { PROPERTY_SECONDARY_BUTTON_CLASS, PropertyChipTabs, PropertyFieldGrid, filledFields } from "../../property-ui";
+import { PROPERTY_SECONDARY_BUTTON_CLASS, PropertyChipTabs, PropertyFieldGrid, filledFields, Panel } from "../../property-ui";
 import {
   HISTORY_CATEGORY_LABELS,
   KEY_MOVEMENT_LABELS,

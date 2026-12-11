@@ -75,10 +75,9 @@ test("navegacao de imoveis mantem as sete secoes principais e destaca a rota ati
     assert.equal(source.includes(`href: "${href}"`), false, `aba removida reapareceu: ${href}`);
   }
 
-  assert.ok(source.includes("data-responsive-tab-scroll"));
-  assert.ok(
-    source.includes("data-[state=active]:bg-[var(--app-surface-solid)]"),
-  );
+  // Explorar and Buscar para um cliente are links in the bar; the catalog screens live under "Gerenciar".
+  assert.ok(source.includes('const PRIMARY_SECTIONS: PropertySection[] = ["all", "search"]'));
+  assert.ok(source.includes("<DropdownMenuItem key={section.value} asChild"));
   assert.ok(source.includes("aria-current="));
   assert.ok(source.includes('hasPermission("property_manage")'));
   assert.ok(source.includes('hasPermission("settings_organization")'));

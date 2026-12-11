@@ -1,6 +1,7 @@
 'use client'
 
 import { useState } from 'react'
+import { PROPERTY_SECONDARY_BUTTON_CLASS } from '@/components/features/properties/property-ui'
 import Image from 'next/image'
 import {
   Bath,
@@ -67,8 +68,8 @@ export function PropertyPublicationPreview({ publication, imageUrls }: PropertyP
   return (
     <Dialog>
       <DialogTrigger asChild>
-        <Button type="button" variant="outline" size="sm">
-          <Eye className="mr-2 h-4 w-4" />
+        <Button type="button" variant="ghost" className={PROPERTY_SECONDARY_BUTTON_CLASS}>
+          <Eye aria-hidden="true" />
           Ver prévia
         </Button>
       </DialogTrigger>

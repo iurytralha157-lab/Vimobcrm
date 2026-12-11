@@ -119,7 +119,7 @@ export function PropertyAssetManager({ propertyId, disabled = false, legacyPhoto
 
   if (workspaceQuery.isLoading) {
     return (
-      <div className="flex min-h-28 items-center justify-center rounded-[12px] bg-[var(--app-surface-solid)] text-[12px] font-light text-[var(--app-text-secondary)]">
+      <div className="flex min-h-28 items-center justify-center rounded-[8px] bg-[var(--app-surface-solid)] text-[12px] font-light text-[var(--app-text-secondary)]">
         <Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden="true" />
         Carregando mídias protegidas…
       </div>
@@ -128,7 +128,7 @@ export function PropertyAssetManager({ propertyId, disabled = false, legacyPhoto
 
   if (workspaceQuery.isError || !response) {
     return (
-      <div className="rounded-[12px] bg-destructive/10 p-4 text-[12px] font-light text-destructive">
+      <div className="rounded-[8px] bg-destructive/10 p-4 text-[12px] font-light text-destructive">
         Não foi possível carregar as mídias. Atualize a ficha e tente novamente.
       </div>
     )

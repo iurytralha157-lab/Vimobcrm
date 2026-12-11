@@ -1,13 +1,12 @@
 "use client";
 
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { TabsContent } from "@/components/ui/tabs";
 import { Textarea } from "@/components/ui/textarea";
-import { Lock } from "lucide-react";
-import { togglePanelClass } from "../PropertyFormFields";
+import { togglePanelClass, PropertyFormSectionHead } from "../PropertyFormFields";
 import { usePropertyFormSections } from "../PropertyFormSectionsContext";
 
 export function ConfidentialSection() {
@@ -23,11 +22,7 @@ export function ConfidentialSection() {
       data-tour="property-confidential-section"
       className="app-card"
     >
-      <CardHeader>
-        <CardTitle className="flex items-center gap-2 text-[14px] font-normal">
-          <Lock className="h-4 w-4" /> Dados Confidenciais
-        </CardTitle>
-      </CardHeader>
+      <PropertyFormSectionHead icon="confidential" title="Dados Confidenciais" sub="Documentação e dados internos" />
       <CardContent className="space-y-4">
         <div className="grid grid-cols-1 @[480px]:grid-cols-2 gap-4">
           <div className="space-y-2">

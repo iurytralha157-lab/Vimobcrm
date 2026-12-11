@@ -1,8 +1,10 @@
 "use client";
 
+import type { ReactNode } from "react";
 import Link from "next/link";
 import {
   Building2,
+  ChevronDown,
   Map as MapIcon,
   MapPinned,
   Search,
@@ -12,7 +14,14 @@ import {
   type LucideIcon,
 } from "lucide-react";
 
-import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import { FILTER_UI } from "@/config/filter-ui";
+import { cn } from "@/lib/utils";
 import { FEATURES } from "@/config/constants";
 import { useUserPermissions } from "@/hooks/use-user-permissions";
 
@@ -47,7 +56,7 @@ const PROPERTY_SECTIONS: PropertySectionItem[] = [
   },
   {
     value: "search",
-    label: "Buscar imóvel",
+    label: "Buscar para um cliente",
     href: "/properties/search",
     icon: Search,
   },
@@ -89,10 +98,26 @@ const PROPERTY_SECTIONS: PropertySectionItem[] = [
 
 type PropertySectionTabsProps = {
   activeSection: PropertySection;
+  /** Main action of the page, at the right end of the bar (e.g. "Cadastrar imóvel"). */
+  action?: ReactNode;
+  /** Search and filters of the page. With them the bar is the page's single toolbar and the title is left out. */
+  children?: ReactNode;
 };
 
+/**
+ * Sections reached without the "Gerenciar" menu. "all" is the "Imóveis" title itself;
+ * "search" (buscar para um cliente) is off the bar for now and keeps only its route.
+ */
+const PRIMARY_SECTIONS: PropertySection[] = ["all", "search"];
+
+/**
+ * Top bar of every property screen: the page's search and filters (or, without them, a link back to the list),
+ * the catalog screens under "Gerenciar" and the page's main action.
+ */
 export function PropertySectionTabs({
   activeSection,
+  action,
+  children,
 }: PropertySectionTabsProps) {
   const { hasPermission } = useUserPermissions();
   const selectedSection = PROPERTY_SECTIONS.some((section) => section.value === activeSection)
@@ -112,46 +137,62 @@ export function PropertySectionTabs({
           ? canManageProperties
           : canViewProperties,
   );
+  const manageSections = visibleSections.filter((section) => !PRIMARY_SECTIONS.includes(section.value));
+  const activeManageSection = manageSections.find((section) => section.value === selectedSection);
 
   return (
-    <Tabs value={selectedSection} className="min-w-0">
-      <div
-        className="app-responsive-tab-list min-w-0 flex-1"
-      >
-        <TabsList
-          aria-label="Seções de imóveis"
-          data-responsive-tab-scroll
-          className="inline-flex h-8 w-fit max-w-full justify-start overflow-x-auto rounded-[8px] bg-[var(--app-surface-soft)] p-1 text-[var(--app-text-secondary)] shadow-none [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+    <div className="app-toolbar flex min-w-0 flex-wrap items-center gap-2 p-2">
+      {children ?? (
+        <Link
+          href="/properties"
+          aria-label="Imóveis: ver todos"
+          aria-current={selectedSection === "all" ? "page" : undefined}
+          className="flex min-w-0 items-center gap-2"
         >
-          {visibleSections.map((section) => {
-            const Icon = section.icon;
+          <span className="grid h-[26px] w-[26px] shrink-0 place-items-center rounded-[6px] bg-primary/50 text-white">
+            <Building2 className="h-3.5 w-3.5" strokeWidth={1.6} aria-hidden="true" />
+          </span>
+          <span className="text-[14px] font-normal text-[var(--app-text-primary)]">Imóveis</span>
+        </Link>
+      )}
 
-            return (
-              <TabsTrigger
-                key={section.value}
-                value={section.value}
-                asChild
-                data-responsive-tab
-                className="mx-0 h-6 shrink-0 gap-1 rounded-[6px] px-2.5 text-[11px] font-light shadow-none data-[state=active]:bg-[var(--app-surface-solid)] data-[state=active]:text-[var(--app-text-primary)] data-[state=active]:shadow-none sm:text-[12px]"
+      <div className="ml-auto flex min-w-0 items-center gap-2">
+        {manageSections.length > 0 && (
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <button
+                type="button"
+                className={cn(
+                  FILTER_UI.trigger,
+                  "inline-flex shrink-0 items-center !text-[11px]",
+                  activeManageSection && "bg-primary/50 !text-white hover:bg-primary hover:!text-white",
+                )}
               >
-                <Link
-                  href={section.href}
-                  aria-label={section.label}
-                  aria-current={
-                    section.value === selectedSection ? "page" : undefined
-                  }
-                  title={section.label}
-                >
-                  <Icon className="h-3 w-3" aria-hidden="true" />
-                  <span className="app-responsive-tab-label">
-                    {section.label}
-                  </span>
-                </Link>
-              </TabsTrigger>
-            );
-          })}
-        </TabsList>
+                {activeManageSection ? activeManageSection.label : "Gerenciar"}
+                <ChevronDown className="opacity-60" aria-hidden="true" />
+              </button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent
+              align="end"
+              sideOffset={6}
+              className="w-48 rounded-[8px] border-0 bg-[var(--app-surface-solid)] p-1.5 text-[12px] font-light text-[var(--app-text-primary)] shadow-none"
+            >
+              {manageSections.map((section) => {
+                const Icon = section.icon;
+                return (
+                  <DropdownMenuItem key={section.value} asChild className="h-8 gap-2 rounded-[6px] px-2.5 text-[12px] font-light text-[var(--app-text-secondary)] focus:bg-[var(--app-surface-hover)] focus:text-[var(--app-text-primary)]">
+                    <Link href={section.href} aria-current={section.value === selectedSection ? "page" : undefined}>
+                      <Icon className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                      {section.label}
+                    </Link>
+                  </DropdownMenuItem>
+                );
+              })}
+            </DropdownMenuContent>
+          </DropdownMenu>
+        )}
+        {action}
       </div>
-    </Tabs>
+    </div>
   );
 }

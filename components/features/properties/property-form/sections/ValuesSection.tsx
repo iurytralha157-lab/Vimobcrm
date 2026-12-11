@@ -1,18 +1,22 @@
 "use client";
 
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent } from "@/components/ui/card";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
 import { TabsContent } from "@/components/ui/tabs";
 import { Textarea } from "@/components/ui/textarea";
-import { CurrencyInput, RequiredMark, togglePanelClass } from "../PropertyFormFields";
+import { CurrencyInput, RequiredMark, togglePanelClass, PropertyFormSectionHead } from "../PropertyFormFields";
 import { isSeasonalType, RENT_ADJUSTMENT_INDEXES } from "../property-form-model";
 import {
   getPropertyChargeFieldAccess,
   getPropertyFinancingModeAccess,
 } from "../property-form-field-access";
+import { cn } from "@/lib/utils";
 import { usePropertyFormSections } from "../PropertyFormSectionsContext";
+
+/** Toggle rows inside the white financing block: grey, one line, as tall as the field beside them. */
+const financingToggleClass = cn(togglePanelClass, "h-[34px] min-h-[34px] bg-[#f4f5f6] py-0 dark:bg-white/[.06]");
 
 export function ValuesSection() {
   const {
@@ -46,11 +50,7 @@ export function ValuesSection() {
   <TabsContent value="values" id="property-panel-values" aria-labelledby="property-tab-values" className="@container">
     <fieldset disabled={isSaving} className="min-w-0 border-0 p-0">
     <Card data-tour="property-values-section" className="app-card">
-      <CardHeader>
-        <CardTitle className="text-[14px] font-normal">
-          Valores
-        </CardTitle>
-      </CardHeader>
+      <PropertyFormSectionHead icon="values" title="Valores" sub="Venda, locação e encargos" />
       <CardContent className="space-y-4">
         <div className={`grid grid-cols-1 gap-3 @[480px]:grid-cols-2 ${isSale && isRental ? "@[900px]:grid-cols-5" : "@[900px]:grid-cols-4"}`}>
           {isSale && (
@@ -263,7 +263,7 @@ export function ValuesSection() {
 
         {supportsSaleTerms && (
           <div className="app-card-soft border-0 p-4">
-            <div className="grid grid-cols-1 gap-4 @[760px]:grid-cols-[minmax(220px,.75fr)_minmax(180px,.55fr)_minmax(180px,.55fr)]">
+            <div className="grid grid-cols-1 gap-4 @[620px]:grid-cols-[minmax(130px,.7fr)_minmax(250px,1.35fr)_minmax(150px,.75fr)] @[620px]:items-end">
               <div className="space-y-2">
                 <Label htmlFor="property-financing-mode">Financiável</Label>
                 <Select
@@ -296,16 +296,16 @@ export function ValuesSection() {
                   </p>
                 )}
               </div>
-              <div className={togglePanelClass}>
-                <Label htmlFor="property-used-fgts">Usou FGTS nos últimos 3 anos?</Label>
+              <div className={financingToggleClass}>
+                <Label htmlFor="property-used-fgts" className="whitespace-nowrap">Usou FGTS nos últimos 3 anos?</Label>
                 <Switch
                   id="property-used-fgts"
                   checked={formData.usou_fgts}
                   onCheckedChange={(v) => set("usou_fgts", v)}
                 />
               </div>
-              <div className={togglePanelClass}>
-                <Label htmlFor="property-accepts-exchange">Aceita permuta</Label>
+              <div className={financingToggleClass}>
+                <Label htmlFor="property-accepts-exchange" className="whitespace-nowrap">Aceita permuta</Label>
                 <Switch
                   id="property-accepts-exchange"
                   checked={formData.aceita_permuta}
@@ -317,7 +317,7 @@ export function ValuesSection() {
             {showManagerOnlyFields &&
               (formData.financing_mode !== "nao" ||
                 formData.aceita_permuta) && (
-              <div className="mt-4 grid grid-cols-1 gap-4 @[760px]:grid-cols-2">
+              <div className="mt-[10px] grid grid-cols-1 gap-4 @[760px]:[grid-template-columns:repeat(auto-fit,minmax(280px,1fr))]">
                 {formData.financing_mode !== "nao" && (
                   <div className="space-y-2">
                     <Label htmlFor="property-financing-details">Detalhes do financiamento</Label>
@@ -328,7 +328,7 @@ export function ValuesSection() {
                         set("financing_details", e.target.value)
                       }
                       placeholder="Ex: aceita carta de crédito, bancos preferenciais, MCMV, restrições..."
-                      rows={3}
+                      rows={4}
                     />
                   </div>
                 )}
@@ -342,7 +342,7 @@ export function ValuesSection() {
                         set("exchange_details", e.target.value)
                       }
                       placeholder="Ex: aceita imóvel menor, veículo, lote, região de interesse..."
-                      rows={3}
+                      rows={4}
                     />
                   </div>
                 )}

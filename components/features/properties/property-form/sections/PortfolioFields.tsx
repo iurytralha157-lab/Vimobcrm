@@ -28,15 +28,15 @@ function ChoiceCard({ selected, disabled, label, hint, onSelect }: { selected: b
       disabled={disabled}
       onClick={onSelect}
       className={cn(
-        "min-w-0 rounded-[8px] border px-3 py-2 text-left transition-colors",
+        "min-w-0 rounded-[6px] border-0 px-[11px] py-2 text-left transition-colors",
         selected
-          ? "border-primary bg-primary/10"
-          : "border-[var(--app-border)] bg-transparent hover:bg-[var(--app-surface-hover)]",
-        disabled && !selected && "cursor-not-allowed opacity-50 hover:bg-transparent",
+          ? "bg-[rgba(255,69,41,.5)] text-white"
+          : "bg-white text-[#151515] hover:bg-white/70 dark:bg-white/[.06] dark:text-[var(--app-text-primary)]",
+        disabled && !selected && "cursor-not-allowed opacity-50 hover:bg-white",
       )}
     >
-      <span className="block text-[13px] font-light text-[var(--app-text-primary)]">{label}</span>
-      <span className="block text-[12px] font-light leading-4 text-[var(--app-text-secondary)]">{hint}</span>
+      <span className="block text-[12px] font-light">{label}</span>
+      <span className={cn("block text-[10px] font-light", selected ? "text-white/90" : "text-[#666] dark:text-[var(--app-text-secondary)]")}>{hint}</span>
     </button>
   );
 }
@@ -49,7 +49,7 @@ export function PortfolioFields() {
   return (
     <div className="space-y-4">
       <div className="space-y-2">
-        <span id="property-portfolio-type-label" className="text-sm font-medium leading-none">
+        <span id="property-portfolio-type-label" className="flex min-h-5 items-center text-[11px] font-light text-[#5c5c5c] dark:text-[var(--app-text-secondary)]">
           Tipo de carteira <RequiredMark />
         </span>
         <div role="radiogroup" aria-labelledby="property-portfolio-type-label" className="grid grid-cols-1 gap-2 @[480px]:grid-cols-3">
@@ -72,7 +72,7 @@ export function PortfolioFields() {
       {isThirdParty && (
         <div className="space-y-4">
           <div className="space-y-2">
-            <span id="property-third-party-kind-label" className="text-sm font-medium leading-none">
+            <span id="property-third-party-kind-label" className="flex min-h-5 items-center text-[11px] font-light text-[#5c5c5c] dark:text-[var(--app-text-secondary)]">
               De quem é o imóvel <RequiredMark />
             </span>
             <div

@@ -82,6 +82,17 @@ const SITE_TONES: Record<string, PropertyChipTone> = {
   neutral: "neutral",
 };
 
+/** Footer chips stay quiet (grey, brand orange at 50%) and are as tall as the avatar and the actions button. */
+const FOOTER_CHIP = "h-6";
+const SOLID_TONES: Record<PropertyChipTone, string> = {
+  success: "bg-[color-mix(in_srgb,var(--app-text-primary)_8%,transparent)] text-[var(--app-text-secondary)] dark:text-[var(--app-text-secondary)]",
+  warning: "bg-warning text-white",
+  danger: "bg-destructive text-white",
+  primary: "bg-primary/50 text-primary-foreground",
+  neutral: "",
+  surface: "",
+};
+
 export function PropertyCard({
   property,
   onEdit,
@@ -135,10 +146,6 @@ export function PropertyCard({
   const statusLabel = PROPERTY_STATUS_LABELS[statusKind];
   const perSquareMeter = pricePerSquareMeter(displayPrice, displayArea);
   const photoCount = knownPhotoCount(property);
-  const ownerLabel =
-    property.third_party_kind === "partner" && property.partner_name
-      ? `Parceiro: ${property.partner_name}`
-      : property.owner_name;
   const location = [
     property.bairro,
     quadra ? `Quadra ${quadra}` : null,
@@ -155,7 +162,7 @@ export function PropertyCard({
   const propertyLabel = property.title || property.code || "imóvel";
 
   return (
-    <article className="group flex h-full min-w-0 flex-col overflow-hidden rounded-[12px] bg-[var(--app-surface-solid)]">
+    <article className="group flex h-full min-w-0 flex-col overflow-hidden rounded-[8px] bg-[var(--app-surface-solid)]">
       <div className="relative aspect-[2/1] shrink-0 overflow-hidden bg-[var(--app-surface-soft)]">
         {imageSrc && failedImageSource !== imageSrc ? (
           <Image
@@ -182,7 +189,7 @@ export function PropertyCard({
         <div className="pointer-events-none absolute inset-x-2 top-2 z-20 flex items-start justify-between gap-2">
           <div className="flex min-w-0 flex-wrap gap-1">
             {property.code && (
-              <PropertyChip tone="surface" data-property-card-code>
+              <PropertyChip tone="surface" data-property-card-code className="bg-primary text-primary-foreground">
                 {property.code}
               </PropertyChip>
             )}
@@ -204,7 +211,7 @@ export function PropertyCard({
         )}
       </div>
 
-      <div className="flex min-w-0 flex-1 flex-col p-3.5">
+      <div className="flex min-w-0 flex-1 flex-col p-3">
         <button
           type="button"
           aria-label={`Ver detalhes de ${propertyLabel}`}
@@ -214,24 +221,24 @@ export function PropertyCard({
           <div className="flex min-w-0 items-baseline justify-between gap-2">
             <p
               className={cn(
-                "min-w-0 break-words text-[17px] font-normal leading-tight text-[var(--app-text-primary)] [overflow-wrap:anywhere]",
+                "min-w-0 break-words text-[14px] font-normal leading-tight text-[var(--app-text-primary)] [overflow-wrap:anywhere]",
                 isUnavailable && "text-[var(--app-text-tertiary)] line-through",
               )}
             >
-              {formatPrice(displayPrice, isRentalIntent ? "Aluguel" : property.tipo_de_negocio)}
+              {formatPrice(displayPrice, dealType === "temporada" ? "Temporada" : isRentalIntent ? "Aluguel" : property.tipo_de_negocio)}
             </p>
             {perSquareMeter !== null && (
-              <span className="shrink-0 whitespace-nowrap text-[11px] font-light text-[var(--app-text-tertiary)]">
+              <span className="shrink-0 whitespace-nowrap text-[10px] font-light text-[var(--app-text-secondary)]">
                 {formatPropertyMoney(perSquareMeter)}/m²
               </span>
             )}
           </div>
-          <h3 className="mt-2 line-clamp-2 text-[13px] font-light leading-[18px] text-[var(--app-text-primary)]">
+          <h3 className="mt-1.5 line-clamp-2 text-[12px] font-light leading-[17px] text-[var(--app-text-primary)]">
             {property.title ||
               `${displayPropertyType || "Imóvel"} em ${property.bairro || property.cidade || "localização não informada"}`}
           </h3>
           {location && (
-            <p className="mt-1 flex min-w-0 items-center gap-1.5 text-[12px] font-light text-[var(--app-text-secondary)]">
+            <p className="mt-1 flex min-w-0 items-center gap-1 text-[10px] font-light text-[var(--app-text-secondary)]">
               <MapPin className="h-3 w-3 shrink-0" aria-hidden="true" />
               <span className="min-w-0 flex-1 truncate">{location}</span>
             </p>
@@ -239,7 +246,7 @@ export function PropertyCard({
         </button>
 
         {attributes.length > 0 && (
-          <ul className="mt-2.5 flex flex-wrap gap-x-3 gap-y-1 border-t border-[var(--app-border)] pt-2.5 text-[12px] font-light text-[var(--app-text-secondary)]">
+          <ul className="mt-2.5 flex flex-wrap gap-x-3 gap-y-1 text-[11px] font-light text-[var(--app-text-secondary)]">
             {attributes.map(({ icon: Icon, label }) => (
               <li key={label} className="flex items-center gap-1">
                 <Icon className="h-3 w-3" aria-hidden="true" />
@@ -249,28 +256,18 @@ export function PropertyCard({
           </ul>
         )}
 
-        {(ownerLabel || responsible) && (
-          <div className="mt-2.5 flex min-h-7 items-center justify-between gap-2">
-            {ownerLabel ? (
-              <div className="min-w-0">
-                <p className="text-[11px] font-light text-[var(--app-text-tertiary)]">Proprietário</p>
-                <p className="truncate text-[12px] font-light text-[var(--app-text-primary)]">{ownerLabel}</p>
-              </div>
-            ) : <span />}
-            {responsible && <ResponsibleAvatar name={responsible.name} avatarUrl={responsible.avatarUrl} />}
-          </div>
-        )}
-
         <div className="mt-auto flex items-center justify-between gap-2 pt-2.5">
-          <div className="flex min-w-0 flex-wrap gap-1">
+          <div className="flex min-w-0 flex-wrap items-center gap-1">
             {canonicalSiteState ? (
-              <PropertyChip tone={SITE_TONES[canonicalSiteState.tone] ?? "neutral"}>{canonicalSiteState.label}</PropertyChip>
+              <PropertyChip tone={SITE_TONES[canonicalSiteState.tone] ?? "neutral"} className={cn(FOOTER_CHIP, SOLID_TONES[SITE_TONES[canonicalSiteState.tone] ?? "neutral"])}>{canonicalSiteState.label}</PropertyChip>
             ) : (
-              <PropertyChip tone={isSitePublished ? "success" : "neutral"}>{isSitePublished ? "Site" : "Fora do site"}</PropertyChip>
+              <PropertyChip tone={isSitePublished ? "success" : "neutral"} className={cn(FOOTER_CHIP, isSitePublished && SOLID_TONES.success)}>{isSitePublished ? "Site" : "Fora do site"}</PropertyChip>
             )}
-            {property.portfolio_type === "third_party" && <PropertyChip tone="primary">Terceiro</PropertyChip>}
+            {property.portfolio_type === "third_party" && <PropertyChip tone="primary" className={cn(FOOTER_CHIP, SOLID_TONES.primary)}>Terceiro</PropertyChip>}
           </div>
-          <PropertyCardMenu
+          <div className="flex shrink-0 items-center gap-1.5">
+            {responsible && <ResponsibleAvatar name={responsible.name} avatarUrl={responsible.avatarUrl} className="h-6 w-6" />}
+            <PropertyCardMenu
             property={property}
             propertyLabel={propertyLabel}
             propertySiteUrl={propertySiteUrl}
@@ -288,6 +285,7 @@ export function PropertyCard({
             onChangeStatus={onChangeStatus}
             onOpenPublication={onOpenPublication}
           />
+          </div>
         </div>
       </div>
     </article>

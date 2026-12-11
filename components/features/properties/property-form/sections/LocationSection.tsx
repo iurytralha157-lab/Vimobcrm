@@ -1,7 +1,7 @@
 "use client";
 
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -9,7 +9,7 @@ import { Switch } from "@/components/ui/switch";
 import { TabsContent } from "@/components/ui/tabs";
 import { Loader2, Plus, RefreshCw } from "lucide-react";
 import { formatFixedBRLCurrency } from "@/lib/utils/formatting";
-import { RequiredMark, togglePanelClass } from "../PropertyFormFields";
+import { RequiredMark, togglePanelClass, PropertyFormSectionHead, inlineAddButtonClass } from "../PropertyFormFields";
 import { formatCep, formatCurrencyDisplay, onlyCepDigits, parseCurrencyInput } from "../property-form-model";
 import { usePropertyFormSections } from "../PropertyFormSectionsContext";
 
@@ -66,14 +66,7 @@ export function LocationSection() {
   <TabsContent value="location" id="property-panel-location" aria-labelledby="property-tab-location" className="@container">
     <fieldset disabled={isSaving} className="min-w-0 border-0 p-0">
     <Card data-tour="property-location-section" className="app-card">
-      <CardHeader>
-        <CardTitle className="text-[14px] font-normal">
-          Localização do Imóvel
-        </CardTitle>
-        <p className="text-xs text-muted-foreground">
-          CEP, UF, cidade e bairro precisam estar preenchidos e gravados para publicar no Site.
-        </p>
-      </CardHeader>
+      <PropertyFormSectionHead icon="location" title="Localização do Imóvel" sub="CEP, UF, cidade e bairro precisam estar preenchidos e gravados para publicar no Site." />
       <CardContent className="space-y-4">
         <div className="grid grid-cols-1 gap-4 @[760px]:grid-cols-[minmax(0,.9fr)_minmax(240px,1fr)_140px]">
           <div className="space-y-2">
@@ -159,7 +152,7 @@ export function LocationSection() {
             />
           </div>
         </div>
-        <div className="grid grid-cols-1 gap-4 @[760px]:grid-cols-2 @[960px]:grid-cols-[84px_minmax(230px,1.2fr)_minmax(220px,1.1fr)_minmax(220px,1.15fr)]">
+        <div className="grid grid-cols-1 gap-4 @[760px]:grid-cols-2 @[960px]:grid-cols-[60px_minmax(250px,1.45fr)_minmax(200px,1fr)_minmax(200px,1fr)]">
           <div className="space-y-2">
             <Label htmlFor="property-state">UF <RequiredMark /></Label>
             <Input
@@ -180,14 +173,14 @@ export function LocationSection() {
                   type="button"
                   variant="ghost"
                   size="sm"
-                  className="h-6 border-0 px-2 text-xs shadow-none hover:bg-primary hover:text-primary-foreground"
+                  className={inlineAddButtonClass}
                   onClick={() => {
                     setNewCityName(formData.cidade);
                     setNewCityUf(formData.uf);
                     setShowAddCity((open) => !open);
                   }}
                 >
-                  <Plus className="mr-1 h-3 w-3" /> Nova
+                  <Plus aria-hidden="true" /> Nova
                 </Button>
               )}
             </div>
@@ -278,13 +271,13 @@ export function LocationSection() {
                   type="button"
                   variant="ghost"
                   size="sm"
-                  className="h-6 border-0 px-2 text-xs shadow-none hover:bg-primary hover:text-primary-foreground"
+                  className={inlineAddButtonClass}
                   onClick={() => {
                     setNewNeighborhoodName(formData.bairro);
                     setShowAddNeighborhood((open) => !open);
                   }}
                 >
-                  <Plus className="mr-1 h-3 w-3" /> Novo
+                  <Plus aria-hidden="true" /> Novo
                 </Button>
               )}
             </div>
@@ -370,10 +363,10 @@ export function LocationSection() {
                   type="button"
                   variant="ghost"
                   size="sm"
-                  className="h-6 border-0 px-2 text-xs shadow-none hover:bg-primary hover:text-primary-foreground"
+                  className={inlineAddButtonClass}
                   onClick={() => setShowAddCondominium((open) => !open)}
                 >
-                  <Plus className="mr-1 h-3 w-3" /> Novo
+                  <Plus aria-hidden="true" /> Novo
                 </Button>
               )}
             </div>

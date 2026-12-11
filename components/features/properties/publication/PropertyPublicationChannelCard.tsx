@@ -103,10 +103,30 @@ export function PropertyPublicationChannelCard({
   const unpublishDisabled = Boolean(pendingAction || isTransient)
   const readinessHeadingId = `readiness-${publication.channel}-${publication.channel_account_key}`
 
+
+  // A channel the organization has not set up shows one line and the way to set it up,
+  // not a checklist of everything a missing integration fails.
+  if (!publication.available && publication.observed_state !== 'published' && !publication.last_error && !isTransient) {
+    return (
+      <section className="flex min-w-0 flex-col gap-2 rounded-[8px] bg-[var(--app-surface-solid)] p-4" aria-label={publication.label}>
+        <header className="flex items-center justify-between gap-2">
+          <h2 className="min-w-0 text-[13px] font-normal text-[var(--app-text-primary)]">{publication.label}</h2>
+          <PropertyChip tone="neutral">Não configurado</PropertyChip>
+        </header>
+        <p className="text-[10px] font-light text-[var(--app-text-secondary)]">{publicationUnavailableReason(publication)}</p>
+        {isGrupoOLXChannel && (
+          <Button asChild type="button" variant="ghost" className={cn(PROPERTY_SECONDARY_BUTTON_CLASS, "mt-auto w-full")}>
+            <Link href="/settings?tab=grupo-olx">Configurar Grupo OLX</Link>
+          </Button>
+        )}
+      </section>
+    )
+  }
+
   return (
-    <section className="flex min-w-0 flex-col gap-3 rounded-[12px] bg-[var(--app-surface-solid)] p-4" aria-label={publication.label}>
+    <section className="flex min-w-0 flex-col gap-3 rounded-[8px] bg-[var(--app-surface-solid)] p-4" aria-label={publication.label}>
       <header className="flex items-start justify-between gap-2">
-        <h2 className="min-w-0 text-[14px] font-normal text-[var(--app-text-primary)]">{publication.label}</h2>
+        <h2 className="min-w-0 text-[13px] font-normal text-[var(--app-text-primary)]">{publication.label}</h2>
         <div className="flex flex-wrap justify-end gap-1">
           {!publication.available && <PropertyChip tone="warning">Canal indisponível</PropertyChip>}
           {publication.is_outdated && <PropertyChip tone="warning">Atualização pendente</PropertyChip>}
@@ -118,7 +138,7 @@ export function PropertyPublicationChannelCard({
       </header>
 
         {!publication.available && (
-          <div role="status" className="flex flex-col gap-2 rounded-[7px] bg-warning/10 px-3 py-2.5 text-[12px] font-light text-warning sm:flex-row sm:items-center">
+          <div role="status" className="flex flex-col gap-2 rounded-[6px] bg-warning/10 px-3 py-2.5 text-[12px] font-light text-warning sm:flex-row sm:items-center">
             <div className="flex min-w-0 flex-1 items-start gap-2">
               <CircleAlert className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden="true" />
               <span>{publicationUnavailableReason(publication)}</span>
@@ -132,14 +152,14 @@ export function PropertyPublicationChannelCard({
         )}
 
         {publication.last_error && (
-          <div role="alert" className="flex items-start gap-2 rounded-[7px] bg-destructive/10 px-3 py-2.5 text-[12px] font-light text-destructive">
+          <div role="alert" className="flex items-start gap-2 rounded-[6px] bg-destructive/10 px-3 py-2.5 text-[12px] font-light text-destructive">
             <AlertCircle className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden="true" />
             <p><span className="font-normal">Falha no último processamento.</span> {publication.last_error.message}</p>
           </div>
         )}
 
         {actionError && (
-          <div role="alert" className="flex items-start gap-2 rounded-[7px] bg-destructive/10 px-3 py-2.5 text-[12px] font-light text-destructive">
+          <div role="alert" className="flex items-start gap-2 rounded-[6px] bg-destructive/10 px-3 py-2.5 text-[12px] font-light text-destructive">
             <AlertCircle className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden="true" />
             <p><span className="font-normal">Ação não enviada.</span> {actionError}</p>
           </div>
@@ -186,7 +206,7 @@ export function PropertyPublicationChannelCard({
           )}
         </div>
 
-        <div className="mt-auto flex flex-wrap items-center gap-1.5">
+        <div className="mt-auto flex flex-wrap items-center gap-1.5 sm:flex-nowrap [&>a]:min-w-0 [&>a]:flex-1 [&>a]:whitespace-nowrap [&>a]:px-2 [&>button]:min-w-0 [&>button]:flex-1 [&>button]:whitespace-nowrap [&>button]:px-2 [&>button:first-child]:flex-[1.4]">
           {canManage && (
             <Button
               type="button"

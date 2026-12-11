@@ -2,12 +2,13 @@
 
 import { ImageUploader } from "@/components/features/properties/ImageUploader";
 import { PropertyAssetManager } from "@/components/features/properties/detail/PropertyAssetManager";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Separator } from "@/components/ui/separator";
 import { TabsContent } from "@/components/ui/tabs";
 import { Textarea } from "@/components/ui/textarea";
+import { PropertyFormSectionHead } from "../PropertyFormFields";
 import { usePropertyFormSections } from "../PropertyFormSectionsContext";
 
 export function MediaSection() {
@@ -29,11 +30,7 @@ export function MediaSection() {
   <TabsContent value="media" id="property-panel-media" aria-labelledby="property-tab-media" className="@container">
     <fieldset disabled={isSaving} className="min-w-0 border-0 p-0">
     <Card data-tour="property-media-section" className="app-card">
-      <CardHeader>
-        <CardTitle className="text-[14px] font-normal">
-          Fotos e Mídia
-        </CardTitle>
-      </CardHeader>
+      <PropertyFormSectionHead icon="media" title="Fotos e Mídia" sub="Fotos, vídeo e textos" />
       <CardContent className="space-y-4">
         {canEditPropertyMedia && (
           <>

@@ -1,11 +1,12 @@
 "use client";
 
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { TabsContent } from "@/components/ui/tabs";
 import { Textarea } from "@/components/ui/textarea";
+import { PropertyFormSectionHead } from "../PropertyFormFields";
 import { usePropertyFormSections } from "../PropertyFormSectionsContext";
 
 export function CommissionsSection() {
@@ -21,11 +22,7 @@ export function CommissionsSection() {
       data-tour="property-commissions-section"
       className="app-card"
     >
-      <CardHeader>
-        <CardTitle className="text-[14px] font-normal">
-          Comissões e Condições
-        </CardTitle>
-      </CardHeader>
+      <PropertyFormSectionHead icon="commissions" title="Comissões e Condições" sub="Corretor e condição comercial" />
       <CardContent className="space-y-4">
         <div className="grid grid-cols-1 @[480px]:grid-cols-2 gap-4">
           <div className="space-y-2">

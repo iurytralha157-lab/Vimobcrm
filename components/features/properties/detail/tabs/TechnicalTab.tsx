@@ -2,13 +2,13 @@
 
 import { Pencil } from "lucide-react";
 
-import { EmptyNote, Panel } from "@/components/features/marketing/marketing-ui";
+import { EmptyNote } from "@/components/features/marketing/marketing-ui";
 import { Button } from "@/components/ui/button";
 import { usePropertyCondominiums } from "@/hooks/use-property-locations";
 import { formatPropertyArea, formatPropertyBoolean, formatPropertyDate } from "@/lib/property-display-utils";
 
 import { normalizeText } from "../../property-display";
-import { PROPERTY_SECONDARY_BUTTON_CLASS, PropertyFieldGrid, filledFields, isFilled } from "../../property-ui";
+import { PROPERTY_SECONDARY_BUTTON_CLASS, PropertyFieldGrid, filledFields, isFilled, Panel } from "../../property-ui";
 import { ADDRESS_VISIBILITY_LABELS, hasField, type WorkspaceProperty } from "../property-workspace-model";
 
 const yesNo = (value: boolean | null | undefined) => (value == null ? null : formatPropertyBoolean(value));
@@ -100,7 +100,7 @@ export function TechnicalTab({
   return (
     <div className="min-w-0 space-y-3">
       {missing.length > 0 && (
-        <div role="status" className="flex flex-col gap-2 rounded-[12px] bg-destructive/10 px-4 py-2.5 sm:flex-row sm:items-center sm:justify-between">
+        <div role="status" className="flex flex-col gap-2 rounded-[8px] bg-destructive/10 px-4 py-2.5 sm:flex-row sm:items-center sm:justify-between">
           <p className="min-w-0 text-[13px] font-light text-[var(--app-text-primary)]">
             {missing.length === 1 ? "Falta 1 campo importante" : `Faltam ${missing.length} campos importantes`}: {missing.join(", ")}.
           </p>

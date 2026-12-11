@@ -526,9 +526,9 @@ export function ImageUploader({
           </DragDropContext>
         ) : (
           <div className="flex items-center gap-3 rounded-[8px] bg-[var(--app-surface-soft)] p-4">
-            <ImageIcon className="h-8 w-8 text-muted-foreground" />
+            <ImageIcon className="h-5 w-5 text-muted-foreground" strokeWidth={1.6} />
             <div>
-              <p className="text-[14px] font-normal">Nenhuma foto na galeria</p>
+              <p className="!text-[12px] font-normal">Nenhuma foto na galeria</p>
               <p className="text-xs text-muted-foreground">Adicione fotos do imóvel</p>
             </div>
           </div>

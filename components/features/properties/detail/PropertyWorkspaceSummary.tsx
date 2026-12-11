@@ -2,7 +2,9 @@
 
 import { BedDouble, Car, Bath, MapPin, Ruler } from "lucide-react";
 
+import { PANEL_SOFT } from "@/components/features/marketing/marketing-ui";
 import type { PropertyWorkspaceOffer } from "@/lib/validation";
+import { cn } from "@/lib/utils";
 
 import {
   PROPERTY_PORTFOLIO_LABELS,
@@ -16,7 +18,6 @@ import {
 import {
   PersonAvatar,
   PropertyChip,
-  PropertyFieldGrid,
   PropertyTile,
   ResponsibleAvatar,
   filledFields,
@@ -38,7 +39,8 @@ const PERIOD_SUFFIX: Record<string, string> = {
 };
 
 const SITE_TONES: Record<string, PropertyChipTone> = {
-  success: "success",
+  // Good news stays quiet (grey); only problems get a colour.
+  success: "neutral",
   error: "danger",
   pending: "warning",
   neutral: "neutral",
@@ -66,6 +68,7 @@ export function PropertyWorkspaceSummary({
   ownerName: string | null;
 }) {
   const statusKind = propertyStatusKind(property.status);
+  const softTile = cn("rounded-[8px] px-3 py-2", PANEL_SOFT);
   const price = primaryOffer?.price ?? property.preco ?? property.valor_locacao;
   const area = property.area_util || property.area_total;
   const perSquareMeter = pricePerSquareMeter(price, area);
@@ -84,10 +87,10 @@ export function PropertyWorkspaceSummary({
   ].filter((item): item is NonNullable<typeof item> => Boolean(item));
 
   return (
-    <section aria-label="Resumo do imóvel" className="flex min-w-0 flex-col rounded-[12px] bg-[var(--app-surface-solid)] p-4">
+    <section aria-label="Resumo do imóvel" className="flex min-w-0 flex-col rounded-[8px] bg-[var(--app-surface-solid)] p-4">
       <div className="flex flex-wrap gap-1">
-        {property.code && <PropertyChip tone="primary">{property.code}</PropertyChip>}
-        <PropertyChip tone={statusKind === "available" ? "success" : "neutral"}>{PROPERTY_STATUS_LABELS[statusKind]}</PropertyChip>
+        {property.code && <PropertyChip className="bg-primary text-white">{property.code}</PropertyChip>}
+        <PropertyChip>{PROPERTY_STATUS_LABELS[statusKind]}</PropertyChip>
         {property.portfolio_type && <PropertyChip>{PROPERTY_PORTFOLIO_LABELS[property.portfolio_type]}</PropertyChip>}
         <PropertyChip tone={SITE_TONES[siteTone] ?? "neutral"}>{siteLabel}</PropertyChip>
       </div>
@@ -100,7 +103,7 @@ export function PropertyWorkspaceSummary({
         </p>
       )}
 
-      <div className="mt-3 flex items-baseline justify-between gap-3 border-b border-[var(--app-border)] pb-3">
+      <div className="mt-3 flex items-baseline justify-between gap-3">
         <p className="min-w-0 break-words text-[26px] font-normal leading-tight tabular-nums text-[var(--app-text-primary)]">
           {price == null
             ? "Valor não informado"
@@ -109,42 +112,54 @@ export function PropertyWorkspaceSummary({
         {dealLabel && <span className="shrink-0 text-[12px] font-light text-[var(--app-text-secondary)]">{dealLabel}</span>}
       </div>
 
-      {costs.length > 0 && <div className="mt-3"><PropertyFieldGrid fields={costs} columns={3} /></div>}
-
-      {tiles.length > 0 && (
-        <div className="mt-3 grid grid-cols-2 gap-1.5">
-          {tiles.map(({ icon: Icon, label }) => (
-            <PropertyTile key={label} icon={<Icon className="h-3.5 w-3.5 shrink-0 text-[var(--app-text-secondary)]" aria-hidden="true" />}>{label}</PropertyTile>
-          ))}
-        </div>
-      )}
-
-      {(responsible || ownerName) && (
-        <div className="mt-3 grid grid-cols-2 gap-3 border-t border-[var(--app-border)] pt-3">
-          {responsible && (
-            <div className="flex min-w-0 items-center gap-2">
-              <ResponsibleAvatar name={responsible.name} avatarUrl={responsible.avatarUrl} />
-              <div className="min-w-0">
-                <p className="text-[11px] font-light text-[var(--app-text-tertiary)]">Responsável</p>
-                <p className="truncate text-[13px] font-light text-[var(--app-text-primary)]">{responsible.name}</p>
+      {/* The facts share the space left under the price, in the same grey blocks. */}
+      <div className="mt-3 flex flex-1 flex-col justify-between gap-3">
+        {costs.length > 0 && (
+          <dl className="grid grid-cols-3 gap-1.5">
+            {costs.map((cost) => (
+              <div key={cost.label} className={cn("min-w-0", softTile)}>
+                <dt className="text-[10px] font-light text-[var(--app-text-secondary)]">{cost.label}</dt>
+                <dd className="truncate text-[12px] font-light text-[var(--app-text-primary)]">{cost.value}</dd>
               </div>
-            </div>
-          )}
-          {ownerName && (
-            <div className="flex min-w-0 items-center gap-2">
-              <PersonAvatar name={ownerName} />
-              <div className="min-w-0">
-                <p className="text-[11px] font-light text-[var(--app-text-tertiary)]">
-                  {property.third_party_kind === "partner" ? "Parceiro" : "Proprietário"}
-                </p>
-                <p className="truncate text-[13px] font-light text-[var(--app-text-primary)]">{ownerName}</p>
-              </div>
-            </div>
-          )}
-        </div>
-      )}
+            ))}
+          </dl>
+        )}
 
-      <div className="mt-auto flex items-center gap-3 pt-4">
+        {tiles.length > 0 && (
+          <div className="grid grid-cols-2 gap-1.5">
+            {tiles.map(({ icon: Icon, label }) => (
+              <PropertyTile key={label} icon={<Icon className="h-3.5 w-3.5 shrink-0 text-[var(--app-text-secondary)]" aria-hidden="true" />}>{label}</PropertyTile>
+            ))}
+          </div>
+        )}
+
+        {(responsible || ownerName) && (
+          <div className="grid grid-cols-2 gap-1.5">
+            {responsible && (
+              <div className={cn("flex min-w-0 items-center gap-2.5 py-3", softTile)}>
+                <ResponsibleAvatar name={responsible.name} avatarUrl={responsible.avatarUrl} />
+                <div className="min-w-0">
+                  <p className="text-[10px] font-light text-[var(--app-text-secondary)]">Responsável</p>
+                  <p className="truncate text-[12px] font-light text-[var(--app-text-primary)]">{responsible.name}</p>
+                </div>
+              </div>
+            )}
+            {ownerName && (
+              <div className={cn("flex min-w-0 items-center gap-2.5 py-3", softTile)}>
+                <PersonAvatar name={ownerName} />
+                <div className="min-w-0">
+                  <p className="text-[10px] font-light text-[var(--app-text-secondary)]">
+                    {property.third_party_kind === "partner" ? "Parceiro" : "Proprietário"}
+                  </p>
+                  <p className="truncate text-[12px] font-light text-[var(--app-text-primary)]">{ownerName}</p>
+                </div>
+              </div>
+            )}
+          </div>
+        )}
+      </div>
+
+      <div className="flex items-center gap-3 pt-4">
         <span className="h-1.5 min-w-0 flex-1 overflow-hidden rounded-[3px] bg-[color-mix(in_srgb,var(--app-text-primary)_11%,transparent)]">
           <span className="block h-full rounded-[3px] bg-primary" style={{ width: `${summary.completeness_score}%` }} />
         </span>

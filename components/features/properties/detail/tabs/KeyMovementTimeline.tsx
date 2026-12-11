@@ -3,14 +3,14 @@
 import { useState } from "react";
 import { Loader2 } from "lucide-react";
 
-import { EmptyNote, Panel } from "@/components/features/marketing/marketing-ui";
+import { EmptyNote } from "@/components/features/marketing/marketing-ui";
 import { Button } from "@/components/ui/button";
 import { usePropertyKeyMovements } from "@/hooks/properties/use-property-key-movements";
 import { formatPropertyDate } from "@/lib/property-display-utils";
 import type { PropertyKeyMovementHistoryItem, PropertyKeyMovementListQuery } from "@/lib/validation";
 import { cn } from "@/lib/utils";
 
-import { PROPERTY_SECONDARY_BUTTON_CLASS, PropertyChipTabs } from "../../property-ui";
+import { PROPERTY_SECONDARY_BUTTON_CLASS, PropertyChipTabs, Panel } from "../../property-ui";
 import { KEY_MOVEMENT_LABELS } from "../property-workspace-model";
 
 type MovementFilter = "all" | NonNullable<PropertyKeyMovementListQuery["type"]>;

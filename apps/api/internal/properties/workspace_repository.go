@@ -881,9 +881,15 @@ func buildWorkspaceSummary(workspace PropertyWorkspace) WorkspaceSummary {
 }
 
 func buildWorkspaceSummaryWithAssetFence(workspace PropertyWorkspace, hasAssetPhotos bool) WorkspaceSummary {
+	status := normalizeASCII(workspaceString(workspace.Property, "status"))
+	statusAvailable := status == "active" || status == "ativo" || status == "available" || status == "disponivel"
 	activeOffer := false
 	for _, offer := range workspace.Offers {
-		if workspaceString(offer, "status") == "active" && workspacePositiveNumber(offer["price"]) {
+		offerStatus := workspaceString(offer, "status")
+		// A property that is not available yet keeps its offers in draft; the
+		// status item already says so, and a priced draft is not a missing offer.
+		offerCounts := offerStatus == "active" || (!statusAvailable && offerStatus == "draft")
+		if offerCounts && workspacePositiveNumber(offer["price"]) {
 			activeOffer = true
 			break
 		}
@@ -920,7 +926,6 @@ func buildWorkspaceSummaryWithAssetFence(workspace PropertyWorkspace, hasAssetPh
 		ownerCount = 1
 	}
 
-	status := normalizeASCII(workspaceString(workspace.Property, "status"))
 	checks := []PublicationCheck{
 		{Code: "title", Label: "Titulo comercial informado", Resolved: workspaceString(workspace.Property, "title") != ""},
 		{Code: "type", Label: "Tipo do imovel definido", Resolved: workspaceString(workspace.Property, "tipo_de_imovel") != "" || workspaceString(workspace.Property, "tipo") != ""},
@@ -930,7 +935,7 @@ func buildWorkspaceSummaryWithAssetFence(workspace PropertyWorkspace, hasAssetPh
 		{Code: "photo", Label: "Ao menos uma foto publica", Resolved: publicPhoto},
 		{Code: "owner", Label: "Proprietario vinculado", Resolved: currentOwner},
 		{Code: "responsible", Label: "Corretor responsavel definido", Resolved: workspaceString(workspace.Property, "responsible_user_id") != "" || workspaceString(workspace.Property, "cadastrado_por") != ""},
-		{Code: "status", Label: "Imovel disponivel para divulgacao", Resolved: status == "active" || status == "ativo" || status == "available" || status == "disponivel"},
+		{Code: "status", Label: "Imovel disponivel para divulgacao", Resolved: statusAvailable},
 	}
 
 	resolved := 0

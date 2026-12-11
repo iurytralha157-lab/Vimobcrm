@@ -21,9 +21,11 @@ interface FilterSidebarProps {
   hasActiveFilters: boolean;
   onClear: () => void;
   onOpenAutoFocus: ComponentProps<typeof SheetContent>["onOpenAutoFocus"];
+  /** Heading of the panel. Defaults to "Filtros avançados". */
+  title?: string;
 }
 
-export function FilterSidebar({ open, onOpenChange, onRequestClose, trigger, children, layerScope, tourPrefix, isMobile, onClear, onOpenAutoFocus }: FilterSidebarProps) {
+export function FilterSidebar({ open, onOpenChange, onRequestClose, trigger, children, layerScope, tourPrefix, isMobile, onClear, onOpenAutoFocus, title = "Filtros avançados" }: FilterSidebarProps) {
   const { registerPanel } = useFilterPanelLayout();
   const registrationRef = useRef<FilterPanelRegistration | null>(null);
   const triggerRef = useRef<HTMLButtonElement>(null);
@@ -104,10 +106,10 @@ export function FilterSidebar({ open, onOpenChange, onRequestClose, trigger, chi
       >
         <header data-filter-sidebar="header" className="vimob-filter-sidebar-header">
           <div className="vimob-filter-sidebar-heading">
-            <SheetTitle className="vimob-filter-sidebar-title">Filtros avançados</SheetTitle>
+            <SheetTitle className="vimob-filter-sidebar-title">{title}</SheetTitle>
           </div>
           <Button type="button" variant="ghost" size="icon" data-filter-sidebar-close data-filter-sidebar-close-tone="neutral" aria-label="Fechar filtros avançados" title="Fechar filtros avançados" className="vimob-filter-sidebar-close" onClick={() => tryClose("explicit")}>
-            <X aria-hidden="true" className="h-4 w-4" />
+            <X aria-hidden="true" className="h-3.5 w-3.5" />
           </Button>
           <SheetDescription className="sr-only">Ajuste os filtros e use Buscar para concluir. Limpar filtros restaura os critérios.</SheetDescription>
         </header>
