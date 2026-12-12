@@ -101,7 +101,7 @@ export function CharacteristicsSection() {
           )}
           <div className="grid grid-cols-1 @[480px]:grid-cols-2 gap-4">
             <div className="space-y-2">
-              <Label htmlFor="property-usable-area">Área Útil (m²)</Label>
+              <Label htmlFor="property-usable-area">Área Útil (m²){!isLand && <RequiredMark />}</Label>
               <Input
                 id="property-usable-area"
                 inputMode="decimal"

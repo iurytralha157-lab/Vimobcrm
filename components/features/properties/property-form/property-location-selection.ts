@@ -46,30 +46,19 @@ export function setManualLocationField(
   value: string,
 ): PropertyFormData {
   if (field === 'cep') {
-    const oldDigits = previous.cep.replace(/\D/g, '')
-    const newDigits = value.replace(/\D/g, '')
-    return oldDigits === newDigits
-      ? { ...previous, cep: value }
-      : {
-        ...previous, cep: value, endereco: '', uf: '', cidade: '', bairro: '',
-        city_id: '', neighborhood_id: '', condominium_id: '',
-      }
+    // Typing a CEP never wipes the address: the lookup result replaces it,
+    // and a failed lookup leaves what the user already filled in.
+    return { ...previous, cep: value }
   }
   if (field === 'uf') {
     return previous.uf.trim().toUpperCase() === value.trim().toUpperCase()
       ? { ...previous, uf: value }
-      : {
-        ...previous, uf: value, cep: '', endereco: '', cidade: '', bairro: '',
-        city_id: '', neighborhood_id: '', condominium_id: '',
-      }
+      : { ...previous, uf: value, city_id: '', neighborhood_id: '', condominium_id: '' }
   }
   if (field === 'cidade') {
     return previous.cidade.trim().toLocaleLowerCase('pt-BR') === value.trim().toLocaleLowerCase('pt-BR')
       ? { ...previous, cidade: value }
-      : {
-        ...previous, cidade: value, cep: '', endereco: '', city_id: '',
-        bairro: '', neighborhood_id: '', condominium_id: '',
-      }
+      : { ...previous, cidade: value, city_id: '', neighborhood_id: '', condominium_id: '' }
   }
   if (field === 'bairro') {
     return previous.bairro.trim().toLocaleLowerCase('pt-BR') === value.trim().toLocaleLowerCase('pt-BR')
@@ -89,25 +78,13 @@ export function selectLocationCity(previous: PropertyFormData, city: CityChoice)
   if (city.id === previous.city_id) {
     return { ...previous, cidade: city.name, uf: city.uf || previous.uf }
   }
-  const samePlace = sameLocationCity(previous, city)
-  if (samePlace) {
-    return {
-      ...previous,
-      city_id: city.id,
-      cidade: city.name,
-      uf: city.uf || previous.uf,
-      neighborhood_id: '',
-      condominium_id: '',
-    }
-  }
+  // The CEP, street and typed neighbourhood stay: the Correios city often
+  // differs from the one the market uses (e.g. regions of Brasília).
   return {
     ...previous,
     city_id: city.id,
     cidade: city.name,
     uf: city.uf || previous.uf,
-    cep: '',
-    endereco: '',
-    bairro: '',
     neighborhood_id: '',
     condominium_id: '',
   }
@@ -131,8 +108,8 @@ export function selectLocationNeighborhood(
     city_id: neighborhood.city?.id || previous.city_id,
     cidade: neighborhood.city?.name || previous.cidade,
     uf: neighborhood.city?.uf || previous.uf,
-    cep: changesCity ? '' : previous.cep,
-    endereco: changesCity ? '' : previous.endereco,
+    cep: previous.cep,
+    endereco: previous.endereco,
     condominium_id: neighborhood.id === previous.neighborhood_id && !changesCity
       ? previous.condominium_id : '',
   }

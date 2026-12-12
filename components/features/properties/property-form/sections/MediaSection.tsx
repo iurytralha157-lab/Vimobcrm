@@ -8,7 +8,7 @@ import { Label } from "@/components/ui/label";
 import { Separator } from "@/components/ui/separator";
 import { TabsContent } from "@/components/ui/tabs";
 import { Textarea } from "@/components/ui/textarea";
-import { PropertyFormSectionHead } from "../PropertyFormFields";
+import { PropertyFormSectionHead, RequiredMark } from "../PropertyFormFields";
 import { usePropertyFormSections } from "../PropertyFormSectionsContext";
 
 export function MediaSection() {
@@ -92,7 +92,7 @@ export function MediaSection() {
           </p>
         </div>
         <div className="space-y-2">
-          <Label htmlFor="property-public-description">Descrição pública no site</Label>
+          <Label htmlFor="property-public-description">Descrição pública no site <RequiredMark /></Label>
           <Textarea
             id="property-public-description"
             value={formData.descricao_site}

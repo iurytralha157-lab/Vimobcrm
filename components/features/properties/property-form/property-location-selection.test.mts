@@ -14,13 +14,13 @@ function location(overrides: Partial<PropertyFormData> = {}): PropertyFormData {
   } as PropertyFormData
 }
 
-test('trocar cidade limpa bairro, CEP e IDs antigos antes de publicar', () => {
+test('trocar cidade mantém CEP e bairro digitados e limpa só os vínculos do catálogo', () => {
   assert.deepEqual(
     (({ cep, uf, cidade, bairro, city_id, neighborhood_id, condominium_id }) =>
       ({ cep, uf, cidade, bairro, city_id, neighborhood_id, condominium_id }))(
       selectLocationCity(location(), { id: 'city-rio', name: 'Rio de Janeiro', uf: 'RJ' }),
     ),
-    { cep: '', uf: 'RJ', cidade: 'Rio de Janeiro', bairro: '', city_id: 'city-rio', neighborhood_id: '', condominium_id: '' },
+    { cep: '27935-320', uf: 'RJ', cidade: 'Rio de Janeiro', bairro: 'Riviera Fluminense', city_id: 'city-rio', neighborhood_id: '', condominium_id: '' },
   )
 })
 
@@ -36,17 +36,22 @@ test('catalogar a mesma cidade ou bairro não descarta o CEP válido', () => {
   assert.equal(selectedNeighborhood.cep, '27935-320')
 })
 
-test('trocar CEP ou digitar outra cidade elimina localização previamente selecionada', () => {
+test('trocar CEP ou digitar outra cidade não apaga o que já foi preenchido', () => {
   const changedCep = setManualLocationField(location(), 'cep', '01001-000')
-  assert.equal(changedCep.endereco, '')
-  assert.equal(changedCep.cidade, '')
-  assert.equal(changedCep.bairro, '')
-  assert.equal(changedCep.neighborhood_id, '')
+  assert.equal(changedCep.cep, '01001-000')
+  assert.equal(changedCep.endereco, 'Rua Curitiba')
+  assert.equal(changedCep.cidade, 'Macaé')
+  assert.equal(changedCep.bairro, 'Riviera Fluminense')
   const changedCity = setManualLocationField(location(), 'cidade', 'Niterói')
-  assert.equal(changedCity.cep, '')
-  assert.equal(changedCity.endereco, '')
-  assert.equal(changedCity.bairro, '')
+  assert.equal(changedCity.cep, '27935-320')
+  assert.equal(changedCity.endereco, 'Rua Curitiba')
+  assert.equal(changedCity.bairro, 'Riviera Fluminense')
   assert.equal(changedCity.city_id, '')
+  assert.equal(changedCity.neighborhood_id, '')
+  const changedState = setManualLocationField(location(), 'uf', 'SP')
+  assert.equal(changedState.cep, '27935-320')
+  assert.equal(changedState.cidade, 'Macaé')
+  assert.equal(changedState.city_id, '')
 })
 
 test('editar bairro manualmente remove vínculo anterior do catálogo', () => {

@@ -13,6 +13,9 @@ type Options = {
 export function usePropertyCepLookup({ scopeKey, onAddress }: Options) {
   const requests = useRef(new PropertyCepRequests());
   const lastLookup = useRef("");
+  // CEP whose address is already in the form. Leaving the field must not look
+  // it up again and overwrite what the user corrected by hand.
+  const lastApplied = useRef("");
   const scopeToken = useMemo(() => Symbol(scopeKey), [scopeKey]);
   const [loadingScope, setLoadingScope] = useState<symbol | null>(null);
 
@@ -21,6 +24,7 @@ export function usePropertyCepLookup({ scopeKey, onAddress }: Options) {
     return () => {
       coordinator.invalidate();
       lastLookup.current = "";
+      lastApplied.current = "";
     };
   }, [scopeKey]);
 
@@ -33,10 +37,12 @@ export function usePropertyCepLookup({ scopeKey, onAddress }: Options) {
   const lookupCep = useCallback(async (rawCep: string, force = false) => {
     const cep = rawCep.replace(/\D/g, "");
     if (cep.length !== 8) {
+      lastApplied.current = "";
       invalidateCepLookup();
       return;
     }
     if (!force && lastLookup.current === `${scopeKey}:${cep}`) return;
+    if (!force && lastApplied.current === `${scopeKey}:${cep}`) return;
 
     const request = requests.current.begin();
     lastLookup.current = `${scopeKey}:${cep}`;
@@ -47,6 +53,7 @@ export function usePropertyCepLookup({ scopeKey, onAddress }: Options) {
       const address = await fetchPropertyCepAddress(cep, request.controller.signal);
       if (!requests.current.isCurrent(request)) return;
       onAddress(cep, address);
+      lastApplied.current = `${scopeKey}:${cep}`;
       if (!address.bairro.trim() || !address.logradouro.trim()) {
         toast.info("O CEP retornou um endereço parcial. Confira o bairro e a rua.");
       }

@@ -847,11 +847,24 @@ export default function PropertyForm() {
     { value: "rascunho", label: "Rascunho" },
     { value: "arquivado", label: "Arquivado" },
   ];
-  const validationIssues = getPropertyValidationIssues(formData, {
+  const baseValidationIssues = getPropertyValidationIssues(formData, {
     isEditing,
     canEditOwnerDetails,
   });
   const publicationValidationIssues = getPropertyPublicationValidationIssues(formData, { isEditing });
+  // An active, authorised property goes to the Site when saved, so what the
+  // Site demands is demanded here, before saving. Drafts can stay incomplete.
+  const goesToSiteOnSave =
+    ["active", "ativo", "available", "disponivel"].includes(normalize(formData.status))
+    && formData.autorizado_comercializacao !== false;
+  const siteRequiredIssues = goesToSiteOnSave
+    ? publicationValidationIssues.filter((issue) =>
+        issue.fieldId !== "property-status"
+        && issue.fieldId !== "property-commercialization-authorized"
+        && !baseValidationIssues.some((base) =>
+          base.fieldId ? base.fieldId === issue.fieldId : !issue.fieldId && base.tab === issue.tab))
+    : [];
+  const validationIssues = [...baseValidationIssues, ...siteRequiredIssues];
   const visibleValidationIssues = hasTriedSubmit ? [...validationIssues, ...schemaValidationIssues] : [];
 
   const focusValidationIssue = (issue: (typeof validationIssues)[number]) => {
@@ -1101,7 +1114,8 @@ export default function PropertyForm() {
           `Preencha: ${validationIssues
             .slice(0, 4)
             .map((issue) => issue.label)
-            .join(", ")}${validationIssues.length > 4 ? "..." : ""}`,
+            .join(", ")}${validationIssues.length > 4 ? "..." : ""}${
+            siteRequiredIssues.length > 0 ? ". Para completar depois, salve como Rascunho." : ""}`,
         );
         return;
       }

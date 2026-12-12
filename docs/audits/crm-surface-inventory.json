@@ -7,7 +7,7 @@
     "overlayDefinition": "cada raiz Dialog/AlertDialog/Sheet/DropdownMenu/Popover importada da primitiva UI, fora de components/ui",
     "routeDefinition": "cada app/**/page.tsx; grupos (x) e slots @x nao compoem a URL"
   },
-  "sourceDigestSha256": "a9b573617df1bac542ed93a3b1ef21b4991f64a269d7b3bc574cf728c4ab98d3",
+  "sourceDigestSha256": "7c28dc3ab74982437ea88d558f013f089ed8ee4dd4eb9af9d2cde211315f90d9",
   "stableIdIndex": {
     "schemaVersion": 1,
     "algorithm": "sha256/80-bit",
@@ -7017,10 +7017,10 @@
           "hasSubmitHandler": true
         },
         {
-          "id": "form:3fdc1bbb6b921eb44d20",
+          "id": "form:9be4a5d693f1254cc9d9",
           "column": 9,
           "file": "components/features/properties/PropertyFormScreen.tsx",
-          "line": 1852,
+          "line": 1866,
           "owner": "PropertyForm",
           "routes": [
             "/properties/[id]/edit",
@@ -7036,10 +7036,10 @@
           "hasSubmitHandler": true
         },
         {
-          "id": "form:91f5cfb90c960e8ad964",
+          "id": "form:0df8c9749d6c9742b965",
           "column": 7,
           "file": "components/features/properties/PropertyFormScreen.tsx",
-          "line": 1904,
+          "line": 1918,
           "owner": "PropertyForm",
           "routes": [
             "/properties/[id]/edit",
@@ -25903,10 +25903,10 @@
           "tag": "Button"
         },
         {
-          "id": "cta:596c0a2ac1b64aa7149d",
+          "id": "cta:ccbd8ba261c28c855718",
           "column": 15,
           "file": "components/features/properties/PropertyFormScreen.tsx",
-          "line": 1524,
+          "line": 1538,
           "owner": "PropertyForm",
           "routes": [
             "/properties/[id]/edit",
@@ -25922,10 +25922,10 @@
           "tag": "Button"
         },
         {
-          "id": "cta:8cc296f173f6e67fa45d",
+          "id": "cta:fa335b2ab7a6c3da5f9f",
           "column": 13,
           "file": "components/features/properties/PropertyFormScreen.tsx",
-          "line": 1528,
+          "line": 1542,
           "owner": "PropertyForm",
           "routes": [
             "/properties/[id]/edit",
@@ -25941,10 +25941,10 @@
           "tag": "Button"
         },
         {
-          "id": "cta:cfd55d4a7f26174d7dd7",
+          "id": "cta:36e32358db11a99e7277",
           "column": 15,
           "file": "components/features/properties/PropertyFormScreen.tsx",
-          "line": 1733,
+          "line": 1747,
           "owner": "PropertyForm",
           "routes": [
             "/properties/[id]/edit",
@@ -25960,10 +25960,10 @@
           "tag": "Button"
         },
         {
-          "id": "cta:98cc1495128963460ebe",
+          "id": "cta:e88d2c6d773aeb36e49a",
           "column": 15,
           "file": "components/features/properties/PropertyFormScreen.tsx",
-          "line": 1734,
+          "line": 1748,
           "owner": "PropertyForm",
           "routes": [
             "/properties/[id]/edit",
@@ -25979,10 +25979,10 @@
           "tag": "Button"
         },
         {
-          "id": "cta:840574676e543bc0b166",
+          "id": "cta:96b665eeb428e44c9ead",
           "column": 15,
           "file": "components/features/properties/PropertyFormScreen.tsx",
-          "line": 1744,
+          "line": 1758,
           "owner": "PropertyForm",
           "routes": [
             "/properties/[id]/edit",
@@ -25998,10 +25998,10 @@
           "tag": "Button"
         },
         {
-          "id": "cta:5875bdbc9526ff2cee25",
+          "id": "cta:c7aaf4d36c6f2137868f",
           "column": 15,
           "file": "components/features/properties/PropertyFormScreen.tsx",
-          "line": 1745,
+          "line": 1759,
           "owner": "PropertyForm",
           "routes": [
             "/properties/[id]/edit",
@@ -26017,10 +26017,10 @@
           "tag": "Button"
         },
         {
-          "id": "cta:58e37bd6e9ed268316a1",
+          "id": "cta:9c5acd6c1d715b0aa94e",
           "column": 13,
           "file": "components/features/properties/PropertyFormScreen.tsx",
-          "line": 1755,
+          "line": 1769,
           "owner": "PropertyForm",
           "routes": [
             "/properties/[id]/edit",
@@ -26036,10 +26036,10 @@
           "tag": "Button"
         },
         {
-          "id": "cta:4624a40e9f6c2ef673dc",
+          "id": "cta:1e3080b2dd72dca71104",
           "column": 13,
           "file": "components/features/properties/PropertyFormScreen.tsx",
-          "line": 1774,
+          "line": 1788,
           "owner": "PropertyForm",
           "routes": [
             "/properties/[id]/edit",
@@ -26055,10 +26055,10 @@
           "tag": "Button"
         },
         {
-          "id": "cta:bd82690dfc9737b46014",
+          "id": "cta:1d2c1bfa1d91d2c0f7a6",
           "column": 15,
           "file": "components/features/properties/PropertyFormScreen.tsx",
-          "line": 1797,
+          "line": 1811,
           "owner": "PropertyForm",
           "routes": [
             "/properties/[id]/edit",
@@ -26074,10 +26074,10 @@
           "tag": "Button"
         },
         {
-          "id": "cta:601fe9d4d9179bc2abb3",
+          "id": "cta:432d4cd1e714d1ebf871",
           "column": 15,
           "file": "components/features/properties/PropertyFormScreen.tsx",
-          "line": 1832,
+          "line": 1846,
           "owner": "PropertyForm",
           "routes": [
             "/properties/[id]/edit",
@@ -26093,10 +26093,10 @@
           "tag": "Button"
         },
         {
-          "id": "cta:b73ea36973cc5af3cbc9",
+          "id": "cta:d49469a7df244ca7e331",
           "column": 15,
           "file": "components/features/properties/PropertyFormScreen.tsx",
-          "line": 1881,
+          "line": 1895,
           "owner": "PropertyForm",
           "routes": [
             "/properties/[id]/edit",
@@ -26112,10 +26112,10 @@
           "tag": "Button"
         },
         {
-          "id": "cta:9bc52118feeec4074559",
+          "id": "cta:735185307479aa443302",
           "column": 13,
           "file": "components/features/properties/PropertyFormScreen.tsx",
-          "line": 1922,
+          "line": 1936,
           "owner": "PropertyForm",
           "routes": [
             "/properties/[id]/edit",
@@ -26131,10 +26131,10 @@
           "tag": "button"
         },
         {
-          "id": "cta:aaea3217e585ea3080d7",
+          "id": "cta:136f2c17922719f63bc1",
           "column": 11,
           "file": "components/features/properties/PropertyFormScreen.tsx",
-          "line": 1926,
+          "line": 1940,
           "owner": "PropertyForm",
           "routes": [
             "/properties/[id]/edit",
@@ -26150,10 +26150,10 @@
           "tag": "button"
         },
         {
-          "id": "cta:4f0e29cc6bc237df312c",
+          "id": "cta:0d8fd4b4c6b522c4bd78",
           "column": 11,
           "file": "components/features/properties/PropertyFormScreen.tsx",
-          "line": 1927,
+          "line": 1941,
           "owner": "PropertyForm",
           "routes": [
             "/properties/[id]/edit",
@@ -26169,10 +26169,10 @@
           "tag": "button"
         },
         {
-          "id": "cta:cb4d485acdcbdaa5b4ee",
+          "id": "cta:9ac93f9d16f69c63d911",
           "column": 15,
           "file": "components/features/properties/PropertyFormScreen.tsx",
-          "line": 1961,
+          "line": 1975,
           "owner": "PropertyForm",
           "routes": [
             "/properties/[id]/edit",
@@ -26188,10 +26188,10 @@
           "tag": "button"
         },
         {
-          "id": "cta:3f3bce3698a176f1f4ae",
+          "id": "cta:de7292d81ef1fa987fe7",
           "column": 15,
           "file": "components/features/properties/PropertyFormScreen.tsx",
-          "line": 1962,
+          "line": 1976,
           "owner": "PropertyForm",
           "routes": [
             "/properties/[id]/edit",
@@ -52423,7 +52423,7 @@
         }
       ]
     },
-    "digestSha256": "9135be847dad6a15bde98897444ba96dbd6a388e4b16aad2e6b7178dbcab3e54"
+    "digestSha256": "a83279e5fd6ffaa6c1fcd71f3be43ae2a7d27b427aa4a76eea9c66f48f0e08f4"
   },
   "routes": [
     {

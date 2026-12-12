@@ -1,7 +1,7 @@
 {
   "schemaVersion": 2,
-  "sourceDigestSha256": "e4f478ffefb2c75ee63e5437441c0fa2d2a7251eb705f42214f0bc2c80141220",
-  "surfaceInventoryDigestSha256": "a9b573617df1bac542ed93a3b1ef21b4991f64a269d7b3bc574cf728c4ab98d3",
+  "sourceDigestSha256": "0247eeb723824e0c1d92bc1060965f03d676e95f26545413b03961e7d864b178",
+  "surfaceInventoryDigestSha256": "7c28dc3ab74982437ea88d558f013f089ed8ee4dd4eb9af9d2cde211315f90d9",
   "scope": {
     "excluded": "components/ui, testes, stories e arquivos fora do grafo conservador do inventário de superfícies",
     "filesScanned": 719,
@@ -2298,7 +2298,7 @@
     },
     {
       "file": "components/features/properties/PropertyFormScreen.tsx",
-      "line": 1920,
+      "line": 1934,
       "match": "#b3330f",
       "priority": "P1",
       "rule": "hardcoded-color",
@@ -2307,7 +2307,7 @@
     },
     {
       "file": "components/features/properties/PropertyFormScreen.tsx",
-      "line": 1920,
+      "line": 1934,
       "match": "#ff8a73",
       "priority": "P1",
       "rule": "hardcoded-color",
@@ -2316,7 +2316,7 @@
     },
     {
       "file": "components/features/properties/PropertyFormScreen.tsx",
-      "line": 1930,
+      "line": 1944,
       "match": "bg-[rgba(255,69,41,.5)]",
       "priority": "P1",
       "rule": "hardcoded-color",
@@ -2325,7 +2325,7 @@
     },
     {
       "file": "components/features/properties/PropertyFormScreen.tsx",
-      "line": 1930,
+      "line": 1944,
       "match": "bg-[rgba(255,69,41,.5)]",
       "priority": "P1",
       "rule": "hardcoded-color",
@@ -2334,7 +2334,7 @@
     },
     {
       "file": "components/features/properties/PropertyFormScreen.tsx",
-      "line": 1930,
+      "line": 1944,
       "match": "bg-[rgba(255,69,41,.5)]",
       "priority": "P1",
       "rule": "hardcoded-color",
@@ -2343,7 +2343,7 @@
     },
     {
       "file": "components/features/properties/PropertyFormScreen.tsx",
-      "line": 1930,
+      "line": 1944,
       "match": "bg-[rgba(255,69,41,.5)]",
       "priority": "P1",
       "rule": "hardcoded-color",
@@ -2352,7 +2352,7 @@
     },
     {
       "file": "components/features/properties/PropertyFormScreen.tsx",
-      "line": 1962,
+      "line": 1976,
       "match": "#f4f5f6",
       "priority": "P1",
       "rule": "hardcoded-color",
@@ -2361,7 +2361,7 @@
     },
     {
       "file": "components/features/properties/PropertyFormScreen.tsx",
-      "line": 1962,
+      "line": 1976,
       "match": "bg-white",
       "priority": "P2",
       "rule": "hardcoded-surface",
