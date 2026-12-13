@@ -17,8 +17,10 @@ import {
   Plus,
   RefreshCw,
   Search,
+  Tag,
   Tags as TagsIcon,
   Trash2,
+  X,
 } from "lucide-react";
 
 import { ManagementToolbarPortal } from "@/components/features/crm-management/ManagementToolbar";
@@ -189,22 +191,37 @@ function TagsManagement() {
           <DialogTrigger asChild>
             <Button
               onClick={resetForm}
-              className="h-8 shrink-0 gap-1.5 rounded-[6px] bg-primary/50 px-2.5 text-[11px] font-light text-primary-foreground shadow-none transition-colors hover:bg-primary hover:text-primary-foreground focus-visible:ring-1 focus-visible:ring-primary/30"
+              className="h-8 shrink-0 gap-1.5 rounded-[6px] bg-primary/50 px-2.5 text-[11px] font-light !text-white shadow-none transition-colors hover:bg-primary hover:!text-white focus-visible:ring-1 focus-visible:ring-primary/30"
             >
               <Plus className="h-3.5 w-3.5" aria-hidden="true" />
               Nova tag
             </Button>
           </DialogTrigger>
-          <DialogContent data-management-editor className="max-h-[90dvh] w-[calc(100vw-24px)] overflow-y-auto rounded-[8px] border-0 bg-[var(--app-surface-solid)] shadow-none sm:max-w-md">
-            <DialogHeader>
-              <DialogTitle className="text-[14px] font-normal">
-                {editingTag ? "Editar tag" : "Nova tag"}
-              </DialogTitle>
-              <DialogDescription className="sr-only">
-                {editingTag
-                  ? "Altere o nome e a cor da tag."
-                  : "Defina o nome e a cor da nova tag."}
-              </DialogDescription>
+          <DialogContent data-management-editor className="max-h-[90dvh] w-[calc(100vw-24px)] gap-0 overflow-y-auto rounded-[8px] border-0 bg-[var(--app-surface-solid)] p-4 shadow-none sm:max-w-md [&>button.absolute]:hidden">
+            {/* Header in the format of the new lead form: icon block, title, help line and the grey close button. */}
+            <DialogHeader className="flex-row items-center gap-2.5 space-y-0 text-left">
+              <span className="flex h-[34px] w-[34px] shrink-0 items-center justify-center rounded-[6px] bg-primary/50 text-white">
+                <Tag className="h-4 w-4" strokeWidth={1.5} aria-hidden="true" />
+              </span>
+              <div className="min-w-0 flex-1">
+                <DialogTitle className="text-[14px] font-normal leading-tight">
+                  {editingTag ? "Editar tag" : "Nova tag"}
+                </DialogTitle>
+                <DialogDescription className="truncate text-[10px] font-light text-[var(--app-text-tertiary)]">
+                  {editingTag
+                    ? "Altere o nome e a cor da tag."
+                    : "Defina o nome e a cor da nova tag."}
+                </DialogDescription>
+              </div>
+              <button
+                type="button"
+                aria-label="Fechar"
+                disabled={isSaving}
+                onClick={() => handleDialogChange(false)}
+                className="flex h-[34px] w-[34px] shrink-0 items-center justify-center rounded-[6px] bg-[var(--app-surface-soft)] text-[var(--app-text-secondary)] hover:bg-[var(--app-surface-hover)] hover:text-[var(--app-text-primary)] disabled:cursor-not-allowed"
+              >
+                <X className="h-4 w-4" strokeWidth={1.5} aria-hidden="true" />
+              </button>
             </DialogHeader>
 
             <form onSubmit={handleSubmit} className="mt-3 space-y-4" aria-busy={isSaving}>
@@ -223,7 +240,7 @@ function TagsManagement() {
                 </div>
               )}
               <div className="space-y-1.5">
-                <Label htmlFor="tag-name" className="text-[12px] font-light">
+                <Label htmlFor="tag-name" className="!text-[11px] font-light text-[var(--app-text-secondary)]">
                   Nome
                 </Label>
                 <Input
@@ -236,12 +253,12 @@ function TagsManagement() {
                   maxLength={80}
                   required
                   disabled={isSaving}
-                  className="h-9 rounded-[6px] border-0 bg-[var(--app-surface-soft)] text-[12px] font-light shadow-none focus-visible:ring-1 focus-visible:ring-primary/30"
+                  className="!h-[34px] rounded-[6px] border-0 bg-[var(--app-surface-soft)] !py-0 text-[12px] font-light shadow-none focus-visible:ring-1 focus-visible:ring-primary/30 max-md:!h-11 max-md:!text-[16px]"
                 />
               </div>
 
               <div className="space-y-1.5">
-                <Label className="text-[12px] font-light">Cor</Label>
+                <Label className="!text-[11px] font-light text-[var(--app-text-secondary)]">Cor</Label>
                 <div className="flex flex-wrap gap-2">
                   {TAG_COLOR_OPTIONS.map(({ color, name }) => (
                     <button
@@ -275,7 +292,7 @@ function TagsManagement() {
                 </Button>
                 <Button
                   type="submit"
-                  className="h-9 w-[60%] rounded-[6px] bg-primary/50 text-[12px] font-light text-primary-foreground shadow-none hover:bg-primary"
+                  className="h-9 w-[60%] rounded-[6px] bg-primary/50 text-[12px] font-light !text-white shadow-none hover:bg-primary"
                   disabled={createTag.isPending || updateTag.isPending}
                 >
                   {(createTag.isPending || updateTag.isPending) && (
@@ -318,7 +335,7 @@ function TagsManagement() {
           </p>
           <Button
             type="button"
-            className="h-9 rounded-[6px] bg-primary/50 px-3 text-[12px] font-light text-primary-foreground shadow-none hover:bg-primary"
+            className="h-9 rounded-[6px] bg-primary/50 px-3 text-[12px] font-light !text-white shadow-none hover:bg-primary"
             disabled={isFetching}
             onClick={() => void refetch()}
           >

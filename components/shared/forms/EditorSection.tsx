@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import { createContext, useContext, type ReactNode } from "react";
 import type { LucideIcon } from "lucide-react";
 
 import { cn } from "@/lib/utils";
@@ -34,8 +34,28 @@ type EditorSectionProps = {
   "data-team-panel"?: string;
 };
 
+/**
+ * Inside the management pop-up (EditorDialogWorkspace) each section already has its own
+ * header that opens and closes it: the body comes without title and background.
+ */
+export const EditorSectionBareContext = createContext(false);
+
 /** Grey block with an orange icon header, as in the approved prototypes. */
 export function EditorSection({ icon: Icon, title, description, actions, children, className, tourId, ...rest }: EditorSectionProps) {
+  const bare = useContext(EditorSectionBareContext);
+  if (bare) {
+    return (
+      <div data-tour={tourId} data-team-panel={rest["data-team-panel"]} className={cn("flex min-w-0 flex-col gap-[10px]", className)}>
+        {actions && (
+          <div className="flex min-w-0 flex-wrap items-center gap-[10px]">
+            <p className="m-0 min-w-0 flex-1 text-[10px] font-light leading-[14px] text-[var(--app-text-tertiary)]">{description}</p>
+            {actions}
+          </div>
+        )}
+        {children}
+      </div>
+    );
+  }
   return (
     <section
       data-tour={tourId}

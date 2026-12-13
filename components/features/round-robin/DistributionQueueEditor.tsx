@@ -1,10 +1,5 @@
 import { useEffect, useId, useMemo, useRef, useState, type ReactNode, type SetStateAction } from "react";
 import {
-  Dialog,
-  DialogContent,
-  DialogTitle,
-} from "@/components/ui/dialog";
-import {
   DistributionQueueAutoTagsSection,
   DistributionQueueBasicSection,
   DistributionQueueMembersSection,
@@ -14,12 +9,11 @@ import {
 } from "@/components/features/round-robin/distribution-queue-editor";
 import { createClientId, createUUID } from "@/lib/client-id";
 import { Button } from "@/components/ui/button";
-import { EditorWorkspace } from "@/components/shared/forms/EditorWorkspace";
+import { EditorDialogWorkspace } from "@/components/shared/forms/EditorDialogWorkspace";
 import { EDITOR_PRIMARY_BUTTON_CLASS_NAME, EDITOR_SECONDARY_BUTTON_CLASS_NAME, EditorSection } from "@/components/shared/forms/EditorSection";
 import { FormWizardDiscardDialog } from "@/components/shared/forms/FormWizardDiscardDialog";
 import { DistributionQueueCreationPreview } from "@/components/features/round-robin/DistributionQueueCreationPreview";
-import { EDITOR_WORKSPACE_DIALOG_CLASS_NAME } from "@/config/form-wizard";
-import { ArrowLeft, ArrowRight, Check, Loader2, Save, Shuffle } from "lucide-react";
+import { Check, Clock3, Filter, History, ListChecks, Loader2, MessageCircle, RefreshCw, Save, Shuffle, Tag, Users } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { toast } from "sonner";
 import { usePipelines, useStages } from "@/hooks/use-stages";
@@ -1042,18 +1036,17 @@ export function DistributionQueueEditor({
     !saving);
 
   const steps = [
-    { id: "basic", label: "Nome e destino", done: isValidDistributionQueueName(formData.name) && hasValidDestination },
-    { id: "rules", label: "Critérios de entrada", done: hasValidCriteria },
-    { id: "members", label: "Participantes", done: formData.members.some((member) => member.isActive !== false) },
-    { id: "schedule", label: "Horário da fila", done: formData.settings.operating_schedule !== undefined && !scheduleError },
-    { id: "auto-tags", label: "Tags automáticas", done: selectedAutoTagIds.length > 0 },
-    { id: "redistribution", label: "Redistribuição", done: formData.settings.enable_redistribution === true && hasRedistributionCapacity },
-    ...(hasWhatsAppMessageCondition ? [{ id: "whatsapp-auto-reply", label: "Resposta no WhatsApp", done: formData.settings.whatsapp_distribution_auto_reply_enabled === true && !autoReplyError }] : []),
-    { id: "review", label: "Revisão" },
-    ...(history ? [{ id: "history", label: "Histórico" }] : []),
+    { id: "basic", label: "Nome e destino", description: "Nome, pipeline e estágio inicial", icon: Shuffle, done: isValidDistributionQueueName(formData.name) && hasValidDestination },
+    { id: "rules", label: "Critérios de entrada", description: "Quais leads entram nesta fila", icon: Filter, done: hasValidCriteria },
+    { id: "members", label: "Participantes", description: "Corretores e equipes que recebem", icon: Users, done: formData.members.some((member) => member.isActive !== false) },
+    { id: "schedule", label: "Horário da fila", description: "Quando a fila distribui", icon: Clock3, done: formData.settings.operating_schedule !== undefined && !scheduleError },
+    { id: "auto-tags", label: "Tags automáticas", description: "Tags aplicadas ao lead que entra", icon: Tag, done: selectedAutoTagIds.length > 0 },
+    { id: "redistribution", label: "Redistribuição", description: "O que acontece se ninguém atender", icon: RefreshCw, done: formData.settings.enable_redistribution === true && hasRedistributionCapacity },
+    ...(hasWhatsAppMessageCondition ? [{ id: "whatsapp-auto-reply", label: "Resposta no WhatsApp", description: "Mensagem automática ao lead", icon: MessageCircle, done: formData.settings.whatsapp_distribution_auto_reply_enabled === true && !autoReplyError }] : []),
+    { id: "review", label: "Revisão", description: queue ? "Confira antes de salvar" : "Confira antes de criar", icon: ListChecks },
+    ...(history ? [{ id: "history", label: "Histórico", description: "O que mudou na fila", icon: History }] : []),
   ];
   const displayedStep = steps.some((step) => step.id === activeStep) ? activeStep : "rules";
-  const activeStepIndex = steps.findIndex((step) => step.id === displayedStep);
   const closeEditor = () => {
     if (isBusy()) return;
     if (hasUnsavedChanges) {
@@ -1061,35 +1054,6 @@ export function DistributionQueueEditor({
       return;
     }
     onOpenChange(false);
-  };
-  const advanceStep = () => {
-    if (isBusy()) return;
-    if (displayedStep === "basic" && (!isValidDistributionQueueName(formData.name) || !hasValidDestination)) {
-      toast.error("Preencha o nome, o pipeline de destino e o estágio inicial.");
-      return;
-    }
-    if (displayedStep === "rules" && !hasValidCriteria) {
-      toast.error("Adicione pelo menos um critério de entrada preenchido.");
-      return;
-    }
-    if (displayedStep === "schedule" && scheduleError) {
-      toast.error(scheduleError);
-      return;
-    }
-    if (displayedStep === "members" && !hasRequiredMembers) {
-      toast.error("Adicione pelo menos um participante antes de ativar a fila.");
-      return;
-    }
-    if (displayedStep === "redistribution" && !hasRedistributionCapacity) {
-      toast.error("A redistribuição automática precisa de pelo menos dois corretores ativos.");
-      return;
-    }
-    if (displayedStep === "whatsapp-auto-reply" && autoReplyError) {
-      toast.error(autoReplyError);
-      return;
-    }
-    const nextStep = steps[activeStepIndex + 1];
-    if (nextStep) setActiveStep(nextStep.id);
   };
   const criteriaPreview = formData.conditions.map((condition) => ({
     id: condition.id,
@@ -1180,12 +1144,14 @@ export function DistributionQueueEditor({
           : queue && !hasUnsavedChanges
             ? "Nenhuma alteração para salvar."
             : "Preencha destino, critérios e participantes obrigatórios.";
-  const showSave = displayedStep === "review" || displayedStep === "history";
   const editorBody = (
     <>
-      <EditorWorkspace
-        focusContentOnStepChange
-        spacedSteps
+      <EditorDialogWorkspace
+        embedded
+        editor="distribution"
+        tourId="distribution-queue-editor"
+        onClose={closeEditor}
+        busy={saving}
         steps={steps.map((step) => ({
           ...step,
           disabled: saving,
@@ -1195,38 +1161,25 @@ export function DistributionQueueEditor({
         }))}
         activeStep={displayedStep}
         onStepChange={(step) => { if (!isBusy()) setActiveStep(step); }}
-        title={presentation === "page" ? <h1>{editorTitleText}</h1> : <DialogTitle>{editorTitleText}</DialogTitle>}
-        breadcrumb="Gestão › Filas de distribuição"
+        title={editorTitleText}
+        subtitle={queue?.name || "Preencha as partes e crie a fila"}
         leading={(
-          <span className="grid h-9 w-9 shrink-0 place-items-center rounded-[8px] bg-primary/50 text-white">
-            <Shuffle className="h-4 w-4" strokeWidth={1.6} aria-hidden="true" />
+          <span className="grid h-[34px] w-[34px] shrink-0 place-items-center rounded-[6px] bg-primary/50 text-white">
+            <Shuffle className="h-4 w-4" strokeWidth={1.5} aria-hidden="true" />
           </span>
         )}
         titleBadge={queueStatusBadge}
         overview={overview}
-        aside={draftPreview}
-        asideTitle="Prévia da distribuição"
-        asideBadge={queueStatusBadge}
         status={{ text: statusText, tone: canSave ? "ready" : "pending" }}
-        footerActions={(
+        actions={(
           <>
-            <Button
-              type="button"
-              className={EDITOR_SECONDARY_BUTTON_CLASS_NAME}
-              onClick={activeStepIndex > 0 ? () => setActiveStep(steps[activeStepIndex - 1].id) : closeEditor}
-              disabled={saving}
-            >
-              {activeStepIndex > 0 ? <><ArrowLeft className="mr-1.5 h-3.5 w-3.5" /> Voltar</> : "Cancelar"}
+            <Button type="button" className={cn(EDITOR_SECONDARY_BUTTON_CLASS_NAME, "h-10 px-4 md:text-[13px]")} onClick={closeEditor} disabled={saving}>
+              Cancelar
             </Button>
-            {!showSave ? (
-              <Button type="button" onClick={advanceStep} disabled={saving} className={EDITOR_PRIMARY_BUTTON_CLASS_NAME}>
-                Avançar <ArrowRight className="ml-1.5 h-3.5 w-3.5" />
-              </Button>
-            ) : (
               <Button
                 type="button"
                 data-tour="distribution-queue-save"
-                className={EDITOR_PRIMARY_BUTTON_CLASS_NAME}
+                className={cn(EDITOR_PRIMARY_BUTTON_CLASS_NAME, "h-10 bg-primary/50 !text-white hover:bg-primary disabled:opacity-100 md:text-[13px]")}
                 onClick={handleSave}
                 disabled={!canSave}
                 aria-busy={saving}
@@ -1238,7 +1191,6 @@ export function DistributionQueueEditor({
                 )}{" "}
                 {queue ? "Salvar alterações" : "Criar fila"}
               </Button>
-            )}
           </>
         )}
       >
@@ -1247,7 +1199,7 @@ export function DistributionQueueEditor({
           role="tabpanel"
           aria-labelledby={`${wizardId}-${displayedStep}-tab`}
           tabIndex={0}
-          className="flex min-h-full flex-col gap-3.5 focus-visible:outline-none [&>fieldset>section:last-of-type]:flex-1"
+          className="flex flex-col gap-3 focus-visible:outline-none"
         >
           <fieldset disabled={saving} aria-label="Configuração da distribuição" className="m-0 flex min-w-0 flex-1 flex-col gap-3.5 border-0 p-0">
           {editorAlerts}
@@ -1471,35 +1423,12 @@ export function DistributionQueueEditor({
           {displayedStep === "history" && history}
           </fieldset>
         </div>
-      </EditorWorkspace>
+      </EditorDialogWorkspace>
       <FormWizardDiscardDialog open={discardOpen} onOpenChange={setDiscardOpen} busy={saving} onConfirm={() => { if (draftKey && (queue || (!pendingCreationSnapshot && !hasUnreviewedCreation))) withDraftStorage((storage) => storage.removeItem(draftKey)); onOpenChange(false); }} />
     </>
   );
 
-  if (presentation === "page") {
-    return (
-      <section
-        data-management-editor="distribution"
-        data-tour="distribution-queue-editor"
-        className="flex h-full min-h-0 min-w-0 w-full flex-col overflow-hidden rounded-[8px] bg-[var(--app-surface-solid)] text-[var(--app-text-primary)]"
-      >
-        {editorBody}
-      </section>
-    );
-  }
-
-  return (
-    <Dialog open={open} onOpenChange={(nextOpen) => { if (!nextOpen) closeEditor(); }}>
-      <DialogContent
-        data-management-editor="distribution"
-        data-tour="distribution-queue-editor"
-        className={EDITOR_WORKSPACE_DIALOG_CLASS_NAME}
-        aria-describedby={undefined}
-        onEscapeKeyDown={(event) => { if (saving) event.preventDefault(); }}
-        onInteractOutside={(event) => event.preventDefault()}
-      >
-        {editorBody}
-      </DialogContent>
-    </Dialog>
-  );
+  // The pop-up is the only presentation now; `presentation` is kept for callers.
+  void presentation;
+  return open ? editorBody : null;
 }

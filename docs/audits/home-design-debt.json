@@ -1,26 +1,26 @@
 {
   "schemaVersion": 2,
-  "sourceDigestSha256": "0247eeb723824e0c1d92bc1060965f03d676e95f26545413b03961e7d864b178",
-  "surfaceInventoryDigestSha256": "7c28dc3ab74982437ea88d558f013f089ed8ee4dd4eb9af9d2cde211315f90d9",
+  "sourceDigestSha256": "d4b13e8c1fe8a3703131fce5567bdbed5a5a156d029048bae2f248aa72faff0d",
+  "surfaceInventoryDigestSha256": "e1edbc21d483baed46a8f8dd3d11f0439cb3ac9fcfa51524ae1fe7649dbd3291",
   "scope": {
     "excluded": "components/ui, testes, stories e arquivos fora do grafo conservador do inventário de superfícies",
-    "filesScanned": 719,
+    "filesScanned": 723,
     "note": "Achados são candidatos estáticos. Cores de dados e estados semânticos exigem revisão humana antes da troca."
   },
   "counts": {
-    "filesWithFindings": 102,
-    "findings": 518,
-    "protectedReachableFilesWithFindings": 91,
-    "protectedReachableFindings": 502,
+    "filesWithFindings": 103,
+    "findings": 599,
+    "protectedReachableFilesWithFindings": 92,
+    "protectedReachableFindings": 583,
     "bySurfaceScope": {
-      "protected-only": 380,
+      "protected-only": 461,
       "protected-and-public": 122,
       "public-only": 14,
       "infrastructure": 2
     },
     "byPriority": {
-      "P1": 354,
-      "P2": 128,
+      "P1": 414,
+      "P2": 149,
       "P3": 36
     },
     "byRule": {
@@ -37,7 +37,7 @@
         "priority": "P2"
       },
       "oversized-radius": {
-        "count": 54,
+        "count": 51,
         "guidance": "Blocos usam 8px; controles 6px; microelementos 4px.",
         "label": "Raio acima de 8px",
         "priority": "P1"
@@ -49,13 +49,13 @@
         "priority": "P1"
       },
       "hardcoded-color": {
-        "count": 284,
+        "count": 347,
         "guidance": "Usar tokens --app-* ou cores semânticas do domínio.",
         "label": "Cor hardcoded",
         "priority": "P1"
       },
       "hardcoded-surface": {
-        "count": 118,
+        "count": 139,
         "guidance": "Usar --app-surface-solid, --app-surface-soft ou --app-surface-hover.",
         "label": "Superfície branca/preta fixa",
         "priority": "P2"
@@ -91,6 +91,15 @@
       }
     },
     {
+      "file": "components/features/teams/TeamEditorScreen.tsx",
+      "count": 55,
+      "score": 192,
+      "rules": {
+        "hardcoded-color": 41,
+        "hardcoded-surface": 14
+      }
+    },
+    {
       "file": "components/features/site/editor/site-editor-ui.tsx",
       "count": 47,
       "score": 157,
@@ -120,6 +129,16 @@
         "hardcoded-surface": 14,
         "uppercase-tracking": 1,
         "heavy-shadow": 2
+      }
+    },
+    {
+      "file": "components/features/teams/team-editor-ui.tsx",
+      "count": 29,
+      "score": 97,
+      "rules": {
+        "hardcoded-color": 20,
+        "uppercase-tracking": 1,
+        "hardcoded-surface": 8
       }
     },
     {
@@ -298,15 +317,6 @@
       }
     },
     {
-      "file": "components/features/teams/TeamEditorScreen.tsx",
-      "count": 4,
-      "score": 11,
-      "rules": {
-        "oversized-radius": 3,
-        "hardcoded-surface": 1
-      }
-    },
-    {
       "file": "components/features/integrations/MetaIntegrationSettings.tsx",
       "count": 5,
       "score": 9,
@@ -401,6 +411,14 @@
     },
     {
       "file": "components/features/public-site/editorial/EditorialPropertyDetail.tsx",
+      "count": 2,
+      "score": 8,
+      "rules": {
+        "hardcoded-color": 2
+      }
+    },
+    {
+      "file": "components/shared/forms/EditorDialogWorkspace.tsx",
       "count": 2,
       "score": 8,
       "rules": {
@@ -508,22 +526,6 @@
       "rules": {
         "heavy-shadow": 1
       }
-    },
-    {
-      "file": "components/features/chat/FloatingConversationFilters.tsx",
-      "count": 1,
-      "score": 4,
-      "rules": {
-        "heavy-shadow": 1
-      }
-    },
-    {
-      "file": "components/features/contacts/ContactCard.tsx",
-      "count": 1,
-      "score": 4,
-      "rules": {
-        "hardcoded-color": 1
-      }
     }
   ],
   "topProtectedFiles": [
@@ -534,6 +536,15 @@
       "rules": {
         "hardcoded-color": 65,
         "hardcoded-surface": 12
+      }
+    },
+    {
+      "file": "components/features/teams/TeamEditorScreen.tsx",
+      "count": 55,
+      "score": 192,
+      "rules": {
+        "hardcoded-color": 41,
+        "hardcoded-surface": 14
       }
     },
     {
@@ -566,6 +577,16 @@
         "hardcoded-surface": 14,
         "uppercase-tracking": 1,
         "heavy-shadow": 2
+      }
+    },
+    {
+      "file": "components/features/teams/team-editor-ui.tsx",
+      "count": 29,
+      "score": 97,
+      "rules": {
+        "hardcoded-color": 20,
+        "uppercase-tracking": 1,
+        "hardcoded-surface": 8
       }
     },
     {
@@ -736,15 +757,6 @@
       }
     },
     {
-      "file": "components/features/teams/TeamEditorScreen.tsx",
-      "count": 4,
-      "score": 11,
-      "rules": {
-        "oversized-radius": 3,
-        "hardcoded-surface": 1
-      }
-    },
-    {
       "file": "components/features/integrations/MetaIntegrationSettings.tsx",
       "count": 5,
       "score": 9,
@@ -815,6 +827,14 @@
     },
     {
       "file": "components/features/properties/property-form/PropertyFormFields.tsx",
+      "count": 2,
+      "score": 8,
+      "rules": {
+        "hardcoded-color": 2
+      }
+    },
+    {
+      "file": "components/shared/forms/EditorDialogWorkspace.tsx",
       "count": 2,
       "score": 8,
       "rules": {
@@ -949,22 +969,6 @@
     },
     {
       "file": "components/features/leads/lead-detail/LeadTagPickerContent.tsx",
-      "count": 1,
-      "score": 4,
-      "rules": {
-        "hardcoded-color": 1
-      }
-    },
-    {
-      "file": "components/features/leads/LeadCard.tsx",
-      "count": 1,
-      "score": 4,
-      "rules": {
-        "hardcoded-color": 1
-      }
-    },
-    {
-      "file": "components/features/properties/property-form/sections/OwnerSection.tsx",
       "count": 1,
       "score": 4,
       "rules": {
@@ -5366,36 +5370,756 @@
       "weight": 2
     },
     {
-      "file": "components/features/teams/TeamEditorScreen.tsx",
-      "line": 1168,
-      "match": "rounded-[12px]",
+      "file": "components/features/teams/team-editor-ui.tsx",
+      "line": 13,
+      "match": "#666",
       "priority": "P1",
-      "rule": "oversized-radius",
+      "rule": "hardcoded-color",
       "surfaceScope": "protected-only",
-      "weight": 3
+      "weight": 4
+    },
+    {
+      "file": "components/features/teams/team-editor-ui.tsx",
+      "line": 13,
+      "match": "uppercase",
+      "priority": "P3",
+      "rule": "uppercase-tracking",
+      "surfaceScope": "protected-only",
+      "weight": 1
+    },
+    {
+      "file": "components/features/teams/team-editor-ui.tsx",
+      "line": 14,
+      "match": "#666",
+      "priority": "P1",
+      "rule": "hardcoded-color",
+      "surfaceScope": "protected-only",
+      "weight": 4
+    },
+    {
+      "file": "components/features/teams/team-editor-ui.tsx",
+      "line": 16,
+      "match": "#5c5c5c",
+      "priority": "P1",
+      "rule": "hardcoded-color",
+      "surfaceScope": "protected-only",
+      "weight": 4
+    },
+    {
+      "file": "components/features/teams/team-editor-ui.tsx",
+      "line": 19,
+      "match": "#151515",
+      "priority": "P1",
+      "rule": "hardcoded-color",
+      "surfaceScope": "protected-only",
+      "weight": 4
+    },
+    {
+      "file": "components/features/teams/team-editor-ui.tsx",
+      "line": 19,
+      "match": "#8f959b",
+      "priority": "P1",
+      "rule": "hardcoded-color",
+      "surfaceScope": "protected-only",
+      "weight": 4
+    },
+    {
+      "file": "components/features/teams/team-editor-ui.tsx",
+      "line": 19,
+      "match": "#ff4529",
+      "priority": "P1",
+      "rule": "hardcoded-color",
+      "surfaceScope": "protected-only",
+      "weight": 4
+    },
+    {
+      "file": "components/features/teams/team-editor-ui.tsx",
+      "line": 19,
+      "match": "bg-white",
+      "priority": "P2",
+      "rule": "hardcoded-surface",
+      "surfaceScope": "protected-only",
+      "weight": 2
+    },
+    {
+      "file": "components/features/teams/team-editor-ui.tsx",
+      "line": 19,
+      "match": "bg-white",
+      "priority": "P2",
+      "rule": "hardcoded-surface",
+      "surfaceScope": "protected-only",
+      "weight": 2
+    },
+    {
+      "file": "components/features/teams/team-editor-ui.tsx",
+      "line": 21,
+      "match": "bg-[rgba(15,23,42,.06)]",
+      "priority": "P1",
+      "rule": "hardcoded-color",
+      "surfaceScope": "protected-only",
+      "weight": 4
+    },
+    {
+      "file": "components/features/teams/team-editor-ui.tsx",
+      "line": 21,
+      "match": "#151515",
+      "priority": "P1",
+      "rule": "hardcoded-color",
+      "surfaceScope": "protected-only",
+      "weight": 4
+    },
+    {
+      "file": "components/features/teams/team-editor-ui.tsx",
+      "line": 21,
+      "match": "bg-[rgba(15,23,42,.1)]",
+      "priority": "P1",
+      "rule": "hardcoded-color",
+      "surfaceScope": "protected-only",
+      "weight": 4
+    },
+    {
+      "file": "components/features/teams/team-editor-ui.tsx",
+      "line": 21,
+      "match": "bg-white",
+      "priority": "P2",
+      "rule": "hardcoded-surface",
+      "surfaceScope": "protected-only",
+      "weight": 2
+    },
+    {
+      "file": "components/features/teams/team-editor-ui.tsx",
+      "line": 25,
+      "match": "bg-[rgba(255,69,41,.5)]",
+      "priority": "P1",
+      "rule": "hardcoded-color",
+      "surfaceScope": "protected-only",
+      "weight": 4
+    },
+    {
+      "file": "components/features/teams/team-editor-ui.tsx",
+      "line": 25,
+      "match": "#ff4529",
+      "priority": "P1",
+      "rule": "hardcoded-color",
+      "surfaceScope": "protected-only",
+      "weight": 4
+    },
+    {
+      "file": "components/features/teams/team-editor-ui.tsx",
+      "line": 25,
+      "match": "bg-[rgba(255,69,41,.5)]",
+      "priority": "P1",
+      "rule": "hardcoded-color",
+      "surfaceScope": "protected-only",
+      "weight": 4
+    },
+    {
+      "file": "components/features/teams/team-editor-ui.tsx",
+      "line": 25,
+      "match": "bg-[rgba(255,69,41,.5)]",
+      "priority": "P1",
+      "rule": "hardcoded-color",
+      "surfaceScope": "protected-only",
+      "weight": 4
+    },
+    {
+      "file": "components/features/teams/team-editor-ui.tsx",
+      "line": 25,
+      "match": "#ff4529",
+      "priority": "P1",
+      "rule": "hardcoded-color",
+      "surfaceScope": "protected-only",
+      "weight": 4
+    },
+    {
+      "file": "components/features/teams/team-editor-ui.tsx",
+      "line": 45,
+      "match": "bg-[rgba(255,69,41,.5)]",
+      "priority": "P1",
+      "rule": "hardcoded-color",
+      "surfaceScope": "protected-only",
+      "weight": 4
+    },
+    {
+      "file": "components/features/teams/team-editor-ui.tsx",
+      "line": 45,
+      "match": "#ff4529",
+      "priority": "P1",
+      "rule": "hardcoded-color",
+      "surfaceScope": "protected-only",
+      "weight": 4
+    },
+    {
+      "file": "components/features/teams/team-editor-ui.tsx",
+      "line": 46,
+      "match": "#5c5c5c",
+      "priority": "P1",
+      "rule": "hardcoded-color",
+      "surfaceScope": "protected-only",
+      "weight": 4
+    },
+    {
+      "file": "components/features/teams/team-editor-ui.tsx",
+      "line": 46,
+      "match": "#151515",
+      "priority": "P1",
+      "rule": "hardcoded-color",
+      "surfaceScope": "protected-only",
+      "weight": 4
+    },
+    {
+      "file": "components/features/teams/team-editor-ui.tsx",
+      "line": 46,
+      "match": "bg-white",
+      "priority": "P2",
+      "rule": "hardcoded-surface",
+      "surfaceScope": "protected-only",
+      "weight": 2
+    },
+    {
+      "file": "components/features/teams/team-editor-ui.tsx",
+      "line": 46,
+      "match": "bg-white",
+      "priority": "P2",
+      "rule": "hardcoded-surface",
+      "surfaceScope": "protected-only",
+      "weight": 2
+    },
+    {
+      "file": "components/features/teams/team-editor-ui.tsx",
+      "line": 84,
+      "match": "#f4f5f6",
+      "priority": "P1",
+      "rule": "hardcoded-color",
+      "surfaceScope": "protected-only",
+      "weight": 4
+    },
+    {
+      "file": "components/features/teams/team-editor-ui.tsx",
+      "line": 84,
+      "match": "bg-white",
+      "priority": "P2",
+      "rule": "hardcoded-surface",
+      "surfaceScope": "protected-only",
+      "weight": 2
+    },
+    {
+      "file": "components/features/teams/team-editor-ui.tsx",
+      "line": 91,
+      "match": "#151515",
+      "priority": "P1",
+      "rule": "hardcoded-color",
+      "surfaceScope": "protected-only",
+      "weight": 4
+    },
+    {
+      "file": "components/features/teams/team-editor-ui.tsx",
+      "line": 104,
+      "match": "bg-white",
+      "priority": "P2",
+      "rule": "hardcoded-surface",
+      "surfaceScope": "protected-only",
+      "weight": 2
+    },
+    {
+      "file": "components/features/teams/team-editor-ui.tsx",
+      "line": 104,
+      "match": "bg-white",
+      "priority": "P2",
+      "rule": "hardcoded-surface",
+      "surfaceScope": "protected-only",
+      "weight": 2
     },
     {
       "file": "components/features/teams/TeamEditorScreen.tsx",
-      "line": 1173,
-      "match": "rounded-[12px]",
+      "line": 1018,
+      "match": "#e8f6ee",
       "priority": "P1",
-      "rule": "oversized-radius",
+      "rule": "hardcoded-color",
       "surfaceScope": "protected-only",
-      "weight": 3
+      "weight": 4
     },
     {
       "file": "components/features/teams/TeamEditorScreen.tsx",
-      "line": 1175,
-      "match": "rounded-[12px]",
+      "line": 1018,
+      "match": "#166c3b",
       "priority": "P1",
-      "rule": "oversized-radius",
+      "rule": "hardcoded-color",
       "surfaceScope": "protected-only",
-      "weight": 3
+      "weight": 4
     },
     {
       "file": "components/features/teams/TeamEditorScreen.tsx",
-      "line": 1404,
+      "line": 1018,
+      "match": "bg-[rgba(15,23,42,.06)]",
+      "priority": "P1",
+      "rule": "hardcoded-color",
+      "surfaceScope": "protected-only",
+      "weight": 4
+    },
+    {
+      "file": "components/features/teams/TeamEditorScreen.tsx",
+      "line": 1018,
+      "match": "#5c5c5c",
+      "priority": "P1",
+      "rule": "hardcoded-color",
+      "surfaceScope": "protected-only",
+      "weight": 4
+    },
+    {
+      "file": "components/features/teams/TeamEditorScreen.tsx",
+      "line": 1018,
+      "match": "bg-white",
+      "priority": "P2",
+      "rule": "hardcoded-surface",
+      "surfaceScope": "protected-only",
+      "weight": 2
+    },
+    {
+      "file": "components/features/teams/TeamEditorScreen.tsx",
+      "line": 1044,
+      "match": "bg-[rgba(255,69,41,.5)]",
+      "priority": "P1",
+      "rule": "hardcoded-color",
+      "surfaceScope": "protected-only",
+      "weight": 4
+    },
+    {
+      "file": "components/features/teams/TeamEditorScreen.tsx",
+      "line": 1177,
+      "match": "bg-[rgba(255,69,41,.5)]",
+      "priority": "P1",
+      "rule": "hardcoded-color",
+      "surfaceScope": "protected-only",
+      "weight": 4
+    },
+    {
+      "file": "components/features/teams/TeamEditorScreen.tsx",
+      "line": 1177,
+      "match": "#ff4529",
+      "priority": "P1",
+      "rule": "hardcoded-color",
+      "surfaceScope": "protected-only",
+      "weight": 4
+    },
+    {
+      "file": "components/features/teams/TeamEditorScreen.tsx",
+      "line": 1189,
+      "match": "#ff4529",
+      "priority": "P1",
+      "rule": "hardcoded-color",
+      "surfaceScope": "protected-only",
+      "weight": 4
+    },
+    {
+      "file": "components/features/teams/TeamEditorScreen.tsx",
+      "line": 1206,
+      "match": "#d6331a",
+      "priority": "P1",
+      "rule": "hardcoded-color",
+      "surfaceScope": "protected-only",
+      "weight": 4
+    },
+    {
+      "file": "components/features/teams/TeamEditorScreen.tsx",
+      "line": 1221,
+      "match": "#151515",
+      "priority": "P1",
+      "rule": "hardcoded-color",
+      "surfaceScope": "protected-only",
+      "weight": 4
+    },
+    {
+      "file": "components/features/teams/TeamEditorScreen.tsx",
+      "line": 1244,
+      "match": "#8f959b",
+      "priority": "P1",
+      "rule": "hardcoded-color",
+      "surfaceScope": "protected-only",
+      "weight": 4
+    },
+    {
+      "file": "components/features/teams/TeamEditorScreen.tsx",
+      "line": 1272,
+      "match": "bg-[rgba(255,69,41,.5)]",
+      "priority": "P1",
+      "rule": "hardcoded-color",
+      "surfaceScope": "protected-only",
+      "weight": 4
+    },
+    {
+      "file": "components/features/teams/TeamEditorScreen.tsx",
+      "line": 1272,
+      "match": "#151515",
+      "priority": "P1",
+      "rule": "hardcoded-color",
+      "surfaceScope": "protected-only",
+      "weight": 4
+    },
+    {
+      "file": "components/features/teams/TeamEditorScreen.tsx",
+      "line": 1272,
+      "match": "#fff1ec",
+      "priority": "P1",
+      "rule": "hardcoded-color",
+      "surfaceScope": "protected-only",
+      "weight": 4
+    },
+    {
+      "file": "components/features/teams/TeamEditorScreen.tsx",
+      "line": 1272,
+      "match": "bg-white",
+      "priority": "P2",
+      "rule": "hardcoded-surface",
+      "surfaceScope": "protected-only",
+      "weight": 2
+    },
+    {
+      "file": "components/features/teams/TeamEditorScreen.tsx",
+      "line": 1272,
+      "match": "bg-white",
+      "priority": "P2",
+      "rule": "hardcoded-surface",
+      "surfaceScope": "protected-only",
+      "weight": 2
+    },
+    {
+      "file": "components/features/teams/TeamEditorScreen.tsx",
+      "line": 1272,
+      "match": "bg-white",
+      "priority": "P2",
+      "rule": "hardcoded-surface",
+      "surfaceScope": "protected-only",
+      "weight": 2
+    },
+    {
+      "file": "components/features/teams/TeamEditorScreen.tsx",
+      "line": 1287,
+      "match": "bg-[rgba(255,69,41,.5)]",
+      "priority": "P1",
+      "rule": "hardcoded-color",
+      "surfaceScope": "protected-only",
+      "weight": 4
+    },
+    {
+      "file": "components/features/teams/TeamEditorScreen.tsx",
+      "line": 1287,
       "match": "bg-white/25",
+      "priority": "P2",
+      "rule": "hardcoded-surface",
+      "surfaceScope": "protected-only",
+      "weight": 2
+    },
+    {
+      "file": "components/features/teams/TeamEditorScreen.tsx",
+      "line": 1299,
+      "match": "#8f959b",
+      "priority": "P1",
+      "rule": "hardcoded-color",
+      "surfaceScope": "protected-only",
+      "weight": 4
+    },
+    {
+      "file": "components/features/teams/TeamEditorScreen.tsx",
+      "line": 1307,
+      "match": "#666",
+      "priority": "P1",
+      "rule": "hardcoded-color",
+      "surfaceScope": "protected-only",
+      "weight": 4
+    },
+    {
+      "file": "components/features/teams/TeamEditorScreen.tsx",
+      "line": 1321,
+      "match": "#d6331a",
+      "priority": "P1",
+      "rule": "hardcoded-color",
+      "surfaceScope": "protected-only",
+      "weight": 4
+    },
+    {
+      "file": "components/features/teams/TeamEditorScreen.tsx",
+      "line": 1321,
+      "match": "bg-white",
+      "priority": "P2",
+      "rule": "hardcoded-surface",
+      "surfaceScope": "protected-only",
+      "weight": 2
+    },
+    {
+      "file": "components/features/teams/TeamEditorScreen.tsx",
+      "line": 1321,
+      "match": "bg-white/20",
+      "priority": "P2",
+      "rule": "hardcoded-surface",
+      "surfaceScope": "protected-only",
+      "weight": 2
+    },
+    {
+      "file": "components/features/teams/TeamEditorScreen.tsx",
+      "line": 1321,
+      "match": "bg-white/30",
+      "priority": "P2",
+      "rule": "hardcoded-surface",
+      "surfaceScope": "protected-only",
+      "weight": 2
+    },
+    {
+      "file": "components/features/teams/TeamEditorScreen.tsx",
+      "line": 1335,
+      "match": "bg-white/20",
+      "priority": "P2",
+      "rule": "hardcoded-surface",
+      "surfaceScope": "protected-only",
+      "weight": 2
+    },
+    {
+      "file": "components/features/teams/TeamEditorScreen.tsx",
+      "line": 1335,
+      "match": "bg-white/30",
+      "priority": "P2",
+      "rule": "hardcoded-surface",
+      "surfaceScope": "protected-only",
+      "weight": 2
+    },
+    {
+      "file": "components/features/teams/TeamEditorScreen.tsx",
+      "line": 1345,
+      "match": "#666",
+      "priority": "P1",
+      "rule": "hardcoded-color",
+      "surfaceScope": "protected-only",
+      "weight": 4
+    },
+    {
+      "file": "components/features/teams/TeamEditorScreen.tsx",
+      "line": 1386,
+      "match": "bg-[rgba(255,69,41,.5)]",
+      "priority": "P1",
+      "rule": "hardcoded-color",
+      "surfaceScope": "protected-only",
+      "weight": 4
+    },
+    {
+      "file": "components/features/teams/TeamEditorScreen.tsx",
+      "line": 1386,
+      "match": "bg-white/25",
+      "priority": "P2",
+      "rule": "hardcoded-surface",
+      "surfaceScope": "protected-only",
+      "weight": 2
+    },
+    {
+      "file": "components/features/teams/TeamEditorScreen.tsx",
+      "line": 1401,
+      "match": "#151515",
+      "priority": "P1",
+      "rule": "hardcoded-color",
+      "surfaceScope": "protected-only",
+      "weight": 4
+    },
+    {
+      "file": "components/features/teams/TeamEditorScreen.tsx",
+      "line": 1410,
+      "match": "#f4f5f6",
+      "priority": "P1",
+      "rule": "hardcoded-color",
+      "surfaceScope": "protected-only",
+      "weight": 4
+    },
+    {
+      "file": "components/features/teams/TeamEditorScreen.tsx",
+      "line": 1410,
+      "match": "bg-white",
+      "priority": "P2",
+      "rule": "hardcoded-surface",
+      "surfaceScope": "protected-only",
+      "weight": 2
+    },
+    {
+      "file": "components/features/teams/TeamEditorScreen.tsx",
+      "line": 1455,
+      "match": "#8f959b",
+      "priority": "P1",
+      "rule": "hardcoded-color",
+      "surfaceScope": "protected-only",
+      "weight": 4
+    },
+    {
+      "file": "components/features/teams/TeamEditorScreen.tsx",
+      "line": 1484,
+      "match": "#5c5c5c",
+      "priority": "P1",
+      "rule": "hardcoded-color",
+      "surfaceScope": "protected-only",
+      "weight": 4
+    },
+    {
+      "file": "components/features/teams/TeamEditorScreen.tsx",
+      "line": 1496,
+      "match": "#666",
+      "priority": "P1",
+      "rule": "hardcoded-color",
+      "surfaceScope": "protected-only",
+      "weight": 4
+    },
+    {
+      "file": "components/features/teams/TeamEditorScreen.tsx",
+      "line": 1509,
+      "match": "#666",
+      "priority": "P1",
+      "rule": "hardcoded-color",
+      "surfaceScope": "protected-only",
+      "weight": 4
+    },
+    {
+      "file": "components/features/teams/TeamEditorScreen.tsx",
+      "line": 1509,
+      "match": "#f4f5f6",
+      "priority": "P1",
+      "rule": "hardcoded-color",
+      "surfaceScope": "protected-only",
+      "weight": 4
+    },
+    {
+      "file": "components/features/teams/TeamEditorScreen.tsx",
+      "line": 1509,
+      "match": "#151515",
+      "priority": "P1",
+      "rule": "hardcoded-color",
+      "surfaceScope": "protected-only",
+      "weight": 4
+    },
+    {
+      "file": "components/features/teams/TeamEditorScreen.tsx",
+      "line": 1509,
+      "match": "bg-white",
+      "priority": "P2",
+      "rule": "hardcoded-surface",
+      "surfaceScope": "protected-only",
+      "weight": 2
+    },
+    {
+      "file": "components/features/teams/TeamEditorScreen.tsx",
+      "line": 1555,
+      "match": "#fff1ec",
+      "priority": "P1",
+      "rule": "hardcoded-color",
+      "surfaceScope": "protected-only",
+      "weight": 4
+    },
+    {
+      "file": "components/features/teams/TeamEditorScreen.tsx",
+      "line": 1555,
+      "match": "#b3330f",
+      "priority": "P1",
+      "rule": "hardcoded-color",
+      "surfaceScope": "protected-only",
+      "weight": 4
+    },
+    {
+      "file": "components/features/teams/TeamEditorScreen.tsx",
+      "line": 1555,
+      "match": "#ff4529",
+      "priority": "P1",
+      "rule": "hardcoded-color",
+      "surfaceScope": "protected-only",
+      "weight": 4
+    },
+    {
+      "file": "components/features/teams/TeamEditorScreen.tsx",
+      "line": 1555,
+      "match": "#ff8a73",
+      "priority": "P1",
+      "rule": "hardcoded-color",
+      "surfaceScope": "protected-only",
+      "weight": 4
+    },
+    {
+      "file": "components/features/teams/TeamEditorScreen.tsx",
+      "line": 1558,
+      "match": "#fff1ec",
+      "priority": "P1",
+      "rule": "hardcoded-color",
+      "surfaceScope": "protected-only",
+      "weight": 4
+    },
+    {
+      "file": "components/features/teams/TeamEditorScreen.tsx",
+      "line": 1558,
+      "match": "#b3330f",
+      "priority": "P1",
+      "rule": "hardcoded-color",
+      "surfaceScope": "protected-only",
+      "weight": 4
+    },
+    {
+      "file": "components/features/teams/TeamEditorScreen.tsx",
+      "line": 1558,
+      "match": "#ff4529",
+      "priority": "P1",
+      "rule": "hardcoded-color",
+      "surfaceScope": "protected-only",
+      "weight": 4
+    },
+    {
+      "file": "components/features/teams/TeamEditorScreen.tsx",
+      "line": 1558,
+      "match": "#ff8a73",
+      "priority": "P1",
+      "rule": "hardcoded-color",
+      "surfaceScope": "protected-only",
+      "weight": 4
+    },
+    {
+      "file": "components/features/teams/TeamEditorScreen.tsx",
+      "line": 1566,
+      "match": "#fff1ec",
+      "priority": "P1",
+      "rule": "hardcoded-color",
+      "surfaceScope": "protected-only",
+      "weight": 4
+    },
+    {
+      "file": "components/features/teams/TeamEditorScreen.tsx",
+      "line": 1566,
+      "match": "#b3330f",
+      "priority": "P1",
+      "rule": "hardcoded-color",
+      "surfaceScope": "protected-only",
+      "weight": 4
+    },
+    {
+      "file": "components/features/teams/TeamEditorScreen.tsx",
+      "line": 1566,
+      "match": "#ff4529",
+      "priority": "P1",
+      "rule": "hardcoded-color",
+      "surfaceScope": "protected-only",
+      "weight": 4
+    },
+    {
+      "file": "components/features/teams/TeamEditorScreen.tsx",
+      "line": 1566,
+      "match": "#ff8a73",
+      "priority": "P1",
+      "rule": "hardcoded-color",
+      "surfaceScope": "protected-only",
+      "weight": 4
+    },
+    {
+      "file": "components/features/teams/TeamEditorScreen.tsx",
+      "line": 1634,
+      "match": "#f4f5f6",
+      "priority": "P1",
+      "rule": "hardcoded-color",
+      "surfaceScope": "protected-only",
+      "weight": 4
+    },
+    {
+      "file": "components/features/teams/TeamEditorScreen.tsx",
+      "line": 1634,
+      "match": "bg-white",
       "priority": "P2",
       "rule": "hardcoded-surface",
       "surfaceScope": "protected-only",
@@ -5519,13 +6243,22 @@
       "weight": 2
     },
     {
-      "file": "components/shared/forms/EditorWorkspace.tsx",
-      "line": 224,
-      "match": "uppercase",
-      "priority": "P3",
-      "rule": "uppercase-tracking",
+      "file": "components/shared/forms/EditorDialogWorkspace.tsx",
+      "line": 13,
+      "match": "#666",
+      "priority": "P1",
+      "rule": "hardcoded-color",
       "surfaceScope": "protected-only",
-      "weight": 1
+      "weight": 4
+    },
+    {
+      "file": "components/shared/forms/EditorDialogWorkspace.tsx",
+      "line": 256,
+      "match": "#166c3b",
+      "priority": "P1",
+      "rule": "hardcoded-color",
+      "surfaceScope": "protected-only",
+      "weight": 4
     },
     {
       "file": "components/shared/layout/AccessValidationNotice.tsx",

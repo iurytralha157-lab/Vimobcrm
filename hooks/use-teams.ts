@@ -184,6 +184,9 @@ export function useTeamEditorSnapshot(
     queryFn: ({ signal }) => reloadTeamEditor(teamId as string, captureManagementRequestIntent(signal)),
     enabled: Boolean(organizationId && teamId) && (options?.enabled ?? true),
     staleTime: 0,
+    // Never reuse a snapshot from an earlier visit: reopening the editor right after
+    // saving showed the team as it was before the save.
+    gcTime: 0,
     refetchOnWindowFocus: false,
     retry: shouldRetryPipelineQuery,
     retryDelay: 800,
@@ -390,7 +393,7 @@ export function useDeleteTeam() {
         { cancelRefetch: false },
       );
       invalidateTeamScopeDependentQueries(queryClient);
-      if (isCurrentScope(variables.organizationId)) toast.success("Equipe excluida!");
+      if (isCurrentScope(variables.organizationId)) toast.success("Equipe excluída!");
     },
     (error, variables) => {
       if (!isCurrentScope(variables.organizationId)) return;

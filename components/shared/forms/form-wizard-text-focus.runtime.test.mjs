@@ -8,20 +8,14 @@ import {fileURLToPath} from 'node:url';
 
 const root=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'../../..');
 const require=createRequire(path.join(root,'package.json'));
-const ts=require('typescript');
 const {chromium}=require('@playwright/test');
 let directory,browser,bundle;
 
 before(async()=>{
   directory=process.env.TEXT_FOCUS_EVIDENCE_DIR || await mkdtemp(path.join(tmpdir(),'vimob-text-focus-'));
   const {mkdir}=await import('node:fs/promises');await mkdir(directory,{recursive:true});
-  // Use the actual Teams consumer's dialog shell, with its unrelated layout
-  // boundary inert. This does not claim TeamEditorScreen business-flow E2E.
-  const teamPath=path.join(root,'components/features/teams/TeamEditorScreen.tsx');
-  const teamSource=await readFile(teamPath,'utf8');
-  const teamAst=ts.createSourceFile(teamPath,teamSource,ts.ScriptTarget.Latest,true,ts.ScriptKind.TSX);
-  const teamDialog=teamAst.statements.find(node=>ts.isFunctionDeclaration(node)&&node.name?.text==='TeamEditorDialog');
-  assert.ok(teamDialog,'Teams consumer shell must remain part of this integration test');
+  // The team editor became a page (no dialog shell), so only the dialog
+  // editors are exercised here.
   const entry=path.join(directory,'fixture.tsx');
   await writeFile(entry,`
 import React,{useState} from 'react';
@@ -30,8 +24,6 @@ import {FormWizardDiscardDialog} from '@/components/shared/forms/FormWizardDisca
 import {DistributionQueueWhatsAppAutoReplySection} from '@/components/features/round-robin/distribution-queue-editor/DistributionQueueWhatsAppAutoReplySection';
 import {Dialog,DialogContent,DialogHeader,DialogTitle} from '@/components/ui/dialog';
 import {EDITOR_WORKSPACE_DIALOG_CLASS_NAME,FORM_WIZARD_DIALOG_CLASS_NAME} from '@/config/form-wizard';
-function AppLayout({children}){return <main>{children}</main>}
-${teamDialog.getText(teamAst)}
 function FocusEditor({kind}){
   const [discard,setDiscard]=useState(false),[editing,setEditing]=useState(true),[busy,setBusy]=useState(false),[showName,setShowName]=useState(true);
   const close=()=>{if(!busy)setDiscard(true)};
@@ -39,7 +31,6 @@ function FocusEditor({kind}){
   const discardDialog=<FormWizardDiscardDialog open={discard} onOpenChange={setDiscard} busy={busy} onConfirm={()=>setEditing(false)}/>;
   if(!editing)return <button id="after-discard">Editor desmontado</button>;
   const fields=<>{showName&&<><label htmlFor="editor-name">Nome sintético</label><input id="editor-name" defaultValue="Sintético"/></>}<button id="cancel-editor" onClick={close}>Cancelar edição</button></>;
-  if(kind==='teams')return <TeamEditorDialog title="Equipe sintética" onClose={close} busy={busy} discardDialog={discardDialog}>{fields}</TeamEditorDialog>;
   return <><Dialog open onOpenChange={open=>{if(!open)close()}}><DialogContent aria-describedby={undefined}><DialogHeader><DialogTitle>Editor sintético</DialogTitle></DialogHeader>{fields}</DialogContent></Dialog>{discardDialog}</>;
 }
 function Fixture(){
@@ -111,7 +102,7 @@ test('over-limit legacy text stays visible and reports the same code-point bound
   }finally{await page.close()}
 });
 
-for(const kind of ['distribution','teams']){
+for(const kind of ['distribution']){
   for(const cancelMode of ['mouse','keyboard'])test(`${kind} discard cancellation via ${cancelMode} restores the original input`,async()=>{
     const {page,errors}=await openFixture(kind);
     try{

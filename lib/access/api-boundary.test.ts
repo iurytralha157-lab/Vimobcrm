@@ -251,12 +251,12 @@ test("gestao abre a criacao e a edicao de equipes e filas em paginas dedicadas",
 
   assert.match(
     distributionTab,
-    /NEW_DISTRIBUTION_QUEUE_URL\s*=\s*["']\/crm\/management\/distribution\/new["']/,
+    /NEW_DISTRIBUTION_QUEUE_URL\s*=\s*["']\/crm\/management\?tab=distribution&queue=new["']/,
   );
   assert.match(distributionTab, /router\.push\(NEW_DISTRIBUTION_QUEUE_URL\)/);
   assert.match(
     distributionTab,
-    /router\.push\(`\/crm\/management\/distribution\/\$\{queue\.id\}\/edit`\)/,
+    /router\.push\(`\/crm\/management\?tab=distribution&queue=\$\{queue\.id\}`\)/,
   );
   assert.doesNotMatch(
     distributionTab,
@@ -264,7 +264,7 @@ test("gestao abre a criacao e a edicao de equipes e filas em paginas dedicadas",
   );
   assert.match(
     teamsTab,
-    /NEW_TEAM_URL\s*=\s*["']\/crm\/management\/teams\/new["']/,
+    /NEW_TEAM_URL\s*=\s*["']\/crm\/management\?tab=teams&team=new["']/,
   );
   assert.match(teamsTab, /router\.push\(NEW_TEAM_URL\)/);
   assert.doesNotMatch(teamsTab, /TeamDialog|setTeamDialogOpen/);
@@ -285,7 +285,8 @@ test("gestao abre a criacao e a edicao de equipes e filas em paginas dedicadas",
     /<DistributionQueueEditorScreen mode=["']create["'] \/>/,
   );
   assert.match(queueScreen, /presentation="dialog"/);
-  assert.match(queueScreen, /closeOnSave=\{!isEditing\}/);
+  // The pop-up closes after saving, in creation and in edition.
+  assert.match(queueScreen, /closeOnSave\n/);
   assert.match(queueScreen, /useRoundRobin\(queueId,/);
   assert.doesNotMatch(queueScreen, /useRoundRobins|\.data\?\.find/);
   assert.match(
@@ -350,13 +351,12 @@ test("editor de fila bloqueia salvamento inseguro e atualiza historico auditado"
   assert.match(submit, /const saved = await onSave\(payload\);\s*if \(!operation\.isCurrent\(\)\) return/);
   assert.match(submit, /catch \(error\) \{\s*if \(!operation\.isCurrent\(\)\) return/);
   assert.match(submit, /finally \{\s*operation\.finish\(\)/);
-  assert.match(editor, /<EditorWorkspace/);
+  assert.match(editor, /<EditorDialogWorkspace/);
   assert.match(editor, /<FormWizardDiscardDialog/);
   assert.match(editor, /hasValidCriteria &&[\s\S]*?hasRequiredMembers &&[\s\S]*?hasRedistributionCapacity &&/);
   assert.match(editor, /disabled=\{!canSave\}/);
-  assert.match(editor, /<EditorWorkspace/);
-  assert.match(editor, /className=\{EDITOR_WORKSPACE_DIALOG_CLASS_NAME\}/);
-  assert.match(editor, /className=\{EDITOR_PRIMARY_BUTTON_CLASS_NAME\}/);
+  assert.match(editor, /editor="distribution"/);
+  assert.match(editor, /className=\{cn\(EDITOR_PRIMARY_BUTTON_CLASS_NAME,/);
   assert.match(editor, /addMember\("user", userId, user\.name\)/);
   assert.match(history, /useRoundRobinHistory\(queueId\)/);
   assert.match(history, /data-distribution-history-scroll/);
@@ -521,10 +521,16 @@ test("editor de equipe prioriza KPIs, selecao de escala e historico auditado", (
   );
   assert.match(editor, /<TeamChangeHistory teamId=\{team\.id\} \/>/);
   assert.match(editor, /TEAM_EDITOR_LOADING_PANEL_HEIGHT_CLASS = "h-\[600px\]"/);
-  assert.match(editor, /<AppLayout title=\{title\} disableMainScroll>/);
-  assert.match(editor, /<EditorWorkspace/);
+  // The team editor is a centred pop-up in the format of the new lead form.
+  const editorPage = readFileSync(
+    resolve(process.cwd(), "components/shared/forms/EditorDialogWorkspace.tsx"),
+    "utf8",
+  );
+  assert.match(editorPage, /<AppLayout title=\{title\} disableMainScroll>/);
+  assert.match(editorPage, /if \(embedded\) return dialog;/);
+  assert.match(editor, /<TeamEditorWorkspace/);
   assert.match(editor, /<FormWizardDiscardDialog/);
-  assert.match(editor, /className=\{EDITOR_WORKSPACE_DIALOG_CLASS_NAME\}/);
+  assert.match(editorPage, /<DialogContent/);
   assert.match(editor, /disabled=\{!canSubmit\}/);
   assert.match(editor, /expected_revision: baseRevision/);
   assert.match(editor, /data-team-panel="members"/);

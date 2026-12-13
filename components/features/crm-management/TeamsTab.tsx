@@ -6,6 +6,7 @@ import { format } from "date-fns";
 import { ptBR } from "date-fns/locale";
 import {
   AlertTriangle,
+  Copy,
   Crown,
   Loader2,
   Pencil,
@@ -64,7 +65,8 @@ import {
 import { getInitials } from "@/lib/user-display";
 import { useActiveOrganizationId } from "@/hooks/use-active-organization";
 
-const NEW_TEAM_URL = "/crm/management/teams/new";
+/** The editor opens as a pop-up over this list: the page stays, only the address gains `team`. */
+const NEW_TEAM_URL = "/crm/management?tab=teams&team=new";
 const MEMBER_PREVIEW_LIMIT = 4;
 
 function getMemberName(member: NonNullable<Team["members"]>[number]) {
@@ -137,7 +139,12 @@ export function TeamsTab() {
   };
 
   const handleEdit = (team: Team) => {
-    router.push(`/crm/management/teams/${team.id}/edit`);
+    router.push(`/crm/management?tab=teams&team=${team.id}`);
+  };
+
+  /** Opens the create pop-up already filled with this team's members, leaders and weeks. */
+  const handleDuplicate = (team: Team) => {
+    router.push(`/crm/management?tab=teams&team=new&from=${team.id}`);
   };
 
   const handleDelete = (team: Team) => {
@@ -205,7 +212,7 @@ export function TeamsTab() {
           <Button
             data-tour="management-team-new"
             onClick={handleNewTeam}
-            className="h-8 shrink-0 gap-1.5 rounded-[6px] bg-primary/50 px-2.5 text-[11px] font-light text-primary-foreground shadow-none transition-colors hover:bg-primary hover:text-primary-foreground focus-visible:ring-1 focus-visible:ring-primary/30"
+            className="h-8 shrink-0 gap-1.5 rounded-[6px] bg-primary/50 px-2.5 text-[11px] font-light !text-white shadow-none transition-colors hover:bg-primary hover:!text-white focus-visible:ring-1 focus-visible:ring-primary/30"
           >
             <Plus className="h-3.5 w-3.5" />
             Nova equipe
@@ -660,7 +667,7 @@ export function TeamsTab() {
                         </TableCell>
 
                         <TableCell
-                          className="w-[80px] px-1 sm:w-[88px] sm:px-2 md:w-auto md:px-3"
+                          className="w-[112px] px-1 sm:w-[124px] sm:px-2 md:w-auto md:px-3"
                           onClick={(event) => event.stopPropagation()}
                         >
                           <div className="flex justify-end gap-0.5 sm:gap-1">
@@ -679,6 +686,22 @@ export function TeamsTab() {
                                   </Button>
                                 </TooltipTrigger>
                                 <TooltipContent>Editar equipe</TooltipContent>
+                              </Tooltip>
+                            )}
+                            {canManageAllTeams && (
+                              <Tooltip>
+                                <TooltipTrigger asChild>
+                                  <Button
+                                    variant="ghost"
+                                    size="icon"
+                                    className="h-8 w-8 rounded-[6px] bg-[var(--app-surface-soft)] text-[var(--app-text-secondary)] shadow-none hover:bg-[var(--app-surface-hover)] hover:text-[var(--app-text-primary)]"
+                                    aria-label={`Duplicar equipe ${team.name}`}
+                                    onClick={() => handleDuplicate(team)}
+                                  >
+                                    <Copy className="h-4 w-4" />
+                                  </Button>
+                                </TooltipTrigger>
+                                <TooltipContent>Duplicar equipe</TooltipContent>
                               </Tooltip>
                             )}
                             {canManageAllTeams && (

@@ -7,7 +7,7 @@
     "overlayDefinition": "cada raiz Dialog/AlertDialog/Sheet/DropdownMenu/Popover importada da primitiva UI, fora de components/ui",
     "routeDefinition": "cada app/**/page.tsx; grupos (x) e slots @x nao compoem a URL"
   },
-  "sourceDigestSha256": "7c28dc3ab74982437ea88d558f013f089ed8ee4dd4eb9af9d2cde211315f90d9",
+  "sourceDigestSha256": "e1edbc21d483baed46a8f8dd3d11f0439cb3ac9fcfa51524ae1fe7649dbd3291",
   "stableIdIndex": {
     "schemaVersion": 1,
     "algorithm": "sha256/80-bit",
@@ -1410,10 +1410,10 @@
           "kind": "dialog"
         },
         {
-          "id": "overlay:7b9405c287aac08dbd7a",
+          "id": "overlay:9a240260284483c00802",
           "column": 9,
           "file": "components/features/crm-management/DistributionTab.tsx",
-          "line": 612,
+          "line": 613,
           "owner": "DistributionTab",
           "routes": [
             "/crm/management"
@@ -1421,10 +1421,10 @@
           "kind": "alertDialog"
         },
         {
-          "id": "overlay:67e8a123cf395f4ca8ad",
+          "id": "overlay:accb381af1b46bab34fa",
           "column": 9,
           "file": "components/features/crm-management/TagsTab.tsx",
-          "line": 188,
+          "line": 190,
           "owner": "TagsManagement",
           "routes": [
             "/crm/management"
@@ -1432,10 +1432,10 @@
           "kind": "dialog"
         },
         {
-          "id": "overlay:ac04fbbb0476d35c54dc",
+          "id": "overlay:4a6d7e87419ead1ceb1e",
           "column": 7,
           "file": "components/features/crm-management/TagsTab.tsx",
-          "line": 430,
+          "line": 447,
           "owner": "TagsManagement",
           "routes": [
             "/crm/management"
@@ -1443,10 +1443,10 @@
           "kind": "alertDialog"
         },
         {
-          "id": "overlay:4e871b2a26db332ebbde",
+          "id": "overlay:f46aa1e502915a624db4",
           "column": 9,
           "file": "components/features/crm-management/TeamsTab.tsx",
-          "line": 724,
+          "line": 747,
           "owner": "TeamsTab",
           "routes": [
             "/crm/management"
@@ -3541,6 +3541,7 @@
           "line": 126,
           "owner": "SearchableTeamPicker",
           "routes": [
+            "/crm/management",
             "/crm/management/distribution/[id]/edit",
             "/crm/management/distribution/new",
             "/settings/integrations/meta"
@@ -3554,36 +3555,12 @@
           "line": 435,
           "owner": "DistributionQueueMembersSection",
           "routes": [
+            "/crm/management",
             "/crm/management/distribution/[id]/edit",
             "/crm/management/distribution/new",
             "/settings/integrations/meta"
           ],
           "kind": "popover"
-        },
-        {
-          "id": "overlay:bdcc69113787a2d8a723",
-          "column": 5,
-          "file": "components/features/round-robin/DistributionQueueEditor.tsx",
-          "line": 1492,
-          "owner": "DistributionQueueEditor",
-          "routes": [
-            "/crm/management/distribution/[id]/edit",
-            "/crm/management/distribution/new",
-            "/settings/integrations/meta"
-          ],
-          "kind": "dialog"
-        },
-        {
-          "id": "overlay:f4264e6e720e4eee6aa2",
-          "column": 7,
-          "file": "components/features/round-robin/DistributionQueueEditorScreen.tsx",
-          "line": 239,
-          "owner": "QueueEditorStateDialog",
-          "routes": [
-            "/crm/management/distribution/[id]/edit",
-            "/crm/management/distribution/new"
-          ],
-          "kind": "dialog"
         },
         {
           "id": "overlay:32b00c95f0b72ba60203",
@@ -4356,18 +4333,6 @@
           "owner": "MemberAvailabilityDialog",
           "routes": [
             "/crm/management"
-          ],
-          "kind": "dialog"
-        },
-        {
-          "id": "overlay:d60e66f1d18b68aca122",
-          "column": 7,
-          "file": "components/features/teams/TeamEditorScreen.tsx",
-          "line": 1613,
-          "owner": "TeamEditorDialog",
-          "routes": [
-            "/crm/management/teams/[id]/edit",
-            "/crm/management/teams/new"
           ],
           "kind": "dialog"
         },
@@ -5622,12 +5587,29 @@
           "kind": "popover"
         },
         {
+          "id": "overlay:ea4ba01aa0d090c4bf50",
+          "column": 7,
+          "file": "components/shared/forms/EditorDialogWorkspace.tsx",
+          "line": 51,
+          "owner": "EditorDialogFrame",
+          "routes": [
+            "/crm/management",
+            "/crm/management/distribution/[id]/edit",
+            "/crm/management/distribution/new",
+            "/crm/management/teams/[id]/edit",
+            "/crm/management/teams/new",
+            "/settings/integrations/meta"
+          ],
+          "kind": "dialog"
+        },
+        {
           "id": "overlay:69e47eb465d6f3ac8948",
           "column": 5,
           "file": "components/shared/forms/FormWizardDiscardDialog.tsx",
           "line": 32,
           "owner": "FormWizardDiscardDialog",
           "routes": [
+            "/crm/management",
             "/crm/management/distribution/[id]/edit",
             "/crm/management/distribution/new",
             "/crm/management/teams/[id]/edit",
@@ -6397,10 +6379,10 @@
           "hasSubmitHandler": true
         },
         {
-          "id": "form:0743112904a7e784e8ae",
+          "id": "form:f2d907b7c6887bbfd66a",
           "column": 13,
           "file": "components/features/crm-management/TagsTab.tsx",
-          "line": 210,
+          "line": 227,
           "owner": "TagsManagement",
           "routes": [
             "/crm/management"
@@ -13873,10 +13855,10 @@
           "tag": "Button"
         },
         {
-          "id": "cta:ad0de2d4e990cce2dc6b",
+          "id": "cta:43d17c9739c1df5cd2fe",
           "column": 9,
           "file": "components/features/crm-management/DistributionTab.tsx",
-          "line": 321,
+          "line": 322,
           "owner": "DistributionTab",
           "routes": [
             "/crm/management"
@@ -13885,10 +13867,10 @@
           "tag": "Button"
         },
         {
-          "id": "cta:e5ece6f858e343425fb0",
+          "id": "cta:89c30959bd5222ee868f",
           "column": 13,
           "file": "components/features/crm-management/DistributionTab.tsx",
-          "line": 352,
+          "line": 353,
           "owner": "DistributionTab",
           "routes": [
             "/crm/management"
@@ -13897,10 +13879,10 @@
           "tag": "Button"
         },
         {
-          "id": "cta:d987df931dc9726cd249",
+          "id": "cta:7739d8a4aa58f30baf65",
           "column": 258,
           "file": "components/features/crm-management/DistributionTab.tsx",
-          "line": 355,
+          "line": 356,
           "owner": "DistributionTab",
           "routes": [
             "/crm/management"
@@ -13909,10 +13891,10 @@
           "tag": "Button"
         },
         {
-          "id": "cta:e6e969697562c8a0aac3",
+          "id": "cta:37e58fe82874bb0f3ea9",
           "column": 27,
           "file": "components/features/crm-management/DistributionTab.tsx",
-          "line": 582,
+          "line": 583,
           "owner": "DistributionTab",
           "routes": [
             "/crm/management"
@@ -13921,10 +13903,10 @@
           "tag": "Button"
         },
         {
-          "id": "cta:9358b1276170a8c6f91a",
+          "id": "cta:5716891d9ff88c174bae",
           "column": 29,
           "file": "components/features/crm-management/DistributionTab.tsx",
-          "line": 592,
+          "line": 593,
           "owner": "DistributionTab",
           "routes": [
             "/crm/management"
@@ -13933,10 +13915,10 @@
           "tag": "Button"
         },
         {
-          "id": "cta:586a523ed3f8d2ef8b85",
+          "id": "cta:4f680278e541388f7f41",
           "column": 13,
           "file": "components/features/crm-management/TagsTab.tsx",
-          "line": 190,
+          "line": 192,
           "owner": "TagsManagement",
           "routes": [
             "/crm/management"
@@ -13945,10 +13927,22 @@
           "tag": "Button"
         },
         {
-          "id": "cta:a73a79bbb41caebacf44",
+          "id": "cta:1d943a7198b11ac17967",
+          "column": 15,
+          "file": "components/features/crm-management/TagsTab.tsx",
+          "line": 216,
+          "owner": "TagsManagement",
+          "routes": [
+            "/crm/management"
+          ],
+          "kind": "actionButton",
+          "tag": "button"
+        },
+        {
+          "id": "cta:0cf0708ca995088c8ee5",
           "column": 34,
           "file": "components/features/crm-management/TagsTab.tsx",
-          "line": 214,
+          "line": 231,
           "owner": "TagsManagement",
           "routes": [
             "/crm/management"
@@ -13957,10 +13951,10 @@
           "tag": "Button"
         },
         {
-          "id": "cta:f4d481f92b596366e061",
+          "id": "cta:ddcb3bab9a130da3f052",
           "column": 21,
           "file": "components/features/crm-management/TagsTab.tsx",
-          "line": 247,
+          "line": 264,
           "owner": "TagsManagement",
           "routes": [
             "/crm/management"
@@ -13969,10 +13963,10 @@
           "tag": "button"
         },
         {
-          "id": "cta:468708145fcd5166791c",
+          "id": "cta:cd8bb811e4718ea04a15",
           "column": 17,
           "file": "components/features/crm-management/TagsTab.tsx",
-          "line": 267,
+          "line": 284,
           "owner": "TagsManagement",
           "routes": [
             "/crm/management"
@@ -13981,10 +13975,10 @@
           "tag": "Button"
         },
         {
-          "id": "cta:9164bee4f2862b6ac85c",
+          "id": "cta:ffd197647ffcf91e8e07",
           "column": 17,
           "file": "components/features/crm-management/TagsTab.tsx",
-          "line": 276,
+          "line": 293,
           "owner": "TagsManagement",
           "routes": [
             "/crm/management"
@@ -13993,10 +13987,10 @@
           "tag": "Button"
         },
         {
-          "id": "cta:a265ccb6c688b448b7aa",
+          "id": "cta:dd612ac64a35cb44aaaf",
           "column": 11,
           "file": "components/features/crm-management/TagsTab.tsx",
-          "line": 319,
+          "line": 336,
           "owner": "TagsManagement",
           "routes": [
             "/crm/management"
@@ -14005,10 +13999,10 @@
           "tag": "Button"
         },
         {
-          "id": "cta:96412548b8194b9c288b",
+          "id": "cta:d7d657c5dcba8836a08c",
           "column": 23,
           "file": "components/features/crm-management/TagsTab.tsx",
-          "line": 390,
+          "line": 407,
           "owner": "TagsManagement",
           "routes": [
             "/crm/management"
@@ -14017,10 +14011,10 @@
           "tag": "Button"
         },
         {
-          "id": "cta:6e2c8a4c08c7bdb738fc",
+          "id": "cta:fd054e84cf76ad0f6e08",
           "column": 23,
           "file": "components/features/crm-management/TagsTab.tsx",
-          "line": 400,
+          "line": 417,
           "owner": "TagsManagement",
           "routes": [
             "/crm/management"
@@ -14029,10 +14023,10 @@
           "tag": "Button"
         },
         {
-          "id": "cta:39e63aa1a541c75741aa",
+          "id": "cta:ff94561454dff25d31b9",
           "column": 15,
           "file": "components/features/crm-management/TagsTab.tsx",
-          "line": 446,
+          "line": 463,
           "owner": "TagsManagement",
           "routes": [
             "/crm/management"
@@ -14041,10 +14035,10 @@
           "tag": "Button"
         },
         {
-          "id": "cta:c21b8a11b7f41e3c3cd2",
+          "id": "cta:3ab315059bd9d803e0bb",
           "column": 17,
           "file": "components/features/crm-management/TagsTab.tsx",
-          "line": 452,
+          "line": 469,
           "owner": "TagsManagement",
           "routes": [
             "/crm/management"
@@ -14053,10 +14047,10 @@
           "tag": "Button"
         },
         {
-          "id": "cta:360976e15c866c90f3ef",
+          "id": "cta:308dc402fbfc00673825",
           "column": 11,
           "file": "components/features/crm-management/TeamsTab.tsx",
-          "line": 205,
+          "line": 212,
           "owner": "TeamsTab",
           "routes": [
             "/crm/management"
@@ -14065,10 +14059,10 @@
           "tag": "Button"
         },
         {
-          "id": "cta:491b15da52e18bfcdf5e",
+          "id": "cta:c47fd216ec56c6112370",
           "column": 13,
           "file": "components/features/crm-management/TeamsTab.tsx",
-          "line": 258,
+          "line": 265,
           "owner": "TeamsTab",
           "routes": [
             "/crm/management"
@@ -14077,10 +14071,10 @@
           "tag": "Button"
         },
         {
-          "id": "cta:ae8e1ee936fb496a9f59",
+          "id": "cta:1b59408d1e62031438c8",
           "column": 15,
           "file": "components/features/crm-management/TeamsTab.tsx",
-          "line": 290,
+          "line": 297,
           "owner": "TeamsTab",
           "routes": [
             "/crm/management"
@@ -14089,10 +14083,10 @@
           "tag": "Button"
         },
         {
-          "id": "cta:0034b7ee4bdb256f4473",
+          "id": "cta:5d073bc824dcb1de8dee",
           "column": 17,
           "file": "components/features/crm-management/TeamsTab.tsx",
-          "line": 307,
+          "line": 314,
           "owner": "TeamsTab",
           "routes": [
             "/crm/management"
@@ -14101,10 +14095,10 @@
           "tag": "Button"
         },
         {
-          "id": "cta:94b7c67b725152091599",
+          "id": "cta:a2b4d17c5c1c99740e82",
           "column": 17,
           "file": "components/features/crm-management/TeamsTab.tsx",
-          "line": 332,
+          "line": 339,
           "owner": "TeamsTab",
           "routes": [
             "/crm/management"
@@ -14113,10 +14107,10 @@
           "tag": "Button"
         },
         {
-          "id": "cta:23eeacacb817840e1397",
+          "id": "cta:40c1151c4046e46a06af",
           "column": 41,
           "file": "components/features/crm-management/TeamsTab.tsx",
-          "line": 531,
+          "line": 538,
           "owner": "TeamsTab",
           "routes": [
             "/crm/management"
@@ -14125,10 +14119,10 @@
           "tag": "button"
         },
         {
-          "id": "cta:e72bc2c70e225bc26103",
+          "id": "cta:80f05000090dc8fbbad5",
           "column": 29,
           "file": "components/features/crm-management/TeamsTab.tsx",
-          "line": 620,
+          "line": 627,
           "owner": "TeamsTab",
           "routes": [
             "/crm/management"
@@ -14137,10 +14131,10 @@
           "tag": "Button"
         },
         {
-          "id": "cta:a33349b83225543b2bd2",
+          "id": "cta:db31cf52123725765878",
           "column": 35,
           "file": "components/features/crm-management/TeamsTab.tsx",
-          "line": 670,
+          "line": 677,
           "owner": "TeamsTab",
           "routes": [
             "/crm/management"
@@ -14149,10 +14143,22 @@
           "tag": "Button"
         },
         {
-          "id": "cta:46d91dad668b28ec1fcf",
+          "id": "cta:d86eadafa9efbabcaf06",
           "column": 35,
           "file": "components/features/crm-management/TeamsTab.tsx",
-          "line": 687,
+          "line": 694,
+          "owner": "TeamsTab",
+          "routes": [
+            "/crm/management"
+          ],
+          "kind": "actionButton",
+          "tag": "Button"
+        },
+        {
+          "id": "cta:7c6ebf5c16ad859b944a",
+          "column": 35,
+          "file": "components/features/crm-management/TeamsTab.tsx",
+          "line": 710,
           "owner": "TeamsTab",
           "routes": [
             "/crm/management"
@@ -30216,6 +30222,7 @@
           "line": 100,
           "owner": "DistributionQueueConditionValueEditor",
           "routes": [
+            "/crm/management",
             "/crm/management/distribution/[id]/edit",
             "/crm/management/distribution/new",
             "/settings/integrations/meta"
@@ -30230,6 +30237,7 @@
           "line": 128,
           "owner": "DistributionQueueConditionValueEditor",
           "routes": [
+            "/crm/management",
             "/crm/management/distribution/[id]/edit",
             "/crm/management/distribution/new",
             "/settings/integrations/meta"
@@ -30244,6 +30252,7 @@
           "line": 160,
           "owner": "DistributionQueueConditionValueEditor",
           "routes": [
+            "/crm/management",
             "/crm/management/distribution/[id]/edit",
             "/crm/management/distribution/new",
             "/settings/integrations/meta"
@@ -30258,6 +30267,7 @@
           "line": 264,
           "owner": "DistributionQueueConditionValueEditor",
           "routes": [
+            "/crm/management",
             "/crm/management/distribution/[id]/edit",
             "/crm/management/distribution/new",
             "/settings/integrations/meta"
@@ -30272,6 +30282,7 @@
           "line": 317,
           "owner": "DistributionQueueConditionValueEditor",
           "routes": [
+            "/crm/management",
             "/crm/management/distribution/[id]/edit",
             "/crm/management/distribution/new",
             "/settings/integrations/meta"
@@ -30286,6 +30297,7 @@
           "line": 351,
           "owner": "DistributionQueueConditionValueEditor",
           "routes": [
+            "/crm/management",
             "/crm/management/distribution/[id]/edit",
             "/crm/management/distribution/new",
             "/settings/integrations/meta"
@@ -30300,6 +30312,7 @@
           "line": 128,
           "owner": "SearchableTeamPicker",
           "routes": [
+            "/crm/management",
             "/crm/management/distribution/[id]/edit",
             "/crm/management/distribution/new",
             "/settings/integrations/meta"
@@ -30314,6 +30327,7 @@
           "line": 240,
           "owner": "SortableMemberRow",
           "routes": [
+            "/crm/management",
             "/crm/management/distribution/[id]/edit",
             "/crm/management/distribution/new",
             "/settings/integrations/meta"
@@ -30328,6 +30342,7 @@
           "line": 281,
           "owner": "SortableMemberRow",
           "routes": [
+            "/crm/management",
             "/crm/management/distribution/[id]/edit",
             "/crm/management/distribution/new",
             "/settings/integrations/meta"
@@ -30342,6 +30357,7 @@
           "line": 323,
           "owner": "SortableMemberRow",
           "routes": [
+            "/crm/management",
             "/crm/management/distribution/[id]/edit",
             "/crm/management/distribution/new",
             "/settings/integrations/meta"
@@ -30356,6 +30372,7 @@
           "line": 437,
           "owner": "DistributionQueueMembersSection",
           "routes": [
+            "/crm/management",
             "/crm/management/distribution/[id]/edit",
             "/crm/management/distribution/new",
             "/settings/integrations/meta"
@@ -30370,6 +30387,7 @@
           "line": 182,
           "owner": "DistributionQueueRulesSection",
           "routes": [
+            "/crm/management",
             "/crm/management/distribution/[id]/edit",
             "/crm/management/distribution/new",
             "/settings/integrations/meta"
@@ -30384,6 +30402,7 @@
           "line": 223,
           "owner": "DistributionQueueRulesSection",
           "routes": [
+            "/crm/management",
             "/crm/management/distribution/[id]/edit",
             "/crm/management/distribution/new",
             "/settings/integrations/meta"
@@ -30398,6 +30417,7 @@
           "line": 36,
           "owner": "DistributionQueueScheduleSection",
           "routes": [
+            "/crm/management",
             "/crm/management/distribution/[id]/edit",
             "/crm/management/distribution/new",
             "/settings/integrations/meta"
@@ -30412,6 +30432,7 @@
           "line": 37,
           "owner": "DistributionQueueScheduleSection",
           "routes": [
+            "/crm/management",
             "/crm/management/distribution/[id]/edit",
             "/crm/management/distribution/new",
             "/settings/integrations/meta"
@@ -30426,6 +30447,7 @@
           "line": 43,
           "owner": "DistributionQueueScheduleSection",
           "routes": [
+            "/crm/management",
             "/crm/management/distribution/[id]/edit",
             "/crm/management/distribution/new",
             "/settings/integrations/meta"
@@ -30440,6 +30462,7 @@
           "line": 76,
           "owner": "DistributionQueueScheduleSection",
           "routes": [
+            "/crm/management",
             "/crm/management/distribution/[id]/edit",
             "/crm/management/distribution/new",
             "/settings/integrations/meta"
@@ -30454,6 +30477,7 @@
           "line": 86,
           "owner": "DistributionQueueScheduleSection",
           "routes": [
+            "/crm/management",
             "/crm/management/distribution/[id]/edit",
             "/crm/management/distribution/new",
             "/settings/integrations/meta"
@@ -30468,6 +30492,7 @@
           "line": 178,
           "owner": "DistributionQueueChangeHistory",
           "routes": [
+            "/crm/management",
             "/crm/management/distribution/[id]/edit",
             "/crm/management/distribution/new"
           ],
@@ -30481,6 +30506,7 @@
           "line": 201,
           "owner": "DistributionQueueChangeHistory",
           "routes": [
+            "/crm/management",
             "/crm/management/distribution/[id]/edit",
             "/crm/management/distribution/new"
           ],
@@ -30494,6 +30520,7 @@
           "line": 265,
           "owner": "DistributionQueueChangeHistory",
           "routes": [
+            "/crm/management",
             "/crm/management/distribution/[id]/edit",
             "/crm/management/distribution/new"
           ],
@@ -30501,12 +30528,13 @@
           "tag": "Button"
         },
         {
-          "id": "cta:08f115c8905a814487cf",
+          "id": "cta:a45fd35fb7f5265742f2",
           "column": 24,
           "file": "components/features/round-robin/DistributionQueueEditor.tsx",
-          "line": 1135,
+          "line": 1099,
           "owner": "DistributionQueueEditor",
           "routes": [
+            "/crm/management",
             "/crm/management/distribution/[id]/edit",
             "/crm/management/distribution/new",
             "/settings/integrations/meta"
@@ -30515,12 +30543,13 @@
           "tag": "Button"
         },
         {
-          "id": "cta:c7384f5dcb57ca4bed03",
+          "id": "cta:9d1c16f7e344c334c180",
           "column": 11,
           "file": "components/features/round-robin/DistributionQueueEditor.tsx",
-          "line": 1141,
+          "line": 1105,
           "owner": "DistributionQueueEditor",
           "routes": [
+            "/crm/management",
             "/crm/management/distribution/[id]/edit",
             "/crm/management/distribution/new",
             "/settings/integrations/meta"
@@ -30529,12 +30558,13 @@
           "tag": "Button"
         },
         {
-          "id": "cta:ecd9aee8de245d42e862",
+          "id": "cta:062089d9227811f42609",
           "column": 11,
           "file": "components/features/round-robin/DistributionQueueEditor.tsx",
-          "line": 1142,
+          "line": 1106,
           "owner": "DistributionQueueEditor",
           "routes": [
+            "/crm/management",
             "/crm/management/distribution/[id]/edit",
             "/crm/management/distribution/new",
             "/settings/integrations/meta"
@@ -30543,12 +30573,13 @@
           "tag": "Button"
         },
         {
-          "id": "cta:ebbf8412f44b61807864",
+          "id": "cta:07adad7ca07b1799ec2f",
           "column": 11,
           "file": "components/features/round-robin/DistributionQueueEditor.tsx",
-          "line": 1148,
+          "line": 1112,
           "owner": "DistributionQueueEditor",
           "routes": [
+            "/crm/management",
             "/crm/management/distribution/[id]/edit",
             "/crm/management/distribution/new",
             "/settings/integrations/meta"
@@ -30557,12 +30588,13 @@
           "tag": "Button"
         },
         {
-          "id": "cta:a5a31319d2fbb0501d10",
+          "id": "cta:31476d5b2d25a28f96d8",
           "column": 11,
           "file": "components/features/round-robin/DistributionQueueEditor.tsx",
-          "line": 1154,
+          "line": 1118,
           "owner": "DistributionQueueEditor",
           "routes": [
+            "/crm/management",
             "/crm/management/distribution/[id]/edit",
             "/crm/management/distribution/new",
             "/settings/integrations/meta"
@@ -30572,12 +30604,13 @@
           "tag": "a"
         },
         {
-          "id": "cta:bc58258101b58ca6a503",
+          "id": "cta:1964b34648fa9c2a8ba8",
           "column": 11,
           "file": "components/features/round-robin/DistributionQueueEditor.tsx",
-          "line": 1155,
+          "line": 1119,
           "owner": "DistributionQueueEditor",
           "routes": [
+            "/crm/management",
             "/crm/management/distribution/[id]/edit",
             "/crm/management/distribution/new",
             "/settings/integrations/meta"
@@ -30586,12 +30619,13 @@
           "tag": "Button"
         },
         {
-          "id": "cta:8254406bbbcb1c81c671",
+          "id": "cta:106926c5203f16589898",
           "column": 13,
           "file": "components/features/round-robin/DistributionQueueEditor.tsx",
-          "line": 1213,
+          "line": 1176,
           "owner": "DistributionQueueEditor",
           "routes": [
+            "/crm/management",
             "/crm/management/distribution/[id]/edit",
             "/crm/management/distribution/new",
             "/settings/integrations/meta"
@@ -30600,12 +30634,13 @@
           "tag": "Button"
         },
         {
-          "id": "cta:32de2a7a4c29f393a3c7",
+          "id": "cta:00d375496f245254735d",
           "column": 15,
           "file": "components/features/round-robin/DistributionQueueEditor.tsx",
-          "line": 1222,
+          "line": 1179,
           "owner": "DistributionQueueEditor",
           "routes": [
+            "/crm/management",
             "/crm/management/distribution/[id]/edit",
             "/crm/management/distribution/new",
             "/settings/integrations/meta"
@@ -30614,26 +30649,13 @@
           "tag": "Button"
         },
         {
-          "id": "cta:051a5b0d9a791a1426ce",
-          "column": 15,
-          "file": "components/features/round-robin/DistributionQueueEditor.tsx",
-          "line": 1226,
-          "owner": "DistributionQueueEditor",
-          "routes": [
-            "/crm/management/distribution/[id]/edit",
-            "/crm/management/distribution/new",
-            "/settings/integrations/meta"
-          ],
-          "kind": "actionButton",
-          "tag": "Button"
-        },
-        {
-          "id": "cta:54dbbc8587c65414b9a7",
+          "id": "cta:430589bdec2be842dfb3",
           "column": 13,
           "file": "components/features/round-robin/DistributionQueueEditorScreen.tsx",
-          "line": 154,
+          "line": 158,
           "owner": "DistributionQueueEditorScreen",
           "routes": [
+            "/crm/management",
             "/crm/management/distribution/[id]/edit",
             "/crm/management/distribution/new"
           ],
@@ -30641,12 +30663,13 @@
           "tag": "Button"
         },
         {
-          "id": "cta:51a917f343d39b818979",
+          "id": "cta:70baacff5d1397589510",
           "column": 9,
           "file": "components/features/round-robin/DistributionQueueEditorScreen.tsx",
-          "line": 277,
+          "line": 285,
           "owner": "QueueMessage",
           "routes": [
+            "/crm/management",
             "/crm/management/distribution/[id]/edit",
             "/crm/management/distribution/new"
           ],
@@ -35971,12 +35994,13 @@
           "tag": "Button"
         },
         {
-          "id": "cta:56b61e89d9420b74bfbd",
+          "id": "cta:fb27fb77b4996a06b282",
           "column": 15,
           "file": "components/features/teams/TeamChangeHistory.tsx",
-          "line": 215,
+          "line": 228,
           "owner": "TeamChangeHistory",
           "routes": [
+            "/crm/management",
             "/crm/management/teams/[id]/edit",
             "/crm/management/teams/new"
           ],
@@ -35984,12 +36008,13 @@
           "tag": "Button"
         },
         {
-          "id": "cta:6332798e8ea7ce7a0bab",
+          "id": "cta:2f9236c2c4a955c31876",
           "column": 13,
           "file": "components/features/teams/TeamEditorScreen.tsx",
-          "line": 860,
+          "line": 878,
           "owner": "TeamEditorScreen",
           "routes": [
+            "/crm/management",
             "/crm/management/teams/[id]/edit",
             "/crm/management/teams/new"
           ],
@@ -35997,12 +36022,13 @@
           "tag": "Button"
         },
         {
-          "id": "cta:55f555c812276a7830d3",
+          "id": "cta:58e596eac41a68b20e3d",
           "column": 13,
           "file": "components/features/teams/TeamEditorScreen.tsx",
-          "line": 902,
+          "line": 920,
           "owner": "TeamEditorScreen",
           "routes": [
+            "/crm/management",
             "/crm/management/teams/[id]/edit",
             "/crm/management/teams/new"
           ],
@@ -36010,12 +36036,13 @@
           "tag": "Button"
         },
         {
-          "id": "cta:2e3cee53ab0272613e96",
+          "id": "cta:6fdef3ff15046529dd0d",
           "column": 13,
           "file": "components/features/teams/TeamEditorScreen.tsx",
-          "line": 1038,
+          "line": 1060,
           "owner": "TeamEditorScreen",
           "routes": [
+            "/crm/management",
             "/crm/management/teams/[id]/edit",
             "/crm/management/teams/new"
           ],
@@ -36023,25 +36050,13 @@
           "tag": "Button"
         },
         {
-          "id": "cta:c60bc818eb2d2c75bafb",
-          "column": 15,
-          "file": "components/features/teams/TeamEditorScreen.tsx",
-          "line": 1049,
-          "owner": "TeamEditorScreen",
-          "routes": [
-            "/crm/management/teams/[id]/edit",
-            "/crm/management/teams/new"
-          ],
-          "kind": "actionButton",
-          "tag": "Button"
-        },
-        {
-          "id": "cta:110b6fec2be93bde0f9e",
+          "id": "cta:1a44c0d6f31adb8f98e6",
           "column": 13,
           "file": "components/features/teams/TeamEditorScreen.tsx",
-          "line": 1053,
+          "line": 1063,
           "owner": "TeamEditorScreen",
           "routes": [
+            "/crm/management",
             "/crm/management/teams/[id]/edit",
             "/crm/management/teams/new"
           ],
@@ -36049,12 +36064,13 @@
           "tag": "Button"
         },
         {
-          "id": "cta:ba3241fa94d357a9b541",
+          "id": "cta:45013fcfe41bdab830fa",
           "column": 60,
           "file": "components/features/teams/TeamEditorScreen.tsx",
-          "line": 1101,
+          "line": 1110,
           "owner": "TeamEditorScreen",
           "routes": [
+            "/crm/management",
             "/crm/management/teams/[id]/edit",
             "/crm/management/teams/new"
           ],
@@ -36062,12 +36078,13 @@
           "tag": "Button"
         },
         {
-          "id": "cta:e2baa5d1453203ff3d95",
-          "column": 94,
+          "id": "cta:caf7344e58b82b14e180",
+          "column": 71,
           "file": "components/features/teams/TeamEditorScreen.tsx",
-          "line": 1102,
+          "line": 1111,
           "owner": "TeamEditorScreen",
           "routes": [
+            "/crm/management",
             "/crm/management/teams/[id]/edit",
             "/crm/management/teams/new"
           ],
@@ -36076,12 +36093,13 @@
           "tag": "Link"
         },
         {
-          "id": "cta:1f693f426a3a0e3ff5a7",
+          "id": "cta:2122656c846b6fa0e80a",
           "column": 91,
           "file": "components/features/teams/TeamEditorScreen.tsx",
-          "line": 1103,
+          "line": 1112,
           "owner": "TeamEditorScreen",
           "routes": [
+            "/crm/management",
             "/crm/management/teams/[id]/edit",
             "/crm/management/teams/new"
           ],
@@ -36089,12 +36107,13 @@
           "tag": "Button"
         },
         {
-          "id": "cta:7a86232f979d03823b04",
+          "id": "cta:bc335b0b812d2ed7a3c6",
           "column": 13,
           "file": "components/features/teams/TeamEditorScreen.tsx",
-          "line": 1113,
+          "line": 1122,
           "owner": "TeamEditorScreen",
           "routes": [
+            "/crm/management",
             "/crm/management/teams/[id]/edit",
             "/crm/management/teams/new"
           ],
@@ -36102,12 +36121,13 @@
           "tag": "Button"
         },
         {
-          "id": "cta:308a572728b9c6fcae43",
+          "id": "cta:99730a9e71ea0c9515ab",
           "column": 13,
           "file": "components/features/teams/TeamEditorScreen.tsx",
-          "line": 1140,
+          "line": 1149,
           "owner": "TeamEditorScreen",
           "routes": [
+            "/crm/management",
             "/crm/management/teams/[id]/edit",
             "/crm/management/teams/new"
           ],
@@ -36115,12 +36135,13 @@
           "tag": "Button"
         },
         {
-          "id": "cta:08a3ee45409be9a8ff89",
+          "id": "cta:49a391942b61c3f026be",
           "column": 15,
           "file": "components/features/teams/TeamEditorScreen.tsx",
-          "line": 1166,
+          "line": 1175,
           "owner": "TeamEditorScreen",
           "routes": [
+            "/crm/management",
             "/crm/management/teams/[id]/edit",
             "/crm/management/teams/new"
           ],
@@ -36128,77 +36149,13 @@
           "tag": "button"
         },
         {
-          "id": "cta:cf872f89413f9f822170",
-          "column": 25,
-          "file": "components/features/teams/TeamEditorScreen.tsx",
-          "line": 1286,
-          "owner": "TeamEditorScreen",
-          "routes": [
-            "/crm/management/teams/[id]/edit",
-            "/crm/management/teams/new"
-          ],
-          "kind": "actionButton",
-          "tag": "button"
-        },
-        {
-          "id": "cta:6c27266d345686ebbadb",
-          "column": 25,
-          "file": "components/features/teams/TeamEditorScreen.tsx",
-          "line": 1301,
-          "owner": "TeamEditorScreen",
-          "routes": [
-            "/crm/management/teams/[id]/edit",
-            "/crm/management/teams/new"
-          ],
-          "kind": "actionButton",
-          "tag": "button"
-        },
-        {
-          "id": "cta:25f265f9c10b7195cf6b",
-          "column": 25,
-          "file": "components/features/teams/TeamEditorScreen.tsx",
-          "line": 1311,
-          "owner": "TeamEditorScreen",
-          "routes": [
-            "/crm/management/teams/[id]/edit",
-            "/crm/management/teams/new"
-          ],
-          "kind": "actionButton",
-          "tag": "button"
-        },
-        {
-          "id": "cta:d61b396c38ceac956ef6",
-          "column": 23,
-          "file": "components/features/teams/TeamEditorScreen.tsx",
-          "line": 1350,
-          "owner": "TeamEditorScreen",
-          "routes": [
-            "/crm/management/teams/[id]/edit",
-            "/crm/management/teams/new"
-          ],
-          "kind": "actionButton",
-          "tag": "button"
-        },
-        {
-          "id": "cta:9c31d91e785f54edc26a",
-          "column": 15,
-          "file": "components/features/teams/TeamEditorScreen.tsx",
-          "line": 1379,
-          "owner": "TeamEditorScreen",
-          "routes": [
-            "/crm/management/teams/[id]/edit",
-            "/crm/management/teams/new"
-          ],
-          "kind": "actionButton",
-          "tag": "button"
-        },
-        {
-          "id": "cta:b51f5e2ce5c5f969f3a1",
+          "id": "cta:3558cdbb91afa1acdf2a",
           "column": 21,
           "file": "components/features/teams/TeamEditorScreen.tsx",
-          "line": 1395,
+          "line": 1276,
           "owner": "TeamEditorScreen",
           "routes": [
+            "/crm/management",
             "/crm/management/teams/[id]/edit",
             "/crm/management/teams/new"
           ],
@@ -36206,12 +36163,69 @@
           "tag": "button"
         },
         {
-          "id": "cta:89c7c2110e03e1314fda",
+          "id": "cta:dea02fe4afc8bddd7cb6",
+          "column": 25,
+          "file": "components/features/teams/TeamEditorScreen.tsx",
+          "line": 1313,
+          "owner": "TeamEditorScreen",
+          "routes": [
+            "/crm/management",
+            "/crm/management/teams/[id]/edit",
+            "/crm/management/teams/new"
+          ],
+          "kind": "actionButton",
+          "tag": "button"
+        },
+        {
+          "id": "cta:baa13feae1cf75427ebf",
+          "column": 25,
+          "file": "components/features/teams/TeamEditorScreen.tsx",
+          "line": 1326,
+          "owner": "TeamEditorScreen",
+          "routes": [
+            "/crm/management",
+            "/crm/management/teams/[id]/edit",
+            "/crm/management/teams/new"
+          ],
+          "kind": "actionButton",
+          "tag": "button"
+        },
+        {
+          "id": "cta:d6c5323b02f6d82203a9",
+          "column": 15,
+          "file": "components/features/teams/TeamEditorScreen.tsx",
+          "line": 1361,
+          "owner": "TeamEditorScreen",
+          "routes": [
+            "/crm/management",
+            "/crm/management/teams/[id]/edit",
+            "/crm/management/teams/new"
+          ],
+          "kind": "actionButton",
+          "tag": "button"
+        },
+        {
+          "id": "cta:5e81e0b90720b7a9f044",
+          "column": 21,
+          "file": "components/features/teams/TeamEditorScreen.tsx",
+          "line": 1377,
+          "owner": "TeamEditorScreen",
+          "routes": [
+            "/crm/management",
+            "/crm/management/teams/[id]/edit",
+            "/crm/management/teams/new"
+          ],
+          "kind": "actionButton",
+          "tag": "button"
+        },
+        {
+          "id": "cta:6bdc54ab72d9d7288a00",
           "column": 23,
           "file": "components/features/teams/TeamEditorScreen.tsx",
-          "line": 1424,
+          "line": 1406,
           "owner": "TeamEditorScreen",
           "routes": [
+            "/crm/management",
             "/crm/management/teams/[id]/edit",
             "/crm/management/teams/new"
           ],
@@ -36219,12 +36233,13 @@
           "tag": "button"
         },
         {
-          "id": "cta:02ec3f576017c7f4df5d",
+          "id": "cta:b4f5ddf3e3d9a0d08ba3",
           "column": 27,
           "file": "components/features/teams/TeamEditorScreen.tsx",
-          "line": 1524,
+          "line": 1506,
           "owner": "TeamEditorScreen",
           "routes": [
+            "/crm/management",
             "/crm/management/teams/[id]/edit",
             "/crm/management/teams/new"
           ],
@@ -36232,12 +36247,13 @@
           "tag": "button"
         },
         {
-          "id": "cta:cd1ec3dd566f48fc1119",
+          "id": "cta:764e00103592846a754d",
           "column": 17,
           "file": "components/features/teams/TeamEditorScreen.tsx",
-          "line": 1559,
+          "line": 1541,
           "owner": "TeamEditorScreen",
           "routes": [
+            "/crm/management",
             "/crm/management/teams/[id]/edit",
             "/crm/management/teams/new"
           ],
@@ -36245,12 +36261,27 @@
           "tag": "Button"
         },
         {
-          "id": "cta:db8de8caebe34f37e25c",
+          "id": "cta:838881922fb087568c2e",
+          "column": 23,
+          "file": "components/features/teams/TeamEditorScreen.tsx",
+          "line": 1572,
+          "owner": "TeamEditorScreen",
+          "routes": [
+            "/crm/management",
+            "/crm/management/teams/[id]/edit",
+            "/crm/management/teams/new"
+          ],
+          "kind": "actionButton",
+          "tag": "button"
+        },
+        {
+          "id": "cta:30b060bc62a9ff2ac0cf",
           "column": 9,
           "file": "components/features/teams/TeamEditorScreen.tsx",
-          "line": 1725,
+          "line": 1712,
           "owner": "EditorMessage",
           "routes": [
+            "/crm/management",
             "/crm/management/teams/[id]/edit",
             "/crm/management/teams/new"
           ],
@@ -44520,12 +44551,47 @@
           "tag": "button"
         },
         {
-          "id": "cta:d4a20bb57aaad5716f56",
-          "column": 17,
-          "file": "components/shared/forms/EditorWorkspace.tsx",
-          "line": 173,
-          "owner": "EditorWorkspace",
+          "id": "cta:5ab8d7467738b6f999d9",
+          "column": 13,
+          "file": "components/shared/forms/EditorDialogWorkspace.tsx",
+          "line": 72,
+          "owner": "EditorDialogFrame",
           "routes": [
+            "/crm/management",
+            "/crm/management/distribution/[id]/edit",
+            "/crm/management/distribution/new",
+            "/crm/management/teams/[id]/edit",
+            "/crm/management/teams/new",
+            "/settings/integrations/meta"
+          ],
+          "kind": "actionButton",
+          "tag": "button"
+        },
+        {
+          "id": "cta:6c5b9b0ca7c31f93a679",
+          "column": 13,
+          "file": "components/shared/forms/EditorDialogWorkspace.tsx",
+          "line": 182,
+          "owner": "EditorDialogWorkspace",
+          "routes": [
+            "/crm/management",
+            "/crm/management/distribution/[id]/edit",
+            "/crm/management/distribution/new",
+            "/crm/management/teams/[id]/edit",
+            "/crm/management/teams/new",
+            "/settings/integrations/meta"
+          ],
+          "kind": "actionButton",
+          "tag": "button"
+        },
+        {
+          "id": "cta:34e3cbc7edacaa86a008",
+          "column": 19,
+          "file": "components/shared/forms/EditorDialogWorkspace.tsx",
+          "line": 215,
+          "owner": "EditorDialogWorkspace",
+          "routes": [
+            "/crm/management",
             "/crm/management/distribution/[id]/edit",
             "/crm/management/distribution/new",
             "/crm/management/teams/[id]/edit",
@@ -47542,10 +47608,10 @@
           "tag": "DropdownMenuItem"
         },
         {
-          "id": "control:f963ca9fe6c727d23183",
+          "id": "control:e3ceb6dcbf46941cb1cc",
           "column": 21,
           "file": "components/features/crm-management/CRMManagementScreen.tsx",
-          "line": 101,
+          "line": 102,
           "owner": "CRMManagement",
           "routes": [
             "/crm/management"
@@ -47554,10 +47620,10 @@
           "tag": "TabsTrigger"
         },
         {
-          "id": "control:b0aa68ded6443d8cc74e",
+          "id": "control:d74f86f6c4b5f4f7b5ff",
           "column": 21,
           "file": "components/features/crm-management/CRMManagementScreen.tsx",
-          "line": 113,
+          "line": 114,
           "owner": "CRMManagement",
           "routes": [
             "/crm/management"
@@ -47566,10 +47632,10 @@
           "tag": "TabsTrigger"
         },
         {
-          "id": "control:2ca9829a2bd1dc5c46ab",
+          "id": "control:d83b929de9500f6a105c",
           "column": 21,
           "file": "components/features/crm-management/CRMManagementScreen.tsx",
-          "line": 127,
+          "line": 128,
           "owner": "CRMManagement",
           "routes": [
             "/crm/management"
@@ -47578,10 +47644,10 @@
           "tag": "TabsTrigger"
         },
         {
-          "id": "control:306f528340a65cf65c62",
+          "id": "control:11a89020c367230d6a2e",
           "column": 21,
           "file": "components/features/crm-management/CRMManagementScreen.tsx",
-          "line": 141,
+          "line": 142,
           "owner": "CRMManagement",
           "routes": [
             "/crm/management"
@@ -47590,10 +47656,10 @@
           "tag": "TabsTrigger"
         },
         {
-          "id": "control:759dc070735df9ef6d04",
+          "id": "control:ea5860a72cdf55fdbb10",
           "column": 15,
           "file": "components/features/crm-management/DistributionTab.tsx",
-          "line": 628,
+          "line": 629,
           "owner": "DistributionTab",
           "routes": [
             "/crm/management"
@@ -47602,10 +47668,10 @@
           "tag": "AlertDialogCancel"
         },
         {
-          "id": "control:ed601208654d077aa543",
+          "id": "control:38ab9277d77b3c01747e",
           "column": 15,
           "file": "components/features/crm-management/DistributionTab.tsx",
-          "line": 631,
+          "line": 632,
           "owner": "DistributionTab",
           "routes": [
             "/crm/management"
@@ -47614,10 +47680,10 @@
           "tag": "AlertDialogAction"
         },
         {
-          "id": "control:2b16ed2da0ce083498e3",
+          "id": "control:f31fb2962ace890eeb7a",
           "column": 13,
           "file": "components/features/crm-management/TagsTab.tsx",
-          "line": 465,
+          "line": 482,
           "owner": "TagsManagement",
           "routes": [
             "/crm/management"
@@ -47626,10 +47692,10 @@
           "tag": "AlertDialogCancel"
         },
         {
-          "id": "control:2277c004996586ebdbed",
+          "id": "control:5ac87558a92cf85708a3",
           "column": 13,
           "file": "components/features/crm-management/TagsTab.tsx",
-          "line": 468,
+          "line": 485,
           "owner": "TagsManagement",
           "routes": [
             "/crm/management"
@@ -47638,10 +47704,10 @@
           "tag": "AlertDialogAction"
         },
         {
-          "id": "control:6a9347869a771d30d333",
+          "id": "control:ba2009437be8db5f8849",
           "column": 15,
           "file": "components/features/crm-management/TeamsTab.tsx",
-          "line": 738,
+          "line": 761,
           "owner": "TeamsTab",
           "routes": [
             "/crm/management"
@@ -47650,10 +47716,10 @@
           "tag": "AlertDialogCancel"
         },
         {
-          "id": "control:44cf3ce185c07aa4f763",
+          "id": "control:e1984546709922e98526",
           "column": 15,
           "file": "components/features/crm-management/TeamsTab.tsx",
-          "line": 741,
+          "line": 764,
           "owner": "TeamsTab",
           "routes": [
             "/crm/management"
@@ -51736,6 +51802,7 @@
           "line": 52,
           "owner": "FormWizardDiscardDialog",
           "routes": [
+            "/crm/management",
             "/crm/management/distribution/[id]/edit",
             "/crm/management/distribution/new",
             "/crm/management/teams/[id]/edit",
@@ -51752,6 +51819,7 @@
           "line": 53,
           "owner": "FormWizardDiscardDialog",
           "routes": [
+            "/crm/management",
             "/crm/management/distribution/[id]/edit",
             "/crm/management/distribution/new",
             "/crm/management/teams/[id]/edit",
@@ -52423,7 +52491,7 @@
         }
       ]
     },
-    "digestSha256": "a83279e5fd6ffaa6c1fcd71f3be43ae2a7d27b427aa4a76eea9c66f48f0e08f4"
+    "digestSha256": "a54aa7f9ad47f0a0bf80992e2405c544d64e8062b308cf52b3670b51feec84c0"
   },
   "routes": [
     {
@@ -62297,6 +62365,7 @@
       ],
       "file": "components/features/round-robin/distribution-queue-editor/DistributionQueueAutoTagsSection.tsx",
       "routes": [
+        "/crm/management",
         "/crm/management/distribution/[id]/edit",
         "/crm/management/distribution/new",
         "/settings/integrations/meta"
@@ -62308,6 +62377,7 @@
       ],
       "file": "components/features/round-robin/distribution-queue-editor/DistributionQueueBasicSection.tsx",
       "routes": [
+        "/crm/management",
         "/crm/management/distribution/[id]/edit",
         "/crm/management/distribution/new",
         "/settings/integrations/meta"
@@ -62319,6 +62389,7 @@
       ],
       "file": "components/features/round-robin/distribution-queue-editor/DistributionQueueConditionValueEditor.tsx",
       "routes": [
+        "/crm/management",
         "/crm/management/distribution/[id]/edit",
         "/crm/management/distribution/new",
         "/settings/integrations/meta"
@@ -62330,6 +62401,7 @@
       ],
       "file": "components/features/round-robin/distribution-queue-editor/DistributionQueueMembersSection.tsx",
       "routes": [
+        "/crm/management",
         "/crm/management/distribution/[id]/edit",
         "/crm/management/distribution/new",
         "/settings/integrations/meta"
@@ -62341,6 +62413,7 @@
       ],
       "file": "components/features/round-robin/distribution-queue-editor/DistributionQueueRedistributionSection.tsx",
       "routes": [
+        "/crm/management",
         "/crm/management/distribution/[id]/edit",
         "/crm/management/distribution/new",
         "/settings/integrations/meta"
@@ -62352,6 +62425,7 @@
       ],
       "file": "components/features/round-robin/distribution-queue-editor/DistributionQueueRulesSection.tsx",
       "routes": [
+        "/crm/management",
         "/crm/management/distribution/[id]/edit",
         "/crm/management/distribution/new",
         "/settings/integrations/meta"
@@ -62363,6 +62437,7 @@
       ],
       "file": "components/features/round-robin/distribution-queue-editor/DistributionQueueScheduleSection.tsx",
       "routes": [
+        "/crm/management",
         "/crm/management/distribution/[id]/edit",
         "/crm/management/distribution/new",
         "/settings/integrations/meta"
@@ -62374,6 +62449,7 @@
       ],
       "file": "components/features/round-robin/distribution-queue-editor/DistributionQueueWhatsAppAutoReplySection.tsx",
       "routes": [
+        "/crm/management",
         "/crm/management/distribution/[id]/edit",
         "/crm/management/distribution/new",
         "/settings/integrations/meta"
@@ -62385,6 +62461,7 @@
       ],
       "file": "components/features/round-robin/DistributionQueueChangeHistory.tsx",
       "routes": [
+        "/crm/management",
         "/crm/management/distribution/[id]/edit",
         "/crm/management/distribution/new"
       ]
@@ -62395,6 +62472,7 @@
       ],
       "file": "components/features/round-robin/DistributionQueueCreationPreview.tsx",
       "routes": [
+        "/crm/management",
         "/crm/management/distribution/[id]/edit",
         "/crm/management/distribution/new",
         "/settings/integrations/meta"
@@ -62406,6 +62484,7 @@
       ],
       "file": "components/features/round-robin/DistributionQueueEditor.tsx",
       "routes": [
+        "/crm/management",
         "/crm/management/distribution/[id]/edit",
         "/crm/management/distribution/new",
         "/settings/integrations/meta"
@@ -62415,8 +62494,18 @@
       "access": [
         "protected"
       ],
+      "file": "components/features/round-robin/DistributionQueueEditorOverlay.tsx",
+      "routes": [
+        "/crm/management"
+      ]
+    },
+    {
+      "access": [
+        "protected"
+      ],
       "file": "components/features/round-robin/DistributionQueueEditorScreen.tsx",
       "routes": [
+        "/crm/management",
         "/crm/management/distribution/[id]/edit",
         "/crm/management/distribution/new"
       ]
@@ -63499,8 +63588,31 @@
       "access": [
         "protected"
       ],
+      "file": "components/features/teams/team-editor-dialog.tsx",
+      "routes": [
+        "/crm/management",
+        "/crm/management/teams/[id]/edit",
+        "/crm/management/teams/new"
+      ]
+    },
+    {
+      "access": [
+        "protected"
+      ],
+      "file": "components/features/teams/team-editor-ui.tsx",
+      "routes": [
+        "/crm/management",
+        "/crm/management/teams/[id]/edit",
+        "/crm/management/teams/new"
+      ]
+    },
+    {
+      "access": [
+        "protected"
+      ],
       "file": "components/features/teams/TeamChangeHistory.tsx",
       "routes": [
+        "/crm/management",
         "/crm/management/teams/[id]/edit",
         "/crm/management/teams/new"
       ]
@@ -63511,6 +63623,7 @@
       ],
       "file": "components/features/teams/TeamCreationPreview.tsx",
       "routes": [
+        "/crm/management",
         "/crm/management/teams/[id]/edit",
         "/crm/management/teams/new"
       ]
@@ -63519,8 +63632,18 @@
       "access": [
         "protected"
       ],
+      "file": "components/features/teams/TeamEditorOverlay.tsx",
+      "routes": [
+        "/crm/management"
+      ]
+    },
+    {
+      "access": [
+        "protected"
+      ],
       "file": "components/features/teams/TeamEditorScreen.tsx",
       "routes": [
+        "/crm/management",
         "/crm/management/teams/[id]/edit",
         "/crm/management/teams/new"
       ]
@@ -63531,6 +63654,7 @@
       ],
       "file": "components/features/teams/TeamOperationalOverview.tsx",
       "routes": [
+        "/crm/management",
         "/crm/management/teams/[id]/edit",
         "/crm/management/teams/new"
       ]
@@ -67509,8 +67633,9 @@
       "access": [
         "protected"
       ],
-      "file": "components/shared/forms/EditorSection.tsx",
+      "file": "components/shared/forms/EditorDialogWorkspace.tsx",
       "routes": [
+        "/crm/management",
         "/crm/management/distribution/[id]/edit",
         "/crm/management/distribution/new",
         "/crm/management/teams/[id]/edit",
@@ -67522,8 +67647,9 @@
       "access": [
         "protected"
       ],
-      "file": "components/shared/forms/EditorWorkspace.tsx",
+      "file": "components/shared/forms/EditorSection.tsx",
       "routes": [
+        "/crm/management",
         "/crm/management/distribution/[id]/edit",
         "/crm/management/distribution/new",
         "/crm/management/teams/[id]/edit",
@@ -67537,6 +67663,7 @@
       ],
       "file": "components/shared/forms/FormWizardDiscardDialog.tsx",
       "routes": [
+        "/crm/management",
         "/crm/management/distribution/[id]/edit",
         "/crm/management/distribution/new",
         "/crm/management/teams/[id]/edit",
@@ -68379,9 +68506,9 @@
       "asChildButtonsWithUnrecognizedChild": 0,
       "asChildPrimitiveControlsExcluded": 102,
       "asChildPrimitiveControlsWithUnrecognizedChild": 3,
-      "ctasAll": 1902,
+      "ctasAll": 1905,
       "ctasByKind": {
-        "actionButton": 1654,
+        "actionButton": 1657,
         "external": 7,
         "internal": 48,
         "internalDynamic": 124,
@@ -68390,17 +68517,17 @@
       "forms": 57,
       "formsRouteReachable": 57,
       "formsWithoutLocalSubmitContract": 0,
-      "internalCtas": 1826,
-      "internalCtasRouteReachable": 1734,
-      "overlays": 263,
+      "internalCtas": 1829,
+      "internalCtasRouteReachable": 1736,
+      "overlays": 261,
       "overlaysByKind": {
         "alertDialog": 77,
-        "dialog": 96,
+        "dialog": 94,
         "dropdownMenu": 34,
         "popover": 41,
         "sheet": 15
       },
-      "overlaysRouteReachable": 248,
+      "overlaysRouteReachable": 246,
       "supplementalControls": 306,
       "supplementalControlsByKind": {
         "AlertDialogAction": 71,
@@ -68419,8 +68546,8 @@
     "protectedAccessChecksThreePersonas": 204,
     "renderableRouteViewportChecksDesktopAndMobile": 178,
     "routeReachableFormImplementations": 57,
-    "routeReachableInternalCtaImplementations": 1734,
-    "routeReachableOverlayImplementations": 248,
+    "routeReachableInternalCtaImplementations": 1736,
+    "routeReachableOverlayImplementations": 246,
     "routeReachableSupplementalOverlayAndTabControls": 293
   },
   "diagnostics": {
@@ -68458,7 +68585,8 @@
       "components/features/site/SiteGeneralDashboard.tsx",
       "components/features/site/SitePerformancePanel.tsx",
       "components/features/site/SiteSettingsScreen.tsx",
-      "components/features/whatsapp/conversations/ConversationLeadContactInformation.tsx"
+      "components/features/whatsapp/conversations/ConversationLeadContactInformation.tsx",
+      "components/shared/forms/EditorWorkspace.tsx"
     ],
     "routeCollisions": [],
     "stableIdDuplicates": [],
@@ -68647,7 +68775,7 @@
     ]
   },
   "gaps": [
-    "28 arquivo(s) com superficie declarada nao aparecem no grafo conservador iniciado nas rotas.",
+    "29 arquivo(s) com superficie declarada nao aparecem no grafo conservador iniciado nas rotas.",
     "17 rota(s) dinamica(s) exigem fixture valida e caso invalido; o inventario nao cria dados.",
     "As 19 rotas /admin sao de superadministracao: ADM/Lider/Usuario da organizacao devem ter negacao esperada, e uma persona superadmin separada e necessaria para validar a tela.",
     "Imports por barrel sao seguidos em nivel de arquivo e podem superestimar associacoes rota-componente; os denominadores unicos nao duplicam a implementacao.",

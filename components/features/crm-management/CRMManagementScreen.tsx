@@ -91,7 +91,8 @@ export default function CRMManagement() {
             }
           >
             <div className="flex min-w-0 shrink-0 flex-col items-stretch gap-2 sm:flex-row sm:items-center">
-              <div className="app-responsive-tab-list min-w-0 flex-1">
+              {/* Phone: the sections are reached from the app menu; the row is for the search and the main action. */}
+              <div className="app-responsive-tab-list min-w-0 flex-1 max-sm:hidden">
                 <TabsList
                   aria-label="Seções de Gestão"
                   data-responsive-tab-scroll
@@ -153,7 +154,7 @@ export default function CRMManagement() {
               </div>
               <div
                 ref={setToolbarTarget}
-                className="ml-auto flex min-h-8 w-auto min-w-0 max-w-full shrink-0 items-center justify-end gap-2 empty:hidden"
+                className="ml-auto flex min-h-8 w-auto min-w-0 max-w-full shrink-0 items-center justify-end gap-2 empty:hidden max-sm:ml-0 max-sm:w-full max-sm:[&>div]:w-full max-sm:[&_input]:!h-10 max-sm:[&_input]:!w-auto max-sm:[&_input]:flex-1 max-sm:[&_input]:!text-[16px] max-sm:[&_button]:!h-10 max-sm:[&_button]:!px-4 max-sm:[&_button]:!text-[12px]"
               />
             </div>
 

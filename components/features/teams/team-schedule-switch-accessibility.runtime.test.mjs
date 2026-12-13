@@ -42,6 +42,7 @@ import{Switch}from'@/components/ui/switch';import{Badge}from'@/components/ui/bad
 import{Select,SelectTrigger,SelectValue,SelectContent,SelectItem}from'@/components/ui/select';import{Copy}from'lucide-react';
 import{cn}from'@/lib/utils';import{DAYS_OF_WEEK,availabilityTimeOptions}from'@/components/features/teams/availability-week';
 import{isAvailabilityClock}from'@/lib/teams/availability-clock';
+import{TEAM_HINT}from'@/components/features/teams/team-editor-ui';
 const getDayName=(()=>{${nameDeclarations}\n${dayName}\nreturn getDayName;})();
 const initial=()=>Array.from({length:7},(_,day_of_week)=>({day_of_week,is_active:true,is_all_day:true,start_time:'09:00',end_time:'18:00'}));
 function TimeSelect(){return null;}

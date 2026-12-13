@@ -9,14 +9,14 @@ import {
   AlertTriangle,
   RefreshCw,
   ShieldX,
+  Shuffle,
 } from "lucide-react";
 
 import { DistributionQueueEditor } from "@/components/features/round-robin/DistributionQueueEditor";
 import { DistributionQueueChangeHistory } from "@/components/features/round-robin/DistributionQueueChangeHistory";
 import { AppLayout } from "@/components/shared/layout/AppLayout";
 import { Button } from "@/components/ui/button";
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { EDITOR_WORKSPACE_DIALOG_CLASS_NAME } from "@/config/form-wizard";
+import { EditorDialogShell } from "@/components/shared/forms/EditorDialogWorkspace";
 import { EditorMetric } from "@/components/shared/forms/EditorSection";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useAuth } from "@/contexts/AuthContext";
@@ -54,8 +54,9 @@ function canAccessQueue(
   );
 }
 
+/** `embedded`: opened over Gestão › Distribuição, which already provides the page around the pop-up. */
 type DistributionQueueEditorScreenProps =
-  { mode: "create"; queueId?: never } | { mode: "edit"; queueId: string };
+  ({ mode: "create"; queueId?: never } | { mode: "edit"; queueId: string }) & { embedded?: boolean };
 
 export default function DistributionQueueEditorScreen(
   props: DistributionQueueEditorScreenProps,
@@ -63,6 +64,7 @@ export default function DistributionQueueEditorScreen(
   const isEditing = props.mode === "edit";
   const queueId = isEditing ? props.queueId : null;
   const title = isEditing ? "Editar fila" : "Nova fila";
+  const embedded = props.embedded === true;
   const router = useRouter();
   const { profile } = useAuth();
   const access = useUserAccessScope();
@@ -103,8 +105,8 @@ export default function DistributionQueueEditorScreen(
 
   if (isLoading) {
     return (
-      <QueueEditorStateDialog title={title} onClose={() => router.push(MANAGEMENT_DISTRIBUTION_URL)}>
-        <div className="flex h-full min-h-0 w-full flex-col gap-3 overflow-hidden">
+      <QueueEditorStateDialog title={title} embedded={embedded} onClose={() => router.push(MANAGEMENT_DISTRIBUTION_URL)}>
+        <div className="flex w-full flex-col gap-2">
           <Skeleton className="h-8 w-40 rounded-[6px]" />
           {isEditing && (
             <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
@@ -113,7 +115,9 @@ export default function DistributionQueueEditorScreen(
               ))}
             </div>
           )}
-          <Skeleton className="min-h-0 flex-1 rounded-[8px]" />
+          <Skeleton className="h-12 rounded-[8px]" />
+          <Skeleton className="h-12 rounded-[8px]" />
+          <Skeleton className="h-12 rounded-[8px]" />
         </div>
       </QueueEditorStateDialog>
     );
@@ -121,7 +125,7 @@ export default function DistributionQueueEditorScreen(
 
   if (!canManageDistribution) {
     return (
-      <QueueEditorStateDialog title={title} onClose={() => router.push(MANAGEMENT_DISTRIBUTION_URL)}>
+      <QueueEditorStateDialog title={title} embedded={embedded} onClose={() => router.push(MANAGEMENT_DISTRIBUTION_URL)}>
         <QueueMessage
           icon={ShieldX}
           title="Acesso não disponível"
@@ -133,7 +137,7 @@ export default function DistributionQueueEditorScreen(
 
   if (isEditing && queueNotFound) {
     return (
-      <QueueEditorStateDialog title={title} onClose={() => router.push(MANAGEMENT_DISTRIBUTION_URL)}>
+      <QueueEditorStateDialog title={title} embedded={embedded} onClose={() => router.push(MANAGEMENT_DISTRIBUTION_URL)}>
         <QueueMessage
           icon={ShieldX}
           title="Fila não encontrada"
@@ -145,7 +149,7 @@ export default function DistributionQueueEditorScreen(
 
   if (isEditing && roundRobinQuery.isError && !queue) {
     return (
-      <QueueEditorStateDialog title={title} onClose={() => router.push(MANAGEMENT_DISTRIBUTION_URL)}>
+      <QueueEditorStateDialog title={title} embedded={embedded} onClose={() => router.push(MANAGEMENT_DISTRIBUTION_URL)}>
         <QueueMessage
           icon={AlertTriangle}
           title="Não foi possível carregar a fila"
@@ -167,7 +171,7 @@ export default function DistributionQueueEditorScreen(
 
   if (isEditing && (!queue || !queueIsInScope)) {
     return (
-      <QueueEditorStateDialog title={title} onClose={() => router.push(MANAGEMENT_DISTRIBUTION_URL)}>
+      <QueueEditorStateDialog title={title} embedded={embedded} onClose={() => router.push(MANAGEMENT_DISTRIBUTION_URL)}>
         <QueueMessage
           icon={ShieldX}
           title="Fila não encontrada"
@@ -188,8 +192,7 @@ export default function DistributionQueueEditorScreen(
       })
     : "";
 
-  return (
-    <AppLayout title={title} disableMainScroll>
+  const editor = (
       <DistributionQueueEditor
         presentation="dialog"
         open
@@ -197,7 +200,7 @@ export default function DistributionQueueEditorScreen(
         managedSchedulesAvailable={managedSchedules.isSuccess && managedSchedules.data}
         managedSchedulesChecking={managedSchedules.isPending || (managedSchedules.isError && managedSchedules.isFetching)}
         onRetryManagedSchedules={managedSchedules.isError ? () => void managedSchedules.refetch() : undefined}
-        closeOnSave={!isEditing}
+        closeOnSave
         onOpenChange={(open) => { if (!open) router.push(MANAGEMENT_DISTRIBUTION_URL); }}
         onReload={isEditing ? async () => normalizeExistingDistributionQueue(requireSuccessfulQueueReload(await roundRobinQuery.refetch())) : undefined}
         onSave={async (data) => {
@@ -211,7 +214,7 @@ export default function DistributionQueueEditorScreen(
         allowedPipelineIds={allowedPipelineIds}
         history={isEditing && queue ? <DistributionQueueChangeHistory queueId={queue.id} /> : undefined}
         overview={isEditing && queue ? (
-          <div className="app-scrollbar grid auto-cols-[minmax(140px,1fr)] grid-flow-col gap-2 overflow-x-auto lg:grid-flow-row lg:grid-cols-4 lg:overflow-visible">
+          <div className="app-scrollbar grid auto-cols-[minmax(140px,1fr)] grid-flow-col gap-2 overflow-x-auto md:grid-flow-row md:grid-cols-4 md:overflow-visible">
             <EditorMetric label="Leads distribuídos" value={queue.leads_distributed || 0} hint={`Criada por ${creator}`} />
             <EditorMetric label="Participantes ativos" value={queue.members.filter((member) => member.is_active !== false).length} hint="Corretores e equipes" />
             <EditorMetric label="Critérios de entrada" value={queue.rules.filter((rule) => !('is_active' in rule) || rule.is_active !== false).length} hint="O lead entra por qualquer um" />
@@ -229,22 +232,27 @@ export default function DistributionQueueEditorScreen(
           </div>
         ) : undefined}
       />
-    </AppLayout>
   );
+  return embedded ? editor : <AppLayout title={title} disableMainScroll>{editor}</AppLayout>;
 }
 
-function QueueEditorStateDialog({ title, onClose, children }: { title: string; onClose: () => void; children: ReactNode }) {
+/** Loading, error and no-access states, in the same pop-up as the editor. */
+function QueueEditorStateDialog({ title, onClose, embedded, children }: { title: string; onClose: () => void; embedded: boolean; children: ReactNode }) {
   return (
-    <AppLayout title={title} disableMainScroll>
-      <Dialog open onOpenChange={(open) => { if (!open) onClose(); }}>
-        <DialogContent data-management-editor="distribution" className={EDITOR_WORKSPACE_DIALOG_CLASS_NAME} aria-describedby={undefined} onInteractOutside={(event) => event.preventDefault()}>
-          <DialogHeader className="shrink-0 px-4 pb-3 pt-5 pr-14 text-left lg:px-7">
-            <DialogTitle className="text-[14px] font-normal">{title}</DialogTitle>
-          </DialogHeader>
-          <div className="min-h-0 flex-1 overflow-y-auto p-5">{children}</div>
-        </DialogContent>
-      </Dialog>
-    </AppLayout>
+    <EditorDialogShell
+      title={title}
+      subtitle="Gestão › Distribuição"
+      editor="distribution"
+      embedded={embedded}
+      onClose={onClose}
+      leading={(
+        <span className="grid h-[34px] w-[34px] shrink-0 place-items-center rounded-[6px] bg-primary/50 text-white">
+          <Shuffle className="h-4 w-4" strokeWidth={1.5} aria-hidden="true" />
+        </span>
+      )}
+    >
+      {children}
+    </EditorDialogShell>
   );
 }
 

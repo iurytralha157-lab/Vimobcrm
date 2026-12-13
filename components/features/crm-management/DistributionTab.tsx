@@ -110,7 +110,8 @@ const getWhatsAppSessionIdFromMatch = (match: unknown) => {
 
 const EMPTY_ROUND_ROBINS: RoundRobinType[] = [];
 const EMPTY_LIST: never[] = [];
-const NEW_DISTRIBUTION_QUEUE_URL = "/crm/management/distribution/new";
+/** The editor opens as a pop-up over this list: the page stays, only the address gains `queue`. */
+const NEW_DISTRIBUTION_QUEUE_URL = "/crm/management?tab=distribution&queue=new";
 
 export function DistributionTab() {
   const router = useRouter();
@@ -241,7 +242,7 @@ export function DistributionTab() {
   };
 
   const openQueuePage = (queue: RoundRobinType) => {
-    router.push(`/crm/management/distribution/${queue.id}/edit`);
+    router.push(`/crm/management?tab=distribution&queue=${queue.id}`);
   };
 
   const formatRule = (rule: RoundRobinType["rules"][number]) => {
@@ -321,7 +322,7 @@ export function DistributionTab() {
         <Button
           data-tour="distribution-new-queue"
           onClick={openEditor}
-          className="h-8 shrink-0 gap-1.5 rounded-[6px] bg-primary/50 px-2.5 text-[11px] font-light text-primary-foreground shadow-none transition-colors hover:bg-primary hover:text-primary-foreground focus-visible:ring-1 focus-visible:ring-primary/30"
+          className="h-8 shrink-0 gap-1.5 rounded-[6px] bg-primary/50 px-2.5 text-[11px] font-light !text-white shadow-none transition-colors hover:bg-primary hover:!text-white focus-visible:ring-1 focus-visible:ring-primary/30"
         >
           <Plus className="h-3.5 w-3.5" />
           Nova fila
