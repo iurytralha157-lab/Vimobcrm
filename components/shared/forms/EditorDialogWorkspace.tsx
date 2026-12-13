@@ -52,7 +52,8 @@ function EditorDialogFrame({ title, subtitle, leading, badge, onClose, busy, emb
         <DialogContent
           data-management-editor={editor ?? ""}
           data-tour={tourId}
-          className={EDITOR_DIALOG_CLASS_NAME}
+          // The distribution queue has more parts than a team: its pop-up is wider so the shortcuts fit.
+          className={cn(EDITOR_DIALOG_CLASS_NAME, editor === "distribution" && "md:w-[780px]")}
           onEscapeKeyDown={(event) => { if (busy) event.preventDefault(); }}
           onInteractOutside={(event) => event.preventDefault()}
         >
@@ -175,7 +176,7 @@ export function EditorDialogWorkspace({
 
   return (
     <EditorDialogFrame title={title} subtitle={subtitle} leading={leading} badge={titleBadge} onClose={onClose} busy={busy} embedded={embedded} editor={editor} tourId={tourId}>
-      <nav aria-label="Partes do formulário" className="flex shrink-0 gap-1 overflow-x-auto px-4 pb-2.5 [scrollbar-width:none]">
+      <nav aria-label="Partes do formulário" className={cn("flex shrink-0 gap-1 px-4 pb-2.5", editor === "distribution" ? "max-md:overflow-x-auto max-md:[scrollbar-width:none] md:flex-wrap" : "overflow-x-auto [scrollbar-width:none]")}>
         {steps.map((step) => {
           const on = step.id === activeStep && closedStep !== step.id;
           return (

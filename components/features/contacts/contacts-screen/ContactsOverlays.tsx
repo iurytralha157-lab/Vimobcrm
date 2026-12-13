@@ -284,7 +284,6 @@ export function ContactsOverlays({
           key={selectedLead.id}
           variant="contacts"
           initialTab={selectedLeadInitialTab}
-          hideWhatsAppAction
           lead={selectedLead}
           pipelineContext={selectedLeadPipelineContext}
           stages={stages}

@@ -1,10 +1,10 @@
 {
   "schemaVersion": 2,
-  "sourceDigestSha256": "d4b13e8c1fe8a3703131fce5567bdbed5a5a156d029048bae2f248aa72faff0d",
-  "surfaceInventoryDigestSha256": "e1edbc21d483baed46a8f8dd3d11f0439cb3ac9fcfa51524ae1fe7649dbd3291",
+  "sourceDigestSha256": "8db2ba202c4cbd6675e900cd6985bc96302eca54663a1257748a08bd2a64a0a4",
+  "surfaceInventoryDigestSha256": "6a4db388beb61a72dc128c6e7d0ee7202bd4f86d57c0c5e36a7ef435a05129de",
   "scope": {
     "excluded": "components/ui, testes, stories e arquivos fora do grafo conservador do inventário de superfícies",
-    "filesScanned": 723,
+    "filesScanned": 724,
     "note": "Achados são candidatos estáticos. Cores de dados e estados semânticos exigem revisão humana antes da troca."
   },
   "counts": {
@@ -1114,7 +1114,7 @@
     },
     {
       "file": "components/features/contacts/ExportContactsDialog.tsx",
-      "line": 476,
+      "line": 469,
       "match": "bg-white/20",
       "priority": "P2",
       "rule": "hardcoded-surface",
@@ -1123,7 +1123,7 @@
     },
     {
       "file": "components/features/contacts/ImportContactsDialog.tsx",
-      "line": 1140,
+      "line": 1129,
       "match": "uppercase",
       "priority": "P3",
       "rule": "uppercase-tracking",
@@ -1132,7 +1132,7 @@
     },
     {
       "file": "components/features/contacts/ImportContactsDialog.tsx",
-      "line": 1140,
+      "line": 1129,
       "match": "tracking-wide",
       "priority": "P3",
       "rule": "uppercase-tracking",
@@ -1474,7 +1474,7 @@
     },
     {
       "file": "components/features/leads/lead-detail/LeadHistoryTimeline.tsx",
-      "line": 131,
+      "line": 138,
       "match": "uppercase",
       "priority": "P3",
       "rule": "uppercase-tracking",
@@ -1483,7 +1483,7 @@
     },
     {
       "file": "components/features/leads/lead-detail/LeadHistoryTimeline.tsx",
-      "line": 162,
+      "line": 188,
       "match": "uppercase",
       "priority": "P3",
       "rule": "uppercase-tracking",
@@ -6253,7 +6253,7 @@
     },
     {
       "file": "components/shared/forms/EditorDialogWorkspace.tsx",
-      "line": 256,
+      "line": 257,
       "match": "#166c3b",
       "priority": "P1",
       "rule": "hardcoded-color",

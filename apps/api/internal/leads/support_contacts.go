@@ -811,6 +811,8 @@ func buildContactWhere(tenantContext tenant.Context, filter ContactListFilter) (
 		args = append(args, searchtext.Pattern(filter.Search))
 		index := len(args)
 		searchClause := searchtext.AnySQL([]string{"l.name", "l.phone", "l.email"}, fmt.Sprintf("$%d", index))
+		// Plate, brand, model and the other custom fields of the lead answer the same search box.
+		searchClause = fmt.Sprintf("(%s or %s)", searchClause, searchtext.LeadCustomFieldsSQL("l", searchtext.SQL, fmt.Sprintf("$%d", index)))
 		if digits := contactPhoneSearchDigits(filter.Search); digits != "" {
 			args = append(args, "%"+digits+"%")
 			searchClause = fmt.Sprintf("(%s or %s)", searchClause, searchtext.PhoneSQL("l.phone", fmt.Sprintf("$%d", len(args))))

@@ -141,12 +141,12 @@ export function FormWizardLayout({
           role="tablist"
           className={cn(
             stepsOnTop
-              ? "flex shrink-0 flex-wrap items-center justify-center gap-1.5 px-3 pb-3 pt-1 md:col-span-full"
+              ? "flex shrink-0 gap-1 overflow-x-auto px-4 pb-2.5 [scrollbar-width:none] md:col-span-full"
               : "app-scrollbar flex shrink-0 flex-wrap content-start gap-1 px-3 pb-3 pt-2 lg:col-span-1 lg:flex-col lg:flex-nowrap lg:overflow-y-auto lg:px-3 lg:py-4",
             !stepsOnTop && hasAside && "md:col-span-2",
           )}
         >
-          {steps.map((step, stepIndex) => {
+          {steps.map((step) => {
             const Icon = step.icon;
             const selected = activeStep === step.id;
             return (
@@ -165,19 +165,19 @@ export function FormWizardLayout({
                 onKeyDown={(event) => handleStepKeyDown(event, step.id)}
                 className={cn(
                   stepsOnTop
-                    ? "flex h-7 min-w-0 items-center gap-1.5 rounded-[6px] px-2.5 text-[11px] font-light transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-primary/35 disabled:pointer-events-none"
+                    ? "flex h-7 shrink-0 items-center gap-1.5 rounded-[6px] px-2.5 text-[12px] transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-primary/35 disabled:pointer-events-none"
                     : "flex min-h-10 min-w-0 items-center gap-2 rounded-[6px] px-3 py-2 text-left text-[12px] font-light transition-colors hover:bg-[var(--app-surface-hover)] focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-primary/35 disabled:pointer-events-none disabled:opacity-40 lg:w-full",
                   stepsOnTop
                     ? selected
-                      ? "bg-primary text-primary-foreground"
-                      : "bg-[var(--app-surface-soft)] text-[var(--app-text-secondary)] hover:bg-[var(--app-surface-hover)] disabled:opacity-60"
+                      ? "bg-[var(--app-surface-soft)] font-normal text-[var(--app-text-primary)]"
+                      : "font-light text-[var(--app-text-tertiary)] hover:text-[var(--app-text-primary)] disabled:opacity-60"
                     : selected
                       ? "bg-[var(--app-surface-soft)] text-[var(--app-text-primary)]"
                       : "text-[var(--app-text-secondary)]",
                 )}
               >
                 {Icon && !stepsOnTop && <Icon className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />}
-                <span className="min-w-0 break-words">{stepsOnTop ? `${stepIndex + 1} · ${step.label}` : step.label}</span>
+                <span className="min-w-0 break-words">{step.label}</span>
               </button>
             );
           })}
@@ -187,7 +187,9 @@ export function FormWizardLayout({
           ref={contentRef}
           data-form-wizard-content
           className={cn(
-            "app-scrollbar min-w-0 bg-[var(--app-surface-muted)] px-4 py-5 md:min-h-0 md:overflow-y-auto sm:px-6",
+            "app-scrollbar min-w-0 md:min-h-0 md:overflow-y-auto",
+            // "top" follows the new form standard: white pop-up, grey sections inside.
+            stepsOnTop ? "px-4 pb-4" : "bg-[var(--app-surface-muted)] px-4 py-5 sm:px-6",
             contentClassName,
           )}
         >
@@ -195,9 +197,9 @@ export function FormWizardLayout({
         </div>
 
         {hasAside && (
-          <aside className="flex min-w-0 flex-col bg-[var(--app-surface-soft)] md:min-h-0">
+          <aside className={cn("flex min-w-0 flex-col bg-[var(--app-surface-soft)] md:min-h-0", stepsOnTop && "mx-4 mb-4 rounded-[8px] md:ml-0")}>
             {asideTitle && (
-              <div className="shrink-0 px-4 pb-2 pt-5 text-[12px] font-normal text-[var(--app-text-primary)]">
+              <div className={cn("shrink-0 px-4 pb-2 font-normal text-[var(--app-text-primary)]", stepsOnTop ? "pt-4 text-[13px]" : "pt-5 text-[12px]")}>
                 {asideTitle}
               </div>
             )}
@@ -218,7 +220,7 @@ export function FormWizardLayout({
             const control = event.target instanceof Element ? event.target.closest<HTMLElement>("button") : null;
             footerActivationRef.current = control ? { step: activeStep, control } : null;
           }}
-          className="flex shrink-0 flex-wrap items-center justify-between gap-3 bg-[var(--app-surface-solid)] px-4 py-4 sm:px-5"
+          className={cn("flex shrink-0 flex-wrap items-center justify-between gap-3 bg-[var(--app-surface-solid)]", stepsOnTop ? "border-t border-[var(--app-border)] px-4 pb-4 pt-3" : "px-4 py-4 sm:px-5")}
         >
           {showNews && (
             <Button type="button" variant="ghost" onClick={() => setUpdatesOpen(true)} className={cn("h-9 gap-2 rounded-[6px] border-0 px-1 text-[12px] font-light text-[var(--app-text-secondary)] shadow-none hover:bg-[var(--app-surface-hover)]", newsButtonClassName)}>

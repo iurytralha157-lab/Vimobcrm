@@ -7,7 +7,7 @@
     "overlayDefinition": "cada raiz Dialog/AlertDialog/Sheet/DropdownMenu/Popover importada da primitiva UI, fora de components/ui",
     "routeDefinition": "cada app/**/page.tsx; grupos (x) e slots @x nao compoem a URL"
   },
-  "sourceDigestSha256": "e1edbc21d483baed46a8f8dd3d11f0439cb3ac9fcfa51524ae1fe7649dbd3291",
+  "sourceDigestSha256": "6a4db388beb61a72dc128c6e7d0ee7202bd4f86d57c0c5e36a7ef435a05129de",
   "stableIdIndex": {
     "schemaVersion": 1,
     "algorithm": "sha256/80-bit",
@@ -1355,10 +1355,10 @@
           "kind": "dropdownMenu"
         },
         {
-          "id": "overlay:3cdc8aca6a68b0e543fb",
+          "id": "overlay:c4633742e48f7d5547aa",
           "column": 7,
           "file": "components/features/contacts/contacts-screen/ContactsOverlays.tsx",
-          "line": 304,
+          "line": 303,
           "owner": "ContactsOverlays",
           "routes": [
             "/crm/contacts"
@@ -1366,10 +1366,10 @@
           "kind": "alertDialog"
         },
         {
-          "id": "overlay:063b698182b2720ad795",
+          "id": "overlay:f150d0bb127576a6e962",
           "column": 7,
           "file": "components/features/contacts/contacts-screen/ContactsOverlays.tsx",
-          "line": 337,
+          "line": 336,
           "owner": "ContactsOverlays",
           "routes": [
             "/crm/contacts"
@@ -1388,10 +1388,10 @@
           "kind": "dropdownMenu"
         },
         {
-          "id": "overlay:271d10307c79d3de3b94",
+          "id": "overlay:8404ddfd5efc87976cf7",
           "column": 5,
           "file": "components/features/contacts/ExportContactsDialog.tsx",
-          "line": 310,
+          "line": 311,
           "owner": "ExportContactsDialog",
           "routes": [
             "/crm/contacts"
@@ -2116,10 +2116,10 @@
           "kind": "dialog"
         },
         {
-          "id": "overlay:f1731f97a573d6fbec38",
+          "id": "overlay:d450926c53f045762f93",
           "column": 37,
           "file": "components/features/leads/LeadDetailDialog.tsx",
-          "line": 1606,
+          "line": 1627,
           "owner": "renderTagList",
           "routes": [
             "/crm/contacts",
@@ -2128,10 +2128,10 @@
           "kind": "popover"
         },
         {
-          "id": "overlay:2e7c8816074da39350c4",
+          "id": "overlay:023bbe786f0574c9da70",
           "column": 5,
           "file": "components/features/leads/LeadDetailDialog.tsx",
-          "line": 2027,
+          "line": 2049,
           "owner": "LeadDetailDialog",
           "routes": [
             "/crm/contacts",
@@ -13603,10 +13603,10 @@
           "tag": "Button"
         },
         {
-          "id": "cta:52270927e9899673d2a3",
+          "id": "cta:75989c0371af796d3c0a",
           "column": 13,
           "file": "components/features/contacts/ExportContactsDialog.tsx",
-          "line": 344,
+          "line": 338,
           "owner": "ExportContactsDialog",
           "routes": [
             "/crm/contacts"
@@ -13615,10 +13615,10 @@
           "tag": "Button"
         },
         {
-          "id": "cta:7fa75dad64fb3dc0f13e",
+          "id": "cta:a8b3190628763bc4bba5",
           "column": 17,
           "file": "components/features/contacts/ExportContactsDialog.tsx",
-          "line": 355,
+          "line": 349,
           "owner": "ExportContactsDialog",
           "routes": [
             "/crm/contacts"
@@ -13627,10 +13627,10 @@
           "tag": "Button"
         },
         {
-          "id": "cta:82aeacfef169bf7ed4f4",
+          "id": "cta:bac07a4d6e40964e42ed",
           "column": 13,
           "file": "components/features/contacts/ExportContactsDialog.tsx",
-          "line": 364,
+          "line": 359,
           "owner": "ExportContactsDialog",
           "routes": [
             "/crm/contacts"
@@ -13639,10 +13639,10 @@
           "tag": "button"
         },
         {
-          "id": "cta:c45fe75e38cc8f97a06d",
+          "id": "cta:2c63b19c107aa32b26b8",
           "column": 13,
           "file": "components/features/contacts/ExportContactsDialog.tsx",
-          "line": 385,
+          "line": 380,
           "owner": "ExportContactsDialog",
           "routes": [
             "/crm/contacts"
@@ -13651,10 +13651,10 @@
           "tag": "button"
         },
         {
-          "id": "cta:813e26eadb478694d7cd",
+          "id": "cta:8e26bb44a1095d1efdf0",
           "column": 15,
           "file": "components/features/contacts/ExportContactsDialog.tsx",
-          "line": 413,
+          "line": 408,
           "owner": "ExportContactsDialog",
           "routes": [
             "/crm/contacts"
@@ -13663,10 +13663,10 @@
           "tag": "Button"
         },
         {
-          "id": "cta:d2704b477f5708714e87",
+          "id": "cta:4a98f205ab534c809fa6",
           "column": 34,
           "file": "components/features/contacts/ImportContactsDialog.tsx",
-          "line": 1006,
+          "line": 995,
           "owner": "ImportContactsDialog",
           "routes": [
             "/crm/contacts"
@@ -13675,10 +13675,10 @@
           "tag": "Button"
         },
         {
-          "id": "cta:7b2145890b6a355714f3",
+          "id": "cta:a3873c2951bc380f2ecd",
           "column": 13,
           "file": "components/features/contacts/ImportContactsDialog.tsx",
-          "line": 1007,
+          "line": 996,
           "owner": "ImportContactsDialog",
           "routes": [
             "/crm/contacts"
@@ -13687,10 +13687,10 @@
           "tag": "Button"
         },
         {
-          "id": "cta:a5ee73fd1bfbb3456b6a",
+          "id": "cta:c511400f45f2b68e6058",
           "column": 40,
           "file": "components/features/contacts/ImportContactsDialog.tsx",
-          "line": 1012,
+          "line": 1001,
           "owner": "ImportContactsDialog",
           "routes": [
             "/crm/contacts"
@@ -13699,8 +13699,20 @@
           "tag": "Button"
         },
         {
-          "id": "cta:40d67427b7d614c476e7",
+          "id": "cta:fa286f05bffaf30b6a5c",
           "column": 33,
+          "file": "components/features/contacts/ImportContactsDialog.tsx",
+          "line": 1004,
+          "owner": "ImportContactsDialog",
+          "routes": [
+            "/crm/contacts"
+          ],
+          "kind": "actionButton",
+          "tag": "Button"
+        },
+        {
+          "id": "cta:01b5678975c457511190",
+          "column": 32,
           "file": "components/features/contacts/ImportContactsDialog.tsx",
           "line": 1015,
           "owner": "ImportContactsDialog",
@@ -13711,22 +13723,10 @@
           "tag": "Button"
         },
         {
-          "id": "cta:8d4612089f01541efd98",
-          "column": 32,
-          "file": "components/features/contacts/ImportContactsDialog.tsx",
-          "line": 1026,
-          "owner": "ImportContactsDialog",
-          "routes": [
-            "/crm/contacts"
-          ],
-          "kind": "actionButton",
-          "tag": "Button"
-        },
-        {
-          "id": "cta:59011d9c465a03afa965",
+          "id": "cta:21fcc358f0eda4ae5658",
           "column": 17,
           "file": "components/features/contacts/ImportContactsDialog.tsx",
-          "line": 1131,
+          "line": 1120,
           "owner": "ImportContactsDialog",
           "routes": [
             "/crm/contacts"
@@ -13735,10 +13735,10 @@
           "tag": "Button"
         },
         {
-          "id": "cta:3e3b654f985b38a358ce",
+          "id": "cta:97a2264fd2abf853b231",
           "column": 19,
           "file": "components/features/contacts/ImportContactsDialog.tsx",
-          "line": 1220,
+          "line": 1209,
           "owner": "ImportContactsDialog",
           "routes": [
             "/crm/contacts"
@@ -13747,10 +13747,10 @@
           "tag": "Button"
         },
         {
-          "id": "cta:2b35d37c510c1c807452",
+          "id": "cta:acd7b6171359cbe643fe",
           "column": 19,
           "file": "components/features/contacts/ImportContactsDialog.tsx",
-          "line": 1230,
+          "line": 1219,
           "owner": "ImportContactsDialog",
           "routes": [
             "/crm/contacts"
@@ -13759,10 +13759,10 @@
           "tag": "Button"
         },
         {
-          "id": "cta:cf5ce525b8f6e8ca5b5d",
+          "id": "cta:8960335337f095042bbf",
           "column": 19,
           "file": "components/features/contacts/ImportContactsDialog.tsx",
-          "line": 1232,
+          "line": 1221,
           "owner": "ImportContactsDialog",
           "routes": [
             "/crm/contacts"
@@ -13771,10 +13771,10 @@
           "tag": "Button"
         },
         {
-          "id": "cta:5a87b0b88ee9d6d33061",
+          "id": "cta:9eff8fcbca70eaa7f6b8",
           "column": 50,
           "file": "components/features/contacts/ImportContactsDialog.tsx",
-          "line": 1234,
+          "line": 1223,
           "owner": "ImportContactsDialog",
           "routes": [
             "/crm/contacts"
@@ -13783,10 +13783,10 @@
           "tag": "Button"
         },
         {
-          "id": "cta:4a20ff14d70ae08fa700",
+          "id": "cta:de852c749b7abf90f4f7",
           "column": 21,
           "file": "components/features/contacts/ImportContactsDialog.tsx",
-          "line": 1290,
+          "line": 1279,
           "owner": "ImportContactsDialog",
           "routes": [
             "/crm/contacts"
@@ -13795,10 +13795,10 @@
           "tag": "Button"
         },
         {
-          "id": "cta:00f0eaba67b66fb5adc5",
+          "id": "cta:350408a9629c5e4ce27e",
           "column": 21,
           "file": "components/features/contacts/ImportContactsDialog.tsx",
-          "line": 1310,
+          "line": 1299,
           "owner": "ImportContactsDialog",
           "routes": [
             "/crm/contacts"
@@ -13807,10 +13807,10 @@
           "tag": "Button"
         },
         {
-          "id": "cta:491e87e42f435da78827",
+          "id": "cta:31582ba777d355a80fd6",
           "column": 23,
           "file": "components/features/contacts/ImportContactsDialog.tsx",
-          "line": 1363,
+          "line": 1354,
           "owner": "ImportContactsDialog",
           "routes": [
             "/crm/contacts"
@@ -13819,10 +13819,10 @@
           "tag": "Button"
         },
         {
-          "id": "cta:ba514a3c076ad8d776e5",
+          "id": "cta:4a376bc2e15a0eddd280",
           "column": 25,
           "file": "components/features/contacts/ImportContactsDialog.tsx",
-          "line": 1456,
+          "line": 1450,
           "owner": "ImportContactsDialog",
           "routes": [
             "/crm/contacts"
@@ -13831,10 +13831,10 @@
           "tag": "Button"
         },
         {
-          "id": "cta:9f72dddc548052acc5b7",
+          "id": "cta:e9080f83bfb5cdc0ae80",
           "column": 46,
           "file": "components/features/contacts/ImportContactsDialog.tsx",
-          "line": 1460,
+          "line": 1454,
           "owner": "ImportContactsDialog",
           "routes": [
             "/crm/contacts"
@@ -13843,10 +13843,10 @@
           "tag": "Button"
         },
         {
-          "id": "cta:4321e0cd8b7bce775f37",
+          "id": "cta:66c361caea2af3085259",
           "column": 19,
           "file": "components/features/contacts/ImportContactsDialog.tsx",
-          "line": 1527,
+          "line": 1522,
           "owner": "ImportContactsDialog",
           "routes": [
             "/crm/contacts"
@@ -17877,10 +17877,10 @@
           "tag": "button"
         },
         {
-          "id": "cta:8124c3a77062e05fdcf0",
+          "id": "cta:e03ce700a4af54cc195f",
           "column": 11,
           "file": "components/features/leads/lead-detail/LeadDetailActions.tsx",
-          "line": 103,
+          "line": 128,
           "owner": "LeadDetailActions",
           "routes": [
             "/crm/contacts",
@@ -17890,10 +17890,10 @@
           "tag": "button"
         },
         {
-          "id": "cta:c14dabfaec23170c6af4",
+          "id": "cta:ee4f42a8c8c2ccdb3d20",
           "column": 15,
           "file": "components/features/leads/lead-detail/LeadDetailActions.tsx",
-          "line": 124,
+          "line": 149,
           "owner": "LeadDetailActions",
           "routes": [
             "/crm/contacts",
@@ -17903,10 +17903,10 @@
           "tag": "button"
         },
         {
-          "id": "cta:ff010e24782c1f0920a1",
+          "id": "cta:917d1df7549ebe0b9792",
           "column": 11,
           "file": "components/features/leads/lead-detail/LeadDetailActions.tsx",
-          "line": 136,
+          "line": 161,
           "owner": "LeadDetailActions",
           "routes": [
             "/crm/contacts",
@@ -17916,10 +17916,36 @@
           "tag": "button"
         },
         {
-          "id": "cta:353279361478756bb25e",
+          "id": "cta:5ed93baa50cbb17b4895",
+          "column": 19,
+          "file": "components/features/leads/lead-detail/LeadDetailActions.tsx",
+          "line": 177,
+          "owner": "LeadDetailActions",
+          "routes": [
+            "/crm/contacts",
+            "/crm/pipelines"
+          ],
+          "kind": "actionButton",
+          "tag": "button"
+        },
+        {
+          "id": "cta:7eec78c663efdbb77edb",
           "column": 17,
           "file": "components/features/leads/lead-detail/LeadDetailActions.tsx",
-          "line": 151,
+          "line": 181,
+          "owner": "LeadDetailActions",
+          "routes": [
+            "/crm/contacts",
+            "/crm/pipelines"
+          ],
+          "kind": "actionButton",
+          "tag": "button"
+        },
+        {
+          "id": "cta:35bcec913b37ced9fcdc",
+          "column": 19,
+          "file": "components/features/leads/lead-detail/LeadDetailActions.tsx",
+          "line": 201,
           "owner": "LeadDetailActions",
           "routes": [
             "/crm/contacts",
@@ -17994,10 +18020,10 @@
           "tag": "button"
         },
         {
-          "id": "cta:ca356a87ddfb492db9b5",
+          "id": "cta:3d8cc91a091d27cd1546",
           "column": 11,
           "file": "components/features/leads/lead-detail/LeadDetailLayout.tsx",
-          "line": 89,
+          "line": 94,
           "owner": "ContactBlock",
           "routes": [
             "/crm/contacts",
@@ -18111,8 +18137,8 @@
           "tag": "button"
         },
         {
-          "id": "cta:ed2104f30e184eb607e8",
-          "column": 13,
+          "id": "cta:cf1193c99960dbd2c0aa",
+          "column": 11,
           "file": "components/features/leads/lead-detail/LeadDetailStageNav.tsx",
           "line": 184,
           "owner": "LeadDetailStageNav",
@@ -18124,10 +18150,23 @@
           "tag": "button"
         },
         {
-          "id": "cta:f6081c723fc7c48a9127",
-          "column": 13,
+          "id": "cta:0ada38b5710fa0eeb0d7",
+          "column": 11,
           "file": "components/features/leads/lead-detail/LeadDetailStageNav.tsx",
           "line": 186,
+          "owner": "LeadDetailStageNav",
+          "routes": [
+            "/crm/contacts",
+            "/crm/pipelines"
+          ],
+          "kind": "actionButton",
+          "tag": "button"
+        },
+        {
+          "id": "cta:23a0684ed08f13a52ee5",
+          "column": 11,
+          "file": "components/features/leads/lead-detail/LeadDetailStageNav.tsx",
+          "line": 190,
           "owner": "LeadDetailStageNav",
           "routes": [
             "/crm/contacts",
@@ -18150,23 +18189,10 @@
           "tag": "button"
         },
         {
-          "id": "cta:252665e2e58e2b6af119",
-          "column": 11,
-          "file": "components/features/leads/lead-detail/LeadDetailStageNav.tsx",
-          "line": 194,
-          "owner": "LeadDetailStageNav",
-          "routes": [
-            "/crm/contacts",
-            "/crm/pipelines"
-          ],
-          "kind": "actionButton",
-          "tag": "button"
-        },
-        {
-          "id": "cta:9e6f888c4ff42264cfa3",
+          "id": "cta:92287117703b9319ced4",
           "column": 9,
           "file": "components/features/leads/lead-detail/LeadDetailStageNav.tsx",
-          "line": 235,
+          "line": 233,
           "owner": "StageMoveConfirm",
           "routes": [
             "/crm/contacts",
@@ -18176,10 +18202,10 @@
           "tag": "button"
         },
         {
-          "id": "cta:a94a740c3ef9e8e2e6ef",
+          "id": "cta:93ee27a82a877097fa23",
           "column": 9,
           "file": "components/features/leads/lead-detail/LeadDetailStageNav.tsx",
-          "line": 236,
+          "line": 234,
           "owner": "StageMoveConfirm",
           "routes": [
             "/crm/contacts",
@@ -18249,10 +18275,10 @@
           "tag": "button"
         },
         {
-          "id": "cta:16cdf8bf962685c580ce",
+          "id": "cta:e9d039b4193adcc433f8",
           "column": 13,
           "file": "components/features/leads/lead-detail/LeadHistoryTimeline.tsx",
-          "line": 104,
+          "line": 111,
           "owner": "LeadHistoryTimeline",
           "routes": [
             "/crm/contacts",
@@ -18262,10 +18288,10 @@
           "tag": "button"
         },
         {
-          "id": "cta:a3bbed90b86cd1ec6567",
+          "id": "cta:3ebddc21399c97d90e81",
           "column": 7,
           "file": "components/features/leads/lead-detail/LeadHistoryTimeline.tsx",
-          "line": 115,
+          "line": 122,
           "owner": "LeadHistoryTimeline",
           "routes": [
             "/crm/contacts",
@@ -18275,10 +18301,10 @@
           "tag": "button"
         },
         {
-          "id": "cta:e87e1b637437fa745775",
+          "id": "cta:eb115bc08af9b72c857c",
           "column": 9,
           "file": "components/features/leads/lead-detail/LeadHistoryTimeline.tsx",
-          "line": 123,
+          "line": 130,
           "owner": "LeadHistoryTimeline",
           "routes": [
             "/crm/contacts",
@@ -18288,10 +18314,10 @@
           "tag": "button"
         },
         {
-          "id": "cta:5a7c876ee87b00385e00",
+          "id": "cta:10c3c954471abc8c8ed6",
           "column": 11,
           "file": "components/features/leads/lead-detail/LeadHistoryTimeline.tsx",
-          "line": 164,
+          "line": 190,
           "owner": "LeadHistoryTimeline",
           "routes": [
             "/crm/contacts",
@@ -18301,10 +18327,10 @@
           "tag": "button"
         },
         {
-          "id": "cta:284c7c115305dbd82d22",
+          "id": "cta:bd4cc03a2579c207ff25",
           "column": 11,
           "file": "components/features/leads/lead-detail/LeadHistoryTimeline.tsx",
-          "line": 181,
+          "line": 207,
           "owner": "LeadHistoryTimeline",
           "routes": [
             "/crm/contacts",
@@ -18353,10 +18379,10 @@
           "tag": "button"
         },
         {
-          "id": "cta:eff1d112682202e6a7aa",
-          "column": 11,
+          "id": "cta:b5159926026812893412",
+          "column": 13,
           "file": "components/features/leads/lead-detail/LeadNextActionCard.tsx",
-          "line": 89,
+          "line": 90,
           "owner": "LeadNextActionCard",
           "routes": [
             "/crm/contacts",
@@ -18366,10 +18392,10 @@
           "tag": "button"
         },
         {
-          "id": "cta:0f09dd71c9a2b2267021",
-          "column": 13,
+          "id": "cta:7c251dd6c7b1b7e8440f",
+          "column": 15,
           "file": "components/features/leads/lead-detail/LeadNextActionCard.tsx",
-          "line": 91,
+          "line": 92,
           "owner": "LeadNextActionCard",
           "routes": [
             "/crm/contacts",
@@ -19391,10 +19417,10 @@
           "tag": "Button"
         },
         {
-          "id": "cta:f100dfdb171d6d10a548",
-          "column": 9,
+          "id": "cta:56ec42819528c586de9b",
+          "column": 35,
           "file": "components/features/leads/lead-detail/NextScheduleHighlight.tsx",
-          "line": 57,
+          "line": 54,
           "owner": "NextScheduleHighlight",
           "routes": [
             "/crm/contacts",
@@ -19404,10 +19430,10 @@
           "tag": "button"
         },
         {
-          "id": "cta:bd4261f0bbdb6a1cfd40",
-          "column": 13,
+          "id": "cta:a8a2cfedd82ffc03f7d2",
+          "column": 38,
           "file": "components/features/leads/lead-detail/NextScheduleHighlight.tsx",
-          "line": 60,
+          "line": 59,
           "owner": "NextScheduleHighlight",
           "routes": [
             "/crm/contacts",
@@ -19417,10 +19443,23 @@
           "tag": "button"
         },
         {
-          "id": "cta:60d05cde5f3d9bfe9de8",
+          "id": "cta:021e4a7995d269a78537",
           "column": 13,
           "file": "components/features/leads/lead-detail/NextScheduleHighlight.tsx",
-          "line": 61,
+          "line": 62,
+          "owner": "NextScheduleHighlight",
+          "routes": [
+            "/crm/contacts",
+            "/crm/pipelines"
+          ],
+          "kind": "actionButton",
+          "tag": "button"
+        },
+        {
+          "id": "cta:41a7c490d1fefb11cd2d",
+          "column": 13,
+          "file": "components/features/leads/lead-detail/NextScheduleHighlight.tsx",
+          "line": 63,
           "owner": "NextScheduleHighlight",
           "routes": [
             "/crm/contacts",
@@ -20350,10 +20389,10 @@
           "tag": "button"
         },
         {
-          "id": "cta:77a62ead94030d2cc32e",
+          "id": "cta:6550b95e55261317d945",
           "column": 41,
           "file": "components/features/leads/LeadDetailDialog.tsx",
-          "line": 1601,
+          "line": 1622,
           "owner": "renderTagList",
           "routes": [
             "/crm/contacts",
@@ -20363,10 +20402,10 @@
           "tag": "button"
         },
         {
-          "id": "cta:3933dd7df7476d09b2ff",
+          "id": "cta:9791f2230e79700473ea",
           "column": 11,
           "file": "components/features/leads/LeadDetailDialog.tsx",
-          "line": 1608,
+          "line": 1629,
           "owner": "renderTagList",
           "routes": [
             "/crm/contacts",
@@ -20376,10 +20415,10 @@
           "tag": "Button"
         },
         {
-          "id": "cta:502c0b822df4ec2e3a56",
+          "id": "cta:41b18607dec9cf615025",
           "column": 9,
           "file": "components/features/leads/LeadDetailDialog.tsx",
-          "line": 1688,
+          "line": 1709,
           "owner": "renderLeadLayout",
           "routes": [
             "/crm/contacts",
@@ -20389,10 +20428,10 @@
           "tag": "Button"
         },
         {
-          "id": "cta:89aca10a93ce20e2c117",
+          "id": "cta:ecdc8d50ece16cddebf4",
           "column": 11,
           "file": "components/features/leads/LeadDetailDialog.tsx",
-          "line": 1696,
+          "line": 1717,
           "owner": "renderLeadLayout",
           "routes": [
             "/crm/contacts",
@@ -20402,10 +20441,10 @@
           "tag": "Button"
         },
         {
-          "id": "cta:c814a3742b0ea4d886e8",
+          "id": "cta:7f0fdc555144c19e3dd8",
           "column": 9,
           "file": "components/features/leads/LeadDetailDialog.tsx",
-          "line": 1700,
+          "line": 1721,
           "owner": "renderLeadLayout",
           "routes": [
             "/crm/contacts",
@@ -20415,10 +20454,10 @@
           "tag": "Button"
         },
         {
-          "id": "cta:91ec4f9d75600a579f28",
+          "id": "cta:9aeafd5b8a99ac95699a",
           "column": 13,
           "file": "components/features/leads/LeadDetailDialog.tsx",
-          "line": 1772,
+          "line": 1793,
           "owner": "renderLeadLayout",
           "routes": [
             "/crm/contacts",
@@ -20428,10 +20467,10 @@
           "tag": "Button"
         },
         {
-          "id": "cta:d6d766946760b4a2f1a0",
+          "id": "cta:c28b5bb76f59301fcf87",
           "column": 9,
           "file": "components/features/leads/LeadDetailDialog.tsx",
-          "line": 1848,
+          "line": 1869,
           "owner": "renderLeadLayout",
           "routes": [
             "/crm/contacts",
@@ -20441,10 +20480,10 @@
           "tag": "button"
         },
         {
-          "id": "cta:06ff1b892adef3c53c62",
+          "id": "cta:e4d805c5b11e2bd81924",
           "column": 9,
           "file": "components/features/leads/LeadDetailDialog.tsx",
-          "line": 1849,
+          "line": 1870,
           "owner": "renderLeadLayout",
           "routes": [
             "/crm/contacts",
@@ -20454,10 +20493,10 @@
           "tag": "button"
         },
         {
-          "id": "cta:b8a787e9221374553a81",
+          "id": "cta:864043fa0dfa505d11b7",
           "column": 9,
           "file": "components/features/leads/LeadDetailDialog.tsx",
-          "line": 1880,
+          "line": 1901,
           "owner": "renderLeadLayout",
           "routes": [
             "/crm/contacts",
@@ -20467,21 +20506,8 @@
           "tag": "button"
         },
         {
-          "id": "cta:d3d579cecb5e7ea83f14",
+          "id": "cta:b1bf250392a5feca7aae",
           "column": 9,
-          "file": "components/features/leads/LeadDetailDialog.tsx",
-          "line": 1903,
-          "owner": "renderLeadLayout",
-          "routes": [
-            "/crm/contacts",
-            "/crm/pipelines"
-          ],
-          "kind": "actionButton",
-          "tag": "button"
-        },
-        {
-          "id": "cta:8d909f7184f53f1fb910",
-          "column": 13,
           "file": "components/features/leads/LeadDetailDialog.tsx",
           "line": 1925,
           "owner": "renderLeadLayout",
@@ -20490,13 +20516,13 @@
             "/crm/pipelines"
           ],
           "kind": "actionButton",
-          "tag": "Button"
+          "tag": "button"
         },
         {
-          "id": "cta:0b57e2ce0af3f781bd37",
+          "id": "cta:22dd3ed72d9555636a66",
           "column": 13,
           "file": "components/features/leads/LeadDetailDialog.tsx",
-          "line": 1931,
+          "line": 1947,
           "owner": "renderLeadLayout",
           "routes": [
             "/crm/contacts",
@@ -20506,10 +20532,23 @@
           "tag": "Button"
         },
         {
-          "id": "cta:6e9eed2ca2ec35498723",
+          "id": "cta:aa862b93ae30fb7a6b12",
+          "column": 13,
+          "file": "components/features/leads/LeadDetailDialog.tsx",
+          "line": 1953,
+          "owner": "renderLeadLayout",
+          "routes": [
+            "/crm/contacts",
+            "/crm/pipelines"
+          ],
+          "kind": "actionButton",
+          "tag": "Button"
+        },
+        {
+          "id": "cta:467ec880faf42478b5fa",
           "column": 11,
           "file": "components/features/leads/LeadDetailDialog.tsx",
-          "line": 2035,
+          "line": 2057,
           "owner": "LeadDetailDialog",
           "routes": [
             "/crm/contacts",
@@ -44551,10 +44590,10 @@
           "tag": "button"
         },
         {
-          "id": "cta:5ab8d7467738b6f999d9",
+          "id": "cta:f8ccb5b668fa8db44f22",
           "column": 13,
           "file": "components/shared/forms/EditorDialogWorkspace.tsx",
-          "line": 72,
+          "line": 73,
           "owner": "EditorDialogFrame",
           "routes": [
             "/crm/management",
@@ -44568,10 +44607,10 @@
           "tag": "button"
         },
         {
-          "id": "cta:6c5b9b0ca7c31f93a679",
+          "id": "cta:05ba7af8a3aedbb2047f",
           "column": 13,
           "file": "components/shared/forms/EditorDialogWorkspace.tsx",
-          "line": 182,
+          "line": 183,
           "owner": "EditorDialogWorkspace",
           "routes": [
             "/crm/management",
@@ -44585,10 +44624,10 @@
           "tag": "button"
         },
         {
-          "id": "cta:34e3cbc7edacaa86a008",
+          "id": "cta:f67b945f527be7611d9c",
           "column": 19,
           "file": "components/shared/forms/EditorDialogWorkspace.tsx",
-          "line": 215,
+          "line": 216,
           "owner": "EditorDialogWorkspace",
           "routes": [
             "/crm/management",
@@ -44614,10 +44653,10 @@
           "tag": "button"
         },
         {
-          "id": "cta:248fabb86080093624e0",
+          "id": "cta:49218467bcaa4d9eb6ad",
           "column": 13,
           "file": "components/shared/forms/FormWizardLayout.tsx",
-          "line": 224,
+          "line": 226,
           "owner": "FormWizardLayout",
           "routes": [
             "/crm/contacts"
@@ -47536,10 +47575,10 @@
           "tag": "DropdownMenuItem"
         },
         {
-          "id": "control:5573a717b4e1356d4d6d",
+          "id": "control:0c5c8fe5bbcfe0d95c54",
           "column": 13,
           "file": "components/features/contacts/contacts-screen/ContactsOverlays.tsx",
-          "line": 317,
+          "line": 316,
           "owner": "ContactsOverlays",
           "routes": [
             "/crm/contacts"
@@ -47548,10 +47587,10 @@
           "tag": "AlertDialogCancel"
         },
         {
-          "id": "control:7ce5a153cf7ffd2287d5",
+          "id": "control:177abd62dff38860b544",
           "column": 13,
           "file": "components/features/contacts/contacts-screen/ContactsOverlays.tsx",
-          "line": 320,
+          "line": 319,
           "owner": "ContactsOverlays",
           "routes": [
             "/crm/contacts"
@@ -47560,10 +47599,10 @@
           "tag": "AlertDialogAction"
         },
         {
-          "id": "control:f22dcfaaaa07939793ce",
+          "id": "control:060f819434109f38dbcf",
           "column": 13,
           "file": "components/features/contacts/contacts-screen/ContactsOverlays.tsx",
-          "line": 355,
+          "line": 354,
           "owner": "ContactsOverlays",
           "routes": [
             "/crm/contacts"
@@ -47572,10 +47611,10 @@
           "tag": "AlertDialogCancel"
         },
         {
-          "id": "control:b9ab43f65b41a4822295",
+          "id": "control:8ddfda4a87bd8d8795a3",
           "column": 13,
           "file": "components/features/contacts/contacts-screen/ContactsOverlays.tsx",
-          "line": 358,
+          "line": 357,
           "owner": "ContactsOverlays",
           "routes": [
             "/crm/contacts"
@@ -48743,10 +48782,10 @@
           "tag": "AlertDialogAction"
         },
         {
-          "id": "control:031820567a1a3ddac903",
+          "id": "control:d928ca59e6c92150bfa0",
           "column": 11,
           "file": "components/features/leads/LeadDetailDialog.tsx",
-          "line": 2034,
+          "line": 2056,
           "owner": "LeadDetailDialog",
           "routes": [
             "/crm/contacts",
@@ -52491,7 +52530,7 @@
         }
       ]
     },
-    "digestSha256": "a54aa7f9ad47f0a0bf80992e2405c544d64e8062b308cf52b3670b51feec84c0"
+    "digestSha256": "ca77eb24c55aedabd712b29d5de086eed81e278cf02adaab3eb135df85f046d1"
   },
   "routes": [
     {
@@ -56438,6 +56477,15 @@
         "/settings/users/[id]",
         "/suporte",
         "/suporte/[slug]"
+      ]
+    },
+    {
+      "access": [
+        "protected"
+      ],
+      "file": "components/features/contacts/contact-transfer-ui.tsx",
+      "routes": [
+        "/crm/contacts"
       ]
     },
     {
@@ -67649,6 +67697,7 @@
       ],
       "file": "components/shared/forms/EditorSection.tsx",
       "routes": [
+        "/crm/contacts",
         "/crm/management",
         "/crm/management/distribution/[id]/edit",
         "/crm/management/distribution/new",
@@ -68506,9 +68555,9 @@
       "asChildButtonsWithUnrecognizedChild": 0,
       "asChildPrimitiveControlsExcluded": 102,
       "asChildPrimitiveControlsWithUnrecognizedChild": 3,
-      "ctasAll": 1905,
+      "ctasAll": 1908,
       "ctasByKind": {
-        "actionButton": 1657,
+        "actionButton": 1660,
         "external": 7,
         "internal": 48,
         "internalDynamic": 124,
@@ -68517,8 +68566,8 @@
       "forms": 57,
       "formsRouteReachable": 57,
       "formsWithoutLocalSubmitContract": 0,
-      "internalCtas": 1829,
-      "internalCtasRouteReachable": 1736,
+      "internalCtas": 1832,
+      "internalCtasRouteReachable": 1739,
       "overlays": 261,
       "overlaysByKind": {
         "alertDialog": 77,
@@ -68546,7 +68595,7 @@
     "protectedAccessChecksThreePersonas": 204,
     "renderableRouteViewportChecksDesktopAndMobile": 178,
     "routeReachableFormImplementations": 57,
-    "routeReachableInternalCtaImplementations": 1736,
+    "routeReachableInternalCtaImplementations": 1739,
     "routeReachableOverlayImplementations": 246,
     "routeReachableSupplementalOverlayAndTabControls": 293
   },

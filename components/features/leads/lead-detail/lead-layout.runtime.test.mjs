@@ -145,7 +145,14 @@ for (const mobile of [false, true]) test(`${mobile ? 'mobile' : 'desktop'} stage
     await page.keyboard.press('Escape');
     await confirm.waitFor({ state: 'detached' });
     assert.deepEqual(await page.evaluate(() => window.h.moves), []);
-    await page.getByRole('button', { name: 'Mover para Etapa sintética com nome longo 4', exact: true }).click();
+    if (mobile) {
+      // The phone has no numbered squares: another stage is picked from the list.
+      assert.equal(await page.locator('[data-lead-stage-step]').count(), 0);
+      await page.getByRole('button', { name: /Escolher outra etapa$/ }).click();
+      await page.getByRole('option', { name: /Etapa sintética com nome longo 4$/ }).click();
+    } else {
+      await page.getByRole('button', { name: 'Mover para Etapa sintética com nome longo 4', exact: true }).click();
+    }
     await confirm.getByRole('button', { name: 'Mover lead', exact: true }).click();
     await confirm.waitFor({ state: 'detached' });
     assert.deepEqual(await page.evaluate(() => window.h.moves), ['s3']);

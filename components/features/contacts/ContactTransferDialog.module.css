@@ -5,8 +5,8 @@
 
 .dialog > :global(button) {
   display: flex;
-  width: 32px;
-  height: 32px;
+  width: 34px;
+  height: 34px;
   align-items: center;
   justify-content: center;
   top: 16px;
@@ -68,21 +68,6 @@
   .wizard[data-steps-placement='top'] > :global(.grid) {
     grid-template-columns: minmax(0, 1fr) 300px;
   }
-}
-
-.wizard :global([role='tab'][aria-selected='true']),
-.wizard :global([role='tab']:enabled:hover) {
-  background-color: color-mix(in oklab, var(--primary) 50%, transparent);
-  color: #fff;
-}
-
-.wizard .primaryButton {
-  color: #fff;
-}
-
-.wizard .primaryButton:enabled:hover {
-  background-color: color-mix(in oklab, var(--primary) 50%, transparent);
-  color: #fff;
 }
 
 .wizard .newsButton {

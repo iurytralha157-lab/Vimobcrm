@@ -1946,10 +1946,10 @@ body:has(.dashboard-borderless) [class*="outline-primary"]:focus-visible {
 }
 
 .lead-mobile-drawer {
-  height: min(88dvh, calc(100dvh - max(5rem, env(safe-area-inset-top, 0px))));
+  height: min(95dvh, calc(100dvh - max(2rem, calc(env(safe-area-inset-top, 0px) + 0.5rem))));
   max-height: min(
-    88dvh,
-    calc(100dvh - max(5rem, env(safe-area-inset-top, 0px)))
+    95dvh,
+    calc(100dvh - max(2rem, calc(env(safe-area-inset-top, 0px) + 0.5rem)))
   );
 }
 
@@ -1959,29 +1959,29 @@ body:has(.dashboard-borderless) [class*="outline-primary"]:focus-visible {
 
 @supports not (height: 100dvh) {
   .lead-mobile-drawer {
-    height: min(88vh, calc(100vh - max(5rem, env(safe-area-inset-top, 0px))));
+    height: min(95vh, calc(100vh - max(2rem, calc(env(safe-area-inset-top, 0px) + 0.5rem))));
     max-height: min(
-      88vh,
-      calc(100vh - max(5rem, env(safe-area-inset-top, 0px)))
+      95vh,
+      calc(100vh - max(2rem, calc(env(safe-area-inset-top, 0px) + 0.5rem)))
     );
   }
 }
 
 @media (max-width: 480px) {
   .lead-mobile-drawer {
-    height: min(90dvh, calc(100dvh - max(5rem, env(safe-area-inset-top, 0px))));
+    height: min(95dvh, calc(100dvh - max(2rem, calc(env(safe-area-inset-top, 0px) + 0.5rem))));
     max-height: min(
-      90dvh,
-      calc(100dvh - max(5rem, env(safe-area-inset-top, 0px)))
+      95dvh,
+      calc(100dvh - max(2rem, calc(env(safe-area-inset-top, 0px) + 0.5rem)))
     );
   }
 
   @supports not (height: 100dvh) {
     .lead-mobile-drawer {
-      height: min(90vh, calc(100vh - max(5rem, env(safe-area-inset-top, 0px))));
+      height: min(95vh, calc(100vh - max(2rem, calc(env(safe-area-inset-top, 0px) + 0.5rem))));
       max-height: min(
-        90vh,
-        calc(100vh - max(5rem, env(safe-area-inset-top, 0px)))
+        95vh,
+        calc(100vh - max(2rem, calc(env(safe-area-inset-top, 0px) + 0.5rem)))
       );
     }
   }

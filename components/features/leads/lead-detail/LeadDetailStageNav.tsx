@@ -179,13 +179,11 @@ export function LeadDetailStageNav({
   return (
     <div className="relative min-w-0" style={stepperStyle}>
       {mobile ? (
-        <div className="space-y-1">
-          <div className="flex items-center gap-2">
-            <button type="button" aria-label="Etapa anterior" disabled={disabled || !hasPrevious} onClick={() => request(stages[currentIndex - 1])} className={stepButton(hasPrevious)}><ChevronLeft {...ICON} className="size-3.5" /></button>
-            {list}
-            <button type="button" aria-label="Próxima etapa" disabled={disabled || !hasNext} onClick={() => request(stages[currentIndex + 1])} className={stepButton(hasNext)}><ChevronRight {...ICON} className="size-3.5" /></button>
-          </div>
-          {rail}
+        // Phone: previous / picker / next only; the numbered squares stay on the computer.
+        <div data-tour="lead-detail-stages" className="flex min-w-0 items-center gap-2">
+          <button type="button" aria-label="Etapa anterior" disabled={disabled || !hasPrevious} onClick={() => request(stages[currentIndex - 1])} className={stepButton(hasPrevious)}><ChevronLeft {...ICON} className="size-3.5" /></button>
+          {list}
+          <button type="button" aria-label="Próxima etapa" disabled={disabled || !hasNext} onClick={() => request(stages[currentIndex + 1])} className={stepButton(hasNext)}><ChevronRight {...ICON} className="size-3.5" /></button>
         </div>
       ) : (
         <div className="flex min-w-0 items-center gap-2">

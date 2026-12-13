@@ -1115,6 +1115,8 @@ func buildPipelineLeadWhere(tenantContext tenant.Context, filter PipelineBoardFi
 		args = append(args, value)
 		index := len(args)
 		searchClause := searchtext.PipelineAnySQL([]string{"l.name", "l.phone", "l.email"}, fmt.Sprintf("$%d", index))
+		// Plate, brand, model and the other custom fields of the lead answer the same search box.
+		searchClause = fmt.Sprintf("(%s or %s)", searchClause, searchtext.LeadCustomFieldsSQL("l", searchtext.PipelineSQL, fmt.Sprintf("$%d", index)))
 		if digits := searchtext.PipelinePhoneDigits(filter.Search); digits != "" {
 			args = append(args, "%"+digits+"%")
 			searchClause = fmt.Sprintf("(%s or %s)", searchClause, searchtext.PipelinePhoneSQL("l.phone", fmt.Sprintf("$%d", len(args))))

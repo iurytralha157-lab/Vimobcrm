@@ -36,7 +36,8 @@ import { useCreateActivity } from '@/hooks/use-activities';
 import { useLead, useUpdateLead, useAddLeadTag, useRemoveLeadTag, useDeleteLead } from '@/hooks/use-leads';
 import type { Lead } from '@/hooks/use-leads';
 import { useProperty } from '@/hooks/use-properties';
-import { useScheduleCapabilities, type ScheduleEvent, type EventType } from '@/hooks/use-schedule-events';
+import { useCreateScheduleEvent, useScheduleCapabilities, type ScheduleEvent, type EventType } from '@/hooks/use-schedule-events';
+import { buildScheduleEventInterval } from '@/lib/schedule-event-draft';
 import { useLeadSchedulePreview } from '@/hooks/leads/use-lead-schedule-preview';
 import { useLeadMeta } from '@/hooks/use-lead-meta';
 import { useLeadAttachments, useUploadLeadAttachment, type LeadAttachment } from '@/hooks/use-lead-attachments';
@@ -204,7 +205,7 @@ export function LeadDetailDialog({
   const [scheduleInitialOutcome, setScheduleInitialOutcome] = useState<'pick' | 'rescheduled' | undefined>(undefined);
   const [scheduleDefaults, setScheduleDefaults] = useState<{ date: Date; time: string; title: string } | null>(null);
   // "Agendar próximo contato": days from today, or null when not requested.
-  const [nextContactChoice, setNextContactChoice] = useState<{ scope: string; days: number | null }>();
+  const [nextContactChoice, setNextContactChoice] = useState<{ scope: string; days: number | null; type: 'call' | 'message' }>();
   // The "entrou de novo" notice can be closed for the re-entry it describes.
   const [dismissedReentryAt, setDismissedReentryAt] = useState<string | null>(null);
   const [detailTabState, setDetailTabState] = useState<{ leadId: string | null; tab: LeadDetailTabId }>({ leadId: null, tab: 'atividades' });
@@ -258,7 +259,9 @@ export function LeadDetailDialog({
   const isUploading = attachmentUploadDraft.draft?.phase === 'pending';
   const outcomeScopeKey = `${activeOrganization.organizationId}:${leadId}:${user?.id}:${getGlobalSignOutSessionId(session)}:${verifiedRead?.selectionVersion}`;
   const nextContactDays = nextContactChoice?.scope === outcomeScopeKey ? nextContactChoice.days : null;
-  const setNextContactDays = (days: number | null) => setNextContactChoice({ scope: outcomeScopeKey, days });
+  const nextContactType = nextContactChoice?.scope === outcomeScopeKey ? nextContactChoice.type : 'call';
+  const setNextContactDays = (days: number | null) => setNextContactChoice({ scope: outcomeScopeKey, days, type: nextContactType });
+  const setNextContactType = (type: 'call' | 'message') => setNextContactChoice({ scope: outcomeScopeKey, days: nextContactDays, type });
   const outcomeDraft = useLeadOutcomeDraft(`${outcomeScopeKey}:cadence:${taskForOutcome?.id || ''}`);
   const quickActionDraft = useLeadCardOutcomeDraft(activeOrganization.organizationId, user?.id,
     getGlobalSignOutSessionId(session), leadId || '', quickActionOutcomeType);
@@ -305,14 +308,31 @@ export function LeadDetailDialog({
       if (!operation.isCurrent()) return;
       acknowledgeSavedDraft(submittedDraft, command.commandId);
       if (operation.isCurrent()) toast.success('Feedback registrado com sucesso!');
-      if (operation.isCurrent() && nextContactDate) {
-        // The agenda form opens prefilled; nothing is scheduled until the user confirms it there.
-        setNextContactDays(null);
-        setScheduleInitialOutcome(undefined);
-        setEditingScheduleEvent(null);
-        setScheduleDefaultType('call');
-        setScheduleDefaults({ date: nextContactDate, time: '09:00', title: `Retornar contato com ${normalizeDisplayName(localLead?.name || lead.name, 'o lead')}` });
-        setScheduleFormOpen(true);
+      if (operation.isCurrent() && nextContactDate && scheduleTimeZone && user?.id) {
+        // The next contact is scheduled right away (09:00 of the chosen day), without opening the agenda form.
+        const interval = buildScheduleEventInterval({
+          date: nextContactDate, time: '09:00', isAllDay: false, durationMinutes: 30, timeZone: scheduleTimeZone,
+          preferredStartTime: null, allDaySpan: undefined,
+        });
+        if (interval) {
+          const leadName = normalizeDisplayName(localLead?.name || lead.name, 'o lead');
+          try {
+            await createNextContact.mutateAsync({
+              client_request_id: crypto.randomUUID(),
+              title: `${nextContactType === 'message' ? 'Mandar mensagem para' : 'Ligar para'} ${leadName}`,
+              event_type: nextContactType,
+              user_id: user.id,
+              lead_id: lead.id,
+              start_time: interval.startTime,
+              end_time: interval.endTime,
+              is_all_day: false,
+              reminder_minutes: 60,
+            });
+            if (operation.isCurrent()) setNextContactDays(null);
+          } catch {
+            // The schedule mutation already shows the error; the choice stays so the user can try again.
+          }
+        }
       }
     } catch (error) {
       if (!mutationStarted && operation?.isCurrent()) toast.error(`Não foi possível preparar o feedback: ${getErrorMessage(error)}`);
@@ -411,6 +431,7 @@ export function LeadDetailDialog({
   const updateLead = useUpdateLead();
   const deleteLead = useDeleteLead();
   const recordLeadFeedback = useRecordLeadFeedback();
+  const createNextContact = useCreateScheduleEvent();
   const dealStatusChange = useDealStatusChange();
   // The board re-checks access to the open lead every 30s and on window focus. While that background
   // re-check of an already confirmed read runs, controls keep their state instead of flashing disabled
@@ -1582,7 +1603,7 @@ export function LeadDetailDialog({
         value: feedback, kind: feedbackKind, canProgress: canProgressLead, pending: updateLead.isPending || recordLeadFeedback.isPending,
         revalidating: leadProgressRevalidating,
         onChange: setFeedback, onKindChange: setFeedbackKind, onSave: handleSaveFeedback,
-        nextContact: showLeadScheduleAction && scheduleTimeZone ? { days: nextContactDays, onChange: setNextContactDays } : undefined,
+        nextContact: showLeadScheduleAction && scheduleTimeZone ? { days: nextContactDays, type: nextContactType, onChange: setNextContactDays, onTypeChange: setNextContactType } : undefined,
         leadFirstName: normalizeDisplayName(localLead.name, 'o lead').split(/\s+/)[0],
       }}
     />
@@ -1887,6 +1908,7 @@ export function LeadDetailDialog({
         initial: getDisplayInitial(leadName),
         avatarUrl: leadAvatarUrl,
         contactLine: localLead.phone ? formatPhoneForDisplay(localLead.phone) : localLead.email || null,
+        email: localLead.email || null,
         badges: (
           <>
             <ReentryBadge count={lead.reentry_count} lastEntryAt={lead.last_entry_at} />
@@ -1922,13 +1944,13 @@ export function LeadDetailDialog({
       tabActions: (
         <>
           {showLeadScheduleAction && (
-            <Button size="sm" variant="ghost" disabled={!canManageLeadSchedule} onClick={openVisitForm} className={cn(leadDetailActionClassName, actionHeight, 'shrink-0 bg-[var(--app-surface-soft)]', revalidatingControlTone)}>
+            <Button size="sm" variant="ghost" disabled={!canManageLeadSchedule} onClick={openVisitForm} className={cn(leadDetailActionClassName, actionHeight, mobile ? 'min-w-0 flex-1' : 'shrink-0', 'bg-[var(--app-surface-soft)]', revalidatingControlTone)}>
               <Calendar strokeWidth={1.5} />
-              Agendar visita
+              <span className="truncate">Agendar visita</span>
             </Button>
           )}
           {nextCadence && showLeadOperationControls && leadCadenceState?.deal_status === 'open' && (
-            <Button size="sm" disabled={!canOperateLead || cadenceActionPending || completeCadenceTask.isPending} onClick={handleCompleteNextCadence} className={cn(leadDetailActionClassName, actionHeight, 'min-w-0 max-w-[230px]', !cadenceActionPending && !completeCadenceTask.isPending && revalidatingControlTone)}>
+            <Button size="sm" disabled={!canOperateLead || cadenceActionPending || completeCadenceTask.isPending} onClick={handleCompleteNextCadence} className={cn(leadDetailActionClassName, actionHeight, mobile ? 'min-w-0 flex-1' : 'min-w-0 max-w-[230px]', !cadenceActionPending && !completeCadenceTask.isPending && revalidatingControlTone)}>
               <Check strokeWidth={1.5} />
               <span className="truncate">Concluir {nextCadence.task.title.charAt(0).toLowerCase() + nextCadence.task.title.slice(1)}</span>
             </Button>

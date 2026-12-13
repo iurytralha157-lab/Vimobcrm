@@ -40,7 +40,12 @@ type LeadDetailActionsProps = {
     onKindChange: (kind: LeadFeedbackKind) => void;
     onSave: () => void;
     /** Present only for users who can manage the agenda. */
-    nextContact?: { days: number | null; onChange: (days: number | null) => void };
+    nextContact?: {
+      days: number | null;
+      type: 'call' | 'message';
+      onChange: (days: number | null) => void;
+      onTypeChange: (type: 'call' | 'message') => void;
+    };
     leadFirstName: string;
   };
 };
@@ -49,6 +54,24 @@ const KINDS: Array<{ id: LeadFeedbackKind; label: string }> = [
   { id: 'note', label: 'Anotação' }, { id: 'call', label: 'Ligação' }, { id: 'message', label: 'Mensagem' },
 ];
 const NEXT_CONTACT_OPTIONS = [{ days: 1, label: 'Amanhã' }, { days: 3, label: 'Em 3 dias' }, { days: 7, label: 'Em 1 semana' }];
+const NEXT_CONTACT_TYPES: Array<{ id: 'call' | 'message'; label: string }> = [{ id: 'call', label: 'Ligação' }, { id: 'message', label: 'Mensagem' }];
+const DAY_MS = 86_400_000;
+const dateInputValue = (date: Date) => `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
+/** Local day `days` from today, as the value of a date input. */
+function dayFromToday(now: number, days: number) {
+  const date = new Date(now);
+  date.setHours(12, 0, 0, 0);
+  date.setDate(date.getDate() + days);
+  return dateInputValue(date);
+}
+/** Whole days between today and a date input value; null when it is not a future day. */
+function daysUntil(now: number, value: string) {
+  const [year, month, day] = value.split('-').map(Number);
+  if (!year || !month || !day) return null;
+  const today = new Date(now);
+  const days = Math.round((new Date(year, month - 1, day, 12).getTime() - new Date(today.getFullYear(), today.getMonth(), today.getDate(), 12).getTime()) / DAY_MS);
+  return days >= 1 ? days : null;
+}
 
 export function LeadDetailActions({ mobile, now, schedule, cadence, feedback }: LeadDetailActionsProps) {
   const [cadenceOpen, setCadenceOpen] = useState(false);
@@ -58,6 +81,8 @@ export function LeadDetailActions({ mobile, now, schedule, cadence, feedback }: 
   const disabled = !feedback.canProgress || feedback.pending || revalidating;
   const hasFeedback = Boolean(feedback.value.trim());
   const nextContact = feedback.nextContact;
+  const [customDate, setCustomDate] = useState(false);
+  const customActive = Boolean(nextContact && nextContact.days !== null && (customDate || !NEXT_CONTACT_OPTIONS.some((option) => option.days === nextContact.days)));
   const feedbackId = useId();
   // The draft lives in the query cache, which answers a tick later; without this the caret jumps to the end.
   const [feedbackText, changeFeedbackText] = useControlledText(feedback.value, feedback.onChange);
@@ -144,17 +169,43 @@ export function LeadDetailActions({ mobile, now, schedule, cadence, feedback }: 
           </button>
         </div>
         {nextContact && nextContact.days !== null && (
-          <div className="mt-2.5 flex flex-wrap items-center gap-1.5 rounded-[6px] bg-[var(--app-surface-solid)] px-3 py-2.5">
-            <span className="mr-1 text-xs font-light text-[var(--app-text-secondary)]">Quando falar de novo?</span>
-            <div role="radiogroup" aria-label="Quando falar de novo?" className="flex flex-wrap gap-1.5">
-              {NEXT_CONTACT_OPTIONS.map((option) => (
-                <button key={option.days} type="button" role="radio" aria-checked={nextContact.days === option.days} disabled={disabled} onClick={() => nextContact.onChange(option.days)} className={chip(nextContact.days === option.days)}>
-                  {option.label}
+          <div className="mt-2.5 flex flex-col gap-2 rounded-[6px] bg-[var(--app-surface-solid)] px-3 py-2.5">
+            <div className="flex flex-wrap items-center gap-1.5">
+              <span className="mr-1 text-[10px] font-light text-[var(--app-text-tertiary)]">Quando falar de novo?</span>
+              <div role="radiogroup" aria-label="Quando falar de novo?" className="flex flex-wrap items-center gap-1.5">
+                {NEXT_CONTACT_OPTIONS.map((option) => (
+                  <button key={option.days} type="button" role="radio" aria-checked={!customActive && nextContact.days === option.days} disabled={disabled} onClick={() => { setCustomDate(false); nextContact.onChange(option.days); }} className={chip(!customActive && nextContact.days === option.days)}>
+                    {option.label}
+                  </button>
+                ))}
+                <button type="button" role="radio" aria-checked={customActive} disabled={disabled} onClick={() => setCustomDate(true)} className={chip(customActive)}>
+                  Personalizado
                 </button>
-              ))}
+                {customActive && (
+                  <input
+                    type="date"
+                    aria-label="Data do próximo contato"
+                    value={dayFromToday(now, nextContact.days)}
+                    min={dayFromToday(now, 1)}
+                    disabled={disabled}
+                    onChange={(event) => { const days = daysUntil(now, event.target.value); if (days !== null) nextContact.onChange(days); }}
+                    className={cn('min-w-0 rounded-[6px] border-0 bg-[var(--app-surface-soft)] px-2 font-light text-[var(--app-text-primary)] outline-none focus-visible:ring-1 focus-visible:ring-primary/50', mobile ? 'h-10 text-base' : 'h-6 text-xs')}
+                  />
+                )}
+              </div>
             </div>
-            <span className="mt-1 basis-full text-xs font-light text-[var(--app-text-tertiary)]">
-              Ao registrar, a Agenda abre nessa data para você confirmar o horário. Assim ninguém esquece de voltar para {feedback.leadFirstName}.
+            <div className="flex flex-wrap items-center gap-1.5">
+              <span className="mr-1 text-[10px] font-light text-[var(--app-text-tertiary)]">Como vai ser o contato?</span>
+              <div role="radiogroup" aria-label="Como vai ser o contato?" className="flex flex-wrap gap-1.5">
+                {NEXT_CONTACT_TYPES.map((type) => (
+                  <button key={type.id} type="button" role="radio" aria-checked={nextContact.type === type.id} disabled={disabled} onClick={() => nextContact.onTypeChange(type.id)} className={chip(nextContact.type === type.id)}>
+                    {type.label}
+                  </button>
+                ))}
+              </div>
+            </div>
+            <span className="text-[10px] font-light leading-[14px] text-[var(--app-text-tertiary)]">
+              Ao registrar, o contato já fica na Agenda para esse dia, às 09:00. Assim ninguém esquece de voltar para {feedback.leadFirstName}.
             </span>
           </div>
         )}

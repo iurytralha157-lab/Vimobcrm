@@ -39,6 +39,22 @@ func AnySQL(expressions []string, placeholder string) string {
 	return "(" + strings.Join(clauses, " or ") + ")"
 }
 
+// LeadCustomFieldsSQL matches placeholder against every custom field value of
+// the lead (plate, brand, model and any other field the organization created).
+// Separators are ignored on both sides, so "ABC1D23" finds "ABC-1D23". It
+// binds no extra argument: placeholder is the text pattern already bound for
+// the name search. Only source-controlled SQL may be passed as leadAlias.
+func LeadCustomFieldsSQL(leadAlias string, normalize func(string) string, placeholder string) string {
+	return fmt.Sprintf(`exists (
+			select 1
+			from private.lead_custom_field_values lead_custom
+			cross join lateral jsonb_each_text(lead_custom.field_values) as custom_field(field_key, field_value)
+			where lead_custom.lead_id = %[1]s.id
+			  and lead_custom.organization_id = %[1]s.organization_id
+			  and translate(%[2]s, '-./ ', '') like translate(%[3]s, '-./ ', '')
+		)`, leadAlias, normalize("custom_field.field_value"), placeholder)
+}
+
 // PipelineTrim uses ECMAScript WhiteSpace/LineTerminator characters, including
 // BOM but not U+0085. Other domains keep their existing trim semantics.
 func PipelineTrim(value string) string {

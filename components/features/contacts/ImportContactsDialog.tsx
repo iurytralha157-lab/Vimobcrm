@@ -3,12 +3,11 @@ import { useQueryClient } from '@tanstack/react-query';
 import {
   Dialog,
   DialogContent,
-  DialogDescription,
-  DialogHeader,
-  DialogTitle,
 } from '@/components/ui/dialog';
 import { FormWizardLayout } from '@/components/shared/forms/FormWizardLayout';
-import { FORM_WIZARD_DIALOG_CLASS_NAME, FORM_WIZARD_PRIMARY_BUTTON_CLASS_NAME, FORM_WIZARD_SECONDARY_BUTTON_CLASS_NAME } from '@/config/form-wizard';
+import { EditorSection } from '@/components/shared/forms/EditorSection';
+import { FORM_WIZARD_DIALOG_CLASS_NAME } from '@/config/form-wizard';
+import { ContactTransferHeader, TRANSFER_CONTROL, TRANSFER_HINT, TRANSFER_INPUT, TRANSFER_LABEL, TRANSFER_PRIMARY_BUTTON, TRANSFER_ROW, TRANSFER_SECONDARY_BUTTON, TRANSFER_SMALL_BUTTON } from '@/components/features/contacts/contact-transfer-ui';
 import { ContactImportPreview } from '@/components/features/contacts/ContactImportPreview';
 import { Button } from '@/components/ui/button';
 import {
@@ -22,6 +21,7 @@ import { Label } from '@/components/ui/label';
 import { Input } from '@/components/ui/input';
 import { Switch } from '@/components/ui/switch';
 import {
+  Check,
   Upload,
   Download,
   FileSpreadsheet,
@@ -963,23 +963,12 @@ export function ImportContactsDialog({ open, onOpenChange }: ImportContactsDialo
         onEscapeKeyDown={(event) => { if (isImporting) event.preventDefault(); }}
         onInteractOutside={(event) => { if (isImporting) event.preventDefault(); }}
       >
-        <div className="bg-[var(--app-surface-solid)] p-4 pr-12">
-          <DialogHeader className="space-y-1">
-            <DialogTitle className="flex items-center gap-2.5 text-[14px] font-medium">
-              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[6px] bg-[var(--app-surface-soft)]">
-                <Upload className="h-4 w-4" />
-              </span>
-              Importar contatos/leads
-            </DialogTitle>
-            <DialogDescription className="sr-only">
-              Envie uma planilha para importar contatos e acompanhe o processamento.
-            </DialogDescription>
-          </DialogHeader>
-        </div>
+        <ContactTransferHeader icon={Upload} title="Importar contatos/leads" subtitle="Envie uma planilha e acompanhe o processamento" />
 
         <FormWizardLayout
           className={styles.wizard}
           stepsPlacement="top"
+          showNews={false}
           contentClassName={isFileStep ? styles.fileContent : undefined}
           newsButtonClassName={styles.newsButton}
           steps={[
@@ -1003,19 +992,19 @@ export function ImportContactsDialog({ open, onOpenChange }: ImportContactsDialo
               ? { mode: 'automatic', explicitQueue: selectedRoundRobin !== 'automatic', queueName: activeRoundRobins.find((queue) => queue.id === selectedRoundRobin)?.name, issue: selectedQueueIssue }
               : { mode: 'manual', selected: selectedAssignee !== 'none', name: users.find((user) => user.id === selectedAssignee)?.name }}
           />}
-          footer={importResult ? <Button type="button" className={cn(FORM_WIZARD_PRIMARY_BUTTON_CLASS_NAME, styles.primaryButton)} onClick={() => handleClose(false)}>Concluir</Button> : <>
-            <Button type="button" className={FORM_WIZARD_SECONDARY_BUTTON_CLASS_NAME} disabled={isImporting} onClick={() => {
+          footer={importResult ? <Button type="button" className={TRANSFER_PRIMARY_BUTTON} onClick={() => handleClose(false)}>Concluir</Button> : <>
+            <Button type="button" className={TRANSFER_SECONDARY_BUTTON} disabled={isImporting} onClick={() => {
               const steps = ['file', 'destination', 'assignment', 'review'];
               const index = steps.indexOf(activeStep);
               if (index <= 0) handleClose(false); else setActiveStep(steps[index - 1]);
             }}>{activeStep === 'file' ? 'Cancelar' : 'Voltar'}</Button>
-            {activeStep !== 'review' ? <Button type="button" className={cn(FORM_WIZARD_PRIMARY_BUTTON_CLASS_NAME, styles.primaryButton)}
+            {activeStep !== 'review' ? <Button type="button" className={TRANSFER_PRIMARY_BUTTON}
               disabled={isImporting || isParsing || (activeStep === 'file' && (!file || parsedData.length === 0)) || (activeStep === 'destination' && (!selectedPipeline || isLoadingStages)) || (activeStep === 'assignment' && Boolean(selectedQueueIssue))}
               onClick={() => { const steps = ['file', 'destination', 'assignment', 'review']; setActiveStep(steps[steps.indexOf(activeStep) + 1]); }}
-            >Avançar</Button> : <Button type="button" className={cn(FORM_WIZARD_PRIMARY_BUTTON_CLASS_NAME, styles.primaryButton)}
+            >Avançar</Button> : <Button type="button" className={TRANSFER_PRIMARY_BUTTON}
               onClick={() => { void handleImport(); }}
               disabled={!file || !selectedPipeline || parsedData.length === 0 || isParsing || isLoadingStages || isImporting || cataloguesPending || cataloguesFailed || Boolean(selectedQueueIssue)}
-            >{isImporting ? <><Loader2 className="mr-2 h-4 w-4 animate-spin" />{importPhase === 'preparing' ? 'Preparando linhas...' : 'Importando...'}</> : `Iniciar importação (${formatPtBRNumber(parsedData.length)})`}</Button>}
+            >{isImporting ? <><Loader2 className="mr-2 h-4 w-4 animate-spin" />{importPhase === 'preparing' ? 'Preparando linhas...' : 'Importando...'}</> : <><Check className="h-3.5 w-3.5" strokeWidth={1.6} aria-hidden="true" />{`Iniciar importação (${formatPtBRNumber(parsedData.length)})`}</>}</Button>}
           </>}
         >
         <div id={`${wizardId}-panel`} role="tabpanel" aria-labelledby={`${wizardId}-tab-${importResult ? 'result' : activeStep}`} className={isFileStep ? styles.filePanel : undefined}>
@@ -1280,7 +1269,7 @@ export function ImportContactsDialog({ open, onOpenChange }: ImportContactsDialo
                       {isParsing ? <Loader2 className="h-4 w-4 animate-spin" /> : <FileSpreadsheet className="h-4 w-4" />}
                     </div>
                     <div>
-                      <p className="mx-auto max-w-[300px] truncate text-[14px] font-medium text-[var(--app-text-primary)]">{file.name}</p>
+                      <p className="mx-auto max-w-[300px] truncate text-[13px] font-normal text-[var(--app-text-primary)]">{file.name}</p>
                       <p className="mt-1 text-[12px] font-light text-primary">
                         {isParsing
                           ? 'Lendo e validando a planilha...'
@@ -1291,7 +1280,7 @@ export function ImportContactsDialog({ open, onOpenChange }: ImportContactsDialo
                       type="button"
                       variant="secondary"
                       size="sm"
-                      className="mt-2 h-8 rounded-[6px] border-0 bg-[var(--app-surface-solid)] px-3 text-[11px] font-light shadow-none hover:bg-[var(--app-surface-hover)]"
+                      className={cn(TRANSFER_SMALL_BUTTON, 'mt-2')}
                       onClick={() => fileInputRef.current?.click()}
                       disabled={isParsing || isImporting}
                     >
@@ -1304,14 +1293,14 @@ export function ImportContactsDialog({ open, onOpenChange }: ImportContactsDialo
                       <Upload className="h-4 w-4" />
                     </div>
                     <div>
-                      <p className="text-[14px] font-medium text-[var(--app-text-primary)]">Arraste sua planilha aqui</p>
+                      <p className="text-[13px] font-normal text-[var(--app-text-primary)]">Arraste sua planilha aqui</p>
                       <p className="mt-1 text-[12px] font-light text-[var(--app-text-tertiary)]">Compatível com Excel (.xlsx) e CSV</p>
                     </div>
                     <Button
                       type="button"
                       variant="secondary"
                       size="sm"
-                      className="mt-2 h-8 rounded-[6px] border-0 bg-[var(--app-surface-solid)] px-3 text-[11px] font-light shadow-none hover:bg-[var(--app-surface-hover)]"
+                      className={cn(TRANSFER_SMALL_BUTTON, 'mt-2')}
                       onClick={() => fileInputRef.current?.click()}
                       disabled={isImporting}
                     >
@@ -1321,15 +1310,17 @@ export function ImportContactsDialog({ open, onOpenChange }: ImportContactsDialo
                 )}
               </div>
 
-              <div hidden={activeStep !== 'destination'} className={activeStep === 'destination' ? 'grid grid-cols-1 gap-3 md:grid-cols-2' : 'hidden'}>
+              <div hidden={activeStep !== 'destination'} className={activeStep === 'destination' ? undefined : 'hidden'}>
+              <EditorSection icon={Upload} title="Destino e origem" description="Usados quando a planilha não informa o funil ou a origem">
+              <div className="grid grid-cols-1 gap-[10px] md:grid-cols-2">
                 {/* Pipeline Selection */}
                 <div className="space-y-1.5">
-                  <Label className="flex items-center gap-2 text-[12px] font-light">
-                    <FileSpreadsheet className="h-4 w-4 text-primary" />
-                    Pipeline Padrão
+                  <Label className={cn('flex items-center gap-1.5', TRANSFER_LABEL)}>
+                    <FileSpreadsheet className="h-3.5 w-3.5 text-primary" />
+                    Pipeline padrão
                   </Label>
                   <Select value={selectedPipeline} onValueChange={setSelectedPipeline} disabled={isImporting}>
-                    <SelectTrigger aria-label="Pipeline padrão da importação" className="h-9 rounded-[6px] border-0 bg-[var(--app-surface-soft)] text-[12px] font-light shadow-none">
+                    <SelectTrigger aria-label="Pipeline padrão da importação" className={TRANSFER_CONTROL}>
                       <SelectValue placeholder="Selecione o funil de destino" />
                     </SelectTrigger>
                     <SelectContent>
@@ -1338,23 +1329,23 @@ export function ImportContactsDialog({ open, onOpenChange }: ImportContactsDialo
                       ))}
                     </SelectContent>
                   </Select>
-                  <p className="text-[11px] font-light leading-4 text-[var(--app-text-tertiary)]">
-                    * Se não houver pipeline na planilha, usaremos esta.
+                  <p className={TRANSFER_HINT}>
+                    Se não houver pipeline na planilha, usaremos esta.
                   </p>
                 </div>
 
                 {/* Source Selection */}
                 <div className="space-y-1.5">
-                  <Label className="flex items-center gap-2 text-[12px] font-light">
-                    <Upload className="h-4 w-4 text-primary" />
-                    Origem Padrão
+                  <Label className={cn('flex items-center gap-1.5', TRANSFER_LABEL)}>
+                    <Upload className="h-3.5 w-3.5 text-primary" />
+                    Origem padrão
                   </Label>
                   {showCustomSourceInput ? (
                     <div className="flex gap-2">
                       <Input
                         aria-label="Nome da origem personalizada"
                         placeholder="Nome da origem..."
-                        className="h-9 rounded-[6px] border-0 bg-[var(--app-surface-soft)] text-[12px] font-light shadow-none"
+                        className={TRANSFER_INPUT}
                         value={customSource}
                         onChange={(e) => setCustomSource(e.target.value)}
                         disabled={isImporting}
@@ -1363,7 +1354,7 @@ export function ImportContactsDialog({ open, onOpenChange }: ImportContactsDialo
                       <Button
                         variant="ghost"
                         size="sm"
-                        className="h-9 rounded-[6px] px-3 text-[11px] font-light"
+                        className={cn(TRANSFER_SMALL_BUTTON, 'h-[34px] max-md:h-11')}
                         disabled={isImporting}
                         onClick={() => {
                           setShowCustomSourceInput(false);
@@ -1382,7 +1373,7 @@ export function ImportContactsDialog({ open, onOpenChange }: ImportContactsDialo
                         setSelectedSource(val);
                       }
                     }}>
-                      <SelectTrigger aria-label="Origem padrão da importação" className="h-9 rounded-[6px] border-0 bg-[var(--app-surface-soft)] text-[12px] font-light shadow-none">
+                      <SelectTrigger aria-label="Origem padrão da importação" className={TRANSFER_CONTROL}>
                         <SelectValue placeholder="Origem dos contatos" />
                       </SelectTrigger>
                       <SelectContent>
@@ -1394,19 +1385,22 @@ export function ImportContactsDialog({ open, onOpenChange }: ImportContactsDialo
                   )}
                 </div>
               </div>
+              </EditorSection>
+              </div>
 
               {/* Attribution Selection */}
               <div hidden={activeStep !== 'assignment'}>
+              <EditorSection icon={Users} title="Atribuição" description="Quem recebe os contatos importados">
               {canAssignImportedLeads ? (
-                <div className="space-y-3 pt-1">
-                  <div className="flex items-center justify-between rounded-[6px] bg-[var(--app-surface-soft)] p-2.5">
+                <div className="space-y-[10px]">
+                  <div className={cn(TRANSFER_ROW, 'justify-between')}>
                     <div className="flex items-center gap-3">
-                      <div className="flex h-8 w-8 items-center justify-center rounded-[6px] bg-primary/50 text-primary-foreground">
+                      <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-[6px] bg-primary/50 text-white">
                         <Users className="h-3.5 w-3.5" />
                       </div>
                       <div className="space-y-0.5">
-                        <p className="text-[13px] font-medium text-[var(--app-text-primary)]">Distribuição automática</p>
-                        <p className="text-[11px] font-light text-[var(--app-text-tertiary)]">Aplicar filas, regras, disponibilidade e horários configurados</p>
+                        <p className="text-[12px] font-normal text-[var(--app-text-primary)]">Distribuição automática</p>
+                        <p className={TRANSFER_HINT}>Aplicar filas, regras, disponibilidade e horários configurados</p>
                       </div>
                     </div>
                     <Switch
@@ -1423,13 +1417,13 @@ export function ImportContactsDialog({ open, onOpenChange }: ImportContactsDialo
 
                   {isAutoDistribute ? (
                     <div className="space-y-1.5 animate-in fade-in slide-in-from-top-2 duration-300">
-                      <Label className="text-[11px] font-light">Destino da distribuição</Label>
+                      <Label className={TRANSFER_LABEL}>Destino da distribuição</Label>
                       <Select
                         value={selectedRoundRobin}
                         onValueChange={setSelectedRoundRobin}
                         disabled={isImporting || isLoadingRoundRobins}
                       >
-                        <SelectTrigger aria-label="Fila para distribuição automática" className="h-9 rounded-[6px] border-0 bg-[var(--app-surface-soft)] text-[12px] font-light shadow-none">
+                        <SelectTrigger aria-label="Fila para distribuição automática" className={TRANSFER_CONTROL}>
                           <SelectValue placeholder="Selecione a fila" />
                         </SelectTrigger>
                         <SelectContent>
@@ -1466,12 +1460,12 @@ export function ImportContactsDialog({ open, onOpenChange }: ImportContactsDialo
                     </div>
                   ) : (
                     <div className="space-y-1.5">
-                      <Label className="flex items-center gap-2 text-[12px] font-light">
-                        <UserIcon className="h-4 w-4 text-primary" />
+                      <Label className={cn('flex items-center gap-1.5', TRANSFER_LABEL)}>
+                        <UserIcon className="h-3.5 w-3.5 text-primary" />
                         Responsável único
                       </Label>
                       <Select value={selectedAssignee} onValueChange={setSelectedAssignee} disabled={isImporting}>
-                        <SelectTrigger aria-label="Responsável único da importação" className="h-9 rounded-[6px] border-0 bg-[var(--app-surface-soft)] text-[12px] font-light shadow-none">
+                        <SelectTrigger aria-label="Responsável único da importação" className={TRANSFER_CONTROL}>
                           <SelectValue placeholder="Nenhum responsável definido" />
                         </SelectTrigger>
                         <SelectContent>
@@ -1485,31 +1479,32 @@ export function ImportContactsDialog({ open, onOpenChange }: ImportContactsDialo
                   )}
                 </div>
               ) : (
-                <div className="flex items-center gap-3 rounded-[6px] bg-[var(--app-surface-soft)] p-2.5">
-                  <div className="flex h-8 w-8 items-center justify-center rounded-[6px] bg-primary/50 text-primary-foreground">
+                <div className={TRANSFER_ROW}>
+                  <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-[6px] bg-primary/50 text-white">
                     <UserIcon className="h-3.5 w-3.5" />
                   </div>
                   <div className="space-y-0.5">
-                    <p className="text-[13px] font-medium text-[var(--app-text-primary)]">Atribuição protegida</p>
-                    <p className="text-[11px] font-light text-[var(--app-text-tertiary)]">
+                    <p className="text-[12px] font-normal text-[var(--app-text-primary)]">Atribuição protegida</p>
+                    <p className={TRANSFER_HINT}>
                       Os contatos serão atribuídos a você conforme suas permissões.
                     </p>
                   </div>
                 </div>
               )}
+              </EditorSection>
               </div>
 
-              {activeStep === 'review' && <section className="space-y-4 text-[12px] font-light" aria-label="Revisar importação">
-                <h2 className="text-[14px] font-normal">Revisar importação</h2>
-                <dl className="space-y-3 rounded-[8px] bg-[var(--app-surface-soft)] p-4">
+              {activeStep === 'review' && <EditorSection icon={CheckCircle2} title="Revisar importação" description="Confira antes de iniciar">
+                <section className="space-y-[10px] text-[12px] font-light" aria-label="Revisar importação">
+                <dl className="space-y-2 rounded-[6px] bg-[var(--app-surface-solid)] px-[11px] py-2.5 [&_dt]:text-[11px]">
                   <div><dt className="text-[var(--app-text-tertiary)]">Arquivo</dt><dd className="break-words">{file?.name || 'Não selecionado'}</dd></div>
                   <div><dt className="text-[var(--app-text-tertiary)]">Linhas encontradas</dt><dd>{formatPtBRNumber(parsedData.length)}</dd></div>
                   <div><dt className="text-[var(--app-text-tertiary)]">Pipeline padrão</dt><dd>{pipelines.find((pipeline) => pipeline.id === selectedPipeline)?.name || 'Não selecionada'}</dd></div>
                   <div><dt className="text-[var(--app-text-tertiary)]">Origem padrão</dt><dd>{selectedSource === 'custom' ? customSource || 'Não informada' : sourceOptions.find((source) => source.value === selectedSource)?.label || selectedSource}</dd></div>
                 </dl>
-                <p className="text-[var(--app-text-secondary)]">A amostra ao lado verifica apenas o nome e o formato dos contatos. Cada linha ainda terá seu destino, responsável, tags e permissões validados ao importar.</p>
-                <p className="text-[var(--app-text-tertiary)]">O processamento pode criar contatos, registrar reentradas e criar tags permitidas. O resultado mostrará também falhas e atribuições pendentes.</p>
-              </section>}
+                <p className={TRANSFER_HINT}>A amostra ao lado verifica apenas o nome e o formato dos contatos. Cada linha ainda terá seu destino, responsável, tags e permissões validados ao importar.</p>
+                <p className={TRANSFER_HINT}>O processamento pode criar contatos, registrar reentradas e criar tags permitidas. O resultado mostrará também falhas e atribuições pendentes.</p>
+              </section></EditorSection>}
 
               {/* Sample Download Card */}
               <div hidden={activeStep !== 'file'} className={cn("group relative overflow-hidden rounded-[6px] bg-[var(--app-surface-soft)] p-3", styles.sampleCard)}>
@@ -1517,7 +1512,7 @@ export function ImportContactsDialog({ open, onOpenChange }: ImportContactsDialo
                   <div className="min-w-0 flex-1 space-y-1">
                     <div className="flex items-center gap-2">
                       <TagIcon className="h-4 w-4 shrink-0 text-primary" />
-                      <p className="min-w-0 break-words text-[12px] font-medium text-primary">Baixe nosso novo modelo</p>
+                      <p className="min-w-0 break-words text-[12px] font-normal text-primary">Baixe nosso novo modelo</p>
                     </div>
                     <p className="text-[11px] font-light leading-4 text-[var(--app-text-tertiary)]">
                       Use telefone internacional (+DDI e número). Também aceita tags, status, pipeline, estágio, origem e responsável.

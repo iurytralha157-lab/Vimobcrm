@@ -40,13 +40,13 @@ export function LeadNextActionCard({ state, isLoading, error, canOperate, isComp
   const next = pickNextCadenceTask(state);
   const summary = state?.summary;
   const header = (
-    <div className="mb-2 flex flex-wrap items-center gap-2">
+    <div className="mb-1.5 flex flex-wrap items-center gap-2">
       <span className="text-[10px]! font-normal uppercase tracking-[0.06em] text-[var(--app-text-tertiary)]">Próxima ação</span>
       {state?.cadence_enabled && state.enrollment && (
-        <span className="text-[11px] font-light text-[var(--app-text-tertiary)]">· Cadência {state.stage_name} · {summary?.completed ?? 0}/{summary?.total ?? 0}</span>
+        <span className="text-[10px] font-light text-[var(--app-text-tertiary)]">· Cadência {state.stage_name} · {summary?.completed ?? 0}/{summary?.total ?? 0}</span>
       )}
       {Boolean(summary?.overdue) && (
-        <button type="button" onClick={onOpenCadence} className="ml-auto rounded-[6px] bg-red-500/10 px-2 py-0.5 text-[11px] font-light text-red-700 dark:text-red-300">
+        <button type="button" onClick={onOpenCadence} className="ml-auto rounded-[6px] bg-red-500/10 px-2 py-0.5 text-[10px] font-light text-red-700 dark:text-red-300">
           {summary!.overdue} {summary!.overdue === 1 ? 'atrasada' : 'atrasadas'} ›
         </button>
       )}
@@ -58,14 +58,14 @@ export function LeadNextActionCard({ state, isLoading, error, canOperate, isComp
   else if (error && !state) body = (
     <div className="flex items-center gap-2 text-xs font-light text-[var(--app-text-secondary)]">
       Não foi possível carregar a cadência.
-      <button type="button" onClick={onRetry} className="rounded-[6px] bg-[var(--app-surface-solid)] px-2.5 py-1 text-xs font-extralight! hover:text-primary">Tentar de novo</button>
+      <button type="button" onClick={onRetry} className="rounded-[6px] bg-primary/50 px-2.5 py-1 text-xs font-light !text-white hover:bg-primary">Tentar de novo</button>
     </div>
   );
   else if (!state?.cadence_enabled || !state.enrollment) body = <p className="text-xs font-light text-[var(--app-text-tertiary)]">Esta etapa não exige cadência.</p>;
   else if (!next) body = (
     <div className="flex items-center gap-2 text-xs font-light text-[var(--app-text-secondary)]">
       Cadência concluída nesta etapa.
-      <button type="button" onClick={onOpenCadence} className="rounded-[6px] bg-[var(--app-surface-solid)] px-2.5 py-1 text-xs font-extralight! hover:text-primary">Ver cadência</button>
+      <button type="button" onClick={onOpenCadence} className="rounded-[6px] bg-primary/50 px-2.5 py-1 text-xs font-light !text-white hover:bg-primary">Ver cadência</button>
     </div>
   );
   else {
@@ -75,29 +75,31 @@ export function LeadNextActionCard({ state, isLoading, error, canOperate, isComp
     const overdue = Boolean(task.due_at && Date.parse(task.due_at) < now);
     const following = ordered.slice(index + 1).find((item) => item.status === 'pending');
     const followingDue = following ? formatDue(following.due_at) : null;
-    const button = cn('rounded-[6px] px-3 text-xs', mobile ? 'h-10' : 'h-7');
+    const button = cn('rounded-[6px] px-3 text-xs', mobile ? 'h-9 flex-1' : 'h-7');
     body = (
       <>
-        <div className="flex flex-wrap items-center gap-2.5 rounded-[8px] bg-[var(--app-surface-solid)] p-2.5">
-          <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-[6px] bg-primary text-white"><Icon strokeWidth={1.5} className="h-3.5 w-3.5" /></span>
+        <div className="flex flex-wrap items-center gap-2.5 rounded-[8px] bg-[var(--app-surface-solid)] px-2.5 py-1.5">
+          <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-[6px] bg-primary/50 text-white"><Icon strokeWidth={1.5} className="h-3.5 w-3.5" /></span>
           <div className="min-w-[160px] flex-1">
-            <p className="text-[13px] font-normal">{task.title}</p>
-            <p className={cn('mt-0.5 text-[11px] font-light', overdue ? 'text-red-700 dark:text-red-300' : 'text-[var(--app-text-tertiary)]')}>
+            <p className="text-[13px] font-normal leading-[17px]">{task.title}</p>
+            <p className={cn('text-[10px] font-light leading-[14px]', overdue ? 'text-red-700 dark:text-red-300' : 'text-[var(--app-text-tertiary)]')}>
               {TASK_LABELS[task.type]}{due && ` · ${overdue ? 'venceu' : 'até'} ${due}`}{task.is_required && ' · Obrigatória'}
             </p>
           </div>
-          <button type="button" onClick={onOpenCadence} className={cn(button, 'bg-[var(--app-surface-soft)] font-extralight! hover:bg-[var(--app-surface-hover)]')}>Ver cadência</button>
-          {canOperate && state.deal_status === 'open' && (
-            <button type="button" disabled={isCompleting} onClick={() => onComplete(task)} className={cn(button, 'bg-primary font-light text-primary-foreground hover:bg-primary/90 disabled:opacity-60')}>Concluir</button>
-          )}
+          <div className={mobile ? 'flex w-full gap-2' : 'contents'}>
+            <button type="button" onClick={onOpenCadence} className={cn(button, 'bg-primary/50 font-light !text-white hover:bg-primary')}>Ver cadência</button>
+            {canOperate && state.deal_status === 'open' && (
+              <button type="button" disabled={isCompleting} onClick={() => onComplete(task)} className={cn(button, 'bg-primary font-light text-primary-foreground hover:bg-primary/90 disabled:opacity-60')}>Concluir</button>
+            )}
+          </div>
         </div>
-        <div className="mt-2.5 flex gap-1" aria-label={`Passo ${index + 1} de ${ordered.length}`}>
+        <div className="mt-2 flex gap-1" aria-label={`Passo ${index + 1} de ${ordered.length}`}>
           {ordered.map((item, position) => (
             <span key={item.id} className={cn('h-1 flex-1 rounded-full', position === index ? 'bg-primary' : isDone(item) ? 'bg-primary/50' : 'bg-[var(--app-surface-hover)]')} />
           ))}
         </div>
         {following && (
-          <p className="mt-1.5 text-[11px] font-light text-[var(--app-text-tertiary)]">
+          <p className="mt-1 text-[10px] font-light leading-[14px] text-[var(--app-text-tertiary)]">
             Depois: {following.title} ({TASK_LABELS[following.type].toLowerCase()}){followingDue && ` · até ${followingDue}`}
           </p>
         )}
@@ -106,7 +108,7 @@ export function LeadNextActionCard({ state, isLoading, error, canOperate, isComp
   }
 
   return (
-    <section className="min-w-0 rounded-[8px] bg-[var(--app-surface-soft)] p-3">
+    <section className="min-w-0 rounded-[8px] bg-[var(--app-surface-soft)] p-2.5">
       {header}
       {body}
     </section>

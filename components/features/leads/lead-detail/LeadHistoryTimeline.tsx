@@ -2,7 +2,8 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { ArrowLeftRight, ArrowRight, Calendar, Clock, FileText, Info, MessageCircle, Paperclip, Phone, Plus, RotateCw, Tag } from 'lucide-react';
 import type { UnifiedHistoryEvent } from '@/hooks/use-lead-history';
 import { cn } from '@/lib/utils';
-import { countHistoryCategories, groupHistoryByDay, HISTORY_CATEGORIES, HISTORY_CATEGORY_LABELS, historyCategoryOf, type HistoryCategory } from './history-categories';
+import { groupHistoryByDay, HISTORY_CATEGORIES, HISTORY_CATEGORY_LABELS, historyCategoryOf, type HistoryCategory } from './history-categories';
+import { buildHistoryEntries } from './history-entries';
 
 const ICON = { strokeWidth: 1.5, className: 'h-3.5 w-3.5' } as const;
 
@@ -86,9 +87,15 @@ export function LeadHistoryTimeline({ events, loading, error, onRetry, hasOlder,
   const sticky = stickyInPanel && panelHeight !== null;
   const listScroll = sticky ? cn('min-h-0', stuck ? 'overflow-y-auto' : 'overflow-hidden') : '';
   const all = events ?? [];
-  const counts = countHistoryCategories(all);
-  const visible = category === 'tudo' ? all : all.filter((event) => historyCategoryOf(event) === category);
-  const groups = groupHistoryByDay(visible, now, 'oldest');
+  // What one person did at one moment is one row: the days are split first, then each day's
+  // events become entries (see history-entries).
+  const days = groupHistoryByDay(all, now, 'oldest').map((day) => ({ ...day, entries: buildHistoryEntries(day.events) }));
+  const counts = Object.fromEntries(HISTORY_CATEGORIES.map((item) => [item, 0])) as Record<HistoryCategory, number>;
+  for (const day of days) for (const entry of day.entries) { counts.tudo += 1; counts[entry.category] += 1; }
+  const groups = days
+    .map((day) => ({ ...day, entries: category === 'tudo' ? day.entries : day.entries.filter((entry) => entry.category === category) }))
+    .filter((day) => day.entries.length > 0);
+  const visible = groups.flatMap((day) => day.entries);
 
   let body: ReactNode;
   if (category === 'whatsapp') body = (
@@ -130,21 +137,40 @@ export function LeadHistoryTimeline({ events, loading, error, onRetry, hasOlder,
         <div key={group.key}>
           <p className="pb-1 pt-3 text-[10px] font-normal uppercase tracking-[0.06em] text-[var(--app-text-tertiary)]">{group.label}</p>
           <ul>
-            {group.events.map((event) => (
-              <li key={event.id} className="flex gap-2.5 py-1.5">
-                <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-[6px] bg-primary/50 text-white">{eventIcon(event)}</span>
-                <div className="min-w-0 flex-1">
-                  <p className="break-words text-xs font-normal">{event.label}</p>
-                  {event.content && event.content !== event.label && (
-                    <p className="mt-0.5 whitespace-pre-wrap break-words text-[11px] font-light text-[var(--app-text-secondary)]">{event.content}</p>
-                  )}
-                  <p className="mt-0.5 text-[11px] font-light text-[var(--app-text-tertiary)]">
-                    {clock(event.timestamp)}
-                    {event.isAutomation ? ' · Automação' : event.actor?.name ? ` · ${event.actor.name}` : ' · Sistema'}
-                  </p>
-                </div>
-              </li>
-            ))}
+            {group.entries.map((entry) => {
+              const event = entry.events[0];
+              const single = entry.lines.length === 1;
+              return (
+                <li key={entry.id} className="flex gap-2.5 py-1.5">
+                  <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-[6px] bg-primary/50 text-white">{eventIcon(event)}</span>
+                  <div className="min-w-0 flex-1">
+                    {single ? (
+                      <>
+                        <p className="break-words text-xs font-normal">{entry.lines[0].label}</p>
+                        {entry.lines[0].detail && (
+                          <p className="mt-0.5 whitespace-pre-wrap break-words text-[11px] font-light text-[var(--app-text-secondary)]">{entry.lines[0].detail}</p>
+                        )}
+                      </>
+                    ) : (
+                      <ul className="flex flex-col gap-0.5">
+                        {entry.lines.map((line) => (
+                          <li key={line.key} className="min-w-0">
+                            <p className="break-words text-xs font-normal">{line.label}</p>
+                            {line.detail && (
+                              <p className="whitespace-pre-wrap break-words text-[11px] font-light text-[var(--app-text-secondary)]">{line.detail}</p>
+                            )}
+                          </li>
+                        ))}
+                      </ul>
+                    )}
+                    <p className="mt-0.5 text-[11px] font-light text-[var(--app-text-tertiary)]">
+                      {clock(entry.timestamp)}
+                      {event.isAutomation ? ' · Automação' : event.actor?.name ? ` · ${event.actor.name}` : ' · Sistema'}
+                    </p>
+                  </div>
+                </li>
+              );
+            })}
           </ul>
         </div>
       ))}

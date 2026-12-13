@@ -2,7 +2,9 @@
 
 import { useId, useLayoutEffect, useMemo, useRef, useState, type MouseEvent } from 'react';
 import {
+  Check,
   CheckCircle2,
+  Download,
   FileSpreadsheet,
   FileText,
   Loader2,
@@ -15,14 +17,13 @@ import { Checkbox } from '@/components/ui/checkbox';
 import {
   Dialog,
   DialogContent,
-  DialogDescription,
-  DialogHeader,
-  DialogTitle,
 } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Progress } from '@/components/ui/progress';
 import { FormWizardLayout } from '@/components/shared/forms/FormWizardLayout';
-import { FORM_WIZARD_DIALOG_CLASS_NAME, FORM_WIZARD_PRIMARY_BUTTON_CLASS_NAME, FORM_WIZARD_SECONDARY_BUTTON_CLASS_NAME } from '@/config/form-wizard';
+import { EditorSection } from '@/components/shared/forms/EditorSection';
+import { FORM_WIZARD_DIALOG_CLASS_NAME } from '@/config/form-wizard';
+import { ContactTransferHeader, TRANSFER_HINT, TRANSFER_INPUT, TRANSFER_PRIMARY_BUTTON, TRANSFER_SECONDARY_BUTTON } from '@/components/features/contacts/contact-transfer-ui';
 import { ContactExportPreview } from '@/components/features/contacts/ContactExportPreview';
 import {
   CONTACT_EXPORT_COLUMN_GROUPS,
@@ -317,18 +318,11 @@ export function ExportContactsDialog({
           if (isExporting) event.preventDefault();
         }}
       >
-        <DialogHeader className="shrink-0 space-y-1 px-6 pb-4 pr-12 pt-5 text-left">
-          <DialogTitle className="text-[14px] font-normal">
-            Exportar contatos
-          </DialogTitle>
-          <DialogDescription className="sr-only">
-            Escolha o formato e somente as colunas que você precisa. Os filtros
-            atuais serão mantidos.
-          </DialogDescription>
-        </DialogHeader>
+        <ContactTransferHeader icon={Download} title="Exportar contatos" subtitle="Escolha o formato e os campos. Os filtros atuais são mantidos" />
 
         <FormWizardLayout
           stepsPlacement="top"
+          showNews={false}
           className={styles.wizard}
           newsButtonClassName={styles.newsButton}
           steps={[
@@ -341,7 +335,7 @@ export function ExportContactsDialog({
           asideTitle="Prévia do arquivo"
           aside={<ContactExportPreview format={format} columnKeys={selectedColumns} includeDynamicFields={includeDynamicFields} filters={filters} totalCount={totalCount} filterValues={filterValues} modelName={activePreset?.label || 'Personalizado'} />}
           footer={<>
-            <Button type="button" className={FORM_WIZARD_SECONDARY_BUTTON_CLASS_NAME}
+            <Button type="button" className={TRANSFER_SECONDARY_BUTTON}
               onClick={() => {
                 if (isExporting) cancelExport();
                 else if (activeStep === 'format' || preparedDownload) handleOpenChange(false);
@@ -349,18 +343,19 @@ export function ExportContactsDialog({
               }}
             >{isExporting ? 'Cancelar exportação' : activeStep === 'format' || preparedDownload ? 'Fechar' : 'Voltar'}</Button>
             {preparedDownload && activeStep === 'review' ? (
-              <Button asChild className={cn(FORM_WIZARD_PRIMARY_BUTTON_CLASS_NAME, styles.primaryButton)}>
+              <Button asChild className={TRANSFER_PRIMARY_BUTTON}>
                 <a href={preparedDownload.href} download={preparedDownload.filename} onClick={handleDownload}>Baixar arquivo</a>
               </Button>
-            ) : <Button type="button" className={cn(FORM_WIZARD_PRIMARY_BUTTON_CLASS_NAME, styles.primaryButton)}
+            ) : <Button type="button" className={TRANSFER_PRIMARY_BUTTON}
               disabled={isExporting || (activeStep !== 'format' && selectedColumns.size === 0) || totalCount === 0}
               onClick={() => { if (activeStep === 'review') void handleExport(); else setActiveStep(activeStep === 'format' ? 'columns' : 'review'); }}
-            >{isExporting && <Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" />}{activeStep !== 'review' ? 'Avançar' : 'Preparar arquivo'}</Button>}
+            >{isExporting ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : activeStep === 'review' && <Check className="h-3.5 w-3.5" strokeWidth={1.6} aria-hidden="true" />}{activeStep !== 'review' ? 'Avançar' : 'Preparar arquivo'}</Button>}
           </>}
         >
         <div id={`${wizardId}-panel`} role="tabpanel" aria-labelledby={`${wizardId}-tab-${activeStep}`} className="flex min-h-0 flex-col gap-3">
-          <div hidden={activeStep !== 'format'} className={cn('space-y-4', activeStep !== 'format' && 'hidden')}>
-          <div className="grid grid-cols-2 gap-2" aria-label="Formato do arquivo">
+          <div hidden={activeStep !== 'format'} className={cn(activeStep !== 'format' && 'hidden')}>
+          <EditorSection icon={FileSpreadsheet} title="Formato e modelo" description="Tipo de arquivo e conjunto de campos">
+          <div className="grid grid-cols-2 gap-[10px]" aria-label="Formato do arquivo">
             <button
               type="button"
               aria-pressed={format === 'xlsx'}
@@ -370,15 +365,15 @@ export function ExportContactsDialog({
                 setFormat('xlsx');
               }}
               className={cn(
-                'flex min-h-12 items-center gap-2 rounded-[6px] border px-3 py-2 text-left transition-colors disabled:cursor-not-allowed disabled:opacity-60',
+                'flex min-h-[42px] items-center gap-2 rounded-[6px] px-[11px] py-2 text-left transition-colors disabled:cursor-not-allowed',
                 format === 'xlsx'
-                  ? 'border-primary/50 bg-primary/50 text-white'
-                  : 'border-[var(--app-border)] bg-[var(--app-surface-soft)] text-[var(--app-text-secondary)] hover:bg-primary/50 hover:text-white',
+                  ? 'bg-primary/50 text-white'
+                  : 'bg-[var(--app-surface-solid)] text-[var(--app-text-secondary)] hover:text-[var(--app-text-primary)]',
               )}
             >
               <FileSpreadsheet className="h-4 w-4 shrink-0 text-current" />
               <span>
-                <span className="block text-[12px] font-medium">Excel (.xlsx)</span>
+                <span className="block text-[12px] font-normal">Excel (.xlsx)</span>
                 <span className="block text-[10px] font-light">Recomendado</span>
               </span>
             </button>
@@ -391,15 +386,15 @@ export function ExportContactsDialog({
                 setFormat('csv');
               }}
               className={cn(
-                'flex min-h-12 items-center gap-2 rounded-[6px] border px-3 py-2 text-left transition-colors disabled:cursor-not-allowed disabled:opacity-60',
+                'flex min-h-[42px] items-center gap-2 rounded-[6px] px-[11px] py-2 text-left transition-colors disabled:cursor-not-allowed',
                 format === 'csv'
-                  ? 'border-primary/50 bg-primary/50 text-white'
-                  : 'border-[var(--app-border)] bg-[var(--app-surface-soft)] text-[var(--app-text-secondary)] hover:bg-primary/50 hover:text-white',
+                  ? 'bg-primary/50 text-white'
+                  : 'bg-[var(--app-surface-solid)] text-[var(--app-text-secondary)] hover:text-[var(--app-text-primary)]',
               )}
             >
               <FileText className="h-4 w-4 shrink-0 text-current" />
               <span>
-                <span className="block text-[12px] font-medium">CSV (.csv)</span>
+                <span className="block text-[12px] font-normal">CSV (.csv)</span>
                 <span className="block text-[10px] font-light">Compatível com Excel</span>
               </span>
             </button>
@@ -418,7 +413,7 @@ export function ExportContactsDialog({
                 aria-pressed={activePreset?.key === preset.key}
                 disabled={isExporting}
                 onClick={() => applyPreset(preset.key)}
-                className={cn('h-8 rounded-[6px] px-2.5 text-[11px] font-light shadow-none', activePreset?.key === preset.key ? 'bg-primary/50 text-white hover:bg-primary/50 hover:text-white' : 'bg-[var(--app-surface-soft)] hover:bg-[var(--app-surface-hover)]')}
+                className={cn('h-7 rounded-[6px] px-2.5 text-[11px] font-light shadow-none', activePreset?.key === preset.key ? 'bg-primary/50 text-white hover:bg-primary/50 hover:text-white' : 'bg-[var(--app-surface-solid)] hover:bg-[var(--app-surface-hover)]')}
               >
                 {preset.label}
               </Button>
@@ -427,13 +422,11 @@ export function ExportContactsDialog({
               {selectedColumns.size} campos fixos
             </span>
           </div>
-
+          </EditorSection>
           </div>
-          <div hidden={activeStep !== 'columns'} className={cn('space-y-3', activeStep !== 'columns' && 'hidden')}>
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <h2 className="text-[12px] font-normal">Campos do arquivo</h2>
-            <p aria-live="polite" className="rounded-[4px] bg-[var(--app-surface-soft)] px-2 py-1 text-[10px] font-light text-[var(--app-text-secondary)]">{selectedColumns.size} de {CONTACT_EXPORT_COLUMN_OPTIONS.length} selecionados</p>
-          </div>
+          <div hidden={activeStep !== 'columns'} className={cn(activeStep !== 'columns' && 'hidden')}>
+          <EditorSection icon={Columns3} title="Campos do arquivo" description="Marque só o que você precisa"
+            actions={<p aria-live="polite" className="rounded-[6px] bg-[var(--app-surface-solid)] px-2 py-1 text-[10px] font-light text-[var(--app-text-secondary)]">{selectedColumns.size} de {CONTACT_EXPORT_COLUMN_OPTIONS.length} selecionados</p>}>
           <div className="relative">
             <Search
               className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[var(--app-text-tertiary)]"
@@ -445,14 +438,14 @@ export function ExportContactsDialog({
               onChange={(event) => setColumnSearch(event.target.value)}
               placeholder="Buscar campo"
               aria-label="Buscar coluna para exportar"
-              className="h-8 rounded-[6px] border-0 bg-[var(--app-surface-soft)] pl-8 text-[11px] font-light shadow-none focus-visible:ring-1 focus-visible:ring-primary/30"
+              className={cn(TRANSFER_INPUT, 'pl-8 focus-visible:ring-1 focus-visible:ring-primary/30')}
             />
           </div>
 
             <div className="space-y-2">
               {groupedColumns.map((group) => (
-                <details key={group.key} open={Boolean(normalizedColumnSearch) || group.key === 'essential'} className="rounded-[6px] bg-[var(--app-surface-soft)] p-3">
-                  <summary className="cursor-pointer text-[11px] font-normal">
+                <details key={group.key} open={Boolean(normalizedColumnSearch) || group.key === 'essential'} className="rounded-[6px] bg-[var(--app-surface-solid)] p-3">
+                  <summary className="cursor-pointer text-[12px] font-normal">
                     {group.label}
                     <span className="ml-2 inline-block text-[10px] font-light text-[var(--app-text-secondary)]">{CONTACT_EXPORT_COLUMN_OPTIONS.filter((column) => column.group === group.key && selectedColumns.has(column.key)).length} de {CONTACT_EXPORT_COLUMN_OPTIONS.filter((column) => column.group === group.key).length} selecionados</span>
                   </summary>
@@ -491,7 +484,7 @@ export function ExportContactsDialog({
               )}
             </div>
           {selectedColumns.size === 0 && <p role="alert" className="text-[11px] font-light text-destructive">Selecione ao menos um campo fixo para continuar.</p>}
-          <div className="rounded-[6px] bg-[var(--app-surface-soft)] p-3">
+          <div className="rounded-[6px] bg-[var(--app-surface-solid)] p-3">
           <label className="flex cursor-pointer items-start gap-2">
             <Checkbox
               checked={includeDynamicFields}
@@ -504,7 +497,7 @@ export function ExportContactsDialog({
               className="mt-0.5 h-3.5 w-3.5 shrink-0 rounded-[3px] data-[state=checked]:border-primary/50 data-[state=checked]:bg-primary/50 data-[state=checked]:text-white"
             />
             <span>
-              <span className="block text-[11px] font-medium text-[var(--app-text-primary)]">
+              <span className="block text-[12px] font-normal text-[var(--app-text-primary)]">
                 Expandir campos personalizados e metadados
               </span>
               <span className="block text-[10px] font-light leading-4 text-[var(--app-text-tertiary)]">
@@ -517,14 +510,14 @@ export function ExportContactsDialog({
             <p className="mt-2">Pode acrescentar muitas colunas ao relatório. Se exceder os limites, use as colunas JSON sem expansão ou reduza os filtros. Nenhum campo será cortado. A importação não restaura todos esses campos.</p>
           </details>
           </div>
+          </EditorSection>
           </div>
 
-          {activeStep === 'review' && <section className="space-y-4 text-[12px] font-light" aria-label="Revisar exportação">
-            <h2 className="text-[14px] font-normal">Revisar exportação</h2>
-            <p>{formatPtBRNumber(totalCount)} contato(s) nos filtros atuais · {format === 'xlsx' ? 'Excel' : 'CSV'} · {selectedColumns.size} coluna(s) selecionada(s).</p>
-            <p className="text-[var(--app-text-secondary)]">As colunas escolhidas aparecem na prévia. Os filtros atuais e as permissões de acesso serão mantidos ao carregar os contatos.</p>
-            {includeDynamicFields && <p className="text-[var(--app-text-tertiary)]">Campos personalizados e metadados podem acrescentar colunas ao arquivo.</p>}
-          </section>}
+          {activeStep === 'review' && <EditorSection icon={CheckCircle2} title="Revisar exportação" description="Confira antes de preparar o arquivo"><section className="space-y-[10px] text-[12px] font-light" aria-label="Revisar exportação">
+            <p className="rounded-[6px] bg-[var(--app-surface-solid)] px-[11px] py-2.5">{formatPtBRNumber(totalCount)} contato(s) nos filtros atuais · {format === 'xlsx' ? 'Excel' : 'CSV'} · {selectedColumns.size} coluna(s) selecionada(s).</p>
+            <p className={TRANSFER_HINT}>As colunas escolhidas aparecem na prévia. Os filtros atuais e as permissões de acesso serão mantidos ao carregar os contatos.</p>
+            {includeDynamicFields && <p className={TRANSFER_HINT}>Campos personalizados e metadados podem acrescentar colunas ao arquivo.</p>}
+          </section></EditorSection>}
 
           {(isExporting || completedCount !== null) && (
             <div

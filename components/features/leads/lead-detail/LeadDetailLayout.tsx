@@ -23,6 +23,8 @@ export type LeadDetailLayoutProps = {
     avatarUrl: string | null;
     /** Phone already formatted for display, or the e-mail when there is no phone. */
     contactLine: string | null;
+    /** E-mail, shown on the phone under the number (the computer lists it in "Dados do contato"). */
+    email?: string | null;
     badges: ReactNode;
     copyPhone: ReactNode;
   };
@@ -60,6 +62,9 @@ function Identity({ identity, mobile }: { identity: LeadDetailLayoutProps['ident
           {identity.badges}
         </div>
         {identity.contactLine && <p className="mt-0.5 truncate text-xs font-light text-[var(--app-text-secondary)]">{identity.contactLine}</p>}
+        {mobile && identity.email && identity.email !== identity.contactLine && (
+          <p className="truncate text-xs font-light text-[var(--app-text-tertiary)]">{identity.email}</p>
+        )}
       </div>
       {identity.copyPhone}
     </div>
@@ -137,8 +142,9 @@ export function DesktopLeadLayout(props: LeadDetailLayoutProps) {
         <aside key={props.scrollKey} className="lead-detail-v2-scroll min-h-0 space-y-2 overflow-y-auto">
           <section className="space-y-2 rounded-[8px] bg-[var(--app-surface-soft)] p-3">
             <Identity identity={props.identity} mobile={false} />
-            <Tiles tiles={props.tiles} mobile={false} />
+            {/* Computer: tags come right after the contact, before the funnel tiles. */}
             <div data-tour="lead-detail-tags">{props.tags}</div>
+            <Tiles tiles={props.tiles} mobile={false} />
             {props.status}
             {props.quickActions}
           </section>
@@ -161,22 +167,25 @@ export function MobileLeadLayout(props: LeadDetailLayoutProps) {
       {props.readNotice}
       <div key={props.scrollKey} className="lead-detail-v2-scroll min-h-0 flex-1 overflow-y-auto">
         <header className="space-y-2 px-3 pb-2 pt-2.5">
-          <div className="grid grid-cols-[minmax(0,1fr)_auto_auto] items-center gap-2">
-            {props.assignee}
-            {props.status}
+          {/* Phone order: stage + close, who it is, tags, funnel numbers, contact buttons, owner + status. */}
+          <div className="flex min-w-0 items-center gap-2">
+            <div className="min-w-0 flex-1">{props.stageNav}</div>
             {props.closeButton}
           </div>
           <Identity identity={props.identity} mobile />
-          {props.stageNav}
-          <Tiles tiles={props.tiles} mobile />
           <div data-tour="lead-detail-tags">{props.tags}</div>
+          <Tiles tiles={props.tiles} mobile />
           {props.quickActions}
+          <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2">
+            {props.assignee}
+            {props.status}
+          </div>
           {props.notice}
         </header>
         <div className="sticky top-0 z-10">
           <LeadDetailTabBar idPrefix={props.tabIdPrefix} tabs={props.tabs} active={props.activeTab} mobile onChange={props.onTabChange} />
           {props.tabActions && (
-            <div className="flex min-w-0 items-center justify-end gap-2 border-b border-[var(--app-border)] bg-[var(--app-surface-solid)] px-3 py-1.5">
+            <div className="flex min-w-0 items-center justify-end gap-2 border-b border-[var(--app-border)] bg-[var(--app-surface-solid)] px-3 py-2">
               {props.tabActions}
             </div>
           )}
