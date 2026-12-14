@@ -100,6 +100,16 @@ verdade: em dúvida, copie o que elas fazem.
   inventários:
   - `node scripts/audits/inventory-crm-surfaces.mjs --write`
   - `node scripts/audits/inventory-home-design-debt.mjs --write`
+  Rode um de cada vez, nessa ordem: o segundo usa o resultado do primeiro.
+- Antes de todo commit que vai para o GitHub, rode
+  `node scripts/qa/prepush-check.mjs`. Ele executa no computador as mesmas
+  etapas do job "Static release gates" (lidas do próprio workflow) e para na
+  primeira falha, mostrando o que quebrou. Só faça o commit quando terminar com
+  "Tudo certo". O `git push` também roda essa verificação sozinho (gancho
+  `pre-push`); não use `VIMOB_SKIP_PREPUSH=1` sem o dono pedir.
+- Mudou uma tela? Procure os testes que leem o código dela como texto
+  (`grep -rl "<NomeDoArquivo>" lib scripts components --include=*.test.*`) e
+  ajuste-os na mesma rodada.
 
 ### Comunicação
 
