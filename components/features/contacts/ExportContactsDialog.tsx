@@ -457,7 +457,7 @@ export function ExportContactsDialog({
                         <label
                           key={column.key}
                           htmlFor={checkboxId}
-                          className={cn('flex min-h-9 min-w-0 cursor-pointer items-start gap-2 rounded-[5px] px-2.5 py-2 text-[11px] font-light transition-colors', selectedColumns.has(column.key) ? 'bg-primary/50 text-white' : 'text-[var(--app-text-secondary)] hover:bg-[var(--app-surface-hover)]')}
+                          className={cn('flex min-h-9 min-w-0 cursor-pointer items-start gap-2 rounded-[5px] px-2.5 py-2 text-[11px] font-light transition-colors', selectedColumns.has(column.key) ? 'bg-primary/50 text-white' : 'bg-[var(--app-surface-soft)] text-[var(--app-text-secondary)] hover:bg-[var(--app-surface-hover)]')}
                         >
                           <Checkbox
                             id={checkboxId}

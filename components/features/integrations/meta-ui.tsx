@@ -10,6 +10,11 @@ import { cn } from "@/lib/utils";
 
 type IconType = ComponentType<{ className?: string }>;
 
+/** The pop-up's own close button as a 34px grey block, like the lead form. Goes on DialogContent. */
+export const META_DIALOG_CLOSE_CLASS = "[&>button.absolute]:right-4 [&>button.absolute]:top-3 [&>button.absolute]:flex [&>button.absolute]:h-[34px] [&>button.absolute]:w-[34px] [&>button.absolute]:items-center [&>button.absolute]:justify-center [&>button.absolute]:rounded-[6px] [&>button.absolute]:bg-[var(--app-surface-soft)] [&>button.absolute]:p-0 [&>button.absolute]:text-[var(--app-text-secondary)] [&>button.absolute]:opacity-100 [&>button.absolute]:hover:bg-[var(--app-surface-hover)]";
+/** Neutral chip (counters, "Novo"): grey instead of orange. */
+export const META_CHIP_CLASS = "shrink-0 rounded-[6px] border-0 bg-[var(--app-surface-solid)] text-[10px] font-normal text-[var(--app-text-secondary)]";
+
 export function MetaIconChip({ icon: Icon, size = "md" }: { icon: IconType; size?: "sm" | "md" | "lg" }) {
   return (
     <span
@@ -46,9 +51,9 @@ export function MetaSection({
       <div className="flex items-center gap-2.5">
         <MetaIconChip icon={icon} />
         <div className="min-w-0 flex-1">
-          <h3 className="text-[14px] font-normal leading-5 text-[var(--app-text-primary)]">{title}</h3>
+          <h3 className="text-[13px] font-normal leading-5 text-[var(--app-text-primary)]">{title}</h3>
           {description && (
-            <p className="text-[12px] font-light leading-4 text-[var(--app-text-tertiary)]">{description}</p>
+            <p className="text-[10px] font-light leading-[14px] text-[var(--app-text-tertiary)]">{description}</p>
           )}
         </div>
         {aside}
@@ -121,13 +126,12 @@ export function MetaStatTile({
   hint?: ReactNode;
   tone?: "default" | "good" | "warn";
 }) {
+  // Same card as the other settings pages: 10px label in caps, 15px number, 10px help. No icon chip.
+  void icon;
   return (
-    <div className="flex min-w-0 flex-col gap-1.5 rounded-[8px] bg-[var(--app-surface-soft)] p-3.5">
-      <div className="flex items-center gap-2">
-        <MetaIconChip icon={icon} size="sm" />
-        <p className="truncate text-[11px] font-normal uppercase tracking-[0.06em] text-[var(--app-text-tertiary)]">{label}</p>
-      </div>
-      <p className="flex min-w-0 items-center gap-2 truncate text-[22px] font-light leading-7 tabular-nums text-[var(--app-text-primary)]">
+    <div className="flex min-w-0 flex-col gap-0.5 rounded-[8px] bg-[var(--app-surface-soft)] px-3 py-2.5">
+      <p className="truncate text-[10px] font-normal uppercase tracking-[0.06em] text-[var(--app-text-tertiary)]">{label}</p>
+      <p className="flex min-w-0 items-center gap-1.5 truncate text-[15px] font-normal leading-5 tabular-nums text-[var(--app-text-primary)]">
         {tone !== "default" && (
           <span
             aria-hidden="true"
@@ -136,7 +140,7 @@ export function MetaStatTile({
         )}
         {value}
       </p>
-      {hint && <p className="truncate text-[12px] font-light text-[var(--app-text-tertiary)]">{hint}</p>}
+      {hint && <p className="truncate text-[10px] font-light text-[var(--app-text-tertiary)]">{hint}</p>}
     </div>
   );
 }

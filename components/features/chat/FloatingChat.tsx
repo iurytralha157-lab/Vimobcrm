@@ -40,6 +40,7 @@ import { getOwnWhatsAppStartNotice } from "@/lib/whatsapp-own-start";
 import { getWhatsAppMessageGrouping, isWhatsAppMessageBlockStart } from "@/lib/whatsapp-message-grouping";
 import { useCancelLeadExecutions, useLeadActiveAutomationExecutions } from "@/hooks/use-automations";
 import { ConversationAutomationAction } from "@/components/features/whatsapp/ConversationAutomationAction";
+import { QuickReplyLeadScope } from "@/components/features/whatsapp/quick-replies/QuickReplyLeadScope";
 import { useWhatsAppQueryScope } from "@/hooks/use-whatsapp-query-scope";
 import { useWhatsAppLeadActivityRealtime } from "@/hooks/whatsapp/use-whatsapp-lead-activity-realtime";
 import { projectWhatsAppCanonicalConversationPreview } from "@/lib/whatsapp-canonical-conversation-preview";
@@ -1845,7 +1846,9 @@ export function FloatingChat() {
     const composerUnavailableReason = canOperateWhatsApp
       ? localReadOnly ? "read_only" : sessionsFailed ? "sessions_failed" : undefined : undefined;
     const replaceHumanComposer = Boolean((ownStartNotice && !ownStartNotice.preserveComposer) || composerUnavailableReason);
-    const automationAction = activeLeadId && canStartActiveConversationAutomation && (
+    // WhatsApp desconectado: não há como iniciar automação; parar uma ativa continua possível.
+    const automationAction = activeLeadId && canStartActiveConversationAutomation
+      && (ownStartNotice?.kind !== "connect" || Boolean(activeLeadAutomations.data?.length)) && (
       <ConversationAutomationAction
         loading={activeLeadAutomations.isPending} unavailable={activeLeadAutomations.isError}
         active={Boolean(activeLeadAutomations.data?.length)} cancelling={cancelLeadExecutions.isPending}
@@ -2143,7 +2146,9 @@ export function FloatingChat() {
   const body = activeConversation ? (
     <>
       {messagesViewJsx}
-      {renderMessageInput(isMobile)}
+      <QuickReplyLeadScope leadId={activeConversation.lead?.id || activeConversation.lead_id} contactName={activeConversation.lead?.name || activeConversation.contact_name} contactPhone={activeConversation.contact_phone}>
+        {renderMessageInput(isMobile)}
+      </QuickReplyLeadScope>
     </>
   ) : pendingConnection || (!loadingSessions && !loadingConversations && !sessionsFailed && !conversationsFailed && !hasWhatsAppAccess && !conversations?.length) ? (
     DisconnectedState()

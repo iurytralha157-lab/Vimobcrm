@@ -6,6 +6,12 @@ type FilterPipelineStagesInput = {
   searchQuery: string;
   deferredSearch: string;
   serverSearchResults: PipelineLead[];
+  /**
+   * The loaded cards already are the server's answer to this exact search. The server also
+   * searches the custom fields (plate, model...), which the card does not carry, so the
+   * local name/phone/e-mail check must not hide them.
+   */
+  trustServerSearch?: boolean;
 };
 
 export function filterPipelineStages({
@@ -13,6 +19,7 @@ export function filterPipelineStages({
   searchQuery,
   deferredSearch,
   serverSearchResults,
+  trustServerSearch = false,
 }: FilterPipelineStagesInput): StageWithLeads[] {
   return stages.map((stage) => {
     let stageLeads = [...(stage.leads || [])];
@@ -25,7 +32,9 @@ export function filterPipelineStages({
       return nameMatch || phoneMatch || emailMatch;
     };
 
-    if (searchQuery) {
+    // While the server has not answered the current text yet, the cards on screen are
+    // filtered here for an instant result.
+    if (searchQuery && !trustServerSearch) {
       stageLeads = stageLeads.filter(matchesCurrentSearch);
     }
 

@@ -60,7 +60,7 @@ import {
   PopoverContent,
   PopoverTrigger,
 } from "@/components/ui/popover";
-import { MetaAvatarStack, MetaIconChip, MetaPersonAvatar, MetaSection, MetaSegmented } from "./meta-ui";
+import { META_CHIP_CLASS, META_DIALOG_CLOSE_CLASS, MetaAvatarStack, MetaIconChip, MetaPersonAvatar, MetaSection, MetaSegmented } from "./meta-ui";
 
 interface MetaFormConfigDialogProps {
   open: boolean;
@@ -397,7 +397,7 @@ export function MetaFormConfigDialog({
         : "Regra padrão da organização";
 
   const header = (
-    <DialogHeader className="flex-row items-center gap-3 space-y-0 border-b border-[var(--app-border)] py-3 pl-4 pr-12 text-left">
+    <DialogHeader className="flex-row items-center gap-2.5 space-y-0 pb-2 pl-4 pr-[62px] pt-3 text-left">
       {onBack && (
         <Button
           type="button"
@@ -411,13 +411,13 @@ export function MetaFormConfigDialog({
       )}
       <MetaIconChip icon={FileText} size="lg" />
       <div className="min-w-0 flex-1">
-        <DialogTitle className="flex min-w-0 items-center gap-2 text-[15px] font-normal leading-5">
+        <DialogTitle className="flex min-w-0 items-center gap-2 text-[14px] font-normal leading-5">
           <span className="truncate">{form.name}</span>
           {isNewConfig && (
-            <Badge variant="secondary" className="rounded-[6px] border-0 shrink-0 bg-primary/10 text-[10px] font-normal text-primary">Novo</Badge>
+            <Badge variant="secondary" className={cn(META_CHIP_CLASS, "bg-[var(--app-surface-soft)]")}>Novo</Badge>
           )}
         </DialogTitle>
-        <DialogDescription className="truncate text-[12px] font-light">
+        <DialogDescription className="truncate text-[10px] font-light text-[var(--app-text-tertiary)]">
           {[
             pageName || "Página conectada",
             instagramUsername ? `@${instagramUsername}` : null,
@@ -449,7 +449,7 @@ export function MetaFormConfigDialog({
       title="Campos do lead"
       description="Ligue cada pergunta do formulário a um campo do Vimob"
       aside={
-        <Badge variant="secondary" className="rounded-[6px] border-0 shrink-0 bg-primary/10 font-normal tabular-nums text-primary">
+        <Badge variant="secondary" className={cn(META_CHIP_CLASS, "tabular-nums")}>
           {mappedCount} de {formQuestions.length}
         </Badge>
       }
@@ -476,9 +476,9 @@ export function MetaFormConfigDialog({
       )}
 
       <div className="hidden grid-cols-[minmax(0,1fr)_18px_200px] gap-2 px-2.5 sm:grid">
-        <span className="text-[11px] font-normal uppercase tracking-[0.06em] text-[var(--app-text-tertiary)]">Pergunta na Meta</span>
+        <span className="text-[10px] font-normal uppercase tracking-[0.06em] text-[var(--app-text-tertiary)]">Pergunta na Meta</span>
         <span />
-        <span className="text-[11px] font-normal uppercase tracking-[0.06em] text-[var(--app-text-tertiary)]">Vai para</span>
+        <span className="text-[10px] font-normal uppercase tracking-[0.06em] text-[var(--app-text-tertiary)]">Vai para</span>
       </div>
       <div className="flex flex-col gap-1.5">
         {formQuestions.map((question) => {
@@ -489,16 +489,16 @@ export function MetaFormConfigDialog({
             <div
               key={question.key}
               className={cn(
-                "grid grid-cols-1 items-center gap-2 rounded-[6px] bg-[var(--app-surface-solid)] py-2 pl-3 pr-2 sm:grid-cols-[minmax(0,1fr)_18px_200px]",
+                "grid grid-cols-1 items-center gap-2 rounded-[6px] bg-[var(--app-surface-solid)] py-1 pl-3 pr-1 sm:grid-cols-[minmax(0,1fr)_18px_200px]",
                 conflicting && "ring-1 ring-inset ring-destructive/50",
               )}
             >
               <div className="min-w-0">
-                <p className="truncate text-[13px] font-light text-[var(--app-text-primary)]" title={question.label || question.key}>
+                <p className="truncate text-[12px] font-light text-[var(--app-text-primary)]" title={question.label || question.key}>
                   {question.label || question.key}
                 </p>
                 {question.label && question.label !== question.key && (
-                  <p className="truncate text-[11px] font-light text-[var(--app-text-tertiary)]">{question.key}</p>
+                  <p className="truncate text-[10px] font-light text-[var(--app-text-tertiary)]">{question.key}</p>
                 )}
               </div>
               <ArrowRight className="hidden h-3.5 w-3.5 text-[var(--app-text-tertiary)] sm:block" aria-hidden="true" />
@@ -506,8 +506,8 @@ export function MetaFormConfigDialog({
                 <SelectTrigger
                   aria-label={`Campo do Vimob para ${question.label || question.key}`}
                   className={cn(
-                    // Cinza visível sobre a linha branca: mostra que é um campo para clicar.
-                    "h-9 rounded-[6px] border-0 bg-[#eef0f2] text-[13px] font-light shadow-none hover:bg-[#e6e9ec] dark:bg-white/[.08] dark:hover:bg-white/[.12]",
+                    // Bloco cinza sobre a linha branca (o estilo do pop-up deixaria branco): mostra que é um campo para clicar.
+                    "!h-[34px] rounded-[6px] border-0 !bg-[var(--app-surface-soft)] !text-[12px] font-light shadow-none hover:!bg-[var(--app-surface-hover)] max-sm:!h-11",
                     ignored && "text-[var(--app-text-tertiary)] ring-1 ring-inset ring-amber-500/50",
                   )}
                 >
@@ -713,7 +713,7 @@ export function MetaFormConfigDialog({
               type="button"
               variant="ghost"
               size="sm"
-              className="h-6 rounded-[6px] px-1.5 text-[12px] font-light"
+              className="h-7 rounded-[6px] bg-primary px-2.5 text-[11px] font-light text-white shadow-none hover:bg-primary/90 hover:text-white"
               onClick={() => setQueueEditorOpen(true)}
             >
               <Plus className="mr-1 h-3.5 w-3.5" />
@@ -793,7 +793,7 @@ export function MetaFormConfigDialog({
     <MetaSection icon={Eye} title="Como o lead vai chegar" description="Resumo do que este formulário faz com cada lead">
       <div className="flex flex-col gap-2 rounded-[6px] bg-[var(--app-surface-solid)] p-3">
         <div className="flex flex-wrap gap-1.5">
-          <Badge variant="secondary" className="rounded-[6px] border-0 bg-primary/10 font-normal text-primary">Meta · {form.name}</Badge>
+          <Badge variant="secondary" className="rounded-[6px] border-0 font-light">Meta · {form.name}</Badge>
           <Badge variant="secondary" className="rounded-[6px] border-0 font-light">{purpose}</Badge>
           {propertyId && <Badge variant="secondary" className="rounded-[6px] border-0 font-light">Imóvel vinculado</Badge>}
           {tagNames.map((name) => (
@@ -815,13 +815,13 @@ export function MetaFormConfigDialog({
   return (
     <>
     <Dialog key={form.id} open={open} onOpenChange={handleOpenChange}>
-      <DialogContent className="flex h-[min(860px,calc(100dvh-24px))] w-[calc(100vw-24px)] max-w-[1220px] flex-col gap-0 overflow-hidden rounded-[12px] border-0 bg-[var(--app-surface-solid)] p-0 shadow-none sm:max-w-[1220px]">
+      <DialogContent className={cn("flex h-[min(860px,calc(100dvh-24px))] w-[calc(100vw-24px)] max-w-[1220px] flex-col gap-0 overflow-hidden rounded-[8px] border-0 bg-[var(--app-surface-solid)] p-0 shadow-none sm:max-w-[1220px]", META_DIALOG_CLOSE_CLASS)}>
         {header}
 
         <div className="min-h-0 flex-1 overflow-y-auto">
-          <div className="grid gap-3 p-4 lg:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)]">
+          <div className="grid gap-[14px] px-4 pb-4 pt-1 lg:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)]">
             <div className="flex min-w-0 flex-col">{fieldsSection}</div>
-            <div className="flex min-w-0 flex-col gap-3">
+            <div className="flex min-w-0 flex-col gap-[14px]">
               {routingSection}
               {propertySection}
               {previewSection}
@@ -835,7 +835,7 @@ export function MetaFormConfigDialog({
               <Button
                 type="button"
                 variant="ghost"
-                className="h-9 rounded-[6px] px-2.5 text-[12px] font-light text-[var(--app-text-secondary)] shadow-none hover:text-destructive"
+                className="h-[34px] rounded-[6px] bg-[var(--app-surface-soft)] px-3 text-[12px] font-light text-[var(--app-text-secondary)] shadow-none hover:bg-[var(--app-surface-hover)] hover:text-destructive"
                 onClick={onRequestDelete}
                 disabled={saveConfig.isPending}
               >
@@ -854,7 +854,7 @@ export function MetaFormConfigDialog({
             <Button
               type="button"
               variant="ghost"
-              className="h-9 rounded-[6px] bg-[var(--app-surface-soft)] px-4 text-[13px] font-light shadow-none hover:bg-[var(--app-surface-hover)]"
+              className="h-[34px] rounded-[6px] bg-[var(--app-surface-soft)] px-4 text-[12px] font-light shadow-none hover:bg-[var(--app-surface-hover)]"
               onClick={() => handleOpenChange(false)}
               disabled={saveConfig.isPending}
             >
@@ -862,7 +862,7 @@ export function MetaFormConfigDialog({
             </Button>
             <Button
               type="button"
-              className="h-9 min-w-[150px] rounded-[6px] bg-primary px-4 text-[13px] font-normal text-primary-foreground shadow-none hover:bg-primary/90"
+              className="h-[34px] min-w-[120px] rounded-[6px] bg-primary px-4 text-[12px] font-normal text-primary-foreground shadow-none hover:bg-primary/90"
               onClick={handleSave}
               disabled={saveConfig.isPending || personMissing}
               title={personMissing ? "Escolha quem recebe os leads" : undefined}

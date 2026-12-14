@@ -242,41 +242,22 @@ export function MetaConversionFeedbackPanel({
 
   return (
     <>
-      <section
-        className="flex h-full shrink-0 flex-col gap-3 rounded-[8px] bg-[var(--app-surface-soft)] p-3.5 sm:flex-row sm:items-center sm:justify-between"
-        aria-labelledby="meta-feedback-title"
+      {/* Same card as the other numbers of the page; the whole card opens the configuration. */}
+      <button
+        type="button"
+        aria-label={`Qualidade dos leads para a Meta: ${summaryStatus.label}. ${actionLabel}`}
+        title={summaryText}
+        disabled={actionDisabled}
+        onClick={handlePrimaryAction}
+        className="flex h-full w-full min-w-0 flex-col gap-0.5 rounded-[8px] bg-[var(--app-surface-soft)] px-3 py-2.5 text-left transition-colors enabled:hover:bg-[var(--app-surface-hover)] focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-primary/40 disabled:cursor-default"
       >
-        <div className="flex min-w-0 items-center gap-3">
-          <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-[6px] bg-primary/50 text-white">
-            <Target className="h-3.5 w-3.5" aria-hidden="true" />
-          </div>
-          <div className="min-w-0">
-            <div className="flex flex-wrap items-center gap-2">
-              <h3 id="meta-feedback-title" className="text-[13px] font-normal text-[var(--app-text-primary)]">
-                Qualidade dos leads para a Meta
-              </h3>
-              <Badge variant={summaryStatus.variant} aria-live="polite">
-                {summaryStatus.label}
-              </Badge>
-            </div>
-            <p className="mt-0.5 line-clamp-2 text-[12px] font-light text-[var(--app-text-tertiary)] sm:max-w-2xl">
-              {summaryText}
-            </p>
-          </div>
-        </div>
-
-        <Button
-          type="button"
-          variant="ghost"
-          size="sm"
-          className="h-8 shrink-0 rounded-[6px] bg-[var(--app-surface-solid)] px-3 text-[12px] font-light shadow-none hover:bg-[var(--app-surface-hover)]"
-          disabled={actionDisabled}
-          onClick={handlePrimaryAction}
-        >
-          {isLoading ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
-          {actionLabel}
-        </Button>
-      </section>
+        <span className="truncate text-[10px] font-normal uppercase tracking-[0.06em] text-[var(--app-text-tertiary)]">Qualidade dos leads</span>
+        <span className="flex min-w-0 items-center gap-1.5 text-[15px] font-normal leading-5 text-[var(--app-text-primary)]" aria-live="polite">
+          {isLoading && <Loader2 className="h-3.5 w-3.5 shrink-0 animate-spin" aria-hidden="true" />}
+          <span className="truncate">{summaryStatus.label}</span>
+        </span>
+        <span className="truncate text-[10px] font-light text-[var(--app-text-tertiary)]">{actionDisabled ? summaryText : `${summaryText.replace(/\.$/, "")} · ${actionLabel.toLowerCase()}`}</span>
+      </button>
 
       <Dialog open={managementOpen} onOpenChange={setManagementOpen}>
         <DialogContent className="border-0 bg-[var(--app-surface-solid)] sm:max-w-lg">

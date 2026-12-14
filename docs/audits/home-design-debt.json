@@ -1,27 +1,27 @@
 {
   "schemaVersion": 2,
-  "sourceDigestSha256": "8db2ba202c4cbd6675e900cd6985bc96302eca54663a1257748a08bd2a64a0a4",
-  "surfaceInventoryDigestSha256": "6a4db388beb61a72dc128c6e7d0ee7202bd4f86d57c0c5e36a7ef435a05129de",
+  "sourceDigestSha256": "76bf5be50bc6b5bd5a89e9cf93e8266145cb8f48e9d46904d61780d1071c1b83",
+  "surfaceInventoryDigestSha256": "36dd8432dbcceeec2fd2faadf1b7ecbb73466ac37421681cd7eb3b3da4a02b41",
   "scope": {
     "excluded": "components/ui, testes, stories e arquivos fora do grafo conservador do inventário de superfícies",
-    "filesScanned": 724,
+    "filesScanned": 725,
     "note": "Achados são candidatos estáticos. Cores de dados e estados semânticos exigem revisão humana antes da troca."
   },
   "counts": {
-    "filesWithFindings": 103,
-    "findings": 599,
-    "protectedReachableFilesWithFindings": 92,
-    "protectedReachableFindings": 583,
+    "filesWithFindings": 105,
+    "findings": 595,
+    "protectedReachableFilesWithFindings": 94,
+    "protectedReachableFindings": 579,
     "bySurfaceScope": {
-      "protected-only": 461,
-      "protected-and-public": 122,
+      "protected-only": 456,
+      "protected-and-public": 123,
       "public-only": 14,
       "infrastructure": 2
     },
     "byPriority": {
-      "P1": 414,
+      "P1": 409,
       "P2": 149,
-      "P3": 36
+      "P3": 37
     },
     "byRule": {
       "heavy-shadow": {
@@ -37,7 +37,7 @@
         "priority": "P2"
       },
       "oversized-radius": {
-        "count": 51,
+        "count": 48,
         "guidance": "Blocos usam 8px; controles 6px; microelementos 4px.",
         "label": "Raio acima de 8px",
         "priority": "P1"
@@ -49,7 +49,7 @@
         "priority": "P1"
       },
       "hardcoded-color": {
-        "count": 347,
+        "count": 345,
         "guidance": "Usar tokens --app-* ou cores semânticas do domínio.",
         "label": "Cor hardcoded",
         "priority": "P1"
@@ -67,7 +67,7 @@
         "priority": "P2"
       },
       "uppercase-tracking": {
-        "count": 36,
+        "count": 37,
         "guidance": "Preferir texto natural em 10–12px e peso 300.",
         "label": "Caixa alta/tracking",
         "priority": "P3"
@@ -242,17 +242,6 @@
       }
     },
     {
-      "file": "components/features/integrations/MetaFormConfigDialog.tsx",
-      "count": 7,
-      "score": 17,
-      "rules": {
-        "uppercase-tracking": 2,
-        "hardcoded-color": 2,
-        "hardcoded-surface": 2,
-        "oversized-radius": 1
-      }
-    },
-    {
       "file": "components/features/home/HomePublicationCarousel.tsx",
       "count": 8,
       "score": 16,
@@ -314,15 +303,6 @@
       "score": 12,
       "rules": {
         "hardcoded-color": 3
-      }
-    },
-    {
-      "file": "components/features/integrations/MetaIntegrationSettings.tsx",
-      "count": 5,
-      "score": 9,
-      "rules": {
-        "oversized-radius": 2,
-        "uppercase-tracking": 3
       }
     },
     {
@@ -495,6 +475,15 @@
       }
     },
     {
+      "file": "components/features/integrations/MetaIntegrationSettings.tsx",
+      "count": 4,
+      "score": 5,
+      "rules": {
+        "hardcoded-surface": 1,
+        "uppercase-tracking": 3
+      }
+    },
+    {
       "file": "components/features/contacts/contacts-screen/ContactsLeadActionDialog.tsx",
       "count": 2,
       "score": 4,
@@ -521,6 +510,14 @@
     },
     {
       "file": "components/features/chat/FloatingChatButton.tsx",
+      "count": 1,
+      "score": 4,
+      "rules": {
+        "heavy-shadow": 1
+      }
+    },
+    {
+      "file": "components/features/chat/FloatingConversationFilters.tsx",
       "count": 1,
       "score": 4,
       "rules": {
@@ -690,17 +687,6 @@
       }
     },
     {
-      "file": "components/features/integrations/MetaFormConfigDialog.tsx",
-      "count": 7,
-      "score": 17,
-      "rules": {
-        "uppercase-tracking": 2,
-        "hardcoded-color": 2,
-        "hardcoded-surface": 2,
-        "oversized-radius": 1
-      }
-    },
-    {
       "file": "components/features/home/HomePublicationCarousel.tsx",
       "count": 8,
       "score": 16,
@@ -754,15 +740,6 @@
       "score": 12,
       "rules": {
         "oversized-radius": 4
-      }
-    },
-    {
-      "file": "components/features/integrations/MetaIntegrationSettings.tsx",
-      "count": 5,
-      "score": 9,
-      "rules": {
-        "oversized-radius": 2,
-        "uppercase-tracking": 3
       }
     },
     {
@@ -911,6 +888,15 @@
       }
     },
     {
+      "file": "components/features/integrations/MetaIntegrationSettings.tsx",
+      "count": 4,
+      "score": 5,
+      "rules": {
+        "hardcoded-surface": 1,
+        "uppercase-tracking": 3
+      }
+    },
+    {
       "file": "components/features/contacts/contacts-screen/ContactsLeadActionDialog.tsx",
       "count": 2,
       "score": 4,
@@ -969,6 +955,14 @@
     },
     {
       "file": "components/features/leads/lead-detail/LeadTagPickerContent.tsx",
+      "count": 1,
+      "score": 4,
+      "rules": {
+        "hardcoded-color": 1
+      }
+    },
+    {
+      "file": "components/features/leads/LeadCard.tsx",
       "count": 1,
       "score": 4,
       "rules": {
@@ -1348,7 +1342,16 @@
     },
     {
       "file": "components/features/integrations/meta-ui.tsx",
-      "line": 128,
+      "line": 133,
+      "match": "uppercase",
+      "priority": "P3",
+      "rule": "uppercase-tracking",
+      "surfaceScope": "protected-only",
+      "weight": 1
+    },
+    {
+      "file": "components/features/integrations/MetaConversionFeedbackPanel.tsx",
+      "line": 254,
       "match": "uppercase",
       "priority": "P3",
       "rule": "uppercase-tracking",
@@ -1374,71 +1377,17 @@
       "weight": 1
     },
     {
-      "file": "components/features/integrations/MetaFormConfigDialog.tsx",
-      "line": 510,
-      "match": "#eef0f2",
-      "priority": "P1",
-      "rule": "hardcoded-color",
-      "surfaceScope": "protected-only",
-      "weight": 4
-    },
-    {
-      "file": "components/features/integrations/MetaFormConfigDialog.tsx",
-      "line": 510,
-      "match": "#e6e9ec",
-      "priority": "P1",
-      "rule": "hardcoded-color",
-      "surfaceScope": "protected-only",
-      "weight": 4
-    },
-    {
-      "file": "components/features/integrations/MetaFormConfigDialog.tsx",
-      "line": 510,
-      "match": "bg-white",
+      "file": "components/features/integrations/MetaIntegrationSettings.tsx",
+      "line": 1583,
+      "match": "bg-white/20",
       "priority": "P2",
       "rule": "hardcoded-surface",
       "surfaceScope": "protected-only",
       "weight": 2
     },
     {
-      "file": "components/features/integrations/MetaFormConfigDialog.tsx",
-      "line": 510,
-      "match": "bg-white",
-      "priority": "P2",
-      "rule": "hardcoded-surface",
-      "surfaceScope": "protected-only",
-      "weight": 2
-    },
-    {
-      "file": "components/features/integrations/MetaFormConfigDialog.tsx",
-      "line": 818,
-      "match": "rounded-[12px]",
-      "priority": "P1",
-      "rule": "oversized-radius",
-      "surfaceScope": "protected-only",
-      "weight": 3
-    },
-    {
       "file": "components/features/integrations/MetaIntegrationSettings.tsx",
-      "line": 1382,
-      "match": "rounded-[12px]",
-      "priority": "P1",
-      "rule": "oversized-radius",
-      "surfaceScope": "protected-only",
-      "weight": 3
-    },
-    {
-      "file": "components/features/integrations/MetaIntegrationSettings.tsx",
-      "line": 1753,
-      "match": "rounded-[12px]",
-      "priority": "P1",
-      "rule": "oversized-radius",
-      "surfaceScope": "protected-only",
-      "weight": 3
-    },
-    {
-      "file": "components/features/integrations/MetaIntegrationSettings.tsx",
-      "line": 1765,
+      "line": 1763,
       "match": "uppercase",
       "priority": "P3",
       "rule": "uppercase-tracking",
@@ -1447,7 +1396,7 @@
     },
     {
       "file": "components/features/integrations/MetaIntegrationSettings.tsx",
-      "line": 1813,
+      "line": 1811,
       "match": "uppercase",
       "priority": "P3",
       "rule": "uppercase-tracking",
@@ -1456,7 +1405,7 @@
     },
     {
       "file": "components/features/integrations/MetaIntegrationSettings.tsx",
-      "line": 2058,
+      "line": 2056,
       "match": "uppercase",
       "priority": "P3",
       "rule": "uppercase-tracking",
@@ -6214,6 +6163,15 @@
       "rule": "heavy-font",
       "surfaceScope": "protected-and-public",
       "weight": 3
+    },
+    {
+      "file": "components/features/whatsapp/quick-replies/QuickReplyManager.tsx",
+      "line": 24,
+      "match": "bg-black/40",
+      "priority": "P2",
+      "rule": "hardcoded-surface",
+      "surfaceScope": "protected-and-public",
+      "weight": 2
     },
     {
       "file": "components/features/whatsapp/ScrollToLatestButton.tsx",

@@ -7,7 +7,7 @@
     "overlayDefinition": "cada raiz Dialog/AlertDialog/Sheet/DropdownMenu/Popover importada da primitiva UI, fora de components/ui",
     "routeDefinition": "cada app/**/page.tsx; grupos (x) e slots @x nao compoem a URL"
   },
-  "sourceDigestSha256": "6a4db388beb61a72dc128c6e7d0ee7202bd4f86d57c0c5e36a7ef435a05129de",
+  "sourceDigestSha256": "36dd8432dbcceeec2fd2faadf1b7ecbb73466ac37421681cd7eb3b3da4a02b41",
   "stableIdIndex": {
     "schemaVersion": 1,
     "algorithm": "sha256/80-bit",
@@ -1086,10 +1086,10 @@
           "kind": "alertDialog"
         },
         {
-          "id": "overlay:b418736f7601ea4ff2b0",
+          "id": "overlay:50b62217aee41b295fd4",
           "column": 5,
           "file": "components/features/chat/FloatingChat.tsx",
-          "line": 1601,
+          "line": 1602,
           "owner": "SessionSelectorDialog",
           "routes": [
             "/agenda",
@@ -1145,10 +1145,10 @@
           "kind": "dialog"
         },
         {
-          "id": "overlay:be53e650378fe2900596",
+          "id": "overlay:a7aa791682d1b15fc806",
           "column": 5,
           "file": "components/features/chat/FloatingChat.tsx",
-          "line": 2039,
+          "line": 2042,
           "owner": "FloatingChat",
           "routes": [
             "/agenda",
@@ -1204,10 +1204,10 @@
           "kind": "alertDialog"
         },
         {
-          "id": "overlay:db02aea5897cd2a3edf5",
+          "id": "overlay:8a131fbd6c6fd21f8f1c",
           "column": 5,
           "file": "components/features/chat/FloatingChat.tsx",
-          "line": 2088,
+          "line": 2091,
           "owner": "FloatingChat",
           "routes": [
             "/agenda",
@@ -1734,10 +1734,10 @@
           "kind": "alertDialog"
         },
         {
-          "id": "overlay:078f9bc5cf943673de48",
+          "id": "overlay:6f991516601c175ba34a",
           "column": 7,
           "file": "components/features/integrations/MetaConversionFeedbackPanel.tsx",
-          "line": 281,
+          "line": 262,
           "owner": "MetaConversionFeedbackPanel",
           "routes": [
             "/settings/integrations/meta"
@@ -1745,10 +1745,10 @@
           "kind": "dialog"
         },
         {
-          "id": "overlay:218b80f6a02b95b1c463",
+          "id": "overlay:e239bb23f380e5bb788c",
           "column": 7,
           "file": "components/features/integrations/MetaConversionFeedbackPanel.tsx",
-          "line": 327,
+          "line": 308,
           "owner": "MetaConversionFeedbackPanel",
           "routes": [
             "/settings/integrations/meta"
@@ -1789,10 +1789,10 @@
           "kind": "dialog"
         },
         {
-          "id": "overlay:b072e84db38aff9e93cd",
+          "id": "overlay:6c388acfc818296faad1",
           "column": 23,
           "file": "components/features/integrations/MetaIntegrationSettings.tsx",
-          "line": 1329,
+          "line": 1324,
           "owner": "MetaIntegrationSettings",
           "routes": [
             "/settings/integrations/meta"
@@ -1800,10 +1800,10 @@
           "kind": "dropdownMenu"
         },
         {
-          "id": "overlay:516fd153c28bc4381327",
+          "id": "overlay:8c63983e174782191d91",
           "column": 7,
           "file": "components/features/integrations/MetaIntegrationSettings.tsx",
-          "line": 1375,
+          "line": 1370,
           "owner": "MetaIntegrationSettings",
           "routes": [
             "/settings/integrations/meta"
@@ -1811,10 +1811,10 @@
           "kind": "dialog"
         },
         {
-          "id": "overlay:821f732873d0a1104771",
+          "id": "overlay:41f0554358537293004c",
           "column": 7,
           "file": "components/features/integrations/MetaIntegrationSettings.tsx",
-          "line": 1658,
+          "line": 1656,
           "owner": "MetaIntegrationSettings",
           "routes": [
             "/settings/integrations/meta"
@@ -1822,10 +1822,10 @@
           "kind": "alertDialog"
         },
         {
-          "id": "overlay:acacd1349c36b58d9047",
+          "id": "overlay:25b8eff9a41774b7eeba",
           "column": 7,
           "file": "components/features/integrations/MetaIntegrationSettings.tsx",
-          "line": 1686,
+          "line": 1684,
           "owner": "MetaIntegrationSettings",
           "routes": [
             "/settings/integrations/meta"
@@ -1833,10 +1833,10 @@
           "kind": "alertDialog"
         },
         {
-          "id": "overlay:fef1655f0b17389c0c6f",
+          "id": "overlay:4cd701352f79e65b82bd",
           "column": 7,
           "file": "components/features/integrations/MetaIntegrationSettings.tsx",
-          "line": 1714,
+          "line": 1712,
           "owner": "MetaIntegrationSettings",
           "routes": [
             "/settings/integrations/meta"
@@ -1844,10 +1844,10 @@
           "kind": "alertDialog"
         },
         {
-          "id": "overlay:9fdf7c701cdf5ed7e906",
+          "id": "overlay:04959f361816702291eb",
           "column": 7,
           "file": "components/features/integrations/MetaIntegrationSettings.tsx",
-          "line": 1742,
+          "line": 1740,
           "owner": "MetaIntegrationSettings",
           "routes": [
             "/settings/integrations/meta"
@@ -7199,10 +7199,10 @@
           "hasSubmitHandler": true
         },
         {
-          "id": "form:62e2cb66aedebe58cb65",
+          "id": "form:f8b066e798a698f89470",
           "column": 15,
           "file": "components/features/whatsapp/quick-replies/QuickReplyManager.tsx",
-          "line": 72,
+          "line": 144,
           "owner": "QuickReplyManager",
           "routes": [
             "/agenda",
@@ -12055,10 +12055,10 @@
           "tag": "Button"
         },
         {
-          "id": "cta:7365a2b3a8ee0b6e2174",
+          "id": "cta:11fb0b0e408568687289",
           "column": 13,
           "file": "components/features/chat/FloatingChat.tsx",
-          "line": 1623,
+          "line": 1624,
           "owner": "SessionSelectorDialog",
           "routes": [
             "/agenda",
@@ -12115,10 +12115,10 @@
           "tag": "Button"
         },
         {
-          "id": "cta:764afa7e250b478e029f",
+          "id": "cta:146aae5fa3bc5e8f14e9",
           "column": 13,
           "file": "components/features/chat/FloatingChat.tsx",
-          "line": 1692,
+          "line": 1693,
           "owner": "FloatingChat",
           "routes": [
             "/agenda",
@@ -12175,10 +12175,10 @@
           "tag": "Button"
         },
         {
-          "id": "cta:2181b14389a8292470a9",
+          "id": "cta:5dea758a60fb37ded726",
           "column": 15,
           "file": "components/features/chat/FloatingChat.tsx",
-          "line": 1717,
+          "line": 1718,
           "owner": "FloatingChat",
           "routes": [
             "/agenda",
@@ -12235,10 +12235,10 @@
           "tag": "Button"
         },
         {
-          "id": "cta:5e680e14b811a02d0e52",
+          "id": "cta:897a70a9fbc6f5c97a25",
           "column": 9,
           "file": "components/features/chat/FloatingChat.tsx",
-          "line": 1870,
+          "line": 1873,
           "owner": "renderMessageInput",
           "routes": [
             "/agenda",
@@ -12295,10 +12295,10 @@
           "tag": "button"
         },
         {
-          "id": "cta:e336c71d95415ae47811",
+          "id": "cta:603718683be92ec9010b",
           "column": 13,
           "file": "components/features/chat/FloatingChat.tsx",
-          "line": 1885,
+          "line": 1888,
           "owner": "renderMessageInput",
           "routes": [
             "/agenda",
@@ -12355,10 +12355,10 @@
           "tag": "button"
         },
         {
-          "id": "cta:d7fbf87420db9ec9313a",
+          "id": "cta:042722ddc693a9370203",
           "column": 15,
           "file": "components/features/chat/FloatingChat.tsx",
-          "line": 1927,
+          "line": 1930,
           "owner": "FloatingChat",
           "routes": [
             "/agenda",
@@ -12415,10 +12415,10 @@
           "tag": "Button"
         },
         {
-          "id": "cta:43a2955236bcb1fb5310",
+          "id": "cta:0ccb449355239a38d97e",
           "column": 15,
           "file": "components/features/chat/FloatingChat.tsx",
-          "line": 1938,
+          "line": 1941,
           "owner": "FloatingChat",
           "routes": [
             "/agenda",
@@ -12475,10 +12475,10 @@
           "tag": "Button"
         },
         {
-          "id": "cta:b065a38c3dac91df6053",
+          "id": "cta:2535cea841b0cbb7f8c0",
           "column": 17,
           "file": "components/features/chat/FloatingChat.tsx",
-          "line": 1956,
+          "line": 1959,
           "owner": "FloatingChat",
           "routes": [
             "/agenda",
@@ -12535,10 +12535,10 @@
           "tag": "Button"
         },
         {
-          "id": "cta:d2c5e5043e324117170b",
+          "id": "cta:09782feb85dcaf518208",
           "column": 19,
           "file": "components/features/chat/FloatingChat.tsx",
-          "line": 2006,
+          "line": 2009,
           "owner": "FloatingChat",
           "routes": [
             "/agenda",
@@ -12595,10 +12595,10 @@
           "tag": "Button"
         },
         {
-          "id": "cta:dc0e85b7501f3ad121e2",
+          "id": "cta:788ebe172997851fa2c3",
           "column": 15,
           "file": "components/features/chat/FloatingChat.tsx",
-          "line": 2062,
+          "line": 2065,
           "owner": "FloatingChat",
           "routes": [
             "/agenda",
@@ -16635,10 +16635,10 @@
           "tag": "Button"
         },
         {
-          "id": "cta:904220131a2c1bbbb073",
+          "id": "cta:1c1ae0893cd2687b3a88",
           "column": 11,
           "file": "components/features/integrations/meta-ui.tsx",
-          "line": 86,
+          "line": 91,
           "owner": "MetaSegmented",
           "routes": [
             "/settings/integrations/meta"
@@ -16647,22 +16647,22 @@
           "tag": "button"
         },
         {
-          "id": "cta:c5887a3896a8547bf0bb",
-          "column": 9,
+          "id": "cta:2b01d0abe2e726d73ccd",
+          "column": 7,
           "file": "components/features/integrations/MetaConversionFeedbackPanel.tsx",
-          "line": 268,
+          "line": 246,
           "owner": "MetaConversionFeedbackPanel",
           "routes": [
             "/settings/integrations/meta"
           ],
           "kind": "actionButton",
-          "tag": "Button"
+          "tag": "button"
         },
         {
-          "id": "cta:32e2742cbadb6d48524b",
+          "id": "cta:3c51fa04af361839ab2e",
           "column": 19,
           "file": "components/features/integrations/MetaConversionFeedbackPanel.tsx",
-          "line": 311,
+          "line": 292,
           "owner": "MetaConversionFeedbackPanel",
           "routes": [
             "/settings/integrations/meta"
@@ -16671,10 +16671,10 @@
           "tag": "Button"
         },
         {
-          "id": "cta:6cbadf5150830edec509",
+          "id": "cta:213d9421548b996ab9cb",
           "column": 17,
           "file": "components/features/integrations/MetaConversionFeedbackPanel.tsx",
-          "line": 356,
+          "line": 337,
           "owner": "MetaConversionFeedbackPanel",
           "routes": [
             "/settings/integrations/meta"
@@ -16683,10 +16683,10 @@
           "tag": "Button"
         },
         {
-          "id": "cta:80542dc1b1a8743b6c99",
+          "id": "cta:aa1d87abff6ca26b1e7b",
           "column": 13,
           "file": "components/features/integrations/MetaConversionFeedbackPanel.tsx",
-          "line": 503,
+          "line": 484,
           "owner": "MetaConversionFeedbackPanel",
           "routes": [
             "/settings/integrations/meta"
@@ -16695,10 +16695,10 @@
           "tag": "Button"
         },
         {
-          "id": "cta:eaa761fa42a4e8756da2",
+          "id": "cta:e42c7059431e820fd817",
           "column": 13,
           "file": "components/features/integrations/MetaConversionFeedbackPanel.tsx",
-          "line": 511,
+          "line": 492,
           "owner": "MetaConversionFeedbackPanel",
           "routes": [
             "/settings/integrations/meta"
@@ -16803,10 +16803,10 @@
           "tag": "Button"
         },
         {
-          "id": "cta:e6c08ff7778f78316030",
+          "id": "cta:a0b02fb6f5304a5b7fb2",
           "column": 13,
           "file": "components/features/integrations/MetaIntegrationSettings.tsx",
-          "line": 1061,
+          "line": 1063,
           "owner": "MetaIntegrationSettings",
           "routes": [
             "/settings/integrations/meta"
@@ -16815,10 +16815,10 @@
           "tag": "Button"
         },
         {
-          "id": "cta:70a6c499b3938dbb775a",
+          "id": "cta:3d6fa0be106950b7f476",
           "column": 11,
           "file": "components/features/integrations/MetaIntegrationSettings.tsx",
-          "line": 1078,
+          "line": 1168,
           "owner": "MetaIntegrationSettings",
           "routes": [
             "/settings/integrations/meta"
@@ -16827,10 +16827,10 @@
           "tag": "Button"
         },
         {
-          "id": "cta:7a7ab0d9bc3ad61bcb88",
+          "id": "cta:0b21d69bc6113827e9eb",
           "column": 11,
           "file": "components/features/integrations/MetaIntegrationSettings.tsx",
-          "line": 1091,
+          "line": 1181,
           "owner": "MetaIntegrationSettings",
           "routes": [
             "/settings/integrations/meta"
@@ -16839,10 +16839,10 @@
           "tag": "Button"
         },
         {
-          "id": "cta:3c81765f1f3d78d989ab",
+          "id": "cta:cf6fd484a905ebd96ed1",
           "column": 27,
           "file": "components/features/integrations/MetaIntegrationSettings.tsx",
-          "line": 1331,
+          "line": 1326,
           "owner": "MetaIntegrationSettings",
           "routes": [
             "/settings/integrations/meta"
@@ -16851,10 +16851,10 @@
           "tag": "Button"
         },
         {
-          "id": "cta:e24595263bf1c6768123",
+          "id": "cta:54751b7b8847e75f4863",
           "column": 21,
           "file": "components/features/integrations/MetaIntegrationSettings.tsx",
-          "line": 1410,
+          "line": 1405,
           "owner": "MetaIntegrationSettings",
           "routes": [
             "/settings/integrations/meta"
@@ -16863,10 +16863,10 @@
           "tag": "Button"
         },
         {
-          "id": "cta:843877bfd5385be42e89",
+          "id": "cta:3404c0b802518c3e38e2",
           "column": 23,
           "file": "components/features/integrations/MetaIntegrationSettings.tsx",
-          "line": 1458,
+          "line": 1454,
           "owner": "MetaIntegrationSettings",
           "routes": [
             "/settings/integrations/meta"
@@ -16875,10 +16875,10 @@
           "tag": "Button"
         },
         {
-          "id": "cta:7cc2b6144c81fc0d072d",
+          "id": "cta:746beedd13805d8210c7",
           "column": 23,
           "file": "components/features/integrations/MetaIntegrationSettings.tsx",
-          "line": 1476,
+          "line": 1472,
           "owner": "MetaIntegrationSettings",
           "routes": [
             "/settings/integrations/meta"
@@ -16887,10 +16887,10 @@
           "tag": "Button"
         },
         {
-          "id": "cta:26e90bdf2057041f08ec",
+          "id": "cta:3e7b7f76354bc14afdeb",
           "column": 29,
           "file": "components/features/integrations/MetaIntegrationSettings.tsx",
-          "line": 1528,
+          "line": 1524,
           "owner": "MetaIntegrationSettings",
           "routes": [
             "/settings/integrations/meta"
@@ -16899,10 +16899,10 @@
           "tag": "Button"
         },
         {
-          "id": "cta:9de1f7a3827772fdb18c",
+          "id": "cta:d2ce0dd3a8e6c6a298d5",
           "column": 33,
           "file": "components/features/integrations/MetaIntegrationSettings.tsx",
-          "line": 1557,
+          "line": 1553,
           "owner": "MetaIntegrationSettings",
           "routes": [
             "/settings/integrations/meta"
@@ -16911,10 +16911,10 @@
           "tag": "Button"
         },
         {
-          "id": "cta:7f62923736b4c6788171",
+          "id": "cta:fe03815e6cba7e827d97",
           "column": 31,
           "file": "components/features/integrations/MetaIntegrationSettings.tsx",
-          "line": 1606,
+          "line": 1604,
           "owner": "MetaIntegrationSettings",
           "routes": [
             "/settings/integrations/meta"
@@ -16923,10 +16923,10 @@
           "tag": "Button"
         },
         {
-          "id": "cta:4f5c17709313009bd589",
+          "id": "cta:1d6e8cc801933c2a9664",
           "column": 31,
           "file": "components/features/integrations/MetaIntegrationSettings.tsx",
-          "line": 1615,
+          "line": 1613,
           "owner": "MetaIntegrationSettings",
           "routes": [
             "/settings/integrations/meta"
@@ -16935,10 +16935,10 @@
           "tag": "Button"
         },
         {
-          "id": "cta:47426a6443929a04dc4b",
+          "id": "cta:6ebd4a8138ef574099ce",
           "column": 13,
           "file": "components/features/integrations/MetaIntegrationSettings.tsx",
-          "line": 1650,
+          "line": 1648,
           "owner": "MetaIntegrationSettings",
           "routes": [
             "/settings/integrations/meta"
@@ -16947,10 +16947,10 @@
           "tag": "Button"
         },
         {
-          "id": "cta:e1ec56faf925748f90ea",
+          "id": "cta:d92e0bf78aa88c999c9c",
           "column": 21,
           "file": "components/features/integrations/MetaIntegrationSettings.tsx",
-          "line": 1770,
+          "line": 1768,
           "owner": "MetaIntegrationSettings",
           "routes": [
             "/settings/integrations/meta"
@@ -16959,10 +16959,10 @@
           "tag": "button"
         },
         {
-          "id": "cta:aaedaf5262ac9418bd91",
+          "id": "cta:70647565c058e076d0ca",
           "column": 15,
           "file": "components/features/integrations/MetaIntegrationSettings.tsx",
-          "line": 1802,
+          "line": 1800,
           "owner": "MetaIntegrationSettings",
           "routes": [
             "/settings/integrations/meta"
@@ -16971,10 +16971,10 @@
           "tag": "Button"
         },
         {
-          "id": "cta:ab5f2d553b20ce2a4d80",
+          "id": "cta:eb0ba7ac4f153317dc3f",
           "column": 21,
           "file": "components/features/integrations/MetaIntegrationSettings.tsx",
-          "line": 1837,
+          "line": 1835,
           "owner": "MetaIntegrationSettings",
           "routes": [
             "/settings/integrations/meta"
@@ -16983,10 +16983,10 @@
           "tag": "button"
         },
         {
-          "id": "cta:324f4352eab70303337a",
+          "id": "cta:65b4ccfe30ccb93a3bf7",
           "column": 21,
           "file": "components/features/integrations/MetaIntegrationSettings.tsx",
-          "line": 1907,
+          "line": 1905,
           "owner": "MetaIntegrationSettings",
           "routes": [
             "/settings/integrations/meta"
@@ -16995,10 +16995,10 @@
           "tag": "Button"
         },
         {
-          "id": "cta:9e051491c452ff354306",
+          "id": "cta:024d2b1a0a10438cb44e",
           "column": 23,
           "file": "components/features/integrations/MetaIntegrationSettings.tsx",
-          "line": 1922,
+          "line": 1920,
           "owner": "MetaIntegrationSettings",
           "routes": [
             "/settings/integrations/meta"
@@ -17007,10 +17007,10 @@
           "tag": "Button"
         },
         {
-          "id": "cta:a83e2da95cdb76b96379",
+          "id": "cta:d06c537047e6a3963812",
           "column": 19,
           "file": "components/features/integrations/MetaIntegrationSettings.tsx",
-          "line": 1931,
+          "line": 1929,
           "owner": "MetaIntegrationSettings",
           "routes": [
             "/settings/integrations/meta"
@@ -17019,10 +17019,10 @@
           "tag": "Button"
         },
         {
-          "id": "cta:70943db675aef937c212",
+          "id": "cta:23a4602a933c9534f091",
           "column": 21,
           "file": "components/features/integrations/MetaIntegrationSettings.tsx",
-          "line": 1962,
+          "line": 1960,
           "owner": "MetaIntegrationSettings",
           "routes": [
             "/settings/integrations/meta"
@@ -17031,10 +17031,10 @@
           "tag": "Button"
         },
         {
-          "id": "cta:99897bd683129ec5a874",
+          "id": "cta:a077095dc638560fda47",
           "column": 21,
           "file": "components/features/integrations/MetaIntegrationSettings.tsx",
-          "line": 1998,
+          "line": 1996,
           "owner": "MetaIntegrationSettings",
           "routes": [
             "/settings/integrations/meta"
@@ -17043,10 +17043,10 @@
           "tag": "Button"
         },
         {
-          "id": "cta:62e58d16d925ec254992",
+          "id": "cta:e12d1f6ccfab2f3f4619",
           "column": 25,
           "file": "components/features/integrations/MetaIntegrationSettings.tsx",
-          "line": 2043,
+          "line": 2041,
           "owner": "MetaIntegrationSettings",
           "routes": [
             "/settings/integrations/meta"
@@ -17055,10 +17055,10 @@
           "tag": "Button"
         },
         {
-          "id": "cta:a9d7ac59524346607b26",
+          "id": "cta:e66eb91f319102ac0337",
           "column": 35,
           "file": "components/features/integrations/MetaIntegrationSettings.tsx",
-          "line": 2128,
+          "line": 2126,
           "owner": "MetaIntegrationSettings",
           "routes": [
             "/settings/integrations/meta"
@@ -17067,10 +17067,10 @@
           "tag": "Button"
         },
         {
-          "id": "cta:49509499777bf187147f",
+          "id": "cta:4d0dadfbc4dd36c4ec02",
           "column": 13,
           "file": "components/features/integrations/MetaIntegrationSettings.tsx",
-          "line": 2159,
+          "line": 2157,
           "owner": "MetaIntegrationSettings",
           "routes": [
             "/settings/integrations/meta"
@@ -43257,10 +43257,190 @@
           "tag": "button"
         },
         {
-          "id": "cta:7fddf1f43de3ebb151ae",
+          "id": "cta:616d257ed41fd45e408c",
+          "column": 11,
+          "file": "components/features/whatsapp/quick-replies/QuickReplyManager.tsx",
+          "line": 35,
+          "owner": "QuickReplyFieldsGuide",
+          "routes": [
+            "/agenda",
+            "/automations",
+            "/crm/contacts",
+            "/crm/conversas",
+            "/crm/management",
+            "/crm/management/distribution/[id]/edit",
+            "/crm/management/distribution/new",
+            "/crm/management/teams/[id]/edit",
+            "/crm/management/teams/new",
+            "/crm/pipelines",
+            "/dashboard",
+            "/dashboard/site",
+            "/financeiro",
+            "/financeiro/comissoes",
+            "/financeiro/contas",
+            "/financeiro/contratos",
+            "/financeiro/contratos/[id]",
+            "/financeiro/corretor",
+            "/financeiro/dre",
+            "/financeiro/relatorios",
+            "/gamificacao",
+            "/help/[slug]",
+            "/inicio",
+            "/marketing",
+            "/notifications",
+            "/properties",
+            "/properties/[id]",
+            "/properties/[id]/edit",
+            "/properties/condominiums",
+            "/properties/developments",
+            "/properties/developments/[id]",
+            "/properties/launches",
+            "/properties/locations",
+            "/properties/map",
+            "/properties/new",
+            "/properties/owners",
+            "/properties/ready",
+            "/properties/rentals",
+            "/properties/search",
+            "/properties/settings",
+            "/properties/third-party",
+            "/settings",
+            "/settings/integrations/meta",
+            "/settings/integrations/meta-marketing",
+            "/settings/integrations/whatsapp",
+            "/settings/site",
+            "/settings/users/[id]",
+            "/suporte",
+            "/suporte/[slug]"
+          ],
+          "kind": "actionButton",
+          "tag": "button"
+        },
+        {
+          "id": "cta:9d442d6c60a29cb76e04",
+          "column": 19,
+          "file": "components/features/whatsapp/quick-replies/QuickReplyManager.tsx",
+          "line": 50,
+          "owner": "QuickReplyFieldsGuide",
+          "routes": [
+            "/agenda",
+            "/automations",
+            "/crm/contacts",
+            "/crm/conversas",
+            "/crm/management",
+            "/crm/management/distribution/[id]/edit",
+            "/crm/management/distribution/new",
+            "/crm/management/teams/[id]/edit",
+            "/crm/management/teams/new",
+            "/crm/pipelines",
+            "/dashboard",
+            "/dashboard/site",
+            "/financeiro",
+            "/financeiro/comissoes",
+            "/financeiro/contas",
+            "/financeiro/contratos",
+            "/financeiro/contratos/[id]",
+            "/financeiro/corretor",
+            "/financeiro/dre",
+            "/financeiro/relatorios",
+            "/gamificacao",
+            "/help/[slug]",
+            "/inicio",
+            "/marketing",
+            "/notifications",
+            "/properties",
+            "/properties/[id]",
+            "/properties/[id]/edit",
+            "/properties/condominiums",
+            "/properties/developments",
+            "/properties/developments/[id]",
+            "/properties/launches",
+            "/properties/locations",
+            "/properties/map",
+            "/properties/new",
+            "/properties/owners",
+            "/properties/ready",
+            "/properties/rentals",
+            "/properties/search",
+            "/properties/settings",
+            "/properties/third-party",
+            "/settings",
+            "/settings/integrations/meta",
+            "/settings/integrations/meta-marketing",
+            "/settings/integrations/whatsapp",
+            "/settings/site",
+            "/settings/users/[id]",
+            "/suporte",
+            "/suporte/[slug]"
+          ],
+          "kind": "actionButton",
+          "tag": "button"
+        },
+        {
+          "id": "cta:31edf7ae83ed1e8c7b0c",
+          "column": 32,
+          "file": "components/features/whatsapp/quick-replies/QuickReplyManager.tsx",
+          "line": 140,
+          "owner": "QuickReplyManager",
+          "routes": [
+            "/agenda",
+            "/automations",
+            "/crm/contacts",
+            "/crm/conversas",
+            "/crm/management",
+            "/crm/management/distribution/[id]/edit",
+            "/crm/management/distribution/new",
+            "/crm/management/teams/[id]/edit",
+            "/crm/management/teams/new",
+            "/crm/pipelines",
+            "/dashboard",
+            "/dashboard/site",
+            "/financeiro",
+            "/financeiro/comissoes",
+            "/financeiro/contas",
+            "/financeiro/contratos",
+            "/financeiro/contratos/[id]",
+            "/financeiro/corretor",
+            "/financeiro/dre",
+            "/financeiro/relatorios",
+            "/gamificacao",
+            "/help/[slug]",
+            "/inicio",
+            "/marketing",
+            "/notifications",
+            "/properties",
+            "/properties/[id]",
+            "/properties/[id]/edit",
+            "/properties/condominiums",
+            "/properties/developments",
+            "/properties/developments/[id]",
+            "/properties/launches",
+            "/properties/locations",
+            "/properties/map",
+            "/properties/new",
+            "/properties/owners",
+            "/properties/ready",
+            "/properties/rentals",
+            "/properties/search",
+            "/properties/settings",
+            "/properties/third-party",
+            "/settings",
+            "/settings/integrations/meta",
+            "/settings/integrations/meta-marketing",
+            "/settings/integrations/whatsapp",
+            "/settings/site",
+            "/settings/users/[id]",
+            "/suporte",
+            "/suporte/[slug]"
+          ],
+          "kind": "actionButton",
+          "tag": "button"
+        },
+        {
+          "id": "cta:8a0c3f318bdc44c75dcc",
           "column": 7,
           "file": "components/features/whatsapp/quick-replies/QuickReplyManager.tsx",
-          "line": 69,
+          "line": 141,
           "owner": "QuickReplyManager",
           "routes": [
             "/agenda",
@@ -43317,10 +43497,10 @@
           "tag": "button"
         },
         {
-          "id": "cta:6dfe5ae96de0f84867f0",
+          "id": "cta:7740e72e81cda0ed607f",
           "column": 11,
           "file": "components/features/whatsapp/quick-replies/QuickReplyManager.tsx",
-          "line": 81,
+          "line": 158,
           "owner": "QuickReplyManager",
           "routes": [
             "/agenda",
@@ -43377,10 +43557,10 @@
           "tag": "button"
         },
         {
-          "id": "cta:aba266b8076d8ecefab2",
+          "id": "cta:cb104fafbce932926c77",
           "column": 11,
           "file": "components/features/whatsapp/quick-replies/QuickReplyManager.tsx",
-          "line": 82,
+          "line": 159,
           "owner": "QuickReplyManager",
           "routes": [
             "/agenda",
@@ -43437,10 +43617,10 @@
           "tag": "button"
         },
         {
-          "id": "cta:743daf269d4d232369e3",
+          "id": "cta:c4cf58f680cede803b6b",
           "column": 9,
           "file": "components/features/whatsapp/quick-replies/QuickReplyManager.tsx",
-          "line": 85,
+          "line": 162,
           "owner": "QuickReplyManager",
           "routes": [
             "/agenda",
@@ -43497,10 +43677,10 @@
           "tag": "button"
         },
         {
-          "id": "cta:27b934aa2cae711a4377",
+          "id": "cta:5ac991003b1b2ccd4fea",
           "column": 98,
           "file": "components/features/whatsapp/quick-replies/QuickReplyManager.tsx",
-          "line": 89,
+          "line": 166,
           "owner": "QuickReplyManager",
           "routes": [
             "/agenda",
@@ -43557,10 +43737,10 @@
           "tag": "button"
         },
         {
-          "id": "cta:f279eda6b5baf788e60c",
+          "id": "cta:6297d83a7d4584cb39a1",
           "column": 11,
           "file": "components/features/whatsapp/quick-replies/QuickReplyManager.tsx",
-          "line": 92,
+          "line": 169,
           "owner": "QuickReplyManager",
           "routes": [
             "/agenda",
@@ -43617,10 +43797,10 @@
           "tag": "button"
         },
         {
-          "id": "cta:d45379d1bc9bc7fa67d0",
+          "id": "cta:63850a01d58de4114f71",
           "column": 11,
           "file": "components/features/whatsapp/quick-replies/QuickReplyManager.tsx",
-          "line": 96,
+          "line": 173,
           "owner": "QuickReplyManager",
           "routes": [
             "/agenda",
@@ -43677,10 +43857,10 @@
           "tag": "button"
         },
         {
-          "id": "cta:d15f1165536a0c5ad8a2",
+          "id": "cta:4bfc3b9ed07c3e8f792d",
           "column": 11,
           "file": "components/features/whatsapp/quick-replies/QuickReplyManager.tsx",
-          "line": 97,
+          "line": 174,
           "owner": "QuickReplyManager",
           "routes": [
             "/agenda",
@@ -43737,10 +43917,10 @@
           "tag": "button"
         },
         {
-          "id": "cta:c35cd8ba87524e4c24b4",
+          "id": "cta:1431d84949ebcfcbbb56",
           "column": 11,
           "file": "components/features/whatsapp/quick-replies/QuickReplyManager.tsx",
-          "line": 102,
+          "line": 179,
           "owner": "QuickReplyManager",
           "routes": [
             "/agenda",
@@ -43797,10 +43977,10 @@
           "tag": "button"
         },
         {
-          "id": "cta:31e8e2949d7191bd8803",
+          "id": "cta:59afbdd62e5f6313bd95",
           "column": 11,
           "file": "components/features/whatsapp/quick-replies/QuickReplyManager.tsx",
-          "line": 103,
+          "line": 180,
           "owner": "QuickReplyManager",
           "routes": [
             "/agenda",
@@ -43857,10 +44037,10 @@
           "tag": "button"
         },
         {
-          "id": "cta:832c01424f0f0df5c5a7",
+          "id": "cta:3bda94729be74b729be0",
           "column": 101,
           "file": "components/features/whatsapp/quick-replies/QuickReplyManager.tsx",
-          "line": 106,
+          "line": 183,
           "owner": "QuickReplyManager",
           "routes": [
             "/agenda",
@@ -43917,10 +44097,10 @@
           "tag": "button"
         },
         {
-          "id": "cta:d848319727ae4781d263",
+          "id": "cta:c0442005c030d0b887d9",
           "column": 16,
           "file": "components/features/whatsapp/quick-replies/QuickReplySuggestions.tsx",
-          "line": 25,
+          "line": 26,
           "owner": "QuickReplySuggestions",
           "routes": [
             "/agenda",
@@ -43977,10 +44157,10 @@
           "tag": "button"
         },
         {
-          "id": "cta:d16125ca2188f6f71667",
+          "id": "cta:31b80257457a937a9227",
           "column": 35,
           "file": "components/features/whatsapp/quick-replies/QuickReplySuggestions.tsx",
-          "line": 28,
+          "line": 29,
           "owner": "QuickReplySuggestions",
           "routes": [
             "/agenda",
@@ -47239,10 +47419,10 @@
           "tag": "AlertDialogAction"
         },
         {
-          "id": "control:a32cd6c5decb313cb8d8",
+          "id": "control:a95fcb6369efe896e1be",
           "column": 11,
           "file": "components/features/chat/FloatingChat.tsx",
-          "line": 2078,
+          "line": 2081,
           "owner": "FloatingChat",
           "routes": [
             "/agenda",
@@ -47299,10 +47479,10 @@
           "tag": "AlertDialogCancel"
         },
         {
-          "id": "control:79917958e406d323a283",
+          "id": "control:a7394c4a04155f7f2dd9",
           "column": 11,
           "file": "components/features/chat/FloatingChat.tsx",
-          "line": 2079,
+          "line": 2082,
           "owner": "FloatingChat",
           "routes": [
             "/agenda",
@@ -47359,10 +47539,10 @@
           "tag": "AlertDialogAction"
         },
         {
-          "id": "control:40c5d3575b729b80a0a3",
+          "id": "control:fed3778ca3691c66358c",
           "column": 11,
           "file": "components/features/chat/FloatingChat.tsx",
-          "line": 2102,
+          "line": 2105,
           "owner": "FloatingChat",
           "routes": [
             "/agenda",
@@ -47419,10 +47599,10 @@
           "tag": "AlertDialogCancel"
         },
         {
-          "id": "control:d5720f729f2529b3df5e",
+          "id": "control:23a618cfd8550f201ca5",
           "column": 11,
           "file": "components/features/chat/FloatingChat.tsx",
-          "line": 2103,
+          "line": 2106,
           "owner": "FloatingChat",
           "routes": [
             "/agenda",
@@ -48424,10 +48604,10 @@
           "tag": "AlertDialogAction"
         },
         {
-          "id": "control:a7540e7b04288808a052",
+          "id": "control:29450172c48cc503f6e1",
           "column": 27,
           "file": "components/features/integrations/MetaIntegrationSettings.tsx",
-          "line": 1341,
+          "line": 1336,
           "owner": "MetaIntegrationSettings",
           "routes": [
             "/settings/integrations/meta"
@@ -48436,10 +48616,10 @@
           "tag": "DropdownMenuItem"
         },
         {
-          "id": "control:520088de679143763d98",
+          "id": "control:df3c8ca60ccf1146d1f3",
           "column": 27,
           "file": "components/features/integrations/MetaIntegrationSettings.tsx",
-          "line": 1344,
+          "line": 1339,
           "owner": "MetaIntegrationSettings",
           "routes": [
             "/settings/integrations/meta"
@@ -48448,10 +48628,10 @@
           "tag": "DropdownMenuItem"
         },
         {
-          "id": "control:25f44cf414becde54745",
+          "id": "control:3d8a6628b9f7cf89fd7a",
           "column": 27,
           "file": "components/features/integrations/MetaIntegrationSettings.tsx",
-          "line": 1361,
+          "line": 1356,
           "owner": "MetaIntegrationSettings",
           "routes": [
             "/settings/integrations/meta"
@@ -48460,10 +48640,10 @@
           "tag": "DropdownMenuItem"
         },
         {
-          "id": "control:fcae3afcaedcf3262c52",
+          "id": "control:17793b35fe6ae8706bb5",
           "column": 13,
           "file": "components/features/integrations/MetaIntegrationSettings.tsx",
-          "line": 1670,
+          "line": 1668,
           "owner": "MetaIntegrationSettings",
           "routes": [
             "/settings/integrations/meta"
@@ -48472,10 +48652,10 @@
           "tag": "AlertDialogCancel"
         },
         {
-          "id": "control:c97a8ca1cc2ea80fb7fa",
+          "id": "control:394152f4d8f27b39199d",
           "column": 13,
           "file": "components/features/integrations/MetaIntegrationSettings.tsx",
-          "line": 1671,
+          "line": 1669,
           "owner": "MetaIntegrationSettings",
           "routes": [
             "/settings/integrations/meta"
@@ -48484,10 +48664,10 @@
           "tag": "AlertDialogAction"
         },
         {
-          "id": "control:163195b410f1ed2c444c",
+          "id": "control:af1346babef74c567d6d",
           "column": 13,
           "file": "components/features/integrations/MetaIntegrationSettings.tsx",
-          "line": 1698,
+          "line": 1696,
           "owner": "MetaIntegrationSettings",
           "routes": [
             "/settings/integrations/meta"
@@ -48496,10 +48676,10 @@
           "tag": "AlertDialogCancel"
         },
         {
-          "id": "control:a35f7c4c1d9564dd9edb",
+          "id": "control:0ed08b5321be5e82a554",
           "column": 13,
           "file": "components/features/integrations/MetaIntegrationSettings.tsx",
-          "line": 1699,
+          "line": 1697,
           "owner": "MetaIntegrationSettings",
           "routes": [
             "/settings/integrations/meta"
@@ -48508,10 +48688,10 @@
           "tag": "AlertDialogAction"
         },
         {
-          "id": "control:0adb4c5a8a2ee5baf143",
+          "id": "control:3363f82fdfe167b73c46",
           "column": 13,
           "file": "components/features/integrations/MetaIntegrationSettings.tsx",
-          "line": 1726,
+          "line": 1724,
           "owner": "MetaIntegrationSettings",
           "routes": [
             "/settings/integrations/meta"
@@ -48520,10 +48700,10 @@
           "tag": "AlertDialogCancel"
         },
         {
-          "id": "control:883ce09f6d75cd4ffff8",
+          "id": "control:2af63df5a169042f37f9",
           "column": 13,
           "file": "components/features/integrations/MetaIntegrationSettings.tsx",
-          "line": 1727,
+          "line": 1725,
           "owner": "MetaIntegrationSettings",
           "routes": [
             "/settings/integrations/meta"
@@ -52530,7 +52710,7 @@
         }
       ]
     },
-    "digestSha256": "ca77eb24c55aedabd712b29d5de086eed81e278cf02adaab3eb135df85f046d1"
+    "digestSha256": "0806a38294809edbc9de650775b0aefaf7d6bda288738f45a89c889894723c33"
   },
   "routes": [
     {
@@ -66157,6 +66337,64 @@
         "protected",
         "public"
       ],
+      "file": "components/features/whatsapp/quick-replies/QuickReplyLeadScope.tsx",
+      "routes": [
+        "/agenda",
+        "/automations",
+        "/crm/contacts",
+        "/crm/conversas",
+        "/crm/management",
+        "/crm/management/distribution/[id]/edit",
+        "/crm/management/distribution/new",
+        "/crm/management/teams/[id]/edit",
+        "/crm/management/teams/new",
+        "/crm/pipelines",
+        "/dashboard",
+        "/dashboard/site",
+        "/financeiro",
+        "/financeiro/comissoes",
+        "/financeiro/contas",
+        "/financeiro/contratos",
+        "/financeiro/contratos/[id]",
+        "/financeiro/corretor",
+        "/financeiro/dre",
+        "/financeiro/relatorios",
+        "/gamificacao",
+        "/help/[slug]",
+        "/inicio",
+        "/marketing",
+        "/notifications",
+        "/properties",
+        "/properties/[id]",
+        "/properties/[id]/edit",
+        "/properties/condominiums",
+        "/properties/developments",
+        "/properties/developments/[id]",
+        "/properties/launches",
+        "/properties/locations",
+        "/properties/map",
+        "/properties/new",
+        "/properties/owners",
+        "/properties/ready",
+        "/properties/rentals",
+        "/properties/search",
+        "/properties/settings",
+        "/properties/third-party",
+        "/settings",
+        "/settings/integrations/meta",
+        "/settings/integrations/meta-marketing",
+        "/settings/integrations/whatsapp",
+        "/settings/site",
+        "/settings/users/[id]",
+        "/suporte",
+        "/suporte/[slug]"
+      ]
+    },
+    {
+      "access": [
+        "protected",
+        "public"
+      ],
       "file": "components/features/whatsapp/quick-replies/QuickReplyManager.tsx",
       "routes": [
         "/agenda",
@@ -68555,9 +68793,9 @@
       "asChildButtonsWithUnrecognizedChild": 0,
       "asChildPrimitiveControlsExcluded": 102,
       "asChildPrimitiveControlsWithUnrecognizedChild": 3,
-      "ctasAll": 1908,
+      "ctasAll": 1911,
       "ctasByKind": {
-        "actionButton": 1660,
+        "actionButton": 1663,
         "external": 7,
         "internal": 48,
         "internalDynamic": 124,
@@ -68566,8 +68804,8 @@
       "forms": 57,
       "formsRouteReachable": 57,
       "formsWithoutLocalSubmitContract": 0,
-      "internalCtas": 1832,
-      "internalCtasRouteReachable": 1739,
+      "internalCtas": 1835,
+      "internalCtasRouteReachable": 1742,
       "overlays": 261,
       "overlaysByKind": {
         "alertDialog": 77,
@@ -68595,7 +68833,7 @@
     "protectedAccessChecksThreePersonas": 204,
     "renderableRouteViewportChecksDesktopAndMobile": 178,
     "routeReachableFormImplementations": 57,
-    "routeReachableInternalCtaImplementations": 1739,
+    "routeReachableInternalCtaImplementations": 1742,
     "routeReachableOverlayImplementations": 246,
     "routeReachableSupplementalOverlayAndTabControls": 293
   },

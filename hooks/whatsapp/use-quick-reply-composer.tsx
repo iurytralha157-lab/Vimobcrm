@@ -2,8 +2,10 @@ import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type Keyb
 import { Bookmark } from "lucide-react";
 
 import { useWhatsAppQuickReplies, useWhatsAppQuickReplyScope } from "@/hooks/whatsapp/use-whatsapp-quick-replies";
+import { useQuickReplyVariables } from "@/hooks/whatsapp/quick-reply-variables-context";
 import type { QuickReply } from "@/lib/api/whatsapp-quick-replies";
 import { filterQuickReplies, getQuickReplyTrigger, insertQuickReply, insertQuickReplyAtSelection } from "@/lib/whatsapp-quick-reply-input";
+import { resolveQuickReplyContent } from "@/lib/whatsapp-quick-reply-variables";
 import { QuickReplyManager } from "@/components/features/whatsapp/quick-replies/QuickReplyManager";
 import { QuickReplySuggestions } from "@/components/features/whatsapp/quick-replies/QuickReplySuggestions";
 
@@ -17,6 +19,8 @@ export function useQuickReplyComposer({ contextKey, disabled, value, onChange, f
   containerRef: RefObject<HTMLDivElement | null>;
 }) {
   const scope = useWhatsAppQuickReplyScope();
+  // Fields of the lead of this conversation; empty when the screen provides none.
+  const variables = useQuickReplyVariables();
   const enabled = scope.enabled && !disabled;
   const owner = JSON.stringify([scope.identity, contextKey, enabled]);
   const token = useMemo(() => ({ owner }), [owner]);
@@ -72,8 +76,10 @@ export function useQuickReplyComposer({ contextKey, disabled, value, onChange, f
   const choose = (item: QuickReply) => {
     if (live.current !== token || !enabled) return;
     const field = fieldRef.current;
-    const result = trigger ? insertQuickReply(value, trigger, item.content)
-      : insertQuickReplyAtSelection(value, field?.selectionStart ?? caret, field?.selectionEnd ?? caret, item.content);
+    // The text goes to the box already filled with this lead's data: the box is the preview before sending.
+    const content = resolveQuickReplyContent(item.content, variables).text;
+    const result = trigger ? insertQuickReply(value, trigger, content)
+      : insertQuickReplyAtSelection(value, field?.selectionStart ?? caret, field?.selectionEnd ?? caret, content);
     restoreFocus(result.caret);
     patch({ value: result.value, caret: result.caret, selectionEnd: result.caret, manager: false, dismissed: true, focused: true, selected: 0 });
     onChange(result.value);
@@ -84,6 +90,8 @@ export function useQuickReplyComposer({ contextKey, disabled, value, onChange, f
     patch({ caret: field?.selectionStart ?? value.length, selectionEnd: field?.selectionEnd ?? value.length, value, focused: true });
   };
   const onKeyDownCapture = (event: KeyboardEvent<HTMLDivElement>) => {
+    // The fields guide is a pop-up of its own: its keys (Escape included) belong to it.
+    if (event.target instanceof HTMLElement && event.target.closest("[data-quick-reply-guide]")) return;
     const list = visible ? document.getElementById(listId) : null;
     const optionIndex = event.target instanceof HTMLElement && list?.contains(event.target)
       ? Array.from(list.children).indexOf(event.target) : -1;
@@ -124,8 +132,8 @@ export function useQuickReplyComposer({ contextKey, disabled, value, onChange, f
       <Bookmark className="h-4 w-4" aria-hidden="true" />
     </button> : null,
     panel: enabled && view.manager ? <QuickReplyManager key={owner} items={items} loading={query.isPending} failed={query.isError}
-      draft={value} onRetry={retry} onInsert={choose} onClose={closeManager} />
-      : visible ? <QuickReplySuggestions id={listId} items={filtered} selected={selected} loading={query.isPending} failed={query.isError}
+      draft={value} variables={variables} onRetry={retry} onInsert={choose} onClose={closeManager} />
+      : visible ? <QuickReplySuggestions id={listId} items={filtered} variables={variables} selected={selected} loading={query.isPending} failed={query.isError}
         onRetry={retry} onSelect={choose} onHighlight={index => patch({ selected: index })} /> : null,
   };
 }

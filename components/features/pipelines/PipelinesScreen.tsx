@@ -1606,8 +1606,9 @@ export default function Pipelines() {
         searchQuery,
         deferredSearch,
         serverSearchResults: [],
+        trustServerSearch: Boolean(searchQuery) && deferredSearch === searchQuery && !leadsPlaceholderData,
       }),
-    [deferredSearch, searchQuery, stages],
+    [deferredSearch, leadsPlaceholderData, searchQuery, stages],
   );
 
   const {

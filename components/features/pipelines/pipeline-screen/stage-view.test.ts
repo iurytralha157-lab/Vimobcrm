@@ -51,3 +51,12 @@ for (const item of [
     }
   });
 }
+
+test('server answer for the same search keeps a card found by a custom field (plate)', () => {
+  const byPlate = { ...lead, id: 'lead-plate', name: 'Carlos', phone: null, email: null } as PipelineLead;
+  const stages = [{ ...stage, leads: [byPlate] }];
+  const waiting = filterPipelineStages({ stages, searchQuery: 'ABC1D23', deferredSearch: 'ABC1D2', serverSearchResults: [] });
+  const answered = filterPipelineStages({ stages, searchQuery: 'ABC1D23', deferredSearch: 'ABC1D23', serverSearchResults: [], trustServerSearch: true });
+  assert.equal(waiting[0].leads.length, 0);
+  assert.deepEqual(answered[0].leads.map(value => value.id), ['lead-plate']);
+});

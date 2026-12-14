@@ -169,8 +169,8 @@ export function FormWizardLayout({
                     : "flex min-h-10 min-w-0 items-center gap-2 rounded-[6px] px-3 py-2 text-left text-[12px] font-light transition-colors hover:bg-[var(--app-surface-hover)] focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-primary/35 disabled:pointer-events-none disabled:opacity-40 lg:w-full",
                   stepsOnTop
                     ? selected
-                      ? "bg-[var(--app-surface-soft)] font-normal text-[var(--app-text-primary)]"
-                      : "font-light text-[var(--app-text-tertiary)] hover:text-[var(--app-text-primary)] disabled:opacity-60"
+                      ? "bg-primary/50 font-normal text-white"
+                      : "bg-[var(--app-surface-soft)] font-light text-[var(--app-text-secondary)] hover:text-[var(--app-text-primary)] disabled:opacity-60"
                     : selected
                       ? "bg-[var(--app-surface-soft)] text-[var(--app-text-primary)]"
                       : "text-[var(--app-text-secondary)]",

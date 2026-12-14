@@ -1,11 +1,12 @@
 import type { QuickReply } from "@/lib/api/whatsapp-quick-replies";
+import { resolveQuickReplyContent, type QuickReplyVariable } from "@/lib/whatsapp-quick-reply-variables";
 import { useLayoutEffect, useRef } from "react";
 
 export const quickReplyActionClass = "inline-flex min-h-8 items-center justify-center gap-1 rounded-[6px] border-0 px-2 text-[12px] font-light text-[var(--app-text-secondary)] outline-none transition-colors hover:bg-primary/10 hover:text-primary focus-visible:ring-1 focus-visible:ring-primary/35 disabled:pointer-events-none disabled:opacity-45";
 export const quickReplyPanelClass = "absolute bottom-[calc(100%+8px)] left-0 z-[160] w-full max-w-[380px] overflow-hidden rounded-[8px] border-0 bg-[var(--app-surface-solid)] p-2 text-[12px] font-light text-[var(--app-text-primary)] shadow-lg";
 
-export function QuickReplySuggestions({ id, items, selected, loading, failed, onRetry, onSelect, onHighlight }: {
-  id: string; items: QuickReply[]; selected: number; loading: boolean; failed: boolean;
+export function QuickReplySuggestions({ id, items, variables = [], selected, loading, failed, onRetry, onSelect, onHighlight }: {
+  id: string; items: QuickReply[]; variables?: readonly QuickReplyVariable[]; selected: number; loading: boolean; failed: boolean;
   onRetry: () => void; onSelect: (item: QuickReply) => void; onHighlight: (index: number) => void;
 }) {
   const listRef = useRef<HTMLDivElement | null>(null);
@@ -30,7 +31,7 @@ export function QuickReplySuggestions({ id, items, selected, loading, failed, on
         onFocus={() => onHighlight(index)}
         onPointerDown={event => event.preventDefault()} onClick={() => onSelect(item)}>
         <span className="w-full min-w-0 truncate text-[12px] font-light">/{item.shortcut}</span>
-        <span className="line-clamp-2 w-full min-w-0 break-all text-[11px] font-light text-[var(--app-text-secondary)]">{item.content}</span>
+        <span className="line-clamp-2 w-full min-w-0 break-all text-[11px] font-light text-[var(--app-text-secondary)]">{resolveQuickReplyContent(item.content, variables).text}</span>
       </button>)}
     </div>
   </div>;

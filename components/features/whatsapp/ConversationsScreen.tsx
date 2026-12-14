@@ -7,6 +7,7 @@ import { ConversationHeader } from "@/components/features/whatsapp/ConversationH
 import { ConversationLeadPanel, ConversationUnregisteredPanel } from "@/components/features/whatsapp/ConversationLeadPanel";
 import { EnterAttendanceDialog } from "@/components/features/whatsapp/EnterAttendanceDialog";
 import { OwnWhatsAppStartNotice } from "@/components/features/whatsapp/OwnWhatsAppStartNotice";
+import { QuickReplyLeadScope } from "@/components/features/whatsapp/quick-replies/QuickReplyLeadScope";
 import { OwnWhatsAppLeadStartDialogs } from "@/components/features/whatsapp/OwnWhatsAppLeadStartDialogs";
 import { useOwnWhatsAppLeadStart } from "@/hooks/whatsapp/use-own-whatsapp-lead-start";
 import { useArchivedPreference } from "@/hooks/whatsapp/use-archived-preference";
@@ -1816,6 +1817,7 @@ export default function Conversations({ initialConversationId, initialLeadId }: 
           : null}
       />
       {ownWhatsAppStart.notice?.preserveComposer && ownWhatsAppStartNotice}
+      <QuickReplyLeadScope leadId={selectedLeadId} contactName={selectedConversation?.lead?.name || selectedConversation?.contact_name} contactPhone={selectedConversation?.contact_phone}>
       <ConversationComposer
         layout={layout}
         startNotice={ownWhatsAppStart.notice?.preserveComposer ? undefined : ownWhatsAppStartNotice}
@@ -1833,7 +1835,8 @@ export default function Conversations({ initialConversationId, initialLeadId }: 
         disabled={messageInputDisabled}
         isSending={activePlatform === "whatsapp" ? sendTextMessage.isPending : sendMetaMessage.isPending}
         selectedLeadId={selectedLeadId}
-        canStartAutomations={canStartSelectedConversationAutomation}
+        // WhatsApp desconectado: não há como iniciar automação; parar uma ativa continua possível.
+        canStartAutomations={canStartSelectedConversationAutomation && (ownWhatsAppStart.notice?.kind !== "connect" || hasActiveLeadAutomation)}
         hasActiveAutomation={hasActiveLeadAutomation}
         isLoadingAutomationState={activeLeadAutomations.isPending}
         isAutomationStateUnavailable={activeLeadAutomations.isError}
@@ -1849,6 +1852,7 @@ export default function Conversations({ initialConversationId, initialLeadId }: 
         onClearQuote={() => setReplySelection(null)}
         onSendAudio={handleSendAudio}
       />
+      </QuickReplyLeadScope>
     </>
   ) : null;
 
