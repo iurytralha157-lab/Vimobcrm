@@ -7,7 +7,7 @@ import { ConversationHeader } from "@/components/features/whatsapp/ConversationH
 import { ConversationLeadPanel, ConversationUnregisteredPanel } from "@/components/features/whatsapp/ConversationLeadPanel";
 import { EnterAttendanceDialog } from "@/components/features/whatsapp/EnterAttendanceDialog";
 import { OwnWhatsAppStartNotice } from "@/components/features/whatsapp/OwnWhatsAppStartNotice";
-import { QuickReplyLeadScope } from "@/components/features/whatsapp/quick-replies/QuickReplyLeadScope";
+import { QuickReplyLeadScope } from "@/components/shared/whatsapp/QuickReplyLeadScope";
 import { OwnWhatsAppLeadStartDialogs } from "@/components/features/whatsapp/OwnWhatsAppLeadStartDialogs";
 import { useOwnWhatsAppLeadStart } from "@/hooks/whatsapp/use-own-whatsapp-lead-start";
 import { useArchivedPreference } from "@/hooks/whatsapp/use-archived-preference";

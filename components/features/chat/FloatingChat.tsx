@@ -40,7 +40,7 @@ import { getOwnWhatsAppStartNotice } from "@/lib/whatsapp-own-start";
 import { getWhatsAppMessageGrouping, isWhatsAppMessageBlockStart } from "@/lib/whatsapp-message-grouping";
 import { useCancelLeadExecutions, useLeadActiveAutomationExecutions } from "@/hooks/use-automations";
 import { ConversationAutomationAction } from "@/components/features/whatsapp/ConversationAutomationAction";
-import { QuickReplyLeadScope } from "@/components/features/whatsapp/quick-replies/QuickReplyLeadScope";
+import { QuickReplyLeadScope } from "@/components/shared/whatsapp/QuickReplyLeadScope";
 import { useWhatsAppQueryScope } from "@/hooks/use-whatsapp-query-scope";
 import { useWhatsAppLeadActivityRealtime } from "@/hooks/whatsapp/use-whatsapp-lead-activity-realtime";
 import { projectWhatsAppCanonicalConversationPreview } from "@/lib/whatsapp-canonical-conversation-preview";

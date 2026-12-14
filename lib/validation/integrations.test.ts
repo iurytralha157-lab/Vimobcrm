@@ -1220,7 +1220,7 @@ test("tela Meta preserva autoria, métricas e linhas compactas na lista", () => 
   );
 
   const conversionPanelIndex = source.indexOf("<MetaConversionFeedbackPanel");
-  const tableToolbarIndex = source.indexOf('className="flex shrink-0 flex-col gap-2 lg:flex-row lg:items-center"');
+  const tableToolbarIndex = source.indexOf('className="flex shrink-0 flex-col gap-2 xl:flex-row xl:items-center"');
   const configuredFormsTableIndex = source.indexOf('<Table className="min-w-[1120px]');
   assert.ok(conversionPanelIndex >= 0 && conversionPanelIndex < tableToolbarIndex);
   assert.ok(tableToolbarIndex < configuredFormsTableIndex);
@@ -1242,7 +1242,7 @@ test("tela Meta preserva autoria, métricas e linhas compactas na lista", () => 
     source,
     /AvatarFallback className="bg-\[var\(--app-surface-hover\)\] text-\[11px\] text-\[var\(--app-text-secondary\)\]"/,
   );
-  assert.match(source, /grid shrink-0 grid-cols-2 gap-2\.5 lg:grid-cols-4/);
+  assert.match(source, /grid shrink-0 grid-cols-2 gap-2\.5 lg:grid-cols-5/);
   assert.match(source, /lg:grid-cols-\[290px_minmax\(0,1fr\)\]/);
   assert.match(source, /sm:max-w-3xl/);
   assert.match(source, /min-h-0 flex-1 overflow-hidden/);
