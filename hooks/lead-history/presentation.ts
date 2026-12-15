@@ -1,6 +1,7 @@
 import type { HistoryMetadata, LeadHistoryFormatters } from './types';
 import { metadataNumber, metadataString } from './metadata';
 import { getAgendaHistoryPresentation } from './agenda-history';
+import { stageMovementTriggerTitle } from '@/lib/stage-movement-triggers';
 
 
 export function sourceLabel(source?: string | null): string | null {
@@ -262,6 +263,15 @@ export function buildLabel(type: string, metadata: HistoryMetadata): string {
       return Object.hasOwn(translations, type) ? translations[type] : 'Atividade registrada';
     }
   }
+}
+
+/**
+ * A move made by a column movement rule says which event caused it, so the
+ * history explains why the lead changed column without anyone dragging it.
+ */
+export function stageMovementRuleDetail(metadata: HistoryMetadata): string | undefined {
+  if (metadata?.origin !== 'stage_movement_rule') return undefined;
+  return `Regra da coluna: ${stageMovementTriggerTitle(metadata.trigger_kind) ?? 'movimento automático'}`;
 }
 
 export function buildContent(

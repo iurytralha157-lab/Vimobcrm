@@ -13,16 +13,23 @@ import (
 
 const automationStageContract = "canonical_lead_stage_v1"
 
-// automationStageProvenance marks a move as automated, either by a flow
-// execution node or by a stage rule (StageRuleID set).
+// automationStageProvenance marks a move as automated: by a flow execution
+// node, by a stage inactivity rule (StageRuleID set) or by a stage movement
+// rule fired by something that happened with the lead (MovementRuleID set).
 type automationStageProvenance struct {
 	ExecutionID, NodeKey, EffectKey string
 	StageRuleID, EpisodeKey         string
+	MovementRuleID, TriggerKind     string
 }
 
 func movementProvenance(value *automationStageProvenance) map[string]any {
 	if value == nil {
 		return nil
+	}
+	if value.MovementRuleID != "" {
+		// is_automation is the key the lead history reads to show the move as
+		// automatic instead of crediting it to the manager who enabled the rule.
+		return map[string]any{"origin": "stage_movement_rule", "is_automated": true, "is_automation": true, "stage_movement_rule_id": value.MovementRuleID, "trigger_kind": value.TriggerKind, "command_contract": stageMovementRuleContract}
 	}
 	if value.StageRuleID != "" {
 		return map[string]any{"origin": "stage_rule", "is_automated": true, "stage_automation_id": value.StageRuleID, "episode_key": value.EpisodeKey, "command_contract": stageInactivityMoveContract}
@@ -263,6 +270,20 @@ func loadAutomationStageExecution(ctx context.Context, tx pgx.Tx, input automati
 }
 
 func lockAutomationStageActor(ctx context.Context, tx pgx.Tx, orgID, actorID string) error {
+	if err := lockActiveOrganizationMember(ctx, tx, orgID, actorID); err != nil {
+		return err
+	}
+	var locked string
+	err := tx.QueryRow(ctx, `select organization_id::text from public.organization_modules where organization_id=$1::uuid and lower(trim(module_name))='automations' and is_enabled=true for share`, orgID).Scan(&locked)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return commandError("automation_module_disabled", 403)
+	}
+	return err
+}
+
+// lockActiveOrganizationMember holds the person, the membership and the
+// account while a command runs in that person's name.
+func lockActiveOrganizationMember(ctx context.Context, tx pgx.Tx, orgID, actorID string) error {
 	if _, ok := normalizeUUID(actorID); !ok {
 		return commandError("automation_actor_forbidden", 403)
 	}
@@ -273,13 +294,6 @@ func lockAutomationStageActor(ctx context.Context, tx pgx.Tx, orgID, actorID str
  where u.id=$2::uuid and u.is_active=true for share of u,m,o`, orgID, actorID).Scan(&locked)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return commandError("automation_actor_forbidden", 403)
-	}
-	if err != nil {
-		return err
-	}
-	err = tx.QueryRow(ctx, `select organization_id::text from public.organization_modules where organization_id=$1::uuid and lower(trim(module_name))='automations' and is_enabled=true for share`, orgID).Scan(&locked)
-	if errors.Is(err, pgx.ErrNoRows) {
-		return commandError("automation_module_disabled", 403)
 	}
 	return err
 }

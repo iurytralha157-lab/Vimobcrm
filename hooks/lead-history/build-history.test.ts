@@ -11,6 +11,45 @@ const formatters: LeadHistoryFormatters = {
   formatResponseTime: (seconds) => `RESPONSE ${seconds}`,
 };
 
+test('a move made by a column rule reads as automatic and says which event caused it', () => {
+  const history = buildLeadHistory({
+    activityEvents: [{
+      id: 'rule-move',
+      type: 'stage_change',
+      content: 'Lead "Ana" movido de etapa',
+      created_at: '2026-12-15T12:00:00.000Z',
+      user_id: 'user-1',
+      metadata: { from_stage: 'Novo', to_stage: 'Atendimento', origin: 'stage_movement_rule', is_automated: true, is_automation: true, trigger_kind: 'agent_contact' },
+    }, {
+      id: 'future-rule-move',
+      type: 'stage_change',
+      content: 'Lead "Ana" movido de etapa',
+      created_at: '2026-12-15T13:00:00.000Z',
+      user_id: 'user-1',
+      metadata: { from_stage: 'Atendimento', to_stage: 'Visita', origin: 'stage_movement_rule', is_automation: true, trigger_kind: 'from_a_newer_api' },
+    }, {
+      id: 'manual-move',
+      type: 'stage_change',
+      content: 'Lead "Ana" movido de etapa',
+      created_at: '2026-12-15T14:00:00.000Z',
+      user_id: 'user-1',
+      metadata: { from_stage: 'Visita', to_stage: 'Proposta' },
+    }],
+    users: [{ id: 'user-1', name: 'Ana', avatar_url: null }],
+  }, 'lead-1', formatters);
+
+  const byId = new Map(history.map((event) => [event.id, event]));
+  const ruleMove = byId.get('activity-rule-move');
+  assert.equal(ruleMove?.label, 'Movido: Novo → Atendimento');
+  assert.equal(ruleMove?.content, 'Regra da coluna: Corretor fez contato');
+  // The timeline credits it to "Automação", not to the manager who enabled the rule.
+  assert.equal(ruleMove?.isAutomation, true);
+  assert.equal(byId.get('activity-future-rule-move')?.content, 'Regra da coluna: movimento automático');
+  const manual = byId.get('activity-manual-move');
+  assert.equal(manual?.isAutomation, false);
+  assert.equal(manual?.content, 'Lead "Ana" movido de etapa');
+});
+
 test('preserva o contrato de query e cache do hook publico', () => {
   const source = readFileSync('hooks/use-lead-history.ts', 'utf8');
 
@@ -563,4 +602,31 @@ test('cria fallbacks ausentes e ordena todo o historico do mais antigo ao mais n
   assert.equal(history[1]?.content, 'Origem: meta | Campanha: Campanha A');
   assert.equal(history[2]?.label, 'Atribuído a Ana');
   assert.equal(history[2]?.content, 'Registro sem fila de distribuição vinculada');
+});
+
+test('transferencia feita por uma regra da coluna aparece como automacao, com o nome da tela', () => {
+  const raw: LeadHistoryRaw = {
+    lead: {
+      id: 'lead-1',
+      source: 'manual',
+      assigned_user_id: 'user-new',
+      assigned_at: '2026-09-06T12:02:00.000Z',
+      created_at: '2026-09-06T12:00:00.000Z',
+    },
+    assignmentLogs: [{
+      id: 'assignment-rule',
+      old_user_id: 'user-old',
+      new_user_id: 'user-new',
+      created_by: 'user-manager',
+      reason: 'stage_movement_rule',
+      created_at: '2026-09-06T12:02:00.000Z',
+    }],
+    users: [{ id: 'user-old', name: 'Bruno' }, { id: 'user-new', name: 'Ana' }, { id: 'user-manager', name: 'Carla' }],
+  };
+
+  const entry = buildLeadHistory(raw, 'lead-1', formatters).find(({ id }) => id.includes('assignment-rule'));
+
+  assert.ok(entry, 'the transfer is in the history');
+  assert.equal(entry.content, 'Regra da coluna');
+  assert.equal(entry.isAutomation, true);
 });

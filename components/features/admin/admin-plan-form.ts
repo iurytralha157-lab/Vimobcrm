@@ -1,4 +1,4 @@
-import { SYSTEM_MODULES, type SystemModuleKey } from "@/config/constants";
+import { SYSTEM_MODULES, isOrganizationOnlyModule, type SystemModuleKey } from "@/config/constants";
 import type { SubscriptionPlan } from "@/hooks/use-admin-plans";
 
 const DEFAULT_PLAN_MODULES: SystemModuleKey[] = ["crm", "properties", "whatsapp", "agenda"];
@@ -24,6 +24,9 @@ const SYSTEM_MODULE_KEY_SET = new Set<string>(SYSTEM_MODULES.map((module) => mod
 export function isSystemModuleKey(module: unknown): module is SystemModuleKey {
   return typeof module === "string" && SYSTEM_MODULE_KEY_SET.has(module);
 }
+
+/** What a plan may include. Releases given organization by organization stay out. */
+export const PLAN_MODULES = SYSTEM_MODULES.filter((module) => !isOrganizationOnlyModule(module.key));
 export const DEFAULT_PLAN_FORM: PlanFormState = {
   slug: "",
   name: "",
@@ -54,7 +57,13 @@ export function stringFromNullableNumber(value: number | null | undefined) {
 }
 
 export function normalizePlanModules(modules: string[] | null | undefined) {
-  return (modules || []).filter(isSystemModuleKey);
+  return (modules || []).filter(isSystemModuleKey).filter((module) => !isOrganizationOnlyModule(module));
+}
+
+/** The modules of an organization after its plan changes: the plan's, plus the releases that are its own. */
+export function modulesAfterPlanChange(planModules: SystemModuleKey[], current: SystemModuleKey[]) {
+  if (planModules.length === 0) return current;
+  return [...planModules, ...current.filter((module) => isOrganizationOnlyModule(module) && !planModules.includes(module))];
 }
 
 export function planToFormState(plan: SubscriptionPlan): PlanFormState {

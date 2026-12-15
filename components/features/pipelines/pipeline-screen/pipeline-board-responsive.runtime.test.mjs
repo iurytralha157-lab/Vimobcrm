@@ -204,7 +204,7 @@ for (const [width, height] of [[1280, 720], [390, 844]]) {
       await trigger.click();
       const menu = page.getByRole('menu');
       await menu.waitFor();
-      assert.deepEqual(await menu.getByRole('menuitem').allTextContents(), ['Configurações da coluna', 'Regras da etapa', 'Automações']);
+      assert.deepEqual(await menu.getByRole('menuitem').allTextContents(), ['Configurações da coluna', 'Regras da etapa', 'Movimentação', 'Automações']);
       assert.equal(await page.evaluate(() => (window.h.settingsRequests || []).length), 0);
       const bounds = await menu.boundingBox();
       assert.ok(bounds.x >= 0 && bounds.x + bounds.width <= width);

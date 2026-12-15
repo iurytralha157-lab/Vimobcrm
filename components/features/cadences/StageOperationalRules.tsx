@@ -43,22 +43,22 @@ export function StageOperationalRules({
     return (
       <div
         role="alert"
-        className="flex min-h-52 flex-col items-center justify-center rounded-[8px] bg-[var(--app-surface-soft)] px-5 py-10 text-center"
+        className="flex min-h-52 flex-col items-center justify-center rounded-[8px] bg-[#f4f5f6] dark:bg-white/[.04] px-5 py-10 text-center"
       >
-        <div className="flex h-9 w-9 items-center justify-center rounded-[6px] bg-destructive/10 text-destructive">
+        <div className="flex h-[34px] w-[34px] items-center justify-center rounded-[6px] bg-destructive/10 text-destructive">
           <AlertCircle className="h-4 w-4" strokeWidth={1.5} />
         </div>
         <p className="mt-3 text-sm font-light text-[var(--app-text-primary)]">
           {stageOperationalRulesErrorMessage(rulesQuery.error, 'Não foi possível carregar as regras desta etapa.')}
         </p>
-        <p className="mt-1 max-w-sm text-xs font-light leading-[18px] text-[var(--app-text-tertiary)]">
+        <p className="mt-1 max-w-sm text-[10px] font-light leading-[14px] text-[var(--app-text-tertiary)]">
           Nada foi alterado. Verifique a conexão com a API e tente novamente.
         </p>
         <Button
           type="button"
           variant="ghost"
           size="sm"
-          className="mt-4 rounded-[6px] bg-[var(--app-surface-solid)] text-xs font-light text-[var(--app-text-primary)] shadow-none hover:bg-[var(--app-surface-hover)]"
+          className="mt-4 h-[34px] rounded-[6px] bg-white px-4 text-[12px] font-light text-[var(--app-text-primary)] shadow-none hover:bg-white/70 dark:bg-white/[.08] dark:hover:bg-white/[.12]"
           onClick={() => rulesQuery.refetch()}
           disabled={rulesQuery.isFetching}
         >

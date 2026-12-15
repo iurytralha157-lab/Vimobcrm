@@ -35,6 +35,7 @@ import (
 	"github.com/vimob-crm/vimob-crm/apps/api/internal/settings"
 	"github.com/vimob-crm/vimob-crm/apps/api/internal/site"
 	"github.com/vimob-crm/vimob-crm/apps/api/internal/stageconfig"
+	"github.com/vimob-crm/vimob-crm/apps/api/internal/stagemovement"
 	"github.com/vimob-crm/vimob-crm/apps/api/internal/teams"
 	"github.com/vimob-crm/vimob-crm/apps/api/internal/telemetry"
 	"github.com/vimob-crm/vimob-crm/apps/api/internal/tenant"
@@ -85,6 +86,7 @@ type routeDependencies struct {
 	settingsHandler          settings.Handler
 	siteHandler              site.Handler
 	stageConfigHandler       stageconfig.Handler
+	stageMovementHandler     stagemovement.Handler
 	teamsHandler             teams.Handler
 	telemetryHandler         telemetry.Handler
 	usersHandler             users.Handler
@@ -128,6 +130,7 @@ func registerRoutes(mux *http.ServeMux, dependencies routeDependencies) {
 	settingsHandler := dependencies.settingsHandler
 	siteHandler := dependencies.siteHandler
 	stageConfigHandler := dependencies.stageConfigHandler
+	stageMovementHandler := dependencies.stageMovementHandler
 	teamsHandler := dependencies.teamsHandler
 	telemetryHandler := dependencies.telemetryHandler
 	usersHandler := dependencies.usersHandler
@@ -319,6 +322,14 @@ func registerRoutes(mux *http.ServeMux, dependencies routeDependencies) {
 	mux.Handle("PATCH /v1/stage-automations/{id}", withActiveModulePermission("automations", permissions.AutomationsManage, http.HandlerFunc(stageConfigHandler.UpdateAutomation)))
 	mux.Handle("DELETE /v1/stage-automations/{id}", withActiveModulePermission("automations", permissions.AutomationsManage, http.HandlerFunc(stageConfigHandler.DeleteAutomation)))
 	mux.Handle("PATCH /v1/stage-automations/{id}/status", withActiveModulePermission("automations", permissions.AutomationsManage, http.HandlerFunc(stageConfigHandler.ToggleAutomation)))
+	// Movement rules belong to every organization: no module gates them. Who
+	// manages the pipeline (or the automations) edits them.
+	stageMovementView := []string{permissions.PipelineManage, permissions.AutomationsManage, permissions.AutomationsView}
+	stageMovementManage := []string{permissions.PipelineManage, permissions.AutomationsManage}
+	mux.Handle("GET /v1/stage-movement-rules", withActiveOrganization(tenant.RequireAnyPermission(stageMovementView, http.HandlerFunc(stageMovementHandler.ListRules))))
+	mux.Handle("GET /v1/stage-movement-rules/activity", withActiveOrganization(tenant.RequireAnyPermission(stageMovementView, http.HandlerFunc(stageMovementHandler.ListActivity))))
+	mux.Handle("POST /v1/stage-movement-rules", withActiveOrganization(tenant.RequireAnyPermission(stageMovementManage, http.HandlerFunc(stageMovementHandler.CreateRule))))
+	mux.Handle("PUT /v1/stage-movement-rules/{id}", withActiveOrganization(tenant.RequireAnyPermission(stageMovementManage, http.HandlerFunc(stageMovementHandler.UpdateRule))))
 	mux.Handle("GET /v1/stage-operational-configs", withActivePermission(permissions.PipelineManage, http.HandlerFunc(stageConfigHandler.ListOperationalConfigs)))
 	mux.Handle("PUT /v1/stage-operational-configs", withActivePermission(permissions.PipelineManage, http.HandlerFunc(stageConfigHandler.UpsertOperationalConfig)))
 	mux.Handle("GET /v1/pipeline-sla-settings", withActivePermission(permissions.PipelineManage, http.HandlerFunc(stageConfigHandler.ListPipelineSLASettings)))

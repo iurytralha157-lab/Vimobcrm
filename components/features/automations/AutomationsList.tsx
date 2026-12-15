@@ -212,7 +212,7 @@ function AutomationsListEditor({
     switch (automation.automation_type) {
       case 'alert_on_inactivity':
         return (
-          <span className="flex items-center gap-1 text-sm text-muted-foreground">
+          <span className="flex items-center gap-1 text-[10px] font-light leading-[14px] text-[var(--app-text-tertiary)]">
             <Clock className="h-3 w-3" />
             {automation.trigger_days} dias - {automation.alert_message}
           </span>
@@ -226,7 +226,7 @@ function AutomationsListEditor({
           : (distributionId && distributionNames?.[distributionId])
             || (distributionId && !canManageDistribution ? 'Distribuição configurada' : 'Distribuição indisponível');
         return (
-          <span className="flex items-center gap-1 text-sm text-muted-foreground">
+          <span className="flex items-center gap-1 text-[10px] font-light leading-[14px] text-[var(--app-text-tertiary)]">
             <Clock className="h-3 w-3" />
             {automation.trigger_days} {automation.trigger_days === 1 ? 'dia' : 'dias'} sem atividade → {destination}
           </span>
@@ -234,7 +234,7 @@ function AutomationsListEditor({
       }
       case 'change_assignee_on_enter':
         return (
-          <span className="flex items-center gap-1 text-sm text-muted-foreground">
+          <span className="flex items-center gap-1 text-[10px] font-light leading-[14px] text-[var(--app-text-tertiary)]">
             <User className="h-3 w-3" />
             → {getUserName(config.target_user_id as string) || 'Não definido'}
           </span>
@@ -242,7 +242,7 @@ function AutomationsListEditor({
       case 'change_deal_status_on_enter': {
         const status = config.deal_status as string || 'open';
         return (
-          <span className="flex items-center gap-1 text-sm text-muted-foreground">
+          <span className="flex items-center gap-1 text-[10px] font-light leading-[14px] text-[var(--app-text-tertiary)]">
             {getDealStatusIcon(status)}
             → {DEAL_STATUS_LABELS[status] || status}
           </span>
@@ -254,22 +254,24 @@ function AutomationsListEditor({
   };
 
   if (isLoading) {
-    return <div role="status" aria-live="polite" className="text-center py-4 text-muted-foreground">Carregando automações...</div>;
+    return <div role="status" aria-live="polite" className="rounded-[6px] bg-white px-4 py-6 text-center text-[10px] font-light leading-[14px] text-[var(--app-text-tertiary)] dark:bg-white/[.06]">Carregando automações...</div>;
   }
 
   if (query.isError && !automations?.length) {
-    return <div role="alert" className="space-y-3 rounded-[8px] bg-destructive/10 p-4 text-sm">
+    return <div role="alert" className="space-y-2.5 rounded-[8px] bg-destructive/10 p-4 text-[12px] font-light">
       <p>Não foi possível carregar as automações desta coluna. Nenhuma configuração foi tratada como ausente.</p>
-      <Button type="button" variant="outline" onClick={() => void query.refetch()} disabled={query.isFetching}>Tentar novamente</Button>
+      <Button type="button" variant="outline" className="h-7 rounded-[6px] border-0 bg-white px-2.5 text-[11px] font-light shadow-none hover:bg-white/80 dark:bg-white/[.06]" onClick={() => void query.refetch()} disabled={query.isFetching}>Tentar novamente</Button>
     </div>;
   }
 
   if (!automations || automations.length === 0) {
     return (
-      <div role="status" className="text-center py-8 text-muted-foreground">
-        <Zap className="h-8 w-8 mx-auto mb-2 opacity-50" />
-        <p>Nenhuma automação configurada</p>
-        {canEdit && <p className="text-sm">Adicione uma automação para este estágio</p>}
+      <div role="status" className="flex flex-col items-center gap-[10px] rounded-[6px] bg-white px-4 py-8 text-center dark:bg-white/[.06]">
+        <span className="flex h-[34px] w-[34px] items-center justify-center rounded-[6px] bg-[rgba(255,69,41,.5)] text-white">
+          <Zap className="h-4 w-4" aria-hidden="true" />
+        </span>
+        <p className="text-[14px] font-normal text-[var(--app-text-primary)]">Nenhuma automação configurada</p>
+        {canEdit && <p className="text-[10px] font-light leading-[14px] text-[var(--app-text-tertiary)]">Adicione uma automação para este estágio</p>}
       </div>
     );
   }
@@ -282,19 +284,19 @@ function AutomationsListEditor({
 
   return (
     <div className="space-y-2">
-      {query.isError && <div role="alert" className="space-y-2 rounded-[8px] bg-amber-500/10 p-3 text-xs">
+      {query.isError && <div role="alert" className="space-y-2 rounded-[8px] bg-amber-500/10 p-3 text-[12px] font-light">
         <p>As automações exibidas podem estar desatualizadas. Atualize antes de editar.</p>
-        <Button type="button" variant="outline" size="sm" onClick={() => void query.refetch()} disabled={query.isFetching}>Tentar novamente</Button>
+        <Button type="button" variant="outline" size="sm" className="h-7 rounded-[6px] border-0 bg-white px-2.5 text-[11px] font-light shadow-none hover:bg-white/80 dark:bg-white/[.06]" onClick={() => void query.refetch()} disabled={query.isFetching}>Tentar novamente</Button>
       </div>}
-      {mutationError && <p role="alert" className="rounded-[6px] bg-destructive/10 p-3 text-xs text-destructive">{mutationError}</p>}
-      {needsVersionRefresh && <Button type="button" variant="outline" onClick={() => void refreshVersion()} disabled={query.isFetching || isSaving}>Atualizar automações antes de continuar</Button>}
+      {mutationError && <p role="alert" className="rounded-[6px] bg-destructive/10 px-[11px] py-2 text-[12px] font-light text-destructive">{mutationError}</p>}
+      {needsVersionRefresh && <Button type="button" variant="outline" className="h-7 rounded-[6px] border-0 bg-white px-2.5 text-[11px] font-light shadow-none hover:bg-white/80 dark:bg-white/[.06]" onClick={() => void refreshVersion()} disabled={query.isFetching || isSaving}>Atualizar automações antes de continuar</Button>}
       {hasBothInactivityActions && (
-        <p className="rounded-[6px] bg-[var(--app-surface-soft)] px-3 py-2 text-xs text-muted-foreground">
+        <p className="px-[1px] text-[10px] font-light leading-[14px] text-[var(--app-text-tertiary)]">
           As duas regras valem enquanto o lead estiver nesta coluna. Se uma delas mover o lead, a outra deixa de se aplicar.
         </p>
       )}
       {automations.filter((item) => item.automation_type === 'change_assignee_on_enter' && item.is_active === true).length > 1 && (
-        <p role="alert" className="rounded-[6px] bg-amber-500/10 p-3 text-xs">Há várias automações ativas de responsável. A última criada, com desempate pelo identificador, prevalece. Desative as demais; novos salvamentos e ativações permitem apenas uma.</p>
+        <p role="alert" className="rounded-[6px] bg-amber-500/10 px-[11px] py-2 text-[12px] font-light">Há várias automações ativas de responsável. A última criada, com desempate pelo identificador, prevalece. Desative as demais; novos salvamentos e ativações permitem apenas uma.</p>
       )}
       {automations.map((automation) => {
         const automationType = automation.automation_type as keyof typeof AUTOMATION_TYPE_LABELS | null;
@@ -308,19 +310,19 @@ function AutomationsListEditor({
           : 'Para quem já está na coluna, o prazo começa na ativação.';
 
         return (
-        <div key={automation.id} className={`rounded-[8px] bg-[var(--app-surface-soft)] p-3 ${!effectiveActive ? 'opacity-70' : ''}`} aria-busy={pendingAutomationId === automation.id}>
+        <div key={automation.id} className={`flex min-h-[42px] flex-col justify-center rounded-[6px] bg-white px-[11px] py-2 dark:bg-white/[.06] ${!effectiveActive ? 'opacity-70' : ''}`} aria-busy={pendingAutomationId === automation.id}>
           <div>
             <div className="flex items-center justify-between gap-2">
-              <div className="flex items-center gap-2 flex-1 min-w-0">
-                <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-[6px] bg-primary/10 text-primary">
+              <div className="flex items-center gap-[10px] flex-1 min-w-0">
+                <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-[6px] bg-[rgba(255,69,41,.5)] text-white [&_svg]:!text-white">
                   {getAutomationIcon(automation.automation_type)}
                 </div>
                 <div className="flex-1 min-w-0">
-                  <h4 className="truncate text-xs font-normal leading-tight text-[var(--app-text-primary)]">
+                  <h4 className="text-[12px] font-light leading-tight text-[var(--app-text-primary)] sm:truncate">
                     {automationType ? AUTOMATION_TYPE_LABELS[automationType] || automationType : 'Automação'}
                   </h4>
-                  <div className="break-words [&_span]:flex-wrap [&_span]:text-xs">{getAutomationDescription(automation)}</div>
-                  {isInactivity && <p className="mt-1 text-xs text-muted-foreground">{!policy
+                  <div className="mt-0.5 break-words [&_span]:flex-wrap">{getAutomationDescription(automation)}</div>
+                  {isInactivity && <p className="mt-1 text-[10px] font-light leading-[14px] text-[var(--app-text-tertiary)]">{!policy
                     ? 'Configure a regra antes de ativar.'
                     : requiresReview
                       ? 'Revise quais leads entram na regra antes de ativar.'
@@ -332,6 +334,7 @@ function AutomationsListEditor({
 
               {canEditAutomation(automation) && <div className="flex items-center gap-1 shrink-0">
                 <Switch
+                  className="!h-5 !w-[34px] data-[state=checked]:!bg-[#ff4529] [&>span]:!h-4 [&>span]:!w-4 [&>span]:!bg-white [&>span]:shadow-none [&>span]:data-[state=checked]:!translate-x-[14px]"
                   checked={effectiveActive}
                   aria-label={`Ativar ${automationType ? AUTOMATION_TYPE_LABELS[automationType] : 'automação'}`}
                   disabled={isSaving || query.isError || needsVersionRefresh || (isInactivity && Boolean(policy) && !runtimeAvailable)}
@@ -339,12 +342,12 @@ function AutomationsListEditor({
                     isInactivity ? toggleInactivity(automation, checked) : toggleCommon(automation, checked)
                   }
                 />
-                {isInactivity && policy?.is_enabled === true && !effectiveActive && <Button type="button" variant="outline" size="sm" disabled={isSaving || query.isError || needsVersionRefresh} onClick={() => toggleInactivity(automation, false)}>Desativar regra</Button>}
+                {isInactivity && policy?.is_enabled === true && !effectiveActive && <Button type="button" variant="outline" size="sm" className="h-7 rounded-[6px] border-0 bg-white px-2.5 text-[11px] font-light shadow-none hover:bg-white/80 dark:bg-white/[.06]" disabled={isSaving || query.isError || needsVersionRefresh} onClick={() => toggleInactivity(automation, false)}>Desativar regra</Button>}
 
                 <Button
                   variant="ghost"
                   size="icon"
-                  className="h-10 w-10 sm:h-8 sm:w-8"
+                  className="h-10 w-10 rounded-[6px] sm:h-7 sm:w-7"
                   aria-label="Editar automação"
                   disabled={isSaving || query.isError || needsVersionRefresh}
                   onClick={() => onEdit?.(automation)}
@@ -353,7 +356,7 @@ function AutomationsListEditor({
                 </Button>
 
                 <AlertDialog open={deletingAutomation?.id === automation.id} onOpenChange={(open) => { if (!open && !isSaving) closeDeletion(deletingAutomation); }}>
-                    <Button type="button" variant="ghost" size="icon" className="h-10 w-10 sm:h-8 sm:w-8" aria-label="Excluir automação" disabled={isSaving || query.isError || needsVersionRefresh} onClick={() => openDeletion(automation)}>
+                    <Button type="button" variant="ghost" size="icon" className="h-10 w-10 rounded-[6px] sm:h-7 sm:w-7" aria-label="Excluir automação" disabled={isSaving || query.isError || needsVersionRefresh} onClick={() => openDeletion(automation)}>
                       <Trash2 className="h-3.5 w-3.5 text-destructive" />
                     </Button>
                   <AlertDialogContent>
@@ -364,7 +367,7 @@ function AutomationsListEditor({
                       </AlertDialogDescription>
                     </AlertDialogHeader>
                     <AlertDialogFooter>
-                      {mutationError && <p role="alert" className="text-xs text-destructive">{mutationError}</p>}
+                      {mutationError && <p role="alert" className="text-[12px] font-light text-destructive">{mutationError}</p>}
                       <AlertDialogCancel disabled={isSaving}>Cancelar</AlertDialogCancel>
                       <AlertDialogAction
                         onClick={(event) => {

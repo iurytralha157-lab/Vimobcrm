@@ -22,6 +22,7 @@ interface StageColumnMenuProps {
 const MENU_ITEMS: ReadonlyArray<{ tab: StageSettingsTab; label: string }> = [
   { tab: 'general', label: 'Configurações da coluna' },
   { tab: 'cadence', label: 'Regras da etapa' },
+  { tab: 'movement', label: 'Movimentação' },
   { tab: 'automations', label: 'Automações' },
 ];
 

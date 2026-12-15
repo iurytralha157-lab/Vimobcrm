@@ -46,6 +46,7 @@ import {
 import {
   isSystemModuleKey,
   isValidNumberInput,
+  modulesAfterPlanChange,
   normalizePlanModules,
   parseNullableNumberInput,
   parseNumberInput,
@@ -279,7 +280,7 @@ export function OrganizationDetailManagementContent({ organizationId }: { organi
         subscriptionValue: String(selectedPlan.price || 0),
         maxUsers: stringFromNullableNumber(selectedPlan.max_users) || current.maxUsers,
         maxWhatsappSessions: stringFromNullableNumber(selectedPlan.max_whatsapp_sessions),
-        modules: planModules.length > 0 ? planModules : current.modules,
+        modules: modulesAfterPlanChange(planModules, current.modules),
       };
     });
   };

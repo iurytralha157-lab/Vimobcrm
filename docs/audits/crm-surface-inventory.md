@@ -1,7 +1,7 @@
 # Inventario canonico de superficies do CRM
 
 Gerado por `node scripts/audits/inventory-crm-surfaces.mjs --write`.
-O conteudo e deterministico para o digest `acae85fdb113c54100390cb31ebf02ea9a89b1eb1724d191a9d34ea1c5b1c2b9`.
+O conteudo e deterministico para o digest `92d51a68259a1a7a41d7e555c22fde176b96bd8f10f27238c4b34a9b87f3fe1a`.
 
 ## Denominadores
 
@@ -16,24 +16,24 @@ O conteudo e deterministico para o digest `acae85fdb113c54100390cb31ebf02ea9a89b
 | Rotas dinamicas | 17 |
 | Overlays unicos | 261 |
 | Formularios HTML unicos | 57 |
-| CTAs internos unicos | 1835 |
-| Controles complementares de overlay/tab | 306 |
+| CTAs internos unicos | 1838 |
+| Controles complementares de overlay/tab | 307 |
 
 Overlays: `alertDialog` 77, `dialog` 94, `dropdownMenu` 34, `popover` 41, `sheet` 15.
 
-CTAs declarados, inclusive externos/desconhecidos: `actionButton` 1663, `external` 7, `internal` 48, `internalDynamic` 124, `unknownDynamic` 69.
+CTAs declarados, inclusive externos/desconhecidos: `actionButton` 1666, `external` 7, `internal` 48, `internalDynamic` 124, `unknownDynamic` 69.
 
 ## Identificadores estaveis
 
-O indice JSON usa IDs no formato `tipo:00000000000000000000`, derivados por SHA-256 de tipo + caminho relativo + localizacao/assinatura estrutural. Nenhum caminho absoluto entra na chave. O digest do indice e `0806a38294809edbc9de650775b0aefaf7d6bda288738f45a89c889894723c33`.
+O indice JSON usa IDs no formato `tipo:00000000000000000000`, derivados por SHA-256 de tipo + caminho relativo + localizacao/assinatura estrutural. Nenhum caminho absoluto entra na chave. O digest do indice e `8053f86a464c576ec38a14875f82b96985e6e0b30dbf546a58d374fffe525715`.
 
 | Categoria enderecavel | IDs |
 | --- | ---: |
 | Rotas renderizaveis e aliases | 89 |
 | Overlays alcancaveis | 246 |
 | Formularios alcancaveis | 57 |
-| CTAs internos alcancaveis | 1742 |
-| Controles complementares alcancaveis | 293 |
+| CTAs internos alcancaveis | 1745 |
+| Controles complementares alcancaveis | 294 |
 
 Cada entrada de superficie preserva arquivo, linha, coluna, dono e rotas associadas, permitindo que um caso E2E declare exatamente o ID coberto sem criar uma segunda contagem.
 
@@ -46,7 +46,7 @@ Cada entrada de superficie preserva arquivo, linha, coluna, dono e rotas associa
 | Contrato dos aliases | 0 |
 | Overlays alcancaveis por implementacao | 246 |
 | Formularios alcancaveis por implementacao | 57 |
-| CTAs internos alcancaveis por implementacao | 1742 |
+| CTAs internos alcancaveis por implementacao | 1745 |
 | CTAs das telas de erro/infraestrutura | 2 |
 
 Nao se somam esses denominadores como se fossem equivalentes. A cobertura deve ser informada por categoria e, para o corte de 90%, tambem como `aprovados / planejados` com todo P0/P1 obrigatoriamente aprovado.

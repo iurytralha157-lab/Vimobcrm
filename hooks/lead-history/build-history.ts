@@ -12,6 +12,7 @@ import {
   ACTIVITY_ONLY_TYPES,
   TIMELINE_AUTHORITY_TYPES,
   buildContent,
+  stageMovementRuleDetail,
   buildLabel,
   sourceLabel,
 } from './presentation';
@@ -230,7 +231,7 @@ export function buildLeadHistory(
         label: agenda?.label || buildLabel(activity.type, meta),
         content: agenda ? agenda.content : activity.type === 'property_interests_changed'
           ? buildContent(activity.type, meta, formatters)
-          : activity.content || buildContent(activity.type, meta, formatters),
+          : stageMovementRuleDetail(meta) || activity.content || buildContent(activity.type, meta, formatters),
         timestamp: activity.created_at,
         actor: actor ? { id: actor.id, name: actor.name, avatar_url: actor.avatar_url || undefined } : null,
         source: 'activity' as const,
@@ -570,13 +571,16 @@ export function buildLeadHistory(
         is_automation: !isManual,
       };
       const normalizedReason = metadataString(log.reason)?.toLowerCase();
-      const content = normalizedReason && !isManual && ![
-        'round_robin',
-        'round_robin_auto',
-        'canonical_round_robin',
-      ].includes(normalizedReason)
-        ? `Motivo: ${log.reason}`
-        : undefined;
+      // A rule of the column handed the lead over: say so in the words of the screen.
+      const content = normalizedReason === 'stage_movement_rule'
+        ? 'Regra da coluna'
+        : normalizedReason && !isManual && ![
+          'round_robin',
+          'round_robin_auto',
+          'canonical_round_robin',
+        ].includes(normalizedReason)
+          ? `Motivo: ${log.reason}`
+          : undefined;
 
       return {
         id: `assignment-${log.id}`,

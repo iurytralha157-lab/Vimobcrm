@@ -63,6 +63,7 @@ export const pipelineColumnTestFiles = Object.freeze([
   'components/features/leads/lead-card-actions.runtime.test.mjs',
   'components/features/cadences/stage-operational-rules/rules-access.runtime.test.mjs',
   'components/features/cadences/stage-operational-rules/model.test.ts',
+  'components/features/pipelines/stage-movement/model.test.ts',
   'lib/validation/cadences.test.ts',
   'hooks/pipelines/empty-column-recovery.runtime.test.mjs',
   'lib/pipeline-stage-key.test.ts',

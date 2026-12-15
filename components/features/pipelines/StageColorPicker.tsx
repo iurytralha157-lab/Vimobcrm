@@ -46,7 +46,7 @@ function StageColorInputs({
           value={value}
           onChange={(event) => commit(event.currentTarget.value)}
           aria-label="Abrir seletor nativo de cor"
-          className="h-9 w-11 cursor-pointer rounded-[6px] border border-[var(--app-text-primary)] bg-[var(--app-surface-soft)] p-1 shadow-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--app-text-primary)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--app-surface-solid)] [&::-moz-color-swatch]:rounded-[4px] [&::-moz-color-swatch]:border-0 [&::-webkit-color-swatch-wrapper]:p-0 [&::-webkit-color-swatch]:rounded-[4px] [&::-webkit-color-swatch]:border-0"
+          className="h-[34px] w-11 cursor-pointer rounded-[6px] border-0 bg-[var(--app-surface-soft)] p-1 shadow-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--app-text-primary)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--app-surface-solid)] [&::-moz-color-swatch]:rounded-[4px] [&::-moz-color-swatch]:border-0 [&::-webkit-color-swatch-wrapper]:p-0 [&::-webkit-color-swatch]:rounded-[4px] [&::-webkit-color-swatch]:border-0"
         />
         <Input
           value={draft}
@@ -77,7 +77,7 @@ function StageColorInputs({
           autoComplete="off"
           spellCheck={false}
           placeholder="#RRGGBB"
-          className="h-9 flex-1 rounded-[6px] border-0 bg-[var(--app-surface-soft)] font-mono text-xs font-normal text-[var(--app-text-primary)] shadow-none focus-visible:ring-2 focus-visible:ring-[var(--app-text-primary)]"
+          className="!h-[34px] flex-1 rounded-[6px] border-0 bg-[var(--app-surface-soft)] !py-0 font-mono !text-[12px] font-normal text-[var(--app-text-primary)] shadow-none focus-visible:ring-2 focus-visible:ring-[var(--app-text-primary)]"
         />
       </div>
       <p
@@ -116,15 +116,15 @@ export function StageColorPicker({
             ? `Selecionar cor da coluna. Cor atual ${activeColor}`
             : 'Selecionar cor da coluna. A cor atual é inválida.'}
           aria-invalid={!hasValidValue}
-          className="h-10 w-full justify-start gap-3 rounded-[6px] border-0 bg-[var(--app-surface-soft)] px-3 font-light text-[var(--app-text-primary)] shadow-none hover:bg-[var(--app-surface-hover)] focus-visible:ring-2 focus-visible:ring-[var(--app-text-primary)]"
+          className="h-[34px] w-full justify-start gap-[10px] rounded-[6px] border-0 bg-white px-[11px] text-[12px] font-light text-[var(--app-text-primary)] shadow-none hover:bg-white/70 max-md:h-11 dark:bg-white/[.06] dark:hover:bg-white/[.1] focus-visible:ring-2 focus-visible:ring-[var(--app-text-primary)]"
         >
           <span
             aria-hidden="true"
-            className="h-6 w-6 rounded-[4px] border border-[var(--app-text-primary)]"
+            className="h-5 w-5 rounded-[4px] border-0"
             style={{ backgroundColor: activeColor }}
           />
           <span className={cn(
-            'text-xs font-normal',
+            'text-[12px] font-light',
             hasValidValue
               ? 'font-mono text-[var(--app-text-secondary)]'
               : 'font-light text-destructive',

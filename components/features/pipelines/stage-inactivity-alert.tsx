@@ -150,17 +150,17 @@ export function useStageInactivityAlertEditor({
     : null;
 
   const node = (
-    <div className="rounded-[8px] bg-[var(--app-surface-solid)] p-3" aria-busy={isSaving}>
+    <div className="rounded-[8px] bg-white dark:bg-white/[.06] p-3" aria-busy={isSaving}>
       <div className="flex items-start justify-between gap-3">
         <div className="flex min-w-0 gap-2.5">
-          <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-[6px] bg-primary/10 text-primary">
+          <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-[6px] bg-[rgba(255,69,41,.5)] text-white">
             <BellRing className="h-3.5 w-3.5" strokeWidth={1.5} />
           </span>
           <div className="min-w-0">
             <Label htmlFor={`stage-inactivity-alert-${stageId}`} className="text-xs font-light text-[var(--app-text-primary)]">
               Avisar quando o lead ficar parado
             </Label>
-            <p className="mt-0.5 text-[12px] font-light leading-[17px] text-[var(--app-text-tertiary)]">
+            <p className="mt-0.5 text-[10px] font-light leading-[14px] text-[var(--app-text-tertiary)]">
               Avisa o responsável no CRM após o prazo sem atividade registrada.
             </p>
           </div>
@@ -169,6 +169,7 @@ export function useStageInactivityAlertEditor({
           <Loader2 className="mt-1 h-3.5 w-3.5 animate-spin text-[var(--app-text-tertiary)]" aria-label="Carregando aviso" />
         ) : (
           <Switch
+            className="!h-5 !w-[34px] data-[state=checked]:!bg-[#ff4529] [&>span]:!h-4 [&>span]:!w-4 [&>span]:!bg-white [&>span]:shadow-none [&>span]:data-[state=checked]:!translate-x-[14px]"
             id={`stage-inactivity-alert-${stageId}`}
             checked={current.enabled}
             disabled={!editable || (runtimeUnavailable && !current.enabled)}
@@ -181,7 +182,7 @@ export function useStageInactivityAlertEditor({
       {query.isError ? (
         <div role="alert" className="mt-3 flex flex-wrap items-center gap-2 pl-0 text-[12px] font-light text-destructive sm:pl-9">
           <span>Não foi possível carregar o aviso desta coluna.</span>
-          <Button type="button" variant="ghost" size="sm" className="h-7 rounded-[6px] bg-[var(--app-surface-soft)] px-2 text-xs font-light" onClick={() => void query.refetch()} disabled={query.isFetching}>
+          <Button type="button" variant="ghost" size="sm" className="h-7 rounded-[6px] bg-[var(--app-surface-soft)] px-2 text-[11px] font-light" onClick={() => void query.refetch()} disabled={query.isFetching}>
             Tentar novamente
           </Button>
         </div>
@@ -190,7 +191,7 @@ export function useStageInactivityAlertEditor({
       {current.enabled && !query.isError ? (
         <div className="mt-3 grid gap-3 pl-0 sm:grid-cols-[140px_minmax(0,1fr)] sm:pl-9">
           <div className="space-y-1.5">
-            <Label htmlFor={`stage-inactivity-alert-days-${stageId}`} className="text-[12px] font-light text-[var(--app-text-secondary)]">
+            <Label htmlFor={`stage-inactivity-alert-days-${stageId}`} className="!text-[11px] font-light text-[#5c5c5c] dark:text-[var(--app-text-secondary)]">
               Dias sem atividade
             </Label>
             <Input
@@ -201,11 +202,11 @@ export function useStageInactivityAlertEditor({
               value={current.days}
               disabled={!editable}
               onChange={(event) => update({ days: Math.max(1, Math.min(3650, Number.parseInt(event.target.value, 10) || 1)) })}
-              className="h-9 rounded-[6px] border-0 bg-[var(--app-surface-soft)] text-xs font-light"
+              className="!h-[34px] rounded-[6px] border-0 bg-[var(--app-surface-soft)] !py-0 !text-[12px] font-light max-md:!h-11 max-md:!text-[16px]"
             />
           </div>
           <div className="space-y-1.5">
-            <Label htmlFor={`stage-inactivity-alert-message-${stageId}`} className="text-[12px] font-light text-[var(--app-text-secondary)]">
+            <Label htmlFor={`stage-inactivity-alert-message-${stageId}`} className="!text-[11px] font-light text-[#5c5c5c] dark:text-[var(--app-text-secondary)]">
               Mensagem do aviso (opcional)
             </Label>
             <Input
@@ -215,29 +216,29 @@ export function useStageInactivityAlertEditor({
               disabled={!editable}
               placeholder="Retome o contato com este lead"
               onChange={(event) => update({ message: event.target.value })}
-              className="h-9 rounded-[6px] border-0 bg-[var(--app-surface-soft)] text-xs font-light"
+              className="!h-[34px] rounded-[6px] border-0 bg-[var(--app-surface-soft)] !py-0 !text-[12px] font-light max-md:!h-11 max-md:!text-[16px]"
             />
           </div>
           <div className="sm:col-span-2">
-            <StageInactivityScopeField id={`stage-inactivity-alert-scope-${stageId}`} value={current.startMode}
+            <StageInactivityScopeField onCard id={`stage-inactivity-alert-scope-${stageId}`} value={current.startMode}
               onChange={(startMode) => update({ startMode })} disabled={!editable} />
           </div>
-          <p className="text-xs text-muted-foreground sm:col-span-2">Feedback, mensagens de atendimento e tarefas concluídas reiniciam o prazo.</p>
+          <p className="text-[10px] font-light leading-[14px] text-[var(--app-text-tertiary)] sm:col-span-2">Feedback, mensagens de atendimento e tarefas concluídas reiniciam o prazo.</p>
         </div>
       ) : null}
 
       {runtimeUnavailable && !query.isError ? (
-        <p role="status" className="mt-2 pl-0 text-[10px] font-light leading-[15px] text-[var(--app-text-tertiary)] sm:pl-9">
+        <p role="status" className="mt-2 pl-0 text-[10px] font-light leading-[14px] text-[var(--app-text-tertiary)] sm:pl-9">
           O serviço de avisos de inatividade está indisponível neste ambiente.
         </p>
       ) : null}
       {others > 0 ? (
-        <p className="mt-2 pl-0 text-[10px] font-light leading-[15px] text-[var(--app-text-tertiary)] sm:pl-9">
+        <p className="mt-2 pl-0 text-[10px] font-light leading-[14px] text-[var(--app-text-tertiary)] sm:pl-9">
           Esta coluna tem {others === 1 ? 'outro aviso antigo' : `outros ${others} avisos antigos`} de inatividade, listados em Automações.
         </p>
       ) : null}
       {!canEdit && !localReadOnly ? (
-        <p className="mt-2 pl-0 text-[10px] font-light leading-[15px] text-[var(--app-text-tertiary)] sm:pl-9">
+        <p className="mt-2 pl-0 text-[10px] font-light leading-[14px] text-[var(--app-text-tertiary)] sm:pl-9">
           Somente quem gerencia automações pode alterar este aviso.
         </p>
       ) : null}

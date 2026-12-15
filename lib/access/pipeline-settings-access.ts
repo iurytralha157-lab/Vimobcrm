@@ -8,6 +8,15 @@ export function canEditStageOperationalRules(hasPermission: HasPermission) {
   return canManagePipeline(hasPermission) || hasPermission('automations_manage')
 }
 
+// Movement rules belong to every organization: no module gates them.
+export function canManageStageMovement(hasPermission: HasPermission) {
+  return canManagePipeline(hasPermission) || hasPermission('automations_manage')
+}
+
+export function canViewStageMovement(hasPermission: HasPermission) {
+  return canManageStageMovement(hasPermission) || hasPermission('automations_view')
+}
+
 export function canViewStageAutomations(
   hasPermission: HasPermission,
   hasAutomationsModule: boolean,

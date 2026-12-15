@@ -42,6 +42,7 @@ import (
 	"github.com/vimob-crm/vimob-crm/apps/api/internal/settings"
 	"github.com/vimob-crm/vimob-crm/apps/api/internal/site"
 	"github.com/vimob-crm/vimob-crm/apps/api/internal/stageconfig"
+	"github.com/vimob-crm/vimob-crm/apps/api/internal/stagemovement"
 	"github.com/vimob-crm/vimob-crm/apps/api/internal/teams"
 	"github.com/vimob-crm/vimob-crm/apps/api/internal/telemetry"
 	"github.com/vimob-crm/vimob-crm/apps/api/internal/tenant"
@@ -400,6 +401,36 @@ func New(ctx context.Context, cfg config.Config, logger *slog.Logger) (*App, err
 		})
 	})
 	automationsHandler := automations.NewHandler(automationsRepository)
+	// Column rules ("when the agent contacts the lead, move to X; when the lead
+	// is won, warn the manager"). Every action goes through the canonical
+	// command of its own module, as the manager who enabled the rule.
+	stageMovementRepository := stagemovement.NewRepository(postgres).WithRuntime(cfg.StageMovementEnabled && cfg.BackgroundWorkersEnabled).
+		WithActorCheck(func(ctx context.Context, tx pgx.Tx, organizationID, actorID string) (bool, error) {
+			return leadsRepository.StageMovementActorAllowed(ctx, tx, tenantRepository, organizationID, actorID)
+		}).
+		WithMover(func(ctx context.Context, tx pgx.Tx, move stagemovement.MoveRequest) (stagemovement.MoveResult, error) {
+			result, err := leadsRepository.MoveLeadForStageMovementRule(ctx, tx, tenantRepository, leads.StageMovementMove{
+				OrganizationID: move.OrganizationID, ActorID: move.ActorID, LeadID: move.LeadID,
+				FromStageID: move.FromStageID, ToStageID: move.ToStageID,
+				RuleID: move.RuleID, TriggerKind: move.TriggerKind, LostReason: move.LostReason, DealStatus: move.DealStatus,
+			})
+			return stagemovement.MoveResult{Outcome: string(result.Outcome), AfterCommit: result.AfterCommit}, err
+		}).
+		WithAssigner(func(ctx context.Context, tx pgx.Tx, assign stagemovement.AssignRequest) (stagemovement.AssignResult, error) {
+			outcome, userName, err := leadsRepository.AssignLeadForStageMovementRule(ctx, tx, tenantRepository, leads.StageMovementAssign{
+				OrganizationID: assign.OrganizationID, ActorID: assign.ActorID, LeadID: assign.LeadID,
+				UserID: assign.UserID, RuleID: assign.RuleID, TriggerKind: assign.TriggerKind,
+			})
+			return stagemovement.AssignResult{Outcome: string(outcome), UserName: userName}, err
+		}).
+		WithAutomationStarter(func(ctx context.Context, tx pgx.Tx, start stagemovement.AutomationRequest) (stagemovement.AutomationResult, error) {
+			started, err := automationsRepository.QueueForStageRule(ctx, tx, start.OrganizationID, start.AutomationID, start.LeadID)
+			return stagemovement.AutomationResult{
+				Outcome: started.Outcome, ExecutionID: started.ExecutionID, AutomationName: started.AutomationName,
+				AfterCommit: automationsRepository.WakeRuntime,
+			}, err
+		})
+	stageMovementHandler := stagemovement.NewHandler(stageMovementRepository)
 	whatsappRepository := whatsapp.NewRepository(postgres, gamificationRepository, whatsapp.StorageConfig{
 		WhatsAppPostFormFollowUpGuardEnabled: cfg.WhatsApp.PostFormFollowUpGuardEnabled,
 		LegacyNativeCompatEnabled:            cfg.WhatsApp.LegacyNativeCompatEnabled,
@@ -582,6 +613,7 @@ func New(ctx context.Context, cfg config.Config, logger *slog.Logger) (*App, err
 		settingsHandler:          settingsHandler,
 		siteHandler:              siteHandler,
 		stageConfigHandler:       stageConfigHandler,
+		stageMovementHandler:     stageMovementHandler,
 		teamsHandler:             teamsHandler,
 		telemetryHandler:         telemetryHandler,
 		usersHandler:             usersHandler,
@@ -602,6 +634,13 @@ func New(ctx context.Context, cfg config.Config, logger *slog.Logger) (*App, err
 			Enabled: cfg.StageInactivityEnabled && cfg.BackgroundWorkersEnabled,
 		})
 	})
+	var stageMovementDone <-chan struct{}
+	backgroundWorkers.Run(func() {
+		stageMovementDone = stageMovementRepository.StartWorker(durableWorkerCtx, workerLogger, stagemovement.WorkerConfig{
+			Enabled:  cfg.StageMovementEnabled && cfg.BackgroundWorkersEnabled,
+			Interval: 10 * time.Second,
+		})
+	})
 	return &App{
 		handler:              handler,
 		db:                   postgres,
@@ -619,6 +658,7 @@ func New(ctx context.Context, cfg config.Config, logger *slog.Logger) (*App, err
 			{"property_publications", publicationDone},
 			{"automations", automationDone},
 			{"stage_inactivity", stageInactivityDone},
+			{"stage_movement", stageMovementDone},
 		},
 	}, nil
 }

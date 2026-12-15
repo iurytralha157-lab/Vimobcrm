@@ -66,21 +66,22 @@ export function CadenceSection({
   return (
     <section
       aria-labelledby="stage-cadence-title"
-      className="rounded-[8px] bg-[var(--app-surface-soft)] p-3.5 text-[var(--app-text-primary)] sm:p-4"
+      className="rounded-[8px] bg-[#f4f5f6] dark:bg-white/[.04] p-3.5 text-[var(--app-text-primary)] sm:p-4"
     >
       <div className="flex items-start justify-between gap-4">
         <div className="flex min-w-0 gap-3">
           <AccentIcon icon={CheckCircle2} />
           <div className="min-w-0">
-            <h4 id="stage-cadence-title" className="text-sm font-light">
+            <h4 id="stage-cadence-title" className="text-[13px] font-normal">
               Cadência da etapa
             </h4>
-            <p className="mt-1 text-xs font-light leading-[18px] text-[var(--app-text-tertiary)]">
+            <p className="mt-1 text-[10px] font-light leading-[14px] text-[var(--app-text-tertiary)]">
               Cria tarefas de acompanhamento para as próximas entradas na coluna.
             </p>
           </div>
         </div>
         <Switch
+          className="!h-5 !w-[34px] data-[state=checked]:!bg-[#ff4529] [&>span]:!h-4 [&>span]:!w-4 [&>span]:!bg-white [&>span]:shadow-none [&>span]:data-[state=checked]:!translate-x-[14px]"
           id="stage-cadence-enabled"
           checked={draft.cadence.enabled}
           onCheckedChange={onCadenceToggle}
@@ -104,18 +105,19 @@ export function CadenceSection({
         <>
           <div className="mt-4 flex items-center justify-between gap-3">
             <div>
-              <p className="text-xs font-light text-[var(--app-text-secondary)]">
+              <p className="text-[12px] font-light text-[var(--app-text-primary)]">
                 Tarefas da cadência
               </p>
-              <p className="mt-0.5 text-[12px] font-light text-[var(--app-text-tertiary)]">
+              <p className="text-[10px] font-light leading-[14px] text-[var(--app-text-tertiary)]">
                 O prazo conta a partir da entrada na etapa.
               </p>
             </div>
             {canEdit && (
               <Button
                 type="button"
+                variant="ghost"
                 size="sm"
-                className="h-8 rounded-[6px] px-3 text-[12px] font-light shadow-none"
+                className="h-7 rounded-[6px] bg-white px-3 text-[11px] font-light text-[#151515] shadow-none hover:bg-white/70 dark:bg-white/[.08] dark:text-[var(--app-text-primary)] dark:hover:bg-white/[.12]"
                 onClick={onAddTask}
                 disabled={draft.cadence.tasks.length >= 100}
               >
@@ -183,7 +185,7 @@ function TaskCard({
   const Icon = meta.icon
 
   return (
-    <li className="group overflow-hidden rounded-[8px] bg-[var(--app-surface-solid)]">
+    <li className="group overflow-hidden rounded-[8px] bg-white dark:bg-white/[.06]">
       <div className="flex items-center gap-2 p-2">
         <button
           type="button"
@@ -192,14 +194,14 @@ function TaskCard({
           aria-controls={`task-editor-${task.clientKey}`}
           onClick={() => onExpandedChange(!expanded)}
         >
-          <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-[6px] bg-[var(--app-surface-soft)] text-[var(--app-text-secondary)] transition-colors group-hover:bg-[var(--app-surface-hover)] group-hover:text-[var(--app-text-primary)]">
+          <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-[6px] bg-[var(--app-surface-soft)] text-[var(--app-text-secondary)] transition-colors group-hover:bg-[var(--app-surface-hover)] group-hover:text-[var(--app-text-primary)]">
             <Icon className="h-3.5 w-3.5" strokeWidth={1.5} />
           </span>
           <span className="min-w-0 flex-1">
-            <span className="block truncate text-xs font-light">
+            <span className="block truncate text-[12px] font-light">
               {task.title.trim() || `Nova tarefa ${index + 1}`}
             </span>
-            <span className="mt-0.5 block text-[12px] font-light text-[var(--app-text-tertiary)]">
+            <span className="block text-[10px] font-light leading-[14px] text-[var(--app-text-tertiary)]">
               {meta.label} · {formatDuration(task.due_minutes)}
               {task.is_required ? ' · obrigatória' : ' · opcional'}
             </span>
@@ -249,7 +251,7 @@ function TaskCard({
               >
                 <SelectTrigger
                   id={`task-type-${task.clientKey}`}
-                  className="h-9 rounded-[6px] border-0 bg-[var(--app-surface-soft)] text-xs font-light"
+                  className="!h-[34px] rounded-[6px] border-0 bg-[var(--app-surface-soft)] !py-0 !text-[12px] font-light max-md:!h-11 max-md:!text-[14px]"
                 >
                   <SelectValue />
                 </SelectTrigger>
@@ -270,7 +272,7 @@ function TaskCard({
                 placeholder="Ex.: Fazer a primeira ligação"
                 disabled={!canEdit}
                 onChange={(event) => onUpdate({ title: event.target.value })}
-                className="h-9 rounded-[6px] border-0 bg-[var(--app-surface-soft)] text-xs font-light"
+                className="!h-[34px] rounded-[6px] border-0 bg-[var(--app-surface-soft)] !py-0 !text-[12px] font-light max-md:!h-11 max-md:!text-[16px]"
               />
             </Field>
           </div>
@@ -315,7 +317,7 @@ function TaskCard({
               placeholder="Explique o objetivo e o que deve ser verificado."
               disabled={!canEdit}
               onChange={(event) => onUpdate({ description: event.target.value || undefined })}
-              className="min-h-16 resize-y rounded-[6px] border-0 bg-[var(--app-surface-soft)] text-xs font-light leading-[18px]"
+              className="min-h-16 resize-y rounded-[6px] border-0 bg-[var(--app-surface-soft)] !text-[12px] font-light leading-[18px] max-md:!text-[16px]"
             />
           </Field>
 
@@ -329,7 +331,7 @@ function TaskCard({
                 placeholder="Roteiro, ressalvas ou contexto."
                 disabled={!canEdit}
                 onChange={(event) => onUpdate({ observation: event.target.value || undefined })}
-                className="min-h-20 resize-y rounded-[6px] border-0 bg-[var(--app-surface-soft)] text-xs font-light leading-[18px]"
+                className="min-h-20 resize-y rounded-[6px] border-0 bg-[var(--app-surface-soft)] !text-[12px] font-light leading-[18px] max-md:!text-[16px]"
               />
             </Field>
             <Field label="Mensagem recomendada" htmlFor={`task-message-${task.clientKey}`}>
@@ -343,7 +345,7 @@ function TaskCard({
                 onChange={(event) => onUpdate({
                   recommended_message: event.target.value || undefined,
                 })}
-                className="min-h-20 resize-y rounded-[6px] border-0 bg-[var(--app-surface-soft)] text-xs font-light leading-[18px]"
+                className="min-h-20 resize-y rounded-[6px] border-0 bg-[var(--app-surface-soft)] !text-[12px] font-light leading-[18px] max-md:!text-[16px]"
               />
             </Field>
           </div>
@@ -352,8 +354,9 @@ function TaskCard({
             <div className="flex justify-end">
               <Button
                 type="button"
+                variant="ghost"
                 size="sm"
-                className="h-8 rounded-[6px] px-2.5 text-[12px] font-light shadow-none"
+                className="h-7 rounded-[6px] bg-[var(--app-surface-soft)] px-2.5 text-[11px] font-light text-destructive shadow-none hover:bg-destructive/10 hover:text-destructive"
                 onClick={onRemove}
               >
                 <Trash2 className="mr-1.5 h-3.5 w-3.5" strokeWidth={1.5} />

@@ -1250,6 +1250,10 @@
     {
       "file": "20261210150000_lead_search_criteria.sql",
       "sha256": "d1978f405a70fc6c5da87c2256ee7aff4c1b7a4c3fabe3b100a81e8e5a68caac"
+    },
+    {
+      "file": "20261215010000_stage_movement_rules.sql",
+      "sha256": "33e6ff04a390306fe7a4013f3ebf9acfb89566f3f83f5907fe09bd65d72bbd53"
     }
   ]
 }

@@ -25,6 +25,7 @@ type Config struct {
 	BackgroundWorkersEnabled bool
 	OperationsChecksToken    string
 	StageInactivityEnabled   bool
+	StageMovementEnabled     bool
 	LogLevel                 slog.Level
 	HTTP                     HTTPConfig
 	Auth                     authpkg.Config
@@ -234,6 +235,7 @@ func Load() (Config, error) {
 		BackgroundWorkersEnabled: loadBackgroundWorkersEnabled(),
 		OperationsChecksToken:    strings.TrimSpace(os.Getenv("OPERATIONS_CHECKS_COMMAND_TOKEN")),
 		StageInactivityEnabled:   parseBool("STAGE_INACTIVITY_WORKER_ENABLED", false),
+		StageMovementEnabled:     parseBool("STAGE_MOVEMENT_WORKER_ENABLED", true), // nothing moves until a manager enables a rule
 		LogLevel:                 parseLogLevel(getEnv("API_LOG_LEVEL", "info")),
 		HTTP: HTTPConfig{
 			Host:              getEnv("API_HOST", "0.0.0.0"),

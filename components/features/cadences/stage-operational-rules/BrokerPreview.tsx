@@ -62,15 +62,15 @@ export function BrokerPreview({
   return (
     <section
       aria-labelledby="broker-preview-title"
-      className="rounded-[8px] bg-[var(--app-surface-soft)] p-3.5 text-[var(--app-text-primary)] sm:p-4"
+      className="rounded-[8px] bg-[#f4f5f6] dark:bg-white/[.04] p-3.5 text-[var(--app-text-primary)] sm:p-4"
     >
       <div className="flex items-start gap-3">
         <AccentIcon icon={Eye} />
         <div className="min-w-0">
-          <h4 id="broker-preview-title" className="text-sm font-light">
+          <h4 id="broker-preview-title" className="text-[13px] font-normal">
             O que o corretor verá
           </h4>
-          <p className="mt-1 text-xs font-light leading-[18px] text-[var(--app-text-tertiary)]">
+          <p className="mt-1 text-[10px] font-light leading-[14px] text-[var(--app-text-tertiary)]">
             Prévia das obrigações para novos ciclos em {stageName}.
           </p>
         </div>
@@ -88,25 +88,25 @@ export function BrokerPreview({
             : 'Sem limites locais, os tipos herdados ficam bloqueados nesta etapa. A cadência continua independente.'}
         />
       ) : (
-        <div className="mt-4 rounded-[8px] bg-[var(--app-surface-solid)] p-3">
+        <div className="mt-4 rounded-[8px] bg-white dark:bg-white/[.06] p-3">
           {firstTask && (
             <div className="group flex items-center gap-3 rounded-[8px] bg-[var(--app-surface-soft)] p-2.5">
-              <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-[6px] bg-[var(--app-surface-solid)] text-[var(--app-text-secondary)] transition-colors group-hover:bg-[var(--app-surface-hover)] group-hover:text-[var(--app-text-primary)]">
+              <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-[6px] bg-[rgba(255,69,41,.5)] text-white transition-colors group-hover:bg-[var(--app-surface-hover)] group-hover:text-[var(--app-text-primary)]">
                 {(() => {
                   const Icon = taskTypeMeta(firstTask.type).icon
                   return <Icon className="h-3.5 w-3.5" strokeWidth={1.5} />
                 })()}
               </span>
               <div className="min-w-0 flex-1">
-                <p className="truncate text-xs font-light">
+                <p className="truncate text-[12px] font-light">
                   {firstTask.title.trim() || 'Tarefa sem título'}
                 </p>
-                <p className="mt-0.5 text-[12px] font-light text-[var(--app-text-tertiary)]">
+                <p className="text-[10px] font-light leading-[14px] text-[var(--app-text-tertiary)]">
                   Prazo: {formatDuration(firstTask.due_minutes)}
                   {firstTask.outcome_required ? ' · resultado obrigatório' : ''}
                 </p>
               </div>
-              <span className="rounded-[4px] bg-primary/10 px-2 py-1 text-[10px] font-light text-primary">
+              <span className="inline-flex h-5 shrink-0 items-center rounded-[6px] bg-[#fff1ec] px-2 text-[10px] font-normal text-[#b3330f] dark:bg-[#ff4529]/15 dark:text-[#ff8a73]">
                 Próxima ação
               </span>
             </div>
@@ -127,10 +127,10 @@ export function BrokerPreview({
             <div className={cn('flex items-start gap-2.5 px-1', firstTask && 'mt-3')}>
               <BellRing className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[var(--app-text-secondary)]" strokeWidth={1.5} />
               <div>
-                <p className="text-[12px] font-light text-[var(--app-text-secondary)]">
+                <p className="!text-[11px] font-light text-[#5c5c5c] dark:text-[var(--app-text-secondary)]">
                   {getAttentionPreviewCopy(sourceMode, draft.attention.mode, globalAttention)}
                 </p>
-                <p className="mt-0.5 text-[10px] font-light leading-[15px] text-[var(--app-text-tertiary)]">
+                <p className="mt-0.5 text-[10px] font-light leading-[14px] text-[var(--app-text-tertiary)]">
                   {attentionSummary}
                   {enabledAttentionRules.length > 2
                     ? ` · +${enabledAttentionRules.length - 2} regras`
@@ -143,7 +143,7 @@ export function BrokerPreview({
           {sourceMode === 'local' && !hasLocalAttention && firstTask && (
             <div className="mt-3 flex items-start gap-2.5 px-1">
               <CircleOff className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[var(--app-text-tertiary)]" strokeWidth={1.5} />
-              <p className="text-[12px] font-light leading-[17px] text-[var(--app-text-tertiary)]">
+              <p className="text-[10px] font-light leading-[14px] text-[var(--app-text-tertiary)]">
                 {draft.attention.mode === 'disabled'
                   ? 'A atenção está silenciada nesta etapa; somente a cadência acima continua ativa.'
                   : 'Nenhum limite local está ativo; regras herdadas desses tipos ficam bloqueadas nesta etapa.'}
@@ -154,7 +154,7 @@ export function BrokerPreview({
       )}
 
       {extraSummary ? (
-        <div className="mt-3 flex items-start gap-2.5 rounded-[8px] bg-[var(--app-surface-solid)] px-3 py-2.5">
+        <div className="mt-3 flex items-start gap-2.5 rounded-[8px] bg-white dark:bg-white/[.06] px-3 py-2.5">
           <BellRing className="mt-0.5 h-3.5 w-3.5 shrink-0 text-primary" strokeWidth={1.5} />
           <p className="text-[12px] font-light leading-[17px] text-[var(--app-text-secondary)]">{extraSummary}</p>
         </div>
@@ -194,10 +194,10 @@ function InheritedAttentionPreview({
       <div className="flex items-start gap-2.5 px-1">
         <BellRing className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[var(--app-text-secondary)]" strokeWidth={1.5} />
         <div className="min-w-0">
-          <p className="text-[12px] font-light text-[var(--app-text-secondary)]">
+          <p className="!text-[11px] font-light text-[#5c5c5c] dark:text-[var(--app-text-secondary)]">
             {getAttentionPreviewCopy('inherit', localMode, globalAttention)}
           </p>
-          <p className="mt-0.5 text-[10px] font-light leading-[15px] text-[var(--app-text-tertiary)]">
+          <p className="mt-0.5 text-[10px] font-light leading-[14px] text-[var(--app-text-tertiary)]">
             Prioridade: política desta etapa, depois do pipeline e, por último, da organização.
           </p>
         </div>
@@ -212,7 +212,7 @@ function InheritedAttentionPreview({
       ) : isError ? (
         <div role="alert" className="mt-3 flex items-start gap-2 rounded-[8px] bg-[var(--app-surface-soft)] px-3 py-2.5">
           <AlertCircle className="mt-0.5 h-3.5 w-3.5 shrink-0 text-destructive" strokeWidth={1.5} />
-          <p className="text-[10px] font-light leading-[15px] text-[var(--app-text-tertiary)]">
+          <p className="text-[10px] font-light leading-[14px] text-[var(--app-text-tertiary)]">
             Não foi possível carregar as políticas da organização. A origem herdada permanece salva, mas esta prévia pode estar incompleta.
           </p>
         </div>
@@ -238,13 +238,13 @@ function InheritedAttentionPreview({
                     </p>
                     {effective && (
                       <>
-                        <span className="rounded-[4px] bg-[var(--app-surface-solid)] px-1.5 py-0.5 text-[12px] font-light text-[var(--app-text-tertiary)]">
+                        <span className="inline-flex h-5 items-center rounded-[6px] bg-white px-2 text-[10px] font-normal text-[#5c5c5c] dark:bg-white/[.08] dark:text-[var(--app-text-secondary)]">
                           {ATTENTION_POLICY_SOURCE_LABELS[effective.source]}
                         </span>
                         <span className={cn(
-                          'rounded-[4px] px-1.5 py-0.5 text-[12px] font-light',
+                          'inline-flex h-5 items-center rounded-[6px] px-2 text-[10px] font-normal',
                           inheritedBlocked
-                            ? 'bg-[var(--app-surface-solid)] text-[var(--app-text-tertiary)]'
+                            ? 'bg-white text-[#5c5c5c] dark:bg-white/[.08] dark:text-[var(--app-text-secondary)]'
                             : effective.policy.status === 'shadow'
                             ? 'bg-warning/10 text-warning'
                             : 'bg-success/10 text-success',
@@ -264,11 +264,11 @@ function InheritedAttentionPreview({
                         {effective.policy.name}
                       </p>
                       {inheritedBlocked ? (
-                        <p className="mt-0.5 text-[12px] font-light leading-[14px] text-[var(--app-text-tertiary)]">
+                        <p className="mt-0.5 text-[10px] font-light leading-[14px] text-[var(--app-text-tertiary)]">
                           Bloqueia a política mais ampla deste tipo neste escopo.
                         </p>
                       ) : (
-                        <p className="mt-0.5 text-[12px] font-light leading-[14px] text-[var(--app-text-tertiary)]">
+                        <p className="mt-0.5 text-[10px] font-light leading-[14px] text-[var(--app-text-tertiary)]">
                           Limite: {formatDuration(effective.policy.thresholdMinutes)}
                           {effective.policy.warningMinutes > 0
                             ? ` · aviso ${formatDuration(effective.policy.warningMinutes)} antes`
@@ -277,7 +277,7 @@ function InheritedAttentionPreview({
                       )}
                     </>
                   ) : (
-                    <p className="mt-0.5 text-[10px] font-light leading-[15px] text-[var(--app-text-tertiary)]">
+                    <p className="mt-0.5 text-[10px] font-light leading-[14px] text-[var(--app-text-tertiary)]">
                       Nenhuma política aplicável.
                     </p>
                   )}

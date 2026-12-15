@@ -7,7 +7,7 @@
     "overlayDefinition": "cada raiz Dialog/AlertDialog/Sheet/DropdownMenu/Popover importada da primitiva UI, fora de components/ui",
     "routeDefinition": "cada app/**/page.tsx; grupos (x) e slots @x nao compoem a URL"
   },
-  "sourceDigestSha256": "acae85fdb113c54100390cb31ebf02ea9a89b1eb1724d191a9d34ea1c5b1c2b9",
+  "sourceDigestSha256": "92d51a68259a1a7a41d7e555c22fde176b96bd8f10f27238c4b34a9b87f3fe1a",
   "stableIdIndex": {
     "schemaVersion": 1,
     "algorithm": "sha256/80-bit",
@@ -611,10 +611,10 @@
           "kind": "dialog"
         },
         {
-          "id": "overlay:1284b3408925d0419afb",
+          "id": "overlay:58e23638d77b9be198b3",
           "column": 7,
           "file": "components/features/admin/AdminPlansContent.tsx",
-          "line": 202,
+          "line": 203,
           "owner": "AdminPlansContent",
           "routes": [
             "/admin",
@@ -1020,10 +1020,10 @@
           "kind": "alertDialog"
         },
         {
-          "id": "overlay:3bbe737282f4dbcccbea",
+          "id": "overlay:2d4786d179988713f994",
           "column": 17,
           "file": "components/features/automations/AutomationsList.tsx",
-          "line": 355,
+          "line": 358,
           "owner": "AutomationsListEditor",
           "routes": [
             "/crm/pipelines"
@@ -2452,10 +2452,10 @@
           "kind": "dropdownMenu"
         },
         {
-          "id": "overlay:1f0022a29f25b108ee07",
+          "id": "overlay:b8e31b529570e8131ed0",
           "column": 5,
           "file": "components/features/pipelines/pipeline-screen/StageColumnMenu.tsx",
-          "line": 33,
+          "line": 34,
           "owner": "StageColumnMenu",
           "routes": [
             "/crm/pipelines"
@@ -2518,10 +2518,10 @@
           "kind": "alertDialog"
         },
         {
-          "id": "overlay:46fa7639a86f705006d0",
+          "id": "overlay:9bb3cab38dfb6bb88793",
           "column": 5,
           "file": "components/features/pipelines/StageSettingsDialog.tsx",
-          "line": 221,
+          "line": 234,
           "owner": "StageSettingsDialog",
           "routes": [
             "/crm/pipelines"
@@ -2529,10 +2529,10 @@
           "kind": "sheet"
         },
         {
-          "id": "overlay:1116c242a1a921173939",
+          "id": "overlay:f62291724673c49bc09c",
           "column": 5,
           "file": "components/features/pipelines/StageSettingsDialog.tsx",
-          "line": 456,
+          "line": 513,
           "owner": "StageSettingsDialog",
           "routes": [
             "/crm/pipelines"
@@ -2540,10 +2540,10 @@
           "kind": "alertDialog"
         },
         {
-          "id": "overlay:a9ea30eadecdcc5accc1",
+          "id": "overlay:01df10dd8c26e6fa22e0",
           "column": 5,
           "file": "components/features/pipelines/StageSettingsDialog.tsx",
-          "line": 469,
+          "line": 526,
           "owner": "StageSettingsDialog",
           "routes": [
             "/crm/pipelines"
@@ -7546,10 +7546,10 @@
           "tag": "Button"
         },
         {
-          "id": "cta:1774924b35267285cfb7",
+          "id": "cta:40f708272513a3fb2fa1",
           "column": 13,
           "file": "components/features/admin/AdminOrganizationDetailContent.tsx",
-          "line": 386,
+          "line": 387,
           "owner": "OrganizationDetailManagementContent",
           "routes": [
             "/admin",
@@ -7575,10 +7575,10 @@
           "tag": "Button"
         },
         {
-          "id": "cta:804709be5cad7e3a69cf",
+          "id": "cta:d06b5faf0afdc7f9fa4d",
           "column": 17,
           "file": "components/features/admin/AdminOrganizationDetailContent.tsx",
-          "line": 426,
+          "line": 427,
           "owner": "OrganizationDetailManagementContent",
           "routes": [
             "/admin",
@@ -7604,10 +7604,10 @@
           "tag": "Button"
         },
         {
-          "id": "cta:2b4416e1c55f1c019c44",
+          "id": "cta:7083d60b1f35ff2bc1c4",
           "column": 17,
           "file": "components/features/admin/AdminOrganizationDetailContent.tsx",
-          "line": 435,
+          "line": 436,
           "owner": "OrganizationDetailManagementContent",
           "routes": [
             "/admin",
@@ -7633,10 +7633,10 @@
           "tag": "Button"
         },
         {
-          "id": "cta:52d6df89d10fb75d541d",
+          "id": "cta:b0bd2f8fa445746b8bfc",
           "column": 15,
           "file": "components/features/admin/AdminOrganizationDetailContent.tsx",
-          "line": 446,
+          "line": 447,
           "owner": "OrganizationDetailManagementContent",
           "routes": [
             "/admin",
@@ -7662,10 +7662,10 @@
           "tag": "Button"
         },
         {
-          "id": "cta:fbbc27c5bd6f2236d900",
+          "id": "cta:ce5196334aafed987ae0",
           "column": 23,
           "file": "components/features/admin/AdminOrganizationDetailContent.tsx",
-          "line": 585,
+          "line": 586,
           "owner": "OrganizationDetailManagementContent",
           "routes": [
             "/admin",
@@ -7808,10 +7808,10 @@
           "tag": "Link"
         },
         {
-          "id": "cta:12bf71151996b1bfd406",
+          "id": "cta:9499a2a19d721bf4e5db",
           "column": 9,
           "file": "components/features/admin/AdminPlansContent.tsx",
-          "line": 120,
+          "line": 121,
           "owner": "AdminPlansContent",
           "routes": [
             "/admin",
@@ -7837,10 +7837,10 @@
           "tag": "Button"
         },
         {
-          "id": "cta:6fdb27ae5b2eed7efd61",
+          "id": "cta:b49d8c5309065f2f2d67",
           "column": 17,
           "file": "components/features/admin/AdminPlansContent.tsx",
-          "line": 181,
+          "line": 182,
           "owner": "AdminPlansContent",
           "routes": [
             "/admin",
@@ -7866,10 +7866,10 @@
           "tag": "Button"
         },
         {
-          "id": "cta:f0852b4bf2bdcefa47f7",
+          "id": "cta:757ae2e80e2d090acd06",
           "column": 21,
           "file": "components/features/admin/AdminPlansContent.tsx",
-          "line": 323,
+          "line": 324,
           "owner": "AdminPlansContent",
           "routes": [
             "/admin",
@@ -7895,10 +7895,10 @@
           "tag": "button"
         },
         {
-          "id": "cta:3031aa541bca3f919698",
+          "id": "cta:a87b5a85350ba66720de",
           "column": 13,
           "file": "components/features/admin/AdminPlansContent.tsx",
-          "line": 360,
+          "line": 361,
           "owner": "AdminPlansContent",
           "routes": [
             "/admin",
@@ -7924,10 +7924,10 @@
           "tag": "Button"
         },
         {
-          "id": "cta:715027490c0440398e93",
+          "id": "cta:0d16fa6887f5766e4987",
           "column": 13,
           "file": "components/features/admin/AdminPlansContent.tsx",
-          "line": 368,
+          "line": 369,
           "owner": "AdminPlansContent",
           "routes": [
             "/admin",
@@ -11131,10 +11131,10 @@
           "tag": "Button"
         },
         {
-          "id": "cta:5ce4f38a6d9adbbc8a27",
-          "column": 149,
+          "id": "cta:3a7da01d66de66979e24",
+          "column": 164,
           "file": "components/features/automations/AutomationForm.tsx",
-          "line": 282,
+          "line": 283,
           "owner": "AutomationFormEditor",
           "routes": [
             "/crm/pipelines"
@@ -11143,10 +11143,10 @@
           "tag": "Button"
         },
         {
-          "id": "cta:a2fec89b0150281ceb8c",
-          "column": 121,
+          "id": "cta:dd369ddd93047fc64e18",
+          "column": 146,
           "file": "components/features/automations/AutomationForm.tsx",
-          "line": 315,
+          "line": 316,
           "owner": "AutomationFormEditor",
           "routes": [
             "/crm/pipelines"
@@ -11155,10 +11155,10 @@
           "tag": "Button"
         },
         {
-          "id": "cta:c3a3cfd3085330befcfa",
+          "id": "cta:31b44e7e54cc7125f883",
           "column": 31,
           "file": "components/features/automations/AutomationForm.tsx",
-          "line": 357,
+          "line": 358,
           "owner": "AutomationFormEditor",
           "routes": [
             "/crm/pipelines"
@@ -11407,10 +11407,10 @@
           "tag": "Button"
         },
         {
-          "id": "cta:3410d2ad9fb30f451e06",
+          "id": "cta:f6ff4a74ebe6d217eb4a",
           "column": 9,
           "file": "components/features/automations/AutomationsList.tsx",
-          "line": 287,
+          "line": 289,
           "owner": "AutomationsListEditor",
           "routes": [
             "/crm/pipelines"
@@ -11419,10 +11419,10 @@
           "tag": "Button"
         },
         {
-          "id": "cta:1974781061cb202b662f",
+          "id": "cta:f2b0da207ef367010f4a",
           "column": 31,
           "file": "components/features/automations/AutomationsList.tsx",
-          "line": 290,
+          "line": 292,
           "owner": "AutomationsListEditor",
           "routes": [
             "/crm/pipelines"
@@ -11431,10 +11431,10 @@
           "tag": "Button"
         },
         {
-          "id": "cta:71285153088e2b0fb0bf",
+          "id": "cta:4289e687b331660d7800",
           "column": 85,
           "file": "components/features/automations/AutomationsList.tsx",
-          "line": 342,
+          "line": 345,
           "owner": "AutomationsListEditor",
           "routes": [
             "/crm/pipelines"
@@ -11443,10 +11443,10 @@
           "tag": "Button"
         },
         {
-          "id": "cta:62ec9283939baff9aa17",
+          "id": "cta:260b785ef4c9d4dc903c",
           "column": 17,
           "file": "components/features/automations/AutomationsList.tsx",
-          "line": 344,
+          "line": 347,
           "owner": "AutomationsListEditor",
           "routes": [
             "/crm/pipelines"
@@ -11455,10 +11455,10 @@
           "tag": "Button"
         },
         {
-          "id": "cta:49d918a814aded864266",
+          "id": "cta:fba439c9b44d8b993863",
           "column": 21,
           "file": "components/features/automations/AutomationsList.tsx",
-          "line": 356,
+          "line": 359,
           "owner": "AutomationsListEditor",
           "routes": [
             "/crm/pipelines"
@@ -11983,10 +11983,10 @@
           "tag": "button"
         },
         {
-          "id": "cta:0b2036b64d05eecf2013",
+          "id": "cta:b0280098cdd7a4031d05",
           "column": 15,
           "file": "components/features/cadences/stage-operational-rules/CadenceSection.tsx",
-          "line": 115,
+          "line": 116,
           "owner": "CadenceSection",
           "routes": [
             "/crm/pipelines"
@@ -11995,10 +11995,10 @@
           "tag": "Button"
         },
         {
-          "id": "cta:2b5e9d6ce034be503819",
+          "id": "cta:cfe45b006b2dc9e8b174",
           "column": 9,
           "file": "components/features/cadences/stage-operational-rules/CadenceSection.tsx",
-          "line": 188,
+          "line": 190,
           "owner": "TaskCard",
           "routes": [
             "/crm/pipelines"
@@ -12007,10 +12007,10 @@
           "tag": "button"
         },
         {
-          "id": "cta:56bf7a9ddb2f2db0e10e",
+          "id": "cta:2dee40ec0d7d3b20afbc",
           "column": 15,
           "file": "components/features/cadences/stage-operational-rules/CadenceSection.tsx",
-          "line": 353,
+          "line": 355,
           "owner": "TaskCard",
           "routes": [
             "/crm/pipelines"
@@ -12019,10 +12019,10 @@
           "tag": "Button"
         },
         {
-          "id": "cta:672284b20054ca9a362c",
+          "id": "cta:8121f54c29a74f5d17af",
           "column": 5,
           "file": "components/features/cadences/stage-operational-rules/RuleFields.tsx",
-          "line": 235,
+          "line": 237,
           "owner": "IconButton",
           "routes": [
             "/crm/pipelines"
@@ -22557,10 +22557,10 @@
           "tag": "Button"
         },
         {
-          "id": "cta:1ba19b1c9b0a10eff39f",
+          "id": "cta:550216cc36b6720b12f8",
           "column": 9,
           "file": "components/features/pipelines/pipeline-screen/StageColumnMenu.tsx",
-          "line": 35,
+          "line": 36,
           "owner": "StageColumnMenu",
           "routes": [
             "/crm/pipelines"
@@ -22569,16 +22569,52 @@
           "tag": "Button"
         },
         {
-          "id": "cta:21b51d8ddec47145f844",
+          "id": "cta:80a378075a36c6a4075c",
           "column": 11,
           "file": "components/features/pipelines/stage-inactivity-alert.tsx",
-          "line": 184,
+          "line": 185,
           "owner": "useStageInactivityAlertEditor",
           "routes": [
             "/crm/pipelines"
           ],
           "kind": "actionButton",
           "tag": "Button"
+        },
+        {
+          "id": "cta:5f52041e728368f9c2b0",
+          "column": 19,
+          "file": "components/features/pipelines/stage-movement/StageMovementRules.tsx",
+          "line": 156,
+          "owner": "StageMovementRules",
+          "routes": [
+            "/crm/pipelines"
+          ],
+          "kind": "actionButton",
+          "tag": "button"
+        },
+        {
+          "id": "cta:a17e12fd870c2361b24e",
+          "column": 20,
+          "file": "components/features/pipelines/stage-movement/StageMovementRules.tsx",
+          "line": 204,
+          "owner": "StageMovementRules",
+          "routes": [
+            "/crm/pipelines"
+          ],
+          "kind": "actionButton",
+          "tag": "button"
+        },
+        {
+          "id": "cta:f53dc9fd83bccdfa8b99",
+          "column": 5,
+          "file": "components/features/pipelines/stage-movement/ui.tsx",
+          "line": 82,
+          "owner": "Toggle",
+          "routes": [
+            "/crm/pipelines"
+          ],
+          "kind": "actionButton",
+          "tag": "button"
         },
         {
           "id": "cta:9eb87ada7416f806d3e5",
@@ -22773,10 +22809,10 @@
           "tag": "Button"
         },
         {
-          "id": "cta:83d2c1392cbc4fada8d3",
+          "id": "cta:36201e08191ab0a184b3",
           "column": 17,
           "file": "components/features/pipelines/StageSettingsDialog.tsx",
-          "line": 366,
+          "line": 392,
           "owner": "StageSettingsDialog",
           "routes": [
             "/crm/pipelines"
@@ -47275,10 +47311,10 @@
           "tag": "AlertDialogAction"
         },
         {
-          "id": "control:67ebda1499eb3ed1985d",
+          "id": "control:5982715d859fdc96288b",
           "column": 23,
           "file": "components/features/automations/AutomationsList.tsx",
-          "line": 368,
+          "line": 371,
           "owner": "AutomationsListEditor",
           "routes": [
             "/crm/pipelines"
@@ -47287,10 +47323,10 @@
           "tag": "AlertDialogCancel"
         },
         {
-          "id": "control:5772573d97f354346ae3",
+          "id": "control:e7074e76235657702fe1",
           "column": 23,
           "file": "components/features/automations/AutomationsList.tsx",
-          "line": 369,
+          "line": 372,
           "owner": "AutomationsListEditor",
           "routes": [
             "/crm/pipelines"
@@ -49215,10 +49251,10 @@
           "tag": "DropdownMenuItem"
         },
         {
-          "id": "control:950cb0607780cd36dc40",
+          "id": "control:80525efd325236aec4e9",
           "column": 11,
           "file": "components/features/pipelines/pipeline-screen/StageColumnMenu.tsx",
-          "line": 64,
+          "line": 65,
           "owner": "StageColumnMenu",
           "routes": [
             "/crm/pipelines"
@@ -49275,10 +49311,10 @@
           "tag": "AlertDialogAction"
         },
         {
-          "id": "control:813ca0e490aeccfeff36",
+          "id": "control:9a1560ba9c1bb80ebd99",
           "column": 15,
           "file": "components/features/pipelines/StageSettingsDialog.tsx",
-          "line": 237,
+          "line": 250,
           "owner": "StageSettingsDialog",
           "routes": [
             "/crm/pipelines"
@@ -49287,10 +49323,10 @@
           "tag": "TabsTrigger"
         },
         {
-          "id": "control:367cb3d46fa9fadbc125",
+          "id": "control:2bda07de7d78365d3f26",
           "column": 15,
           "file": "components/features/pipelines/StageSettingsDialog.tsx",
-          "line": 238,
+          "line": 251,
           "owner": "StageSettingsDialog",
           "routes": [
             "/crm/pipelines"
@@ -49299,10 +49335,10 @@
           "tag": "TabsTrigger"
         },
         {
-          "id": "control:888e6355e1b3371023be",
+          "id": "control:42d1b345671442fda30d",
           "column": 15,
           "file": "components/features/pipelines/StageSettingsDialog.tsx",
-          "line": 239,
+          "line": 252,
           "owner": "StageSettingsDialog",
           "routes": [
             "/crm/pipelines"
@@ -49311,10 +49347,22 @@
           "tag": "TabsTrigger"
         },
         {
-          "id": "control:c33454b9f0713361c4f6",
+          "id": "control:d7654f7e7e798b709343",
+          "column": 15,
+          "file": "components/features/pipelines/StageSettingsDialog.tsx",
+          "line": 253,
+          "owner": "StageSettingsDialog",
+          "routes": [
+            "/crm/pipelines"
+          ],
+          "kind": "TabsTrigger",
+          "tag": "TabsTrigger"
+        },
+        {
+          "id": "control:3784fa55cfecdb0b21d9",
           "column": 11,
           "file": "components/features/pipelines/StageSettingsDialog.tsx",
-          "line": 464,
+          "line": 521,
           "owner": "StageSettingsDialog",
           "routes": [
             "/crm/pipelines"
@@ -49323,10 +49371,10 @@
           "tag": "AlertDialogCancel"
         },
         {
-          "id": "control:1e789b9608bb506cf94c",
+          "id": "control:f433fcf197b7eafdbd08",
           "column": 11,
           "file": "components/features/pipelines/StageSettingsDialog.tsx",
-          "line": 465,
+          "line": 522,
           "owner": "StageSettingsDialog",
           "routes": [
             "/crm/pipelines"
@@ -49335,10 +49383,10 @@
           "tag": "AlertDialogAction"
         },
         {
-          "id": "control:054bf797633f0ef76c6b",
+          "id": "control:ba8b51fe7e1a5c87b1a1",
           "column": 11,
           "file": "components/features/pipelines/StageSettingsDialog.tsx",
-          "line": 476,
+          "line": 533,
           "owner": "StageSettingsDialog",
           "routes": [
             "/crm/pipelines"
@@ -49347,10 +49395,10 @@
           "tag": "AlertDialogCancel"
         },
         {
-          "id": "control:b7019c911a035a29ac8e",
+          "id": "control:050c76b1b9bac85d1779",
           "column": 11,
           "file": "components/features/pipelines/StageSettingsDialog.tsx",
-          "line": 477,
+          "line": 534,
           "owner": "StageSettingsDialog",
           "routes": [
             "/crm/pipelines"
@@ -52710,7 +52758,7 @@
         }
       ]
     },
-    "digestSha256": "0806a38294809edbc9de650775b0aefaf7d6bda288738f45a89c889894723c33"
+    "digestSha256": "8053f86a464c576ec38a14875f82b96985e6e0b30dbf546a58d374fffe525715"
   },
   "routes": [
     {
@@ -60065,6 +60113,24 @@
         "protected"
       ],
       "file": "components/features/pipelines/stage-inactivity-alert.tsx",
+      "routes": [
+        "/crm/pipelines"
+      ]
+    },
+    {
+      "access": [
+        "protected"
+      ],
+      "file": "components/features/pipelines/stage-movement/StageMovementRules.tsx",
+      "routes": [
+        "/crm/pipelines"
+      ]
+    },
+    {
+      "access": [
+        "protected"
+      ],
+      "file": "components/features/pipelines/stage-movement/ui.tsx",
       "routes": [
         "/crm/pipelines"
       ]
@@ -68793,9 +68859,9 @@
       "asChildButtonsWithUnrecognizedChild": 0,
       "asChildPrimitiveControlsExcluded": 102,
       "asChildPrimitiveControlsWithUnrecognizedChild": 3,
-      "ctasAll": 1911,
+      "ctasAll": 1914,
       "ctasByKind": {
-        "actionButton": 1663,
+        "actionButton": 1666,
         "external": 7,
         "internal": 48,
         "internalDynamic": 124,
@@ -68804,8 +68870,8 @@
       "forms": 57,
       "formsRouteReachable": 57,
       "formsWithoutLocalSubmitContract": 0,
-      "internalCtas": 1835,
-      "internalCtasRouteReachable": 1742,
+      "internalCtas": 1838,
+      "internalCtasRouteReachable": 1745,
       "overlays": 261,
       "overlaysByKind": {
         "alertDialog": 77,
@@ -68815,16 +68881,16 @@
         "sheet": 15
       },
       "overlaysRouteReachable": 246,
-      "supplementalControls": 306,
+      "supplementalControls": 307,
       "supplementalControlsByKind": {
         "AlertDialogAction": 71,
         "AlertDialogCancel": 74,
         "DropdownMenuItem": 104,
         "DropdownMenuRadioItem": 1,
         "DropdownMenuSubTrigger": 1,
-        "TabsTrigger": 55
+        "TabsTrigger": 56
       },
-      "supplementalControlsRouteReachable": 293
+      "supplementalControlsRouteReachable": 294
     }
   },
   "qaDenominators": {
@@ -68833,9 +68899,9 @@
     "protectedAccessChecksThreePersonas": 204,
     "renderableRouteViewportChecksDesktopAndMobile": 178,
     "routeReachableFormImplementations": 57,
-    "routeReachableInternalCtaImplementations": 1742,
+    "routeReachableInternalCtaImplementations": 1745,
     "routeReachableOverlayImplementations": 246,
-    "routeReachableSupplementalOverlayAndTabControls": 293
+    "routeReachableSupplementalOverlayAndTabControls": 294
   },
   "diagnostics": {
     "formsWithoutLocalSubmitContract": [],

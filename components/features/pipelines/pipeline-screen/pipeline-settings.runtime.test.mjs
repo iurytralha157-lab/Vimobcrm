@@ -25,7 +25,7 @@ before(async () => {
   }
   const iconNames = new Set();
   const sourceFiles = [
-    'components/features/pipelines/StageSettingsDialog.tsx', 'components/features/pipelines/StagesEditorDialog.tsx', 'components/features/pipelines/stage-settings-footer.tsx', 'components/features/pipelines/stage-inactivity-alert.tsx', 'components/features/pipelines/pipeline-screen/StageColumnMenu.tsx',
+    'components/features/pipelines/StageSettingsDialog.tsx', 'components/features/pipelines/StagesEditorDialog.tsx', 'components/features/pipelines/stage-settings-footer.tsx', 'components/features/pipelines/stage-movement/StageMovementRules.tsx', 'components/features/pipelines/stage-inactivity-alert.tsx', 'components/features/pipelines/pipeline-screen/StageColumnMenu.tsx',
     'components/features/automations/AutomationForm.tsx', 'components/features/automations/AutomationsList.tsx',
     'components/features/cadences/StageOperationalRules.tsx',
     ...(await readdir(join(repository, 'components/features/cadences/stage-operational-rules'))).filter(file => /\.tsx?$/.test(file) && !file.includes('.test.')).map(file => `components/features/cadences/stage-operational-rules/${file}`),
@@ -40,10 +40,11 @@ before(async () => {
     }
   }
   await mock('lucide-react', `import React from'react';${[...iconNames].map(name => `export const ${name}=props=>React.createElement('svg',{...props,'aria-hidden':true});`).join('')}`);
-  await mock('@/hooks/use-user-permissions', 'export const useUserPermissions=()=>({hasPermission:()=>true});');
+  await mock('@/hooks/use-user-permissions', 'export const useUserPermissions=()=>({hasPermission:permission=>!(window.h.denyPermissions||[]).includes(permission)});');
   await mock('@/hooks/use-organization-modules', 'export const useOrganizationModules=()=>({hasModule:module=>!(window.h.denyAutomations&&module==="automations")});');
   await mock('@/hooks/use-can-edit-cadences', 'export const useCanEditCadences=()=>true;');
   await mock('@/hooks/use-users', 'export const useOrganizationUsers=()=>({data:[{id:"22222222-2222-4222-8222-222222222222",name:"Corretor sintético"}],isPending:false,isError:false,refetch:async()=>{}});');
+  await mock('@/hooks/use-automations', 'export const useAutomations=()=>({data:window.h.flows||[{id:"99999999-9999-4999-8999-999999999990",name:"Pós-venda",is_active:true},{id:"99999999-9999-4999-8999-999999999991",name:"Fluxo desligado",is_active:false}],isPending:false,isError:false});');
   await mock('@/hooks/use-round-robins', 'export const useRoundRobins=()=>({data:[{id:"88888888-8888-4888-8888-888888888888",name:"Equipe de retomada",is_active:true,target_stage:{name:"Retomar contato"}}],isSuccess:true,isPending:false,isError:false});');
   await mock('@/lib/local-read-only', 'export const isLocalReadOnlyMode=()=>false;');
   await mock('@/lib/api/vimob-client', 'export class VimobAPIError extends Error {}');
@@ -58,6 +59,10 @@ before(async () => {
     export const isInactivityAutomationType=type=>['alert_on_inactivity','move_stage_on_inactivity','redistribute_on_inactivity'].includes(type);
     export const managedInactivityAlert=list=>list?.filter(item=>item.automation_type==='alert_on_inactivity'&&(item.inactivity_policy?.action??'notify')==='notify').sort((a,b)=>(a.created_at??'').localeCompare(b.created_at??'')||a.id.localeCompare(b.id))[0]??null;export const AUTOMATION_TYPE_DESCRIPTIONS={};export const DEAL_STATUS_LABELS={open:'Aberto',won:'Ganho',lost:'Perdido'};`);
   await mock('@/hooks/use-stage-inactivity-automation', `${mutation}export const useStageInactivityAutomation=()=>({...useMutation('inactivity'),scopeKey:'synthetic-settings',captureScopeGuard:()=>()=>true});`);
+  await mock('@/hooks/pipelines/use-stage-movement-rules', `${mutation}
+    export const useStageMovementRules=()=>({data:window.h.movementError?undefined:{rules:window.h.movementRules||[],runtimeAvailable:window.h.movementRuntime!==false},isPending:false,isError:Boolean(window.h.movementError),refetch:async()=>{window.h.retries++}});
+    export const useStageMovementActivity=()=>({data:window.h.movementActivity||[],isPending:false,isError:false,isFetching:false,refetch:async()=>{window.h.retries++}});
+    export const useSaveStageMovementRules=()=>useMutation('movement');`);
   await mock('@/hooks/cadences', `${mutation}export const useStageOperationalRules=()=>({data:window.h.rules,isPending:false,refetch:async()=>({data:window.h.rules})});export const useUpdateStageOperationalRules=()=>({...useMutation('rules'),captureScopeGuard:()=>()=>true});`);
   await mock('@/hooks/cadences/use-stage-operational-rules', 'export const stageOperationalRulesErrorMessage=(error,fallback)=>error?.message||fallback;');
   await mock('@/hooks/attention', 'export const useAttentionSettings=()=>({data:{engineMode:"enabled",notificationsEnabled:true},isPending:false,isError:false});export const useAttentionPolicies=()=>({data:[],isPending:false,isError:false});');
@@ -118,7 +123,7 @@ test('column settings preserve draft on cancelled discard and close only after e
 test('column menu opens the selected real sheet tab and releases focus after closing', async () => {
   const page = await open('menu', { open: false });
   try {
-    for (const [label, tabName] of [['Configurações da coluna', 'Geral'], ['Regras da etapa', 'Regras da etapa'], ['Automações', 'Automações']]) {
+    for (const [label, tabName] of [['Configurações da coluna', 'Geral'], ['Regras da etapa', 'Regras da etapa'], ['Movimentação', 'Movimentação'], ['Automações', 'Automações']]) {
       await page.getByRole('button', { name: 'Configurar coluna Novo', exact: true }).click();
       const menu = page.getByRole('menu');
       await menu.waitFor();
@@ -134,6 +139,229 @@ test('column menu opens the selected real sheet tab and releases focus after clo
       await page.waitForFunction(() => !window.h.open && getComputedStyle(document.body).pointerEvents !== 'none');
       await page.waitForFunction(() => document.activeElement?.getAttribute('aria-label') === 'Configurar coluna Novo', undefined, { timeout: 5000 });
     }
+  } finally { await page.close(); }
+});
+
+test('movement tab asks before discarding an unsaved trigger and saves through its own mutation', async () => {
+  const target = { id: '44444444-4444-4444-8444-444444444444', name: 'Atendimento', position: 1, is_active: true, is_won: false, is_lost: false };
+  const page = await open('settings', { initialTab: 'movement', stages: [target] });
+  try {
+    await page.getByText('Movimentação automática', { exact: true }).waitFor();
+    assert.equal(await page.getByRole('button', { name: 'Salvar', exact: true }).isDisabled(), true);
+    await page.getByRole('switch', { name: 'Corretor fez contato', exact: true }).click();
+    await page.getByLabel(/^Mover para/).selectOption(target.id);
+    // Leaving the tab with a trigger turned on but not saved asks first.
+    await page.getByRole('tab', { name: 'Geral' }).click();
+    await page.getByRole('button', { name: 'Continuar editando' }).click();
+    assert.equal(await page.getByRole('switch', { name: 'Corretor fez contato', exact: true }).getAttribute('aria-checked'), 'true');
+    await page.getByRole('button', { name: 'Salvar', exact: true }).click();
+    await page.waitForFunction(() => window.h.calls.length === 1);
+    assert.deepEqual(await page.evaluate(() => window.h.calls[0]), { kind: 'movement', payload: [{ type: 'create', kind: 'agent_contact', input: {
+      stage_id: '11111111-1111-4111-8111-111111111111', trigger_kind: 'agent_contact', target_stage_id: target.id, assign_user_id: null, notify_target: null, notify_user_id: null, automation_id: null, wait_minutes: null, lost_reason: null, is_enabled: true,
+    } }] });
+    const saved = { id: '77777777-7777-4777-8777-777777777777', stage_id: '11111111-1111-4111-8111-111111111111', trigger_kind: 'agent_contact', target_stage_id: target.id, target_available: true, assign_user_id: null, assign_user_available: true, notify_target: null, notify_user_id: null, notify_user_available: true, automation_id: null, automation_available: true, wait_minutes: null, lost_reason: null, is_enabled: true, revision: 1, moved_count: 0, last_moved_at: null };
+    await page.evaluate((rule) => { window.h.movementRules = [rule]; window.h.pending.resolve({ saved: [rule], failed: [] }); }, saved);
+    await page.getByText('Tudo salvo', { exact: true }).waitFor();
+    // Nothing is pending any more, so the other tabs open without asking.
+    await page.getByRole('tab', { name: 'Geral' }).click();
+    await page.getByLabel('Nome da coluna', { exact: true }).waitFor();
+    assert.equal(await page.getByRole('alertdialog').count(), 0);
+  } finally { await page.close(); }
+});
+
+const movementStage = '11111111-1111-4111-8111-111111111111';
+const movementTargets = [
+  { id: '44444444-4444-4444-8444-444444444444', name: 'Atendimento', position: 1, is_active: true, is_won: false, is_lost: false },
+  { id: '99999999-9999-4999-8999-999999999999', name: 'Perdido', position: 2, is_active: true, is_won: false, is_lost: true },
+  { id: 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', name: 'Ganho', position: 3, is_active: true, is_won: true, is_lost: false },
+  { id: 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb', name: 'Arquivada', position: 4, is_active: false, is_won: false, is_lost: false },
+];
+const movementRule = (overrides = {}) => ({ id: '77777777-7777-4777-8777-777777777777', stage_id: movementStage, trigger_kind: 'agent_contact', target_stage_id: movementTargets[0].id, target_available: true,
+  assign_user_id: null, assign_user_available: true, notify_target: null, notify_user_id: null, notify_user_available: true, automation_id: null, automation_available: true, wait_minutes: null, lost_reason: null, is_enabled: true, revision: 4, moved_count: 0, last_moved_at: null, ...overrides });
+
+test('movement tab offers only columns that can receive leads and validates each trigger before sending', async () => {
+  const page = await open('settings', { initialTab: 'movement', stages: movementTargets });
+  try {
+    await page.getByRole('switch', { name: 'Lead sem responder', exact: true }).click();
+    // Won and archived columns are not destinations of a lead in progress; a Lost column is.
+    assert.deepEqual(await page.getByLabel(/^Mover para/).locator('option').allTextContents(), ['Não mover', 'Atendimento', 'Perdido']);
+    // Each action is optional; the lists offer the people of the account and the automations that are on.
+    assert.deepEqual(await page.getByLabel(/^Transferir para/).locator('option').allTextContents(), ['Não transferir', 'Corretor sintético']);
+    assert.deepEqual(await page.getByLabel(/^Avisar/).locator('option').allTextContents(), ['Ninguém', 'Responsável pelo lead', 'Corretor sintético']);
+    assert.deepEqual(await page.getByLabel(/^Iniciar automação/).locator('option').allTextContents(), ['Nenhuma', 'Pós-venda']);
+    await page.getByRole('button', { name: 'Salvar', exact: true }).click();
+    await page.getByRole('alert').filter({ hasText: 'Informe o prazo em números inteiros.' }).waitFor();
+    await page.getByLabel(/^Depois de/).fill('3x0');
+    assert.equal(await page.getByLabel(/^Depois de/).inputValue(), '30');
+    // A rule that is on does at least one thing.
+    await page.getByRole('alert').filter({ hasText: 'Escolha pelo menos uma ação' }).waitFor();
+    await page.getByLabel(/^Mover para/).selectOption(movementTargets[1].id);
+    await page.getByRole('alert').filter({ hasText: 'Informe o motivo da perda.' }).waitFor();
+    assert.equal(await page.evaluate(() => window.h.calls.length), 0);
+    await page.getByLabel(/^Motivo da perda/).fill('  Sem resposta ');
+    await page.getByRole('button', { name: 'Salvar', exact: true }).click();
+    await page.waitForFunction(() => window.h.calls.length === 1);
+    assert.deepEqual(await page.evaluate(() => window.h.calls[0].payload), [{ type: 'create', kind: 'lead_silent', input: {
+      stage_id: movementStage, trigger_kind: 'lead_silent', target_stage_id: movementTargets[1].id, assign_user_id: null, notify_target: null, notify_user_id: null, automation_id: null, wait_minutes: 43200, lost_reason: 'Sem resposta', is_enabled: true,
+    } }]);
+    // While saving, nothing can be edited or sent twice.
+    assert.equal(await page.getByRole('button', { name: 'Salvar', exact: true }).isDisabled(), true);
+    assert.equal(await page.getByRole('switch', { name: 'Corretor fez contato', exact: true }).isDisabled(), true);
+  } finally { await page.close(); }
+});
+
+test('movement tab keeps the trigger that failed and turns a saved rule off with its revision', async () => {
+  const page = await open('settings', { initialTab: 'movement', stages: movementTargets, movementRules: [movementRule({ moved_count: 3, last_moved_at: new Date(Date.now() - 5 * 60_000).toISOString() })] });
+  try {
+    await page.getByText(/^3 leads movidos · último há 5 min$/).waitFor();
+    await page.getByRole('switch', { name: 'Corretor fez contato', exact: true }).click();
+    assert.equal(await page.getByLabel(/^Mover para/).count(), 0);
+    await page.getByRole('switch', { name: 'Lead respondeu', exact: true }).click();
+    await page.getByLabel(/^Mover para/).selectOption(movementTargets[0].id);
+    await page.getByRole('button', { name: 'Salvar', exact: true }).click();
+    await page.waitForFunction(() => window.h.calls.length === 1);
+    assert.deepEqual(await page.evaluate(() => window.h.calls[0].payload.map(change => [change.type, change.kind, change.input.is_enabled, change.input.expected_revision ?? null])),
+      [['update', 'agent_contact', false, 4], ['create', 'lead_message', true, null]]);
+    await page.evaluate((rule) => { window.h.movementRules = [rule]; window.h.pending.resolve({ saved: [rule], failed: [{ kind: 'lead_message', message: 'Esta coluna já tem uma regra para esse gatilho.' }] }); }, movementRule({ is_enabled: false, revision: 5 }));
+    // The saved one follows the server; the failed one stays turned on, waiting for another try.
+    await page.waitForFunction(() => document.querySelector('[role="switch"][aria-label="Corretor fez contato"]')?.getAttribute('aria-checked') === 'false');
+    assert.equal(await page.getByRole('switch', { name: 'Lead respondeu', exact: true }).getAttribute('aria-checked'), 'true');
+    await page.getByText('Alterações ainda não salvas', { exact: true }).waitFor();
+    assert.equal(await page.getByRole('button', { name: 'Salvar', exact: true }).isDisabled(), false);
+  } finally { await page.close(); }
+});
+
+test('movement tab can only turn rules off where they are not processed, and lists what the rules did', async () => {
+  const page = await open('settings', { initialTab: 'movement', stages: movementTargets, movementRuntime: false, movementRules: [movementRule({ target_available: false })], movementActivity: [
+    { id: 'c1', lead_id: 'l1', lead_name: 'Ana Souza', trigger_kind: 'agent_contact', to_stage_id: 't1', to_stage_name: 'Atendimento', outcome: 'moved', reason: null, details: {}, created_at: new Date(Date.now() - 2 * 3_600_000).toISOString() },
+    { id: 'c2', lead_id: 'l2', lead_name: '', trigger_kind: 'lead_message', to_stage_id: 't1', to_stage_name: 'Atendimento', outcome: 'skipped', reason: 'actor_forbidden', details: {}, created_at: new Date(Date.now() - 86_400_000).toISOString() },
+    { id: 'c3', lead_id: 'l3', lead_name: 'Bruno Lima', trigger_kind: 'deal_lost', to_stage_id: null, to_stage_name: '', outcome: 'moved', reason: null, details: { assigned_user_name: 'Carla', notified_names: ['Gestor'], automation_name: 'Pós-venda', problems: ['automation_already_running'] }, created_at: new Date(Date.now() - 3 * 60_000).toISOString() },
+  ] });
+  try {
+    await page.getByText(/não está processando as regras/).waitFor();
+    await page.getByText('Destino indisponível', { exact: true }).waitFor();
+    assert.equal(await page.getByRole('switch', { name: 'Lead respondeu', exact: true }).isDisabled(), true);
+    assert.equal(await page.getByRole('switch', { name: 'Corretor fez contato', exact: true }).isDisabled(), false);
+    await page.getByText('Ana Souza', { exact: true }).waitFor();
+    await page.getByText(/^Corretor fez contato → Atendimento · há 2 h$/).waitFor();
+    // A viewer who cannot see every lead gets the decision without the name.
+    await page.getByText(/^Lead respondeu → Atendimento · há 1 dia · Quem ligou a regra perdeu o acesso$/).waitFor();
+    // A rule that did not move says what it did, action by action, and what could not be done.
+    await page.getByText(/^Lead marcado como perdido · transferido para Carla · aviso para Gestor · a automação já estava em andamento para este lead · há 3 min$/).waitFor();
+    assert.equal(await page.getByText('Movido', { exact: true }).count(), 1);
+    assert.equal(await page.getByText('Feito', { exact: true }).count(), 1);
+    assert.equal(await page.getByText('Não feito', { exact: true }).count(), 1);
+    await page.getByRole('button', { name: 'Atualizar', exact: true }).click();
+    await page.waitForFunction(() => window.h.retries === 1);
+  } finally { await page.close(); }
+});
+
+test('movement tab explains missing access and a failed read without offering to save', async () => {
+  for (const [state, text] of [
+    [{ denyPermissions: ['pipeline_manage', 'automations_manage', 'automations_view'] }, 'Você não tem permissão para ver as regras de movimentação desta coluna.'],
+    [{ movementError: true }, /não puderam ser lidas/],
+  ]) {
+    const page = await open('settings', { initialTab: 'movement', stages: movementTargets, ...state });
+    try {
+      await page.getByText(text).waitFor();
+      assert.equal(await page.getByRole('switch').count(), 0);
+      assert.equal(await page.getByRole('button', { name: 'Salvar', exact: true }).count(), 0);
+      if (state.movementError) {
+        await page.getByRole('button', { name: 'Tentar de novo', exact: true }).click();
+        await page.waitForFunction(() => window.h.retries === 1);
+      }
+    } finally { await page.close(); }
+  }
+});
+
+test('movement tab works without the automations module and only leaves out starting automations', async () => {
+  const flow = '99999999-9999-4999-8999-999999999990';
+  const page = await open('settings', { initialTab: 'movement', stages: movementTargets, denyAutomations: true,
+    movementRules: [movementRule({ automation_id: flow, automation_name: 'Pós-venda', automation_available: false })] });
+  try {
+    await page.getByText(/o CRM faz o que você escolher: mover, transferir ou avisar\./).waitFor();
+    // A rule saved while the module was on shows the automation it can no longer start, so that it can be removed.
+    const saved = page.locator('[data-movement-trigger="agent_contact"]');
+    await page.getByText('Automação desligada', { exact: true }).waitFor();
+    assert.deepEqual(await saved.getByLabel(/^Iniciar automação/).locator('option').allTextContents(), ['Nenhuma', 'Pós-venda (indisponível)']);
+    await saved.getByText(/depende do módulo Automações/).waitFor();
+    await saved.getByLabel(/^Iniciar automação/).selectOption('');
+    assert.equal(await saved.getByLabel(/^Iniciar automação/).count(), 0);
+    // A new rule is offered everything but starting an automation.
+    await page.getByRole('switch', { name: 'Lead respondeu', exact: true }).click();
+    const fresh = page.locator('[data-movement-trigger="lead_message"]');
+    assert.equal(await fresh.getByLabel(/^Iniciar automação/).count(), 0);
+    assert.deepEqual(await fresh.getByLabel(/^Avisar/).locator('option').allTextContents(), ['Ninguém', 'Responsável pelo lead', 'Corretor sintético']);
+    await fresh.getByLabel(/^Mover para/).selectOption(movementTargets[0].id);
+    await page.getByRole('button', { name: 'Salvar', exact: true }).click();
+    await page.waitForFunction(() => window.h.calls.length === 1);
+    assert.deepEqual(await page.evaluate(() => window.h.calls[0].payload.map(change => [change.type, change.kind, change.input.is_enabled, change.input.automation_id])),
+      [['update', 'agent_contact', true, null], ['create', 'lead_message', true, null]]);
+  } finally { await page.close(); }
+});
+
+test('a pipeline manager who cannot list automations keeps or removes the one a rule already starts', async () => {
+  const flow = '99999999-9999-4999-8999-999999999990';
+  const page = await open('settings', { initialTab: 'movement', stages: movementTargets, denyPermissions: ['automations_view', 'automations_manage'],
+    movementRules: [movementRule({ automation_id: flow, automation_name: 'Pós-venda', automation_available: true })] });
+  try {
+    const saved = page.locator('[data-movement-trigger="agent_contact"]');
+    assert.deepEqual(await saved.getByLabel(/^Iniciar automação/).locator('option').allTextContents(), ['Nenhuma', 'Pós-venda']);
+    assert.equal(await saved.getByLabel(/^Iniciar automação/).inputValue(), flow);
+    // A trigger without an automation is not offered one.
+    const other = page.getByRole('switch', { name: 'Lead respondeu', exact: true });
+    await other.click();
+    assert.equal(await page.locator('[data-movement-trigger="lead_message"]').getByLabel(/^Iniciar automação/).count(), 0);
+    await other.click();
+    // Changing something else keeps the automation and is not blocked by the list this person cannot read.
+    await saved.getByLabel(/^Avisar/).selectOption({ label: 'Responsável pelo lead' });
+    await page.getByRole('button', { name: 'Salvar', exact: true }).click();
+    await page.waitForFunction(() => window.h.calls.length === 1);
+    assert.deepEqual(await page.evaluate(() => window.h.calls[0].payload.map(change => [change.type, change.kind, change.input.notify_target, change.input.automation_id])),
+      [['update', 'agent_contact', 'assignee', flow]]);
+  } finally { await page.close(); }
+});
+
+test('won and lost: a column reacts to the result, keeps it, and a closing column never sends leads away', async () => {
+  // In an ordinary column the two results are triggers like the others.
+  let page = await open('settings', { initialTab: 'movement', stages: movementTargets });
+  try {
+    await page.getByText('Ganho e perdido', { exact: true }).waitFor();
+    await page.getByRole('switch', { name: 'Lead marcado como ganho', exact: true }).click();
+    // A won lead may go to the Won column, never to the Lost one.
+    assert.deepEqual(await page.getByLabel(/^Mover para/).locator('option').allTextContents(), ['Não mover', 'Atendimento', 'Ganho']);
+    await page.getByLabel(/^Mover para/).selectOption(movementTargets[2].id);
+    await page.getByLabel(/^Avisar/).selectOption('assignee');
+    await page.getByLabel(/^Iniciar automação/).selectOption({ label: 'Pós-venda' });
+    await page.getByRole('switch', { name: 'Lead marcado como perdido', exact: true }).click();
+    const lostActions = page.locator('[data-movement-trigger="deal_lost"]');
+    assert.deepEqual(await lostActions.getByLabel(/^Mover para/).locator('option').allTextContents(), ['Não mover', 'Atendimento', 'Perdido']);
+    await lostActions.getByLabel(/^Mover para/).selectOption(movementTargets[1].id);
+    await lostActions.getByLabel(/^Transferir para/).selectOption({ label: 'Corretor sintético' });
+    await lostActions.getByLabel(/^Avisar/).selectOption({ label: 'Corretor sintético' });
+    // The lead already carries the reason the agent gave: the rule asks for none.
+    assert.equal(await lostActions.getByLabel(/^Motivo da perda/).count(), 0);
+    await page.getByRole('button', { name: 'Salvar', exact: true }).click();
+    await page.waitForFunction(() => window.h.calls.length === 1);
+    const person = '22222222-2222-4222-8222-222222222222';
+    assert.deepEqual(await page.evaluate(() => window.h.calls[0].payload.map(change => change.input)), [
+      { stage_id: movementStage, trigger_kind: 'deal_won', target_stage_id: movementTargets[2].id, assign_user_id: null, notify_target: 'assignee', notify_user_id: null, automation_id: '99999999-9999-4999-8999-999999999990', wait_minutes: null, lost_reason: null, is_enabled: true },
+      { stage_id: movementStage, trigger_kind: 'deal_lost', target_stage_id: movementTargets[1].id, assign_user_id: person, notify_target: 'user', notify_user_id: person, automation_id: null, wait_minutes: null, lost_reason: null, is_enabled: true },
+    ]);
+  } finally { await page.close(); }
+
+  // A Lost column offers only its own result, and no destination.
+  page = await open('settings', { initialTab: 'movement', stages: movementTargets,
+    stage: { id: movementStage, name: 'Perdido', color: '#123456', stage_key: 'lost', pipeline_id: '33333333-3333-4333-8333-333333333333', is_lost: true, updated_at: '2026-10-12T12:00:00Z' } });
+  try {
+    await page.getByText(/Sair desta coluna continua sendo feito por uma pessoa/).waitFor();
+    assert.deepEqual(await page.getByRole('switch').evaluateAll(nodes => nodes.map(node => node.getAttribute('aria-label'))), ['Lead marcado como perdido']);
+    await page.getByRole('switch', { name: 'Lead marcado como perdido', exact: true }).click();
+    assert.equal(await page.getByLabel(/^Mover para/).count(), 0);
+    await page.getByLabel(/^Avisar/).selectOption('assignee');
+    await page.getByRole('button', { name: 'Salvar', exact: true }).click();
+    await page.waitForFunction(() => window.h.calls.length === 1);
+    assert.deepEqual(await page.evaluate(() => window.h.calls[0].payload[0].input), { stage_id: movementStage, trigger_kind: 'deal_lost', target_stage_id: null, assign_user_id: null, notify_target: 'assignee', notify_user_id: null, automation_id: null, wait_minutes: null, lost_reason: null, is_enabled: true });
   } finally { await page.close(); }
 });
 

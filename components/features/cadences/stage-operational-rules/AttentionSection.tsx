@@ -59,19 +59,19 @@ export function AttentionSection({
   return (
     <section
       aria-labelledby="stage-attention-title"
-      className="rounded-[8px] bg-[var(--app-surface-soft)] p-3.5 text-[var(--app-text-primary)] sm:p-4"
+      className="rounded-[8px] bg-[#f4f5f6] dark:bg-white/[.04] p-3.5 text-[var(--app-text-primary)] sm:p-4"
     >
       <div className="flex min-w-0 items-center gap-3">
         <AccentIcon icon={BellRing} />
         <div className="min-w-0">
-          <h4 id="stage-attention-title" className="text-sm font-light">
+          <h4 id="stage-attention-title" className="text-[13px] font-normal">
             Avisos da etapa
           </h4>
         </div>
       </div>
 
       {extra ? <div className="mt-3">{extra}</div> : null}
-      <details className="mt-3 rounded-[8px] bg-[var(--app-surface-solid)] px-3 py-2.5">
+      <details className="mt-3 rounded-[8px] bg-white dark:bg-white/[.06] px-3 py-2.5">
       <summary className="cursor-pointer text-xs text-[var(--app-text-secondary)]">
         Outros prazos de atendimento
       </summary>
@@ -95,7 +95,7 @@ export function AttentionSection({
             'flex min-h-16 items-start gap-2.5 rounded-[8px] p-3 text-left transition-colors disabled:cursor-not-allowed disabled:opacity-60',
             sourceMode === 'inherit'
               ? 'bg-primary/10'
-              : 'bg-[var(--app-surface-solid)] hover:bg-[var(--app-surface-hover)]',
+              : 'bg-white dark:bg-white/[.06] hover:bg-[var(--app-surface-hover)]',
           )}
         >
           <span
@@ -112,7 +112,7 @@ export function AttentionSection({
             <span className="block text-xs font-light text-[var(--app-text-primary)]">
               Usar regras padrão
             </span>
-            <span className="mt-0.5 block text-[10px] font-light leading-[15px] text-[var(--app-text-tertiary)]">
+            <span className="mt-0.5 block text-[10px] font-light leading-[14px] text-[var(--app-text-tertiary)]">
               Segue os prazos já definidos para a etapa, o pipeline ou a organização.
             </span>
           </span>
@@ -133,7 +133,7 @@ export function AttentionSection({
             'flex min-h-16 items-start gap-2.5 rounded-[8px] p-3 text-left transition-colors disabled:cursor-not-allowed disabled:opacity-60',
             sourceMode === 'local'
               ? 'bg-primary/10'
-              : 'bg-[var(--app-surface-solid)] hover:bg-[var(--app-surface-hover)]',
+              : 'bg-white dark:bg-white/[.06] hover:bg-[var(--app-surface-hover)]',
           )}
         >
           <span
@@ -150,7 +150,7 @@ export function AttentionSection({
             <span className="block text-xs font-light text-[var(--app-text-primary)]">
               Personalizar nesta etapa
             </span>
-            <span className="mt-0.5 block text-[10px] font-light leading-[15px] text-[var(--app-text-tertiary)]">
+            <span className="mt-0.5 block text-[10px] font-light leading-[14px] text-[var(--app-text-tertiary)]">
               Escolha quais prazos de atendimento valem só nesta coluna.
             </span>
           </span>
@@ -159,7 +159,7 @@ export function AttentionSection({
 
       {sourceMode === 'inherit' ? (
         <>
-          <div className="mt-3 flex items-start gap-2 rounded-[8px] bg-[var(--app-surface-solid)] px-3 py-2.5">
+          <div className="mt-3 flex items-start gap-2 rounded-[8px] bg-white dark:bg-white/[.06] px-3 py-2.5">
             <ShieldCheck
               className="mt-0.5 h-3.5 w-3.5 shrink-0 text-primary"
               strokeWidth={1.5}
@@ -168,7 +168,7 @@ export function AttentionSection({
               <p className="text-[12px] font-light text-[var(--app-text-primary)]">
                 Herança aplicada automaticamente
               </p>
-              <p className="mt-0.5 text-[10px] font-light leading-[15px] text-[var(--app-text-tertiary)]">
+              <p className="mt-0.5 text-[10px] font-light leading-[14px] text-[var(--app-text-tertiary)]">
                 Os controles locais ficam protegidos. A prévia abaixo mostra qual política efetiva será usada em cada tipo de atenção.
               </p>
             </div>
@@ -181,12 +181,12 @@ export function AttentionSection({
         </>
       ) : (
         <>
-          <div className="mt-3 flex flex-col gap-2.5 rounded-[8px] bg-[var(--app-surface-solid)] p-3 sm:flex-row sm:items-center sm:justify-between">
+          <div className="mt-3 flex flex-col gap-2.5 rounded-[8px] bg-white dark:bg-white/[.06] p-3 sm:flex-row sm:items-center sm:justify-between">
             <div className="min-w-0">
               <p className="text-[12px] font-light text-[var(--app-text-primary)]">
                 Comportamento local
               </p>
-              <p className="mt-0.5 text-[10px] font-light leading-[15px] text-[var(--app-text-tertiary)]">
+              <p className="mt-0.5 text-[10px] font-light leading-[14px] text-[var(--app-text-tertiary)]">
                 Este modo vale somente para esta etapa.
               </p>
             </div>
@@ -206,7 +206,7 @@ export function AttentionSection({
               >
                 <SelectTrigger
                   id="stage-attention-mode"
-                  className="h-9 rounded-[6px] border-0 bg-[var(--app-surface-soft)] text-xs font-light"
+                  className="!h-[34px] rounded-[6px] border-0 bg-[var(--app-surface-soft)] !py-0 !text-[12px] font-light max-md:!h-11 max-md:!text-[14px]"
                 >
                   <SelectValue />
                 </SelectTrigger>
@@ -276,7 +276,7 @@ export function AttentionSection({
                 ))}
               </div>
 
-              <div className="mt-3 grid gap-3 rounded-[8px] bg-[var(--app-surface-solid)] p-3 sm:grid-cols-2">
+              <div className="mt-3 grid gap-3 rounded-[8px] bg-white dark:bg-white/[.06] p-3 sm:grid-cols-2">
                 <DurationField
                   id="stage-attention-warning"
                   label="Avisar antes do limite"
@@ -397,7 +397,7 @@ function GlobalAttentionNotice({
     <div
       role={globalAttention.isError || globalAttention.engineMode === 'disabled' ? 'alert' : 'status'}
       aria-live="polite"
-      className="mt-3 flex items-start gap-2 rounded-[8px] bg-[var(--app-surface-solid)] px-3 py-2.5"
+      className="mt-3 flex items-start gap-2 rounded-[8px] bg-white dark:bg-white/[.06] px-3 py-2.5"
     >
       <Icon
         className={cn(
@@ -411,7 +411,7 @@ function GlobalAttentionNotice({
       />
       <div className="min-w-0">
         <p className="text-[12px] font-light text-[var(--app-text-primary)]">{title}</p>
-        <p className="mt-0.5 text-[10px] font-light leading-[15px] text-[var(--app-text-tertiary)]">
+        <p className="mt-0.5 text-[10px] font-light leading-[14px] text-[var(--app-text-tertiary)]">
           {description}
         </p>
       </div>
@@ -443,7 +443,7 @@ function DeadlineRule({
   const enabled = minutes != null
 
   return (
-    <div className="rounded-[8px] bg-[var(--app-surface-solid)] p-3">
+    <div className="rounded-[8px] bg-white dark:bg-white/[.06] p-3">
       <div className="flex items-start justify-between gap-3">
         <div className="flex min-w-0 gap-2.5">
           <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-[6px] bg-[var(--app-surface-soft)] text-[var(--app-text-secondary)]">
@@ -456,12 +456,13 @@ function DeadlineRule({
             >
               {title}
             </Label>
-            <p className="mt-0.5 text-[12px] font-light leading-[17px] text-[var(--app-text-tertiary)]">
+            <p className="mt-0.5 text-[10px] font-light leading-[14px] text-[var(--app-text-tertiary)]">
               {description}
             </p>
           </div>
         </div>
         <Switch
+          className="!h-5 !w-[34px] data-[state=checked]:!bg-[#ff4529] [&>span]:!h-4 [&>span]:!w-4 [&>span]:!bg-white [&>span]:shadow-none [&>span]:data-[state=checked]:!translate-x-[14px]"
           id={`attention-${field}`}
           checked={enabled}
           disabled={disabled}
@@ -484,7 +485,7 @@ function DeadlineRule({
       )}
 
       {!enabled && showInheritedBlockCopy && (
-        <p className="mt-2 pl-0 text-[10px] font-light leading-[15px] text-[var(--app-text-tertiary)] sm:pl-9">
+        <p className="mt-2 pl-0 text-[10px] font-light leading-[14px] text-[var(--app-text-tertiary)] sm:pl-9">
           Sem limite local: bloqueia a política herdada deste tipo nesta etapa.
         </p>
       )}

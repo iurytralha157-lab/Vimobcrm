@@ -205,12 +205,12 @@ function AutomationFormEditor({ stageId, automation, onSuccess, onCancel, termin
   };
 
   return (
-    <form id={formId} onSubmit={handleSubmit} className="space-y-4" aria-busy={isLoading}>
-      <fieldset disabled={isLoading} className="space-y-4">
-      <div className="space-y-2">
-        <Label htmlFor="stage-automation-type">Tipo de Automação</Label>
+    <form id={formId} onSubmit={handleSubmit} className="space-y-[14px]" aria-busy={isLoading}>
+      <fieldset disabled={isLoading} className="space-y-2.5">
+      <div className="flex min-w-0 flex-col gap-1.5">
+        <Label htmlFor="stage-automation-type" className="!text-[11px] font-light text-[#5c5c5c] dark:text-[var(--app-text-secondary)]">Tipo de Automação</Label>
         <Select value={automationType} onValueChange={(v) => setAutomationType(v as AutomationType)} disabled={editingInactivity}>
-          <SelectTrigger id="stage-automation-type">
+          <SelectTrigger id="stage-automation-type" className="!h-[34px] rounded-[6px] border-0 !bg-white !py-0 !text-[12px] font-light shadow-none max-md:!h-11 max-md:!text-[14px] dark:!bg-white/[.06]">
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
@@ -221,42 +221,43 @@ function AutomationFormEditor({ stageId, automation, onSuccess, onCancel, termin
             ))}
           </SelectContent>
         </Select>
-        <p className="text-xs text-muted-foreground">{AUTOMATION_TYPE_DESCRIPTIONS[automationType]}</p>
+        <p className="text-[10px] font-light leading-[14px] text-[var(--app-text-tertiary)]">{AUTOMATION_TYPE_DESCRIPTIONS[automationType]}</p>
       </div>
 
       {/* Alert Message */}
       {automationType === 'alert_on_inactivity' && (
-        <div className="space-y-2">
-          <Label htmlFor="stage-automation-message">Mensagem do Alerta</Label>
+        <div className="flex min-w-0 flex-col gap-1.5">
+          <Label htmlFor="stage-automation-message" className="!text-[11px] font-light text-[#5c5c5c] dark:text-[var(--app-text-secondary)]">Mensagem do Alerta</Label>
           <Input
             value={alertMessage}
             id="stage-automation-message"
             onChange={(e) => setAlertMessage(e.target.value)}
             placeholder="Lead está há X dias sem atendimento"
             maxLength={1000}
+            className="!h-[34px] rounded-[6px] border-0 !bg-white !py-0 !text-[12px] font-light shadow-none max-md:!h-11 max-md:!text-[16px] dark:!bg-white/[.06]"
           />
         </div>
       )}
 
       {countsInactivity && (
-        <div className="space-y-4">
+        <div className="space-y-2.5">
           <div className="grid items-end gap-3 sm:grid-cols-[150px_minmax(0,1fr)]">
-            <div className="space-y-2">
-              <Label htmlFor="stage-automation-days">Dias sem atividade</Label>
+            <div className="flex min-w-0 flex-col gap-1.5">
+              <Label htmlFor="stage-automation-days" className="!text-[11px] font-light text-[#5c5c5c] dark:text-[var(--app-text-secondary)]">Dias sem atividade</Label>
               <Input
                 type="number"
                 id="stage-automation-days"
                 min={1}
                 max={3650}
                 value={triggerDays}
-                className="h-10"
+                className="!h-[34px] rounded-[6px] border-0 !bg-white !py-0 !text-[12px] font-light shadow-none max-md:!h-11 max-md:!text-[16px] dark:!bg-white/[.06]"
                 onChange={(e) => setTriggerDays(parseInt(e.target.value) || 1)}
               />
             </div>
-            {isMoveRule && <div className="space-y-2">
-              <Label htmlFor="stage-automation-target">Mover para a coluna</Label>
+            {isMoveRule && <div className="flex min-w-0 flex-col gap-1.5">
+              <Label htmlFor="stage-automation-target" className="!text-[11px] font-light text-[#5c5c5c] dark:text-[var(--app-text-secondary)]">Mover para a coluna</Label>
               <Select value={targetStageId} onValueChange={setTargetStageId} disabled={moveTargetsLoading || !moveTargets?.length}>
-                <SelectTrigger id="stage-automation-target">
+                <SelectTrigger id="stage-automation-target" className="!h-[34px] rounded-[6px] border-0 !bg-white !py-0 !text-[12px] font-light shadow-none max-md:!h-11 max-md:!text-[14px] dark:!bg-white/[.06]">
                   <SelectValue placeholder={moveTargetsLoading ? 'Carregando colunas...' : 'Selecione a coluna'} />
                 </SelectTrigger>
                 <SelectContent>
@@ -266,10 +267,10 @@ function AutomationFormEditor({ stageId, automation, onSuccess, onCancel, termin
                 </SelectContent>
               </Select>
             </div>}
-            {isRedistribution && <div className="space-y-2">
-              <Label htmlFor="stage-automation-queue">Distribuição</Label>
+            {isRedistribution && <div className="flex min-w-0 flex-col gap-1.5">
+              <Label htmlFor="stage-automation-queue" className="!text-[11px] font-light text-[#5c5c5c] dark:text-[var(--app-text-secondary)]">Distribuição</Label>
               <Select value={queueId} onValueChange={setQueueId} disabled={!canManageDistribution || queueQuery.isPending || queueQuery.isError || !queues.length}>
-                <SelectTrigger id="stage-automation-queue" className="w-full">
+                <SelectTrigger id="stage-automation-queue" className="w-full !h-[34px] rounded-[6px] border-0 !bg-white !py-0 !text-[12px] font-light shadow-none max-md:!h-11 max-md:!text-[14px] dark:!bg-white/[.06]">
                   <SelectValue placeholder={queueQuery.isPending ? 'Carregando distribuições…' : 'Selecione uma distribuição'} />
                 </SelectTrigger>
                 <SelectContent>
@@ -278,26 +279,26 @@ function AutomationFormEditor({ stageId, automation, onSuccess, onCancel, termin
               </Select>
             </div>}
           </div>
-          {isMoveRule && !moveTargetsLoading && moveTargets && !moveTargets.length && <p role="status" className="text-xs text-muted-foreground">Este pipeline precisa de outra coluna aberta para receber os leads.</p>}
-          {isRedistribution && queueQuery.isError && <div role="alert" className="flex items-center gap-2 text-xs">Falha ao carregar distribuições. <Button type="button" variant="outline" size="sm" onClick={() => void queueQuery.refetch()}>Tentar novamente</Button></div>}
-          {isRedistribution && queueQuery.isSuccess && !queues.length && <p role="status" className="text-xs text-muted-foreground">Ative uma distribuição para usar esta automação.</p>}
-          {isRedistribution && selectedQueue?.target_stage && <p className="text-xs text-muted-foreground">A distribuição também envia o lead para {selectedQueue.target_stage.name}.</p>}
+          {isMoveRule && !moveTargetsLoading && moveTargets && !moveTargets.length && <p role="status" className="text-[10px] font-light leading-[14px] text-[var(--app-text-tertiary)]">Este pipeline precisa de outra coluna aberta para receber os leads.</p>}
+          {isRedistribution && queueQuery.isError && <div role="alert" className="flex items-center gap-2 text-[12px] font-light">Falha ao carregar distribuições. <Button type="button" variant="outline" size="sm" className="h-7 rounded-[6px] border-0 bg-white px-2.5 text-[11px] font-light shadow-none hover:bg-white/80 dark:bg-white/[.06]" onClick={() => void queueQuery.refetch()}>Tentar novamente</Button></div>}
+          {isRedistribution && queueQuery.isSuccess && !queues.length && <p role="status" className="text-[10px] font-light leading-[14px] text-[var(--app-text-tertiary)]">Ative uma distribuição para usar esta automação.</p>}
+          {isRedistribution && selectedQueue?.target_stage && <p className="text-[10px] font-light leading-[14px] text-[var(--app-text-tertiary)]">A distribuição também envia o lead para {selectedQueue.target_stage.name}.</p>}
           <StageInactivityScopeField id="stage-automation-scope" value={startMode} onChange={setStartMode} disabled={isLoading} />
-          <p className="text-xs text-muted-foreground">Atividades registradas, como feedback, mensagens de atendimento e tarefas concluídas, reiniciam o prazo.</p>
-          {!isEditing && <p className="text-xs text-muted-foreground">A regra fica desativada até você ligá-la na lista.</p>}
-          {isEditing && automationSnapshot?.inactivity_runtime_available !== true && automationSnapshot?.inactivity_policy?.runtime_available !== true && <p role="status" className="text-xs text-muted-foreground">O serviço de inatividade está indisponível neste ambiente.</p>}
+          <p className="text-[10px] font-light leading-[14px] text-[var(--app-text-tertiary)]">Atividades registradas, como feedback, mensagens de atendimento e tarefas concluídas, reiniciam o prazo.</p>
+          {!isEditing && <p className="text-[10px] font-light leading-[14px] text-[var(--app-text-tertiary)]">A regra fica desativada até você ligá-la na lista.</p>}
+          {isEditing && automationSnapshot?.inactivity_runtime_available !== true && automationSnapshot?.inactivity_policy?.runtime_available !== true && <p role="status" className="text-[10px] font-light leading-[14px] text-[var(--app-text-tertiary)]">O serviço de inatividade está indisponível neste ambiente.</p>}
         </div>
       )}
 
       {/* Target User - for change assignee automation */}
       {automationType === 'change_assignee_on_enter' && (
-        <div className="space-y-2">
-          <Label htmlFor="stage-automation-assignee" className="flex items-center gap-2">
+        <div className="flex min-w-0 flex-col gap-1.5">
+          <Label htmlFor="stage-automation-assignee" className="flex items-center gap-2 !text-[11px] font-light text-[#5c5c5c] dark:text-[var(--app-text-secondary)]">
             <User className="h-4 w-4" />
             Novo Responsável
           </Label>
           <Select value={targetUserId} onValueChange={setTargetUserId} disabled={usersQuery.isPending || usersQuery.isError}>
-            <SelectTrigger id="stage-automation-assignee">
+            <SelectTrigger id="stage-automation-assignee" className="!h-[34px] rounded-[6px] border-0 !bg-white !py-0 !text-[12px] font-light shadow-none max-md:!h-11 max-md:!text-[14px] dark:!bg-white/[.06]">
               <SelectValue placeholder="Selecione o Responsável" />
             </SelectTrigger>
             <SelectContent>
@@ -308,21 +309,21 @@ function AutomationFormEditor({ stageId, automation, onSuccess, onCancel, termin
               ))}
             </SelectContent>
           </Select>
-          <p className="text-xs text-muted-foreground">
+          <p className="text-[10px] font-light leading-[14px] text-[var(--app-text-tertiary)]">
             O lead será atribuído a este usuário ao entrar na coluna. Apenas uma automação de responsável pode ficar ativa por coluna. Reabrir na mesma coluna não repete esta ação.
           </p>
-          {usersQuery.isPending && <p role="status" className="text-xs">Carregando responsáveis...</p>}
-          {usersQuery.isError && <div role="alert" className="text-xs"><p>Não foi possível carregar os responsáveis.</p><Button type="button" variant="outline" onClick={() => void usersQuery.refetch()}>Tentar novamente</Button></div>}
-          {assigneeConflict && <p role="alert" className="text-xs text-destructive">Já existe outra automação ativa de responsável nesta coluna. Desative-a antes de salvar esta.</p>}
+          {usersQuery.isPending && <p role="status" className="text-[10px] font-light leading-[14px] text-[var(--app-text-tertiary)]">Carregando responsáveis...</p>}
+          {usersQuery.isError && <div role="alert" className="space-y-2 text-[12px] font-light"><p>Não foi possível carregar os responsáveis.</p><Button type="button" variant="outline" className="h-7 rounded-[6px] border-0 bg-white px-2.5 text-[11px] font-light shadow-none hover:bg-white/80 dark:bg-white/[.06]" onClick={() => void usersQuery.refetch()}>Tentar novamente</Button></div>}
+          {assigneeConflict && <p role="alert" className="text-[12px] font-light text-destructive">Já existe outra automação ativa de responsável nesta coluna. Desative-a antes de salvar esta.</p>}
         </div>
       )}
 
       {/* Deal Status - for change status automation */}
       {automationType === 'change_deal_status_on_enter' && (
-        <div className="space-y-2">
-          <Label htmlFor="stage-automation-status">Novo status do lead</Label>
+        <div className="flex min-w-0 flex-col gap-1.5">
+          <Label htmlFor="stage-automation-status" className="!text-[11px] font-light text-[#5c5c5c] dark:text-[var(--app-text-secondary)]">Novo status do lead</Label>
           <Select value={dealStatus} onValueChange={(v) => setDealStatus(v as 'open' | 'won' | 'lost')}>
-            <SelectTrigger id="stage-automation-status">
+            <SelectTrigger id="stage-automation-status" className="!h-[34px] rounded-[6px] border-0 !bg-white !py-0 !text-[12px] font-light shadow-none max-md:!h-11 max-md:!text-[14px] dark:!bg-white/[.06]">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
@@ -346,16 +347,16 @@ function AutomationFormEditor({ stageId, automation, onSuccess, onCancel, termin
               </SelectItem>
             </SelectContent>
           </Select>
-          <p className="text-xs text-muted-foreground">
+          <p className="text-[10px] font-light leading-[14px] text-[var(--app-text-tertiary)]">
             O status será alterado ao entrar nesta coluna. Reabrir sem mudar de coluna não repete esta ação.{terminalStatus ? ' Esta coluna possui resultado final fixo; a automação deve respeitá-lo.' : ''}
           </p>
         </div>
       )}
 
       </fieldset>
-      {formError && <p role="alert" className="rounded-[6px] bg-destructive/10 p-3 text-xs text-destructive">{formError}</p>}
-      {needsVersionRefresh && <Button type="button" variant="outline" onClick={() => void refreshAutomationVersion()} disabled={isLoading}>Carregar versão atual e revisar rascunho</Button>}
-      {versionReview && !needsVersionRefresh && <p role="status" className="rounded-[6px] bg-muted p-3 text-xs">
+      {formError && <p role="alert" className="rounded-[6px] bg-destructive/10 px-[11px] py-2 text-[12px] font-light text-destructive">{formError}</p>}
+      {needsVersionRefresh && <Button type="button" variant="outline" className="h-7 rounded-[6px] border-0 bg-white px-2.5 text-[11px] font-light shadow-none hover:bg-white/80 dark:bg-white/[.06]" onClick={() => void refreshAutomationVersion()} disabled={isLoading}>Carregar versão atual e revisar rascunho</Button>}
+      {versionReview && !needsVersionRefresh && <p role="status" className="rounded-[6px] bg-white px-[11px] py-2 text-[12px] font-light dark:bg-white/[.06]">
         Versão atual carregada: {AUTOMATION_TYPE_LABELS[versionReview.automation_type as AutomationType] || versionReview.automation_type} ({versionReview.is_active ? 'ativa' : 'desativada'}).
         {' '}{versionReview.automation_type === 'change_assignee_on_enter'
           ? `Responsável: ${users?.find(user => user.id === versionReview.action_config?.target_user_id)?.name || 'Usuário não disponível'}.`

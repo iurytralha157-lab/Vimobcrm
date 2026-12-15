@@ -359,7 +359,7 @@ export function RulesEditor({
           <Button
             type="button"
             variant="outline"
-            className="h-9 rounded-[6px] border-0 bg-[var(--app-surface-soft)] text-xs font-light shadow-none hover:bg-[var(--app-surface-hover)]"
+            className="h-[34px] rounded-[6px] border-0 bg-[var(--app-surface-soft)] text-[12px] font-light shadow-none hover:bg-[var(--app-surface-hover)]"
             onClick={handleReloadCurrent}
             disabled={isReloading}
           >

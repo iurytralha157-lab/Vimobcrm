@@ -16,7 +16,7 @@ import {
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
-import { SYSTEM_MODULES, getSystemModuleLabel, type SystemModuleKey } from "@/config/constants";
+import { getSystemModuleLabel, type SystemModuleKey } from "@/config/constants";
 import { useAdminPlans, type SubscriptionPlan } from "@/hooks/use-admin-plans";
 import { cn } from "@/lib/utils";
 import { AdminWarning, EmptyState } from "@/components/features/admin/AdminPrimitives";
@@ -30,6 +30,7 @@ import {
 } from "@/components/features/admin/admin-display";
 import {
   DEFAULT_PLAN_FORM,
+  PLAN_MODULES,
   isValidNumberInput,
   planFormToPayload,
   planToFormState,
@@ -316,7 +317,7 @@ export function AdminPlansContent() {
                 <span className="text-xs text-muted-foreground">{form.modules.length} ativos</span>
               </div>
               <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
-                {SYSTEM_MODULES.map((module) => {
+                {PLAN_MODULES.map((module) => {
                   const checked = form.modules.includes(module.key);
 
                   return (

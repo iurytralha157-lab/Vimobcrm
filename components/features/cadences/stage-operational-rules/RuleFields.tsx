@@ -70,7 +70,7 @@ export function DurationField({
               Math.max(minMinutes, Math.round(value * divisor)),
             ))
           }}
-          className="h-9 rounded-[6px] border-0 bg-[var(--app-surface-soft)] text-xs font-light"
+          className="!h-[34px] rounded-[6px] border-0 bg-[var(--app-surface-soft)] !py-0 !text-[12px] font-light max-md:!h-11 max-md:!text-[16px]"
         />
         <Select
           value={unit}
@@ -79,7 +79,7 @@ export function DurationField({
         >
           <SelectTrigger
             aria-label={`Unidade de ${accessibleLabel.toLowerCase()}`}
-            className="h-9 rounded-[6px] border-0 bg-[var(--app-surface-soft)] text-xs font-light"
+            className="!h-[34px] rounded-[6px] border-0 bg-[var(--app-surface-soft)] !py-0 !text-[12px] font-light max-md:!h-11 max-md:!text-[14px]"
           >
             <SelectValue />
           </SelectTrigger>
@@ -117,10 +117,11 @@ export function OptionalDurationField({
   return (
     <div className="space-y-1.5">
       <div className="flex h-5 items-center justify-between gap-2">
-        <Label htmlFor={`${id}-enabled`} className="text-[12px] font-light text-[var(--app-text-secondary)]">
+        <Label htmlFor={`${id}-enabled`} className="!text-[11px] font-light text-[#5c5c5c] dark:text-[var(--app-text-secondary)]">
           {label}
         </Label>
         <Switch
+          className="!h-5 !w-[34px] data-[state=checked]:!bg-[#ff4529] [&>span]:!h-4 [&>span]:!w-4 [&>span]:!bg-white [&>span]:shadow-none [&>span]:data-[state=checked]:!translate-x-[14px]"
           id={`${id}-enabled`}
           checked={enabled}
           disabled={disabled}
@@ -140,7 +141,7 @@ export function OptionalDurationField({
           ariaLabel={label}
         />
       ) : (
-        <div className="flex h-9 items-center rounded-[6px] bg-[var(--app-surface-soft)] px-3 text-[12px] font-light text-[var(--app-text-tertiary)]">
+        <div className="flex h-[34px] items-center rounded-[6px] bg-[var(--app-surface-soft)] px-[11px] text-[12px] font-light text-[var(--app-text-tertiary)]">
           Sem aviso
         </div>
       )}
@@ -165,7 +166,7 @@ export function ToggleRow({
 }) {
   return (
     <div className={cn(
-      'flex justify-between gap-3 rounded-[8px] bg-[var(--app-surface-solid)] p-3',
+      'flex justify-between gap-3 rounded-[8px] bg-white dark:bg-white/[.06] p-3',
       description ? 'items-start' : 'items-center',
     )}>
       <div className="min-w-0">
@@ -173,12 +174,13 @@ export function ToggleRow({
           {title}
         </Label>
         {description && (
-          <p className="mt-0.5 text-[12px] font-light leading-[17px] text-[var(--app-text-tertiary)]">
+          <p className="mt-0.5 text-[10px] font-light leading-[14px] text-[var(--app-text-tertiary)]">
             {description}
           </p>
         )}
       </div>
       <Switch
+        className="!h-5 !w-[34px] data-[state=checked]:!bg-[#ff4529] [&>span]:!h-4 [&>span]:!w-4 [&>span]:!bg-white [&>span]:shadow-none [&>span]:data-[state=checked]:!translate-x-[14px]"
         id={id}
         checked={checked}
         disabled={disabled}
@@ -202,7 +204,7 @@ export function Field({
       {label && (
         <Label
           htmlFor={htmlFor}
-          className="text-[12px] font-light text-[var(--app-text-secondary)]"
+          className="!text-[11px] font-light text-[#5c5c5c] dark:text-[var(--app-text-secondary)]"
         >
           {label}
         </Label>
@@ -214,7 +216,7 @@ export function Field({
 
 export function AccentIcon({ icon: Icon }: { icon: LucideIcon }) {
   return (
-    <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-[6px] bg-[var(--app-surface-solid)] text-[var(--app-text-secondary)]">
+    <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-[6px] bg-[rgba(255,69,41,.5)] text-white">
       <Icon className="h-3.5 w-3.5" strokeWidth={1.5} />
     </span>
   )
@@ -260,16 +262,16 @@ export function EmptyRuleState({
   return (
     <div
       className={cn(
-        'flex items-start gap-3 rounded-[8px] bg-[var(--app-surface-solid)] px-3 py-3.5',
+        'flex items-start gap-3 rounded-[8px] bg-white dark:bg-white/[.06] px-3 py-3.5',
         className,
       )}
     >
-      <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-[6px] bg-[var(--app-surface-soft)] text-[var(--app-text-secondary)]">
+      <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-[6px] bg-[var(--app-surface-soft)] text-[var(--app-text-secondary)]">
         <Icon className="h-3.5 w-3.5" strokeWidth={1.5} />
       </span>
       <div>
         <p className="text-xs font-light text-[var(--app-text-primary)]">{title}</p>
-        <p className="mt-1 text-[12px] font-light leading-[17px] text-[var(--app-text-tertiary)]">
+        <p className="mt-1 text-[10px] font-light leading-[14px] text-[var(--app-text-tertiary)]">
           {description}
         </p>
       </div>
@@ -279,7 +281,7 @@ export function EmptyRuleState({
 
 export function LifecycleLine({ icon: Icon, text }: { icon: LucideIcon; text: string }) {
   return (
-    <div className="flex items-start gap-2 rounded-[8px] bg-[var(--app-surface-solid)] px-3 py-2.5">
+    <div className="flex items-start gap-2 rounded-[8px] bg-white dark:bg-white/[.06] px-3 py-2.5">
       <Icon className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[var(--app-text-secondary)]" strokeWidth={1.5} />
       <span className="text-[12px] font-light leading-[17px] text-[var(--app-text-secondary)]">
         {text}

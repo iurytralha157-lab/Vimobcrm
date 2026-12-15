@@ -140,6 +140,7 @@ Regressao, compatibilidade e reversao estao no
 - `NOTIFICATION_DISPATCH_WORKER_ENABLED` - inicia o consumidor da fila duravel de notificacoes e os lembretes de agenda. Padrao seguro: `false`; habilite explicitamente apenas depois de validar o backlog e os provedores do ambiente.
 - `AUTOMATION_RUNTIME_WORKER_ENABLED` - liga/desliga o coordenador backend de automacoes. Padrao: `true`.
 - `STAGE_INACTIVITY_WORKER_ENABLED` - executor dos alertas simples de inatividade das etapas. Padrao: `false`; exige tambem o gate global, schema/indice preparados e ativacao explicita da regra. Usa ultima interacao humana e comeca na ativacao, sem backlog automatico; nao habilita regras legadas. Ciclo a cada 30s, limitado a 45s. `App.Close` cancela e aguarda esse executor antes de fechar o pool.
+- `STAGE_MOVEMENT_WORKER_ENABLED` - executor das regras de movimentacao automatica das colunas (`docs/movimentacao-automatica.md`). Padrao: `true`; sem regra ligada ou antes da migration ele nao faz nada. `false` para o executor e a tela deixa de aceitar regras ligadas. Ciclo a cada 10s. `App.Close` cancela e aguarda esse executor antes de fechar o pool.
 - `AUTOMATION_RUNTIME_WORKER_INTERVAL` - intervalo do runner de eventos/execucoes. Padrao: `30s`.
 - `AUTOMATION_INACTIVITY_WORKER_INTERVAL` - intervalo do scanner de inatividade. Padrao: `5m`.
 - `AUTOMATION_WORKER_RUN_TIMEOUT` - timeout maximo de cada ciclo. Padrao: `25s`.

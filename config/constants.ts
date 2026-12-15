@@ -110,6 +110,8 @@ export const SYSTEM_MODULES = [
   { key: 'agenda', label: 'Agenda' },
   { key: 'whatsapp', label: 'WhatsApp' },
   { key: 'ai_agent', label: 'IA' },
+  // Release of the column triggers that use AI. The other movement triggers need no module.
+  { key: 'stage_movement_ai', label: 'Movimentação IA' },
   { key: 'campaigns', label: 'Meta' },
   { key: 'instagram', label: 'Instagram' },
   { key: 'portals', label: 'Portais' },
@@ -124,6 +126,13 @@ export const SYSTEM_MODULES = [
 ] as const
 
 export type SystemModuleKey = (typeof SYSTEM_MODULES)[number]['key']
+
+// Releases given to one organization at a time, in the super admin. A plan never carries them.
+export const ORGANIZATION_ONLY_MODULE_KEYS: readonly SystemModuleKey[] = ['stage_movement_ai']
+
+export function isOrganizationOnlyModule(key: string) {
+  return (ORGANIZATION_ONLY_MODULE_KEYS as readonly string[]).includes(key)
+}
 
 export const DEFAULT_ENABLED_MODULE_KEYS: SystemModuleKey[] = [
   'crm',

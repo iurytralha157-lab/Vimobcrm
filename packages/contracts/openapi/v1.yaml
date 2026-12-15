@@ -7930,6 +7930,171 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/APIErrorEnvelope"
+  /v1/stage-movement-rules:
+    get:
+      summary: List the movement rules of a column
+      description: >-
+        Requires pipeline.manage, automations.manage or automations.view in the
+        selected organization; no module is required. A movement rule
+        moves the leads of one column to another column when something happens
+        with them (the agent makes contact, the lead answers, a visit is
+        scheduled, the lead stays silent). runtime_available is false when this
+        environment does not evaluate rules; enabled rules do nothing there.
+      parameters:
+        - $ref: "#/components/parameters/OrganizationIdHeader"
+        - name: stageId
+          in: query
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: Rules of the column, in the order of the trigger catalog.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/StageMovementRulesEnvelope"
+        "400":
+          $ref: "#/components/responses/APIError"
+        "403":
+          $ref: "#/components/responses/APIError"
+    post:
+      summary: Create a movement rule in a column
+      description: >-
+        Requires pipeline.manage or automations.manage in the selected
+        organization; no module is required. Only starting an
+        automation needs the automations module. A column has
+        at most one rule per trigger (stage_movement_rule_exists, 409). A rule
+        does at least one thing - move the lead, hand it to a person, warn
+        someone or start an automation. For a lead in progress the destination
+        must be an active column of the same pipeline and cannot be
+        a Won column; a Lost destination requires lost_reason. The deal_won and
+        deal_lost triggers act on a lead that already has that result and never
+        change it. A rule that
+        would make leads go round and round is refused; these refusals answer
+        stage_movement_rule_refused (422) with the reason. Enabling records the
+        caller as the user the moves run as, and only what happens after that
+        moment counts. Enabling where rules are not evaluated returns
+        stage_movement_unavailable (503) without writing.
+      parameters:
+        - $ref: "#/components/parameters/OrganizationIdHeader"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateStageMovementRuleRequest"
+      responses:
+        "201":
+          description: Created rule.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/StageMovementRuleEnvelope"
+        "400":
+          $ref: "#/components/responses/APIError"
+        "403":
+          $ref: "#/components/responses/APIError"
+        "404":
+          $ref: "#/components/responses/APIError"
+        "409":
+          description: stage_movement_rule_exists; edit the existing rule of that trigger.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/APIErrorEnvelope"
+        "422":
+          description: stage_movement_rule_refused; the message says why the columns do not allow this rule.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/APIErrorEnvelope"
+        "503":
+          $ref: "#/components/responses/APIError"
+  /v1/stage-movement-rules/activity:
+    get:
+      summary: List the latest automatic movement decisions of a column
+      description: >-
+        Requires pipeline.manage, automations.manage or automations.view in the
+        selected organization; no module is required. Each entry is
+        one decision about a lead that was in the column: moved, or skipped
+        with the reason. lead_name is empty for callers who cannot view every
+        lead of the organization.
+      parameters:
+        - $ref: "#/components/parameters/OrganizationIdHeader"
+        - name: stageId
+          in: query
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - name: limit
+          in: query
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 50
+            default: 20
+      responses:
+        "200":
+          description: Latest decisions first.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/StageMovementActivityEnvelope"
+        "400":
+          $ref: "#/components/responses/APIError"
+        "403":
+          $ref: "#/components/responses/APIError"
+  /v1/stage-movement-rules/{id}:
+    put:
+      summary: Update a movement rule with its displayed revision
+      description: >-
+        Requires pipeline.manage or automations.manage in the selected
+        organization; no module is required. The column and
+        the trigger of a rule never change. Send the revision the editor read;
+        a different stored revision returns stage_movement_rule_changed (409)
+        without writing. Turning the rule on, or changing its destination or
+        waiting time while it is on, starts a new activation under the caller.
+        A rule can always be turned off.
+      parameters:
+        - $ref: "#/components/parameters/OrganizationIdHeader"
+        - $ref: "#/components/parameters/PathId"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateStageMovementRuleRequest"
+      responses:
+        "200":
+          description: Updated rule with the next revision.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/StageMovementRuleEnvelope"
+        "400":
+          $ref: "#/components/responses/APIError"
+        "403":
+          $ref: "#/components/responses/APIError"
+        "404":
+          $ref: "#/components/responses/APIError"
+        "409":
+          description: stage_movement_rule_changed; reload and review before saving again.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/APIErrorEnvelope"
+        "422":
+          description: stage_movement_rule_refused; the message says why the columns do not allow this rule.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/APIErrorEnvelope"
+        "503":
+          $ref: "#/components/responses/APIError"
   /v1/pipelines/{id}/round-robin:
     post:
       summary: Set the active round-robin queue for a pipeline
@@ -10539,6 +10704,309 @@ components:
           schema:
             $ref: "#/components/schemas/ChavesNaMaoHomologationRequiredErrorEnvelope"
   schemas:
+    StageMovementTriggerKind:
+      type: string
+      enum:
+        - agent_contact
+        - lead_message
+        - appointment_scheduled
+        - appointment_completed
+        - appointment_no_show
+        - appointment_cancelled
+        - lead_silent
+        - deal_won
+        - deal_lost
+    StageMovementNotifyTarget:
+      type: string
+      enum: [assignee, user]
+      description: Who a rule warns - whoever is responsible for the lead, or the person in notify_user_id.
+    StageMovementRule:
+      type: object
+      required:
+        - id
+        - organization_id
+        - stage_id
+        - trigger_kind
+        - target_stage_id
+        - target_stage_name
+        - target_is_lost
+        - target_available
+        - assign_user_id
+        - assign_user_name
+        - assign_user_available
+        - notify_target
+        - notify_user_id
+        - notify_user_name
+        - notify_user_available
+        - automation_id
+        - automation_name
+        - automation_available
+        - wait_minutes
+        - lost_reason
+        - is_enabled
+        - activated_at
+        - revision
+        - moved_count
+        - last_moved_at
+        - created_at
+        - updated_at
+      properties:
+        id:
+          type: string
+          format: uuid
+        organization_id:
+          type: string
+          format: uuid
+        stage_id:
+          type: string
+          format: uuid
+        trigger_kind:
+          $ref: "#/components/schemas/StageMovementTriggerKind"
+        target_stage_id:
+          type: [string, "null"]
+          format: uuid
+          description: Column the lead is moved to; null when the rule does not move.
+        target_stage_name:
+          type: string
+        target_is_lost:
+          type: boolean
+        target_available:
+          type: boolean
+          description: False when the destination was archived, became a Won column or left the pipeline; the rule does not move leads until it is fixed.
+        assign_user_id:
+          type: [string, "null"]
+          format: uuid
+          description: Person the lead is handed to; null when the rule does not hand over.
+        assign_user_name:
+          type: string
+        assign_user_available:
+          type: boolean
+          description: False when that person is no longer an active member of the organization.
+        notify_target:
+          oneOf:
+            - $ref: "#/components/schemas/StageMovementNotifyTarget"
+            - type: "null"
+        notify_user_id:
+          type: [string, "null"]
+          format: uuid
+        notify_user_name:
+          type: string
+        notify_user_available:
+          type: boolean
+        automation_id:
+          type: [string, "null"]
+          format: uuid
+        automation_name:
+          type: string
+        automation_available:
+          type: boolean
+          description: False when the automation was turned off or deleted.
+        wait_minutes:
+          type: [integer, "null"]
+          minimum: 5
+          maximum: 525600
+          description: Only for lead_silent.
+        lost_reason:
+          type: [string, "null"]
+          maxLength: 300
+        is_enabled:
+          type: boolean
+        activated_at:
+          type: [string, "null"]
+          format: date-time
+        revision:
+          type: integer
+          format: int64
+          minimum: 1
+        moved_count:
+          type: integer
+          format: int64
+          minimum: 0
+        last_moved_at:
+          type: [string, "null"]
+          format: date-time
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+    StageMovementRuleEnvelope:
+      type: object
+      required: [data, runtime_available]
+      properties:
+        data:
+          $ref: "#/components/schemas/StageMovementRule"
+        runtime_available:
+          type: boolean
+    StageMovementRulesEnvelope:
+      type: object
+      required: [data, runtime_available]
+      properties:
+        data:
+          type: array
+          items:
+            $ref: "#/components/schemas/StageMovementRule"
+        runtime_available:
+          type: boolean
+    CreateStageMovementRuleRequest:
+      type: object
+      additionalProperties: false
+      required: [stage_id, trigger_kind, is_enabled]
+      properties:
+        stage_id:
+          type: string
+          format: uuid
+        trigger_kind:
+          $ref: "#/components/schemas/StageMovementTriggerKind"
+        target_stage_id:
+          type: [string, "null"]
+          format: uuid
+          description: Column the lead is moved to; null when the rule does not move.
+        assign_user_id:
+          type: [string, "null"]
+          format: uuid
+          description: Person the lead is handed to; null when the rule does not hand over.
+        notify_target:
+          oneOf:
+            - $ref: "#/components/schemas/StageMovementNotifyTarget"
+            - type: "null"
+        notify_user_id:
+          type: [string, "null"]
+          format: uuid
+          description: Required when notify_target is user.
+        automation_id:
+          type: [string, "null"]
+          format: uuid
+          description: Automation started for the lead; null when the rule starts none.
+        wait_minutes:
+          type: [integer, "null"]
+          minimum: 5
+          maximum: 525600
+        lost_reason:
+          type: [string, "null"]
+          maxLength: 300
+        is_enabled:
+          type: boolean
+    UpdateStageMovementRuleRequest:
+      type: object
+      additionalProperties: false
+      required: [is_enabled, expected_revision]
+      properties:
+        target_stage_id:
+          type: [string, "null"]
+          format: uuid
+          description: Column the lead is moved to; null when the rule does not move.
+        assign_user_id:
+          type: [string, "null"]
+          format: uuid
+          description: Person the lead is handed to; null when the rule does not hand over.
+        notify_target:
+          oneOf:
+            - $ref: "#/components/schemas/StageMovementNotifyTarget"
+            - type: "null"
+        notify_user_id:
+          type: [string, "null"]
+          format: uuid
+          description: Required when notify_target is user.
+        automation_id:
+          type: [string, "null"]
+          format: uuid
+          description: Automation started for the lead; null when the rule starts none.
+        wait_minutes:
+          type: [integer, "null"]
+          minimum: 5
+          maximum: 525600
+        lost_reason:
+          type: [string, "null"]
+          maxLength: 300
+        is_enabled:
+          type: boolean
+        expected_revision:
+          type: integer
+          format: int64
+          minimum: 1
+    StageMovementActivityEntry:
+      type: object
+      required:
+        - id
+        - lead_id
+        - lead_name
+        - trigger_kind
+        - from_stage_id
+        - to_stage_id
+        - to_stage_name
+        - outcome
+        - reason
+        - details
+        - occurred_at
+        - created_at
+      properties:
+        id:
+          type: string
+          format: uuid
+        lead_id:
+          type: string
+          format: uuid
+        lead_name:
+          type: string
+        trigger_kind:
+          $ref: "#/components/schemas/StageMovementTriggerKind"
+        from_stage_id:
+          type: string
+          format: uuid
+        to_stage_id:
+          type: [string, "null"]
+          format: uuid
+          description: Null when the rule did not move the lead.
+        to_stage_name:
+          type: string
+        outcome:
+          type: string
+          enum: [moved, skipped]
+          description: moved means the rule was applied, whatever its actions were.
+        reason:
+          type: [string, "null"]
+        details:
+          type: object
+          description: What each action of an applied rule did, with the names of that moment.
+          properties:
+            assigned_user_id:
+              type: string
+              format: uuid
+            assigned_user_name:
+              type: string
+            notified_names:
+              type: array
+              items:
+                type: string
+            automation_id:
+              type: string
+              format: uuid
+            automation_name:
+              type: string
+            execution_id:
+              type: string
+              format: uuid
+            problems:
+              type: array
+              description: Reason codes of the warning or automation that did not happen; the rest of the rule was applied.
+              items:
+                type: string
+        occurred_at:
+          type: string
+          format: date-time
+        created_at:
+          type: string
+          format: date-time
+    StageMovementActivityEnvelope:
+      type: object
+      required: [data]
+      properties:
+        data:
+          type: array
+          items:
+            $ref: "#/components/schemas/StageMovementActivityEntry"
     SiteExtras:
       type: object
       properties:
