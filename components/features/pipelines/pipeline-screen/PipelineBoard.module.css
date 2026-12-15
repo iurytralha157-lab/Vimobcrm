@@ -120,7 +120,8 @@
 .leadCard :global([data-lead-card-part~='assignment']) {
   max-width: 100%;
   overflow: hidden;
-  font-size: 12px;
+  /* Same size as the other small texts of the card (elapsed time, value). */
+  font-size: 10px;
   text-overflow: ellipsis;
   white-space: nowrap;
 }

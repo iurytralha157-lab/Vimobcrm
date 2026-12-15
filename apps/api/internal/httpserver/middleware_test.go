@@ -316,3 +316,25 @@ func TestCORSAllowsIdempotencyKey(t *testing.T) {
 		t.Fatalf("Access-Control-Allow-Headers = %q, want Idempotency-Key", allowedHeaders)
 	}
 }
+
+func TestCORSOpensPublicRoutesToClientSiteDomains(t *testing.T) {
+	handler := CORS([]string{"https://crm.example.test"})(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		w.WriteHeader(http.StatusOK)
+	}))
+
+	for _, item := range []struct{ path, want string }{
+		{"/v1/public/site/contact", "*"},
+		{"/v1/public/tracking/events", "*"},
+		{"/v1/leads", ""},
+	} {
+		request := httptest.NewRequest(http.MethodOptions, "https://api.example.test"+item.path, nil)
+		request.Header.Set("Origin", "https://imobiliaria-cliente.example.test")
+		response := httptest.NewRecorder()
+
+		handler.ServeHTTP(response, request)
+
+		if got := response.Header().Get("Access-Control-Allow-Origin"); got != item.want {
+			t.Fatalf("%s: Access-Control-Allow-Origin = %q, want %q", item.path, got, item.want)
+		}
+	}
+}

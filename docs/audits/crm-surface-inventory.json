@@ -7,7 +7,7 @@
     "overlayDefinition": "cada raiz Dialog/AlertDialog/Sheet/DropdownMenu/Popover importada da primitiva UI, fora de components/ui",
     "routeDefinition": "cada app/**/page.tsx; grupos (x) e slots @x nao compoem a URL"
   },
-  "sourceDigestSha256": "1efc78df27993a477f0dde1b12a88c264a62a60f952184a0ca4316cab3dca383",
+  "sourceDigestSha256": "acae85fdb113c54100390cb31ebf02ea9a89b1eb1724d191a9d34ea1c5b1c2b9",
   "stableIdIndex": {
     "schemaVersion": 1,
     "algorithm": "sha256/80-bit",

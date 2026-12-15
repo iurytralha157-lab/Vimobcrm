@@ -149,6 +149,11 @@ func CORS(allowedOrigins []string) Middleware {
 				} else if _, ok := allowed[origin]; ok || (allowPrivateDevOrigins && isPrivateDevOrigin(origin)) {
 					w.Header().Set("Access-Control-Allow-Origin", origin)
 					w.Header().Set("Vary", "Origin")
+				} else if strings.HasPrefix(r.URL.Path, "/v1/public/") {
+					// Public routes serve the client sites, each on its own domain. They carry no
+					// cookies, so any origin may call them: a site on a domain missing from the
+					// list must still deliver its leads.
+					w.Header().Set("Access-Control-Allow-Origin", "*")
 				}
 			}
 

@@ -609,7 +609,7 @@ export const LeadCard = memo(function LeadCard({
                       data-lead-card-part="assignment"
                       type="button"
                       aria-label={`Atribuir ${leadName} via round-robin`}
-                      className="pointer-events-auto inline-flex h-10 cursor-pointer items-center rounded-[6px] bg-destructive px-1.5 text-[9px] font-normal text-destructive-foreground outline-none transition-colors hover:bg-destructive/90 focus-visible:ring-1 focus-visible:ring-destructive/50 md:h-6"
+                      className="pointer-events-auto inline-flex h-10 cursor-pointer items-center rounded-[6px] bg-destructive px-1.5 !text-[10px] !font-light !leading-none text-destructive-foreground outline-none transition-colors hover:bg-destructive/90 focus-visible:ring-1 focus-visible:ring-destructive/50 md:h-6"
                       onClick={(event) => {
                         event.stopPropagation();
                         onAssignNow(lead.id);

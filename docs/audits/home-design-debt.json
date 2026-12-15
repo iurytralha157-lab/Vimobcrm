@@ -1,7 +1,7 @@
 {
   "schemaVersion": 2,
-  "sourceDigestSha256": "34a91dbe9b86f5c3d03745025f374dbb6216d970bf96a0ce6cdeed2ecab79f63",
-  "surfaceInventoryDigestSha256": "1efc78df27993a477f0dde1b12a88c264a62a60f952184a0ca4316cab3dca383",
+  "sourceDigestSha256": "17c7a1ca233f32128235b2567356fa782a9ebcc92868f32dd5b3165f34c1cd25",
+  "surfaceInventoryDigestSha256": "acae85fdb113c54100390cb31ebf02ea9a89b1eb1724d191a9d34ea1c5b1c2b9",
   "scope": {
     "excluded": "components/ui, testes, stories e arquivos fora do grafo conservador do inventário de superfícies",
     "filesScanned": 725,
