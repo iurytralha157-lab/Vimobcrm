@@ -6,13 +6,13 @@ Ele prioriza candidatos a revisão; não substitui inspeção renderizada. Cores
 
 ## Resumo
 
-- Arquivos analisados: 727
-- Arquivos com achados: 118
-- Achados: 792
-- Arquivos protegidos/mistos com achados: 107
-- Achados alcançáveis pelo CRM protegido: 776
-- Distribuição por superfície: protected-only 653, protected-and-public 123, public-only 14, infraestrutura 2
-- P1: 484
+- Arquivos analisados: 728
+- Arquivos com achados: 119
+- Achados: 794
+- Arquivos protegidos/mistos com achados: 108
+- Achados alcançáveis pelo CRM protegido: 778
+- Distribuição por superfície: protected-only 655, protected-and-public 123, public-only 14, infraestrutura 2
+- P1: 486
 - P2: 271
 - P3: 37
 
@@ -24,7 +24,7 @@ Ele prioriza candidatos a revisão; não substitui inspeção renderizada. Cores
 | P2 | Sombra fora do padrão | 7 | Blocos Home não usam sombra; validar se a elevação é realmente necessária. |
 | P1 | Raio acima de 8px | 48 | Blocos usam 8px; controles 6px; microelementos 4px. |
 | P1 | Tipografia pesada | 4 | Texto normal usa 300; títulos usam 400. |
-| P1 | Cor hardcoded | 420 | Usar tokens --app-* ou cores semânticas do domínio. |
+| P1 | Cor hardcoded | 422 | Usar tokens --app-* ou cores semânticas do domínio. |
 | P2 | Superfície branca/preta fixa | 261 | Usar --app-surface-solid, --app-surface-soft ou --app-surface-hover. |
 | P2 | Movimento agressivo | 0 | Remover scale/translate decorativo de cards e ações operacionais. |
 | P3 | Caixa alta/tracking | 37 | Preferir texto natural em 10–12px e peso 300. |
@@ -79,13 +79,13 @@ Ele prioriza candidatos a revisão; não substitui inspeção renderizada. Cores
 | `components/features/site/VisitorMap.tsx` | 8 | 4 | medium-shadow: 4 |
 | `components/features/pipelines/StageInactivityScopeField.tsx` | 8 | 3 | hardcoded-color: 1, hardcoded-surface: 2 |
 | `components/features/properties/property-form/sections/StructureSection.tsx` | 8 | 3 | hardcoded-color: 1, hardcoded-surface: 2 |
+| `components/features/pipelines/PipelineMovementSettings.tsx` | 8 | 2 | hardcoded-color: 2 |
 | `components/features/properties/property-form/PropertyFormFields.tsx` | 8 | 2 | hardcoded-color: 2 |
 | `components/shared/forms/EditorDialogWorkspace.tsx` | 8 | 2 | hardcoded-color: 2 |
 | `components/features/leads/SdrDistributionButton.tsx` | 7 | 5 | medium-shadow: 2, uppercase-tracking: 3 |
 | `components/features/admin/home-publications/PublicationImageField.tsx` | 6 | 2 | hardcoded-color: 1, hardcoded-surface: 1 |
 | `components/features/dashboard/DashboardKpis.tsx` | 6 | 2 | oversized-radius: 2 |
 | `components/features/dashboard/DashboardScreen.tsx` | 6 | 2 | oversized-radius: 2 |
-| `components/features/integrations/marketing-connections/MarketingConnectionsScreen.tsx` | 6 | 2 | oversized-radius: 2 |
 
 ### Todas as superfícies
 
@@ -135,9 +135,9 @@ Ele prioriza candidatos a revisão; não substitui inspeção renderizada. Cores
 | `components/features/site/VisitorMap.tsx` | 8 | 4 | medium-shadow: 4 |
 | `components/features/pipelines/StageInactivityScopeField.tsx` | 8 | 3 | hardcoded-color: 1, hardcoded-surface: 2 |
 | `components/features/properties/property-form/sections/StructureSection.tsx` | 8 | 3 | hardcoded-color: 1, hardcoded-surface: 2 |
+| `components/features/pipelines/PipelineMovementSettings.tsx` | 8 | 2 | hardcoded-color: 2 |
 | `components/features/properties/property-form/PropertyFormFields.tsx` | 8 | 2 | hardcoded-color: 2 |
 | `components/features/public-site/editorial/EditorialGallery.tsx` | 8 | 2 | hardcoded-color: 2 |
 | `components/features/public-site/editorial/EditorialPages.tsx` | 8 | 2 | hardcoded-color: 2 |
 | `components/features/public-site/editorial/EditorialPropertyDetail.tsx` | 8 | 2 | hardcoded-color: 2 |
 | `components/shared/forms/EditorDialogWorkspace.tsx` | 8 | 2 | hardcoded-color: 2 |
-| `components/features/leads/SdrDistributionButton.tsx` | 7 | 5 | medium-shadow: 2, uppercase-tracking: 3 |

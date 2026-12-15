@@ -23,7 +23,12 @@ func (handler Handler) ListRules(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
-	rules, err := handler.repo.List(r.Context(), tenantContext, r.URL.Query().Get("stageId"))
+	scope, err := ParseScope(r.URL.Query().Get("stageId"), r.URL.Query().Get("pipelineId"))
+	if err != nil {
+		writeError(w, r, err)
+		return
+	}
+	rules, err := handler.repo.List(r.Context(), tenantContext, scope)
 	if err != nil {
 		writeError(w, r, err)
 		return
@@ -33,7 +38,12 @@ func (handler Handler) ListRules(w http.ResponseWriter, r *http.Request) {
 		writeError(w, r, err)
 		return
 	}
-	httpserver.WriteJSON(w, http.StatusOK, RulesEnvelope{Data: rules, RuntimeAvailable: available})
+	openLeads, err := handler.repo.OpenLeads(r.Context(), tenantContext, scope)
+	if err != nil {
+		writeError(w, r, err)
+		return
+	}
+	httpserver.WriteJSON(w, http.StatusOK, RulesEnvelope{Data: rules, RuntimeAvailable: available, OpenLeads: openLeads, SilentHourlyLimit: maximumSilentMovesPerRuleHour})
 }
 
 func (handler Handler) CreateRule(w http.ResponseWriter, r *http.Request) {
@@ -84,7 +94,12 @@ func (handler Handler) ListActivity(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	limit, _ := strconv.Atoi(r.URL.Query().Get("limit"))
-	entries, err := handler.repo.ListActivity(r.Context(), tenantContext, r.URL.Query().Get("stageId"), limit)
+	scope, err := ParseScope(r.URL.Query().Get("stageId"), r.URL.Query().Get("pipelineId"))
+	if err != nil {
+		writeError(w, r, err)
+		return
+	}
+	entries, err := handler.repo.ListActivity(r.Context(), tenantContext, scope, limit)
 	if err != nil {
 		writeError(w, r, err)
 		return
@@ -97,7 +112,7 @@ func writeError(w http.ResponseWriter, r *http.Request, err error) {
 	case errors.Is(err, ErrRuleChanged):
 		httpserver.WriteError(w, r, http.StatusConflict, "stage_movement_rule_changed", "Esta regra foi alterada por outra pessoa. Atualize a tela e revise antes de salvar.")
 	case errors.Is(err, ErrRuleExists):
-		httpserver.WriteError(w, r, http.StatusConflict, "stage_movement_rule_exists", "Esta coluna já tem uma regra para esse gatilho. Edite a regra existente.")
+		httpserver.WriteError(w, r, http.StatusConflict, "stage_movement_rule_exists", "Já existe uma regra para esse gatilho aqui. Edite a regra existente.")
 	case errors.Is(err, ErrRuntimeNotReady):
 		httpserver.WriteError(w, r, http.StatusServiceUnavailable, "stage_movement_unavailable", "A movimentação automática ainda não está disponível neste ambiente. A regra não foi ligada.")
 	case errors.Is(err, ErrRuleRefused):
@@ -108,7 +123,7 @@ func writeError(w http.ResponseWriter, r *http.Request, err error) {
 		// A malformed request; the screen validates these fields before sending.
 		httpserver.WriteError(w, r, http.StatusBadRequest, "invalid_stage_movement_input", "Invalid stage movement rule.")
 	case errors.Is(err, ErrNotFound):
-		httpserver.WriteError(w, r, http.StatusNotFound, "stage_movement_rule_not_found", "A regra ou a coluna não foi encontrada.")
+		httpserver.WriteError(w, r, http.StatusNotFound, "stage_movement_rule_not_found", "A regra, a coluna ou o funil não foi encontrado.")
 	case errors.Is(err, tenant.ErrOrganizationAccessDenied):
 		httpserver.WriteError(w, r, http.StatusForbidden, "permission_denied", "You do not have permission to perform this action.")
 	default:

@@ -10,6 +10,7 @@ const {
   formatMessageTime,
   generateMessageWaveform,
   getEffectiveMessageMediaKind,
+  mediaFailureDetail,
   getNextReactionEmoji,
   normalizeMessageMediaMimeType,
   toCanonicalMessageMediaKind,
@@ -70,4 +71,15 @@ test("selecionar a própria reação alterna para remoção", () => {
   assert.equal(getNextReactionEmoji("👍", "👍"), "");
   assert.equal(getNextReactionEmoji("👍", "❤️"), "❤️");
   assert.equal(getNextReactionEmoji(null, "🙏"), "🙏");
+});
+
+test("a failed media shows a sentence, never an internal code", () => {
+  assert.equal(mediaFailureDetail("media_download_failed"), "Não foi possível baixar do WhatsApp.");
+  assert.equal(mediaFailureDetail("  media_download_failed  "), "Não foi possível baixar do WhatsApp.");
+  assert.equal(mediaFailureDetail("provider_timeout"), null);
+  assert.equal(mediaFailureDetail("HTTP_502"), null);
+  assert.equal(mediaFailureDetail("O arquivo expirou no WhatsApp."), "O arquivo expirou no WhatsApp.");
+  assert.equal(mediaFailureDetail(""), null);
+  assert.equal(mediaFailureDetail(null), null);
+  assert.equal(mediaFailureDetail(undefined), null);
 });

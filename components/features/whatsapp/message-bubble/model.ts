@@ -132,6 +132,18 @@ export function formatMessageFileSize(bytes: number | null | undefined): string 
   return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
 }
 
+const MEDIA_FAILURE_DETAILS: Record<string, string> = {
+  media_download_failed: "Não foi possível baixar do WhatsApp.",
+};
+
+/** What to say under "Mídia não disponível": a sentence, never an internal code. */
+export function mediaFailureDetail(mediaError?: string | null): string | null {
+  const value = mediaError?.trim();
+  if (!value) return null;
+  if (MEDIA_FAILURE_DETAILS[value]) return MEDIA_FAILURE_DETAILS[value];
+  return /^[a-z0-9_.:-]+$/i.test(value) ? null : value;
+}
+
 export function getNextReactionEmoji(currentEmoji: string | null, selectedEmoji: string): string {
   return currentEmoji === selectedEmoji ? "" : selectedEmoji;
 }

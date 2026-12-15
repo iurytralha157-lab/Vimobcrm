@@ -20,3 +20,17 @@ export function stageMovementTriggerTitle(kind: unknown): string | null {
     ? STAGE_MOVEMENT_TRIGGER_TITLES[kind as keyof typeof STAGE_MOVEMENT_TRIGGER_TITLES]
     : null;
 }
+
+/**
+ * The triggers a rule of the whole pipeline may have: the ones that mean the
+ * same in any column. The contact triggers depend on where the lead is.
+ */
+export const STAGE_MOVEMENT_PIPELINE_TRIGGER_KINDS: readonly string[] = [
+  'appointment_scheduled',
+  'appointment_completed',
+  'appointment_no_show',
+  'appointment_cancelled',
+  'lead_silent',
+  'deal_won',
+  'deal_lost',
+];

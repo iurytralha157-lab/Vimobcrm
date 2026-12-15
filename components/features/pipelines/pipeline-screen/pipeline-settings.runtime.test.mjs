@@ -25,7 +25,7 @@ before(async () => {
   }
   const iconNames = new Set();
   const sourceFiles = [
-    'components/features/pipelines/StageSettingsDialog.tsx', 'components/features/pipelines/StagesEditorDialog.tsx', 'components/features/pipelines/stage-settings-footer.tsx', 'components/features/pipelines/stage-movement/StageMovementRules.tsx', 'components/features/pipelines/stage-inactivity-alert.tsx', 'components/features/pipelines/pipeline-screen/StageColumnMenu.tsx',
+    'components/features/pipelines/StageSettingsDialog.tsx', 'components/features/pipelines/PipelineMovementSettings.tsx', 'components/features/pipelines/StagesEditorDialog.tsx', 'components/features/pipelines/stage-settings-footer.tsx', 'components/features/pipelines/stage-movement/StageMovementRules.tsx', 'components/features/pipelines/stage-inactivity-alert.tsx', 'components/features/pipelines/pipeline-screen/StageColumnMenu.tsx',
     'components/features/automations/AutomationForm.tsx', 'components/features/automations/AutomationsList.tsx',
     'components/features/cadences/StageOperationalRules.tsx',
     ...(await readdir(join(repository, 'components/features/cadences/stage-operational-rules'))).filter(file => /\.tsx?$/.test(file) && !file.includes('.test.')).map(file => `components/features/cadences/stage-operational-rules/${file}`),
@@ -60,9 +60,10 @@ before(async () => {
     export const managedInactivityAlert=list=>list?.filter(item=>item.automation_type==='alert_on_inactivity'&&(item.inactivity_policy?.action??'notify')==='notify').sort((a,b)=>(a.created_at??'').localeCompare(b.created_at??'')||a.id.localeCompare(b.id))[0]??null;export const AUTOMATION_TYPE_DESCRIPTIONS={};export const DEAL_STATUS_LABELS={open:'Aberto',won:'Ganho',lost:'Perdido'};`);
   await mock('@/hooks/use-stage-inactivity-automation', `${mutation}export const useStageInactivityAutomation=()=>({...useMutation('inactivity'),scopeKey:'synthetic-settings',captureScopeGuard:()=>()=>true});`);
   await mock('@/hooks/pipelines/use-stage-movement-rules', `${mutation}
-    export const useStageMovementRules=()=>({data:window.h.movementError?undefined:{rules:window.h.movementRules||[],runtimeAvailable:window.h.movementRuntime!==false},isPending:false,isError:Boolean(window.h.movementError),refetch:async()=>{window.h.retries++}});
+    // A column also reads the rules of its pipeline; the panel of the pipeline reads only its own.
+    export const useStageMovementRules=scope=>{const own=window.h.mode==='funnel'||scope?.kind!=='pipeline';return{data:window.h.movementError?undefined:{rules:(own?window.h.movementRules:window.h.pipelineRules)||[],runtimeAvailable:window.h.movementRuntime!==false,openLeads:window.h.openLeads??null,silentHourlyLimit:window.h.silentHourlyLimit??null},isPending:false,isError:Boolean(window.h.movementError),refetch:async()=>{window.h.retries++}}};
     export const useStageMovementActivity=()=>({data:window.h.movementActivity||[],isPending:false,isError:false,isFetching:false,refetch:async()=>{window.h.retries++}});
-    export const useSaveStageMovementRules=()=>useMutation('movement');`);
+    export const useSaveStageMovementRules=scope=>{window.h.movementScope=scope;return useMutation('movement')};`);
   await mock('@/hooks/cadences', `${mutation}export const useStageOperationalRules=()=>({data:window.h.rules,isPending:false,refetch:async()=>({data:window.h.rules})});export const useUpdateStageOperationalRules=()=>({...useMutation('rules'),captureScopeGuard:()=>()=>true});`);
   await mock('@/hooks/cadences/use-stage-operational-rules', 'export const stageOperationalRulesErrorMessage=(error,fallback)=>error?.message||fallback;');
   await mock('@/hooks/attention', 'export const useAttentionSettings=()=>({data:{engineMode:"enabled",notificationsEnabled:true},isPending:false,isError:false});export const useAttentionPolicies=()=>({data:[],isPending:false,isError:false});');
@@ -70,13 +71,13 @@ before(async () => {
   const loader = join(directory, 'tsx-loader.cjs');
   await writeFile(loader, `const ts=require(${JSON.stringify(require.resolve('typescript'))});module.exports=s=>ts.transpileModule(s,{compilerOptions:{target:ts.ScriptTarget.ES2022,module:ts.ModuleKind.ESNext,jsx:ts.JsxEmit.ReactJSX}}).outputText;`);
   const entry = join(directory, 'entry.js');
-  await writeFile(entry, `import React from'react';import{createRoot}from'react-dom/client';import{StageSettingsDialog}from'@/components/features/pipelines/StageSettingsDialog';import{StagesEditorDialog}from'@/components/features/pipelines/StagesEditorDialog';import{AutomationsList}from'@/components/features/automations/AutomationsList';import{AutomationForm}from'@/components/features/automations/AutomationForm';import{StageColumnMenu}from'@/components/features/pipelines/pipeline-screen/StageColumnMenu';
+  await writeFile(entry, `import React from'react';import{createRoot}from'react-dom/client';import{StageSettingsDialog}from'@/components/features/pipelines/StageSettingsDialog';import{PipelineMovementSettings}from'@/components/features/pipelines/PipelineMovementSettings';import{StagesEditorDialog}from'@/components/features/pipelines/StagesEditorDialog';import{AutomationsList}from'@/components/features/automations/AutomationsList';import{AutomationForm}from'@/components/features/automations/AutomationForm';import{StageColumnMenu}from'@/components/features/pipelines/pipeline-screen/StageColumnMenu';
     const id='11111111-1111-4111-8111-111111111111',pipeline='33333333-3333-4333-8333-333333333333';
     const h=window.h={open:true,mode:'settings',list:[],stages:[],moveTargets:[{id:'44444444-4444-4444-8444-444444444444',name:'Retomar contato'}],listError:false,retries:0,calls:[],pending:null,stage:{id,name:'Novo',color:'#123456',stage_key:'new',pipeline_id:pipeline,position:0,updated_at:'2026-10-12T12:00:00Z'}};
     h.rules={stage_id:id,pipeline_id:pipeline,revision:7,cadence:{enabled:true,tasks:[{id:'55555555-5555-4555-8555-555555555555',position:0,type:'call',title:'Ligar',due_minutes:60,warning_minutes:30,is_required:true,outcome_required:true}]},attention:{source_mode:'inherit',mode:'enabled',warning_minutes:0,business_hours_only:false},lifecycle:{on_stage_move:'skip_pending',on_won:'cancel_pending',on_lost:'cancel_pending',on_reopen:'new_cycle'}};
     h.mutate=(kind,payload)=>{h.calls.push({kind,payload});return new Promise((resolve,reject)=>{h.pending={resolve:response=>resolve(response??(kind==='rules'?{...h.rules,...payload,revision:8}:{})),reject:()=>reject(Error('Falha sintética'))}})};
     const root=createRoot(document.getElementById('root'));
-    h.render=()=>root.render(h.mode==='menu'?React.createElement(React.Fragment,null,React.createElement(StageColumnMenu,{stageName:h.stage.name,isMobile:false,onSelect:(tab,returnFocusElement)=>{h.initialTab=tab;h.returnFocusElement=returnFocusElement;h.open=true;h.render()}}),h.open?React.createElement(StageSettingsDialog,{key:h.stage.id+':'+h.initialTab,initialTab:h.initialTab,returnFocusElement:h.returnFocusElement,open:true,stage:h.stage,onOpenChange:open=>{h.open=open;h.render()},onStageUpdate:()=>{h.open=false;h.render()}}):null):h.mode==='settings'?React.createElement(StageSettingsDialog,{initialTab:h.initialTab,open:h.open,stage:h.stage,onOpenChange:open=>{h.open=open;h.render()},onStageUpdate:()=>{h.open=false;h.render()}}):h.mode==='editor'?React.createElement(StagesEditorDialog,{open:h.open,pipelineId:pipeline,pipelineName:'Vendas',stages:[h.stage],archivedStages:h.archivedStages||[],onOpenChange:open=>{h.open=open;h.render()}}):h.mode==='list'?React.createElement(AutomationsList,{stageId:id,canEdit:true,stageNames:{'44444444-4444-4444-8444-444444444444':'Retomar contato'},hideManagedAlert:h.hideManagedAlert}):React.createElement(AutomationForm,{stageId:id,pipelineId:pipeline,moveTargets:h.moveTargets,onSuccess:()=>{h.success=true},onCancel:()=>{h.cancelled=true}}));`);
+    h.render=()=>root.render(h.mode==='menu'?React.createElement(React.Fragment,null,React.createElement(StageColumnMenu,{stageName:h.stage.name,isMobile:false,onSelect:(tab,returnFocusElement)=>{h.initialTab=tab;h.returnFocusElement=returnFocusElement;h.open=true;h.render()}}),h.open?React.createElement(StageSettingsDialog,{key:h.stage.id+':'+h.initialTab,initialTab:h.initialTab,returnFocusElement:h.returnFocusElement,open:true,stage:h.stage,onOpenChange:open=>{h.open=open;h.render()},onStageUpdate:()=>{h.open=false;h.render()}}):null):h.mode==='settings'?React.createElement(StageSettingsDialog,{initialTab:h.initialTab,open:h.open,stage:h.stage,onOpenChange:open=>{h.open=open;h.render()},onStageUpdate:()=>{h.open=false;h.render()}}):h.mode==='funnel'?React.createElement(PipelineMovementSettings,{open:h.open,pipelineId:pipeline,pipelineName:'Vendas',onOpenChange:open=>{h.open=open;h.render()}}):h.mode==='editor'?React.createElement(StagesEditorDialog,{open:h.open,pipelineId:pipeline,pipelineName:'Vendas',stages:[h.stage],archivedStages:h.archivedStages||[],onOpenChange:open=>{h.open=open;h.render()}}):h.mode==='list'?React.createElement(AutomationsList,{stageId:id,canEdit:true,stageNames:{'44444444-4444-4444-8444-444444444444':'Retomar contato'},hideManagedAlert:h.hideManagedAlert}):React.createElement(AutomationForm,{stageId:id,pipelineId:pipeline,moveTargets:h.moveTargets,onSuccess:()=>{h.success=true},onCancel:()=>{h.cancelled=true}}));`);
   await new Promise((done, reject) => {
     const compiler = webpack({ mode: 'development', target: 'web', entry, output: { path: directory, filename: 'settings.js' },
       resolve: { extensions: ['.ts', '.tsx', '.js'], modules: [join(repository, 'node_modules'), 'node_modules'], alias: { ...aliases, '@': repository } },
@@ -362,6 +363,88 @@ test('won and lost: a column reacts to the result, keeps it, and a closing colum
     await page.getByRole('button', { name: 'Salvar', exact: true }).click();
     await page.waitForFunction(() => window.h.calls.length === 1);
     assert.deepEqual(await page.evaluate(() => window.h.calls[0].payload[0].input), { stage_id: movementStage, trigger_kind: 'deal_lost', target_stage_id: null, assign_user_id: null, notify_target: 'assignee', notify_user_id: null, automation_id: null, wait_minutes: null, lost_reason: null, is_enabled: true });
+  } finally { await page.close(); }
+});
+
+const movementPipeline = '33333333-3333-4333-8333-333333333333';
+
+test('pipeline movement panel offers only what means the same in any column and saves a rule of the pipeline', async () => {
+  const page = await open('funnel', { stages: movementTargets, openLeads: 7291, silentHourlyLimit: 100 });
+  try {
+    await page.getByRole('dialog', { name: 'Movimentação do funil' }).waitFor();
+    await page.getByText('Regras que valem em qualquer coluna de Vendas.', { exact: true }).waitFor();
+    // Contact and answer depend on the column of the lead: they are not offered here.
+    assert.deepEqual(await page.locator('[data-movement-trigger]').evaluateAll(nodes => nodes.map(node => node.dataset.movementTrigger)),
+      ['appointment_scheduled', 'appointment_completed', 'appointment_no_show', 'appointment_cancelled', 'lead_silent', 'deal_won', 'deal_lost']);
+    assert.equal(await page.getByRole('switch', { name: 'Corretor fez contato', exact: true }).count(), 0);
+    assert.equal(await page.getByRole('button', { name: 'Salvar', exact: true }).isDisabled(), true);
+    // A lead in progress never goes to the Won column by a rule; Lost is a destination.
+    await page.getByRole('switch', { name: 'Visita ou reunião agendada', exact: true }).click();
+    assert.deepEqual(await page.getByLabel(/^Mover para/).locator('option').allTextContents(), ['Não mover', 'Atendimento', 'Perdido']);
+    await page.getByLabel(/^Mover para/).selectOption(movementTargets[0].id);
+    await page.getByRole('button', { name: 'Salvar', exact: true }).click();
+    await page.waitForFunction(() => window.h.calls.length === 1);
+    assert.deepEqual(await page.evaluate(() => window.h.movementScope), { kind: 'pipeline', pipelineId: movementPipeline });
+    assert.deepEqual(await page.evaluate(() => window.h.calls[0]), { kind: 'movement', payload: [{ type: 'create', kind: 'appointment_scheduled', input: {
+      pipeline_id: movementPipeline, trigger_kind: 'appointment_scheduled', target_stage_id: movementTargets[0].id, assign_user_id: null, notify_target: null, notify_user_id: null, automation_id: null, wait_minutes: null, lost_reason: null, is_enabled: true,
+    } }] });
+    const saved = movementRule({ stage_id: null, pipeline_id: movementPipeline, trigger_kind: 'appointment_scheduled', revision: 1 });
+    await page.evaluate((rule) => { window.h.movementRules = [rule]; window.h.pending.resolve({ saved: [rule], failed: [] }); }, saved);
+    await page.getByText('Tudo salvo', { exact: true }).waitFor();
+    // The time rule says how many leads it starts watching and how fast it moves them.
+    await page.getByRole('switch', { name: 'Lead sem responder', exact: true }).click();
+    await page.getByText('Este funil tem 7.291 leads em andamento agora. Quem ficar sem responder pelo prazo entra na regra. A regra move no máximo 100 leads por hora.', { exact: false }).waitFor();
+    // Marking as won or lost may send the lead to the closing column of the same result.
+    await page.getByRole('switch', { name: 'Lead marcado como perdido', exact: true }).click();
+    assert.deepEqual(await page.locator('[data-movement-trigger="deal_lost"]').getByLabel(/^Mover para/).locator('option').allTextContents(), ['Não mover', 'Atendimento', 'Perdido']);
+    await page.getByRole('switch', { name: 'Lead marcado como ganho', exact: true }).click();
+    assert.deepEqual(await page.locator('[data-movement-trigger="deal_won"]').getByLabel(/^Mover para/).locator('option').allTextContents(), ['Não mover', 'Atendimento', 'Ganho']);
+  } finally { await page.close(); }
+});
+
+test('pipeline movement panel asks before closing with unsaved rules and closes after the explicit discard', async () => {
+  const page = await open('funnel', { stages: movementTargets });
+  try {
+    await page.getByRole('dialog', { name: 'Movimentação do funil' }).waitFor();
+    // Nothing changed: Cancelar closes at once.
+    await page.getByRole('button', { name: 'Cancelar', exact: true }).click();
+    await page.waitForFunction(() => window.h.open === false);
+    await page.evaluate(() => { window.h.open = true; window.h.render(); });
+    await page.getByRole('switch', { name: 'Cliente não compareceu', exact: true }).click();
+    await page.getByRole('button', { name: 'Cancelar', exact: true }).click();
+    await page.getByRole('alertdialog', { name: 'Sair sem salvar?' }).waitFor();
+    await page.getByRole('button', { name: 'Continuar editando' }).click();
+    assert.equal(await page.evaluate(() => window.h.open), true);
+    assert.equal(await page.getByRole('switch', { name: 'Cliente não compareceu', exact: true }).getAttribute('aria-checked'), 'true');
+    await page.keyboard.press('Escape');
+    await page.getByRole('alertdialog', { name: 'Sair sem salvar?' }).waitFor();
+    await page.getByRole('button', { name: 'Sair sem salvar', exact: true }).click();
+    await page.waitForFunction(() => window.h.open === false);
+    assert.equal(await page.evaluate(() => window.h.calls.length), 0);
+  } finally { await page.close(); }
+});
+
+test('a column says when the pipeline already answers a trigger and which rule is the one that counts', async () => {
+  const pipelineRules = [
+    movementRule({ id: 'cccccccc-cccc-4ccc-8ccc-cccccccccc01', stage_id: null, pipeline_id: movementPipeline, trigger_kind: 'appointment_scheduled', target_stage_id: movementTargets[0].id, target_stage_name: 'Atendimento' }),
+    movementRule({ id: 'cccccccc-cccc-4ccc-8ccc-cccccccccc02', stage_id: null, pipeline_id: movementPipeline, trigger_kind: 'appointment_no_show', target_stage_id: movementStage, target_stage_name: 'Novo' }),
+    movementRule({ id: 'cccccccc-cccc-4ccc-8ccc-cccccccccc03', stage_id: null, pipeline_id: movementPipeline, trigger_kind: 'appointment_cancelled', target_stage_id: movementTargets[0].id, target_stage_name: 'Atendimento', is_enabled: false }),
+  ];
+  const page = await open('settings', { initialTab: 'movement', stages: movementTargets, pipelineRules, openLeads: 12, silentHourlyLimit: 100 });
+  try {
+    await page.getByText('Movimentação automática', { exact: true }).waitFor();
+    const hint = kind => page.locator(`[data-movement-pipeline-hint="${kind}"]`);
+    assert.equal(await hint('appointment_scheduled').textContent(), 'O funil tem uma regra ligada para este gatilho: mover para Atendimento. Ela já vale nesta coluna; se você ligar uma aqui, passa a valer a daqui.');
+    assert.equal(await hint('appointment_no_show').textContent(), 'O funil manda para esta coluna os leads de outras colunas quando isso acontece. Quem já está aqui não é movido por essa regra.');
+    // A rule of the pipeline that is off, and a trigger the pipeline has no rule for, say nothing.
+    assert.equal(await hint('appointment_cancelled').count(), 0);
+    assert.equal(await hint('agent_contact').count(), 0);
+    await page.getByRole('switch', { name: 'Visita ou reunião agendada', exact: true }).click();
+    assert.equal(await hint('appointment_scheduled').textContent(), 'O funil também tem regra para este gatilho: mover para Atendimento. Nesta coluna vale a regra daqui.');
+    // The rules of the pipeline are not rules of the column: nothing to save, nothing shown as turned on.
+    assert.equal(await page.getByRole('switch', { name: 'Cliente não compareceu', exact: true }).getAttribute('aria-checked'), 'false');
+    await page.getByRole('switch', { name: 'Lead sem responder', exact: true }).click();
+    await page.getByText('Esta coluna tem 12 leads em andamento agora.', { exact: false }).waitFor();
   } finally { await page.close(); }
 });
 

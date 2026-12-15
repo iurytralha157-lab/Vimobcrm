@@ -14,6 +14,12 @@ test('clock memo skips only identical visible elapsed labels and assignment stat
   const pending = { ...lead, assigned_user_id: null, created_at: new Date(now).toISOString() };
   assert.notEqual(getPipelineLeadCardClockKey(pending, now + 9_999), getPipelineLeadCardClockKey(pending, now + 10_000));
   assert.equal(getPipelineLeadCardClockKey({ stage_entered_at: 'invalid' }, now), '—:false');
+  // From 24 hours on the card shows days, so it redraws once a day, not every hour.
+  const oldLead = { ...lead, stage_entered_at: '2026-09-21T23:00:00Z' };
+  assert.equal(getPipelineLeadCardClockKey(oldLead, now), '24 dias:false');
+  assert.equal(pipelineLeadCardPropsEqual({ lead: oldLead, nowMs: now }, { lead: oldLead, nowMs: now + 3_600_000 }), true);
+  assert.equal(pipelineLeadCardPropsEqual({ lead: oldLead, nowMs: now }, { lead: oldLead, nowMs: now + 11 * 3_600_000 }), false);
+  assert.equal(getPipelineLeadCardClockKey({ ...lead, stage_entered_at: '2026-10-15T12:00:00Z' }, now), '1 dia:false');
 });
 
 test('callback, permissions, identity and every other changed prop always rerender', () => {

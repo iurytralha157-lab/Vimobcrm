@@ -32,7 +32,23 @@ const claimTimedRuleSQL = `update private.stage_movement_rules rule
  set next_scan_at = $3::timestamptz + case when rule.wait_minutes < 60 then interval '1 minute' else interval '5 minutes' end
  where rule.organization_id = $1::uuid and rule.id = $2::uuid
    and rule.is_enabled and rule.trigger_kind = 'lead_silent' and rule.next_scan_at <= $3::timestamptz
- returning rule.stage_id::text, rule.wait_minutes, rule.activated_at`
+ returning rule.stage_id::text, rule.pipeline_id::text, rule.target_stage_id::text, rule.wait_minutes, rule.activated_at`
+
+// A silence rule moves at most this many leads per hour. Turning one on in a
+// column with thousands of leads would otherwise move them all in minutes, and
+// every move may start a cadence, an "on enter" automation or a message flow.
+const maximumSilentMovesPerRuleHour = 100
+
+// What a silence rule already used of its hour: the leads it moved plus the
+// ones still waiting in the queue.
+const silentRuleHourUsageSQL = `select
+ (select count(*) from private.stage_movement_log log
+   where log.rule_id = $1::uuid and log.outcome = 'moved'
+     and log.created_at > $2::timestamptz - interval '1 hour')
+ + (select count(*) from private.stage_movement_signals signal
+   where signal.organization_id = $3::uuid and signal.trigger_kind = 'lead_silent'
+     and signal.source_type = 'silence' and signal.processed_at is null
+     and signal.source_id like $1::text || ':%')`
 
 // A lead is silent when it has been in the column (and the rule has been on)
 // for the whole waiting time without sending a message. Each silence is one
@@ -69,6 +85,53 @@ const enqueueSilentLeadsSQL = `insert into private.stage_movement_signals (
  limit $7
  on conflict do nothing`
 
+// The same silence, for a rule of the whole pipeline: every column but the
+// destination, and but the columns that have their own silence rule turned on
+// (there the rule of the column is the one that counts).
+const enqueueSilentPipelineLeadsSQL = `insert into private.stage_movement_signals (
+ organization_id, lead_id, trigger_kind, occurred_at, recorded_at, source_type, source_id
+ )
+ select lead.organization_id, lead.id, 'lead_silent', $3::timestamptz, $3::timestamptz, 'silence',
+   $2::text || ':' || (extract(epoch from coalesce(lead.stage_entered_at, lead.created_at)) * 1000000)::bigint::text
+     || ':' || coalesce((
+       select last_message.id::text from public.lead_action_facts last_message
+       where last_message.organization_id = lead.organization_id and last_message.lead_id = lead.id
+         and last_message.is_inbound
+       order by last_message.occurred_at desc, last_message.id desc limit 1), 'none')
+ from public.leads lead
+ join private.stage_movement_rules rule
+   on rule.id = $2::uuid and rule.organization_id = lead.organization_id
+  and rule.stage_id is null and rule.pipeline_id = lead.pipeline_id
+ join public.stages stage
+   on stage.id = lead.stage_id and stage.organization_id = lead.organization_id
+  and coalesce(stage.is_active, true)
+ join public.pipelines pipeline
+   on pipeline.id = lead.pipeline_id and pipeline.organization_id = lead.organization_id
+  and coalesce(pipeline.is_active, true)
+ join public.organizations organization
+   on organization.id = lead.organization_id and coalesce(organization.is_active, true)
+ where lead.organization_id = $1::uuid and lead.pipeline_id = $4::uuid
+   and lead.deal_status = 'open' and lead.operational_effects_suppressed = false
+   and lead.stage_id is distinct from rule.target_stage_id
+   and not exists (
+     select 1 from private.stage_movement_rules own
+     where own.organization_id = lead.organization_id and own.stage_id = lead.stage_id
+       and own.trigger_kind = 'lead_silent' and own.is_enabled)
+   and greatest(coalesce(lead.stage_entered_at, lead.created_at), $5::timestamptz)
+       <= $3::timestamptz - make_interval(mins => $6::integer)
+   and not exists (
+     select 1 from public.lead_action_facts fact
+     where fact.organization_id = lead.organization_id and fact.lead_id = lead.id
+       and fact.is_inbound and fact.occurred_at > $3::timestamptz - make_interval(mins => $6::integer))
+   and not exists (
+     select 1 from private.stage_movement_log log
+     where log.rule_id = $2::uuid and log.lead_id = lead.id
+       and log.stage_entered_at = coalesce(lead.stage_entered_at, lead.created_at)
+       and (log.outcome = 'moved' or log.created_at > $3::timestamptz - interval '6 hours'))
+ order by lead.id
+ limit $7
+ on conflict do nothing`
+
 const dueSignalsSQL = `select id, organization_id::text, lead_id::text
  from private.stage_movement_signals
  where processed_at is null and next_attempt_at <= $1
@@ -78,7 +141,7 @@ const dueSignalsSQL = `select id, organization_id::text, lead_id::text
 // Lead first, then its signal: deleting a lead locks the lead before the
 // cascade reaches its signals, so this order never waits on a deletion.
 const lockSignalLeadSQL = `select lead.stage_id::text, lead.deal_status,
-   coalesce(lead.stage_entered_at, lead.created_at), lead.operational_effects_suppressed
+   coalesce(lead.stage_entered_at, lead.created_at), lead.operational_effects_suppressed, lead.pipeline_id::text
  from public.leads lead
  where lead.organization_id = $1::uuid and lead.id = $2::uuid
  for update skip locked`
@@ -88,12 +151,27 @@ const claimSignalSQL = `select trigger_kind, occurred_at, recorded_at, source_ty
  where id = $1 and organization_id = $2::uuid and lead_id = $3::uuid and processed_at is null
  for update skip locked`
 
+// The rule that answers for the column the lead is in: the rule of the column
+// or, when the column has none turned on for this trigger, the rule of the
+// pipeline. The last value says which of the two it is.
 const currentRuleSQL = `select rule.id::text, rule.target_stage_id::text, rule.wait_minutes, rule.lost_reason,
    rule.activated_at, rule.acting_user_id::text,
-   rule.assign_user_id::text, rule.notify_target, rule.notify_user_id::text, rule.automation_id::text
- from private.stage_movement_rules rule` + activeRuleJoins + `
- where rule.organization_id = $1::uuid and rule.stage_id = $2::uuid and rule.trigger_kind = $3
+   rule.assign_user_id::text, rule.notify_target, rule.notify_user_id::text, rule.automation_id::text,
+   rule.stage_id is null
+ from private.stage_movement_rules rule
+ join public.stages stage
+   on stage.id = $2::uuid and stage.organization_id = rule.organization_id
+  and coalesce(stage.is_active, true)
+ join public.pipelines pipeline
+   on pipeline.id = stage.pipeline_id and pipeline.organization_id = rule.organization_id
+  and coalesce(pipeline.is_active, true)
+ join public.organizations organization
+   on organization.id = rule.organization_id and coalesce(organization.is_active, true)
+ where rule.organization_id = $1::uuid and rule.trigger_kind = $3
    and rule.is_enabled and rule.activated_at is not null
+   and (rule.stage_id = stage.id or (rule.stage_id is null and rule.pipeline_id = stage.pipeline_id))
+ order by (rule.stage_id is not null) desc
+ limit 1
  for share of rule`
 
 // When a rule put the lead in its current column, what happened after the

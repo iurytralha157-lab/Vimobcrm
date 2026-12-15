@@ -327,20 +327,33 @@ func (repo Repository) scanTimedRule(ctx context.Context, rule timedRule, now ti
 	if _, err := tx.Exec(phaseCtx, `set local lock_timeout = '2s'; set local statement_timeout = '6s'`); err != nil {
 		return 0, err
 	}
-	var stageID string
+	var stageID, pipelineID, targetStageID *string
 	var waitMinutes *int
 	var activatedAt *time.Time
-	err = tx.QueryRow(phaseCtx, claimTimedRuleSQL, rule.OrganizationID, rule.ID, now).Scan(&stageID, &waitMinutes, &activatedAt)
+	err = tx.QueryRow(phaseCtx, claimTimedRuleSQL, rule.OrganizationID, rule.ID, now).Scan(&stageID, &pipelineID, &targetStageID, &waitMinutes, &activatedAt)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return 0, nil
 	}
 	if err != nil {
 		return 0, err
 	}
-	if waitMinutes == nil || activatedAt == nil {
+	if waitMinutes == nil || activatedAt == nil || (stageID == nil && pipelineID == nil) {
 		return 0, tx.Commit(phaseCtx)
 	}
-	command, err := tx.Exec(phaseCtx, enqueueSilentLeadsSQL, rule.OrganizationID, rule.ID, now, stageID, *activatedAt, *waitMinutes, silentLeadBatch)
+	// What is left of this rule's hour decides how many leads enter the queue.
+	var used int
+	if err := tx.QueryRow(phaseCtx, silentRuleHourUsageSQL, rule.ID, now, rule.OrganizationID).Scan(&used); err != nil {
+		return 0, err
+	}
+	batch := silentScanBatch(used)
+	if batch == 0 {
+		return 0, tx.Commit(phaseCtx)
+	}
+	query, scope := enqueueSilentLeadsSQL, stageID
+	if stageID == nil {
+		query, scope = enqueueSilentPipelineLeadsSQL, pipelineID
+	}
+	command, err := tx.Exec(phaseCtx, query, rule.OrganizationID, rule.ID, now, *scope, *activatedAt, *waitMinutes, batch)
 	if err != nil {
 		return 0, err
 	}
@@ -350,8 +363,22 @@ func (repo Repository) scanTimedRule(ctx context.Context, rule timedRule, now ti
 	return int(command.RowsAffected()), nil
 }
 
+// silentScanBatch says how many leads one scan may put in the queue, given
+// what the rule already used of its hour.
+func silentScanBatch(usedThisHour int) int {
+	left := maximumSilentMovesPerRuleHour - usedThisHour
+	if left <= 0 {
+		return 0
+	}
+	if left > silentLeadBatch {
+		return silentLeadBatch
+	}
+	return left
+}
+
 type leadState struct {
 	StageID    *string
+	PipelineID *string
 	DealStatus string
 	EnteredAt  time.Time
 	Suppressed bool
@@ -368,6 +395,8 @@ type activeRule struct {
 	NotifyTarget  *string
 	NotifyUserID  *string
 	AutomationID  *string
+	// PipelineScope marks a rule of the whole pipeline (no column of its own).
+	PipelineScope bool
 }
 
 // processSignal evaluates one signal in one transaction. handled reports that
@@ -390,7 +419,7 @@ func (repo Repository) processSignal(ctx context.Context, item pendingSignal, no
 		return result, false, err
 	}
 	var lead leadState
-	err = tx.QueryRow(phaseCtx, lockSignalLeadSQL, item.OrganizationID, item.LeadID).Scan(&lead.StageID, &lead.DealStatus, &lead.EnteredAt, &lead.Suppressed)
+	err = tx.QueryRow(phaseCtx, lockSignalLeadSQL, item.OrganizationID, item.LeadID).Scan(&lead.StageID, &lead.DealStatus, &lead.EnteredAt, &lead.Suppressed, &lead.PipelineID)
 	if errors.Is(err, pgx.ErrNoRows) {
 		// Busy or being deleted: a deletion also removes the signal.
 		return result, false, nil
@@ -468,7 +497,7 @@ func (repo Repository) evaluateSignal(ctx context.Context, tx pgx.Tx, item pendi
 	var rule activeRule
 	var activatedAt *time.Time
 	err := tx.QueryRow(ctx, currentRuleSQL, item.OrganizationID, fromStageID, signal.Kind).Scan(&rule.ID, &rule.TargetStageID, &rule.WaitMinutes, &rule.LostReason, &activatedAt, &rule.ActingUserID,
-		&rule.AssignUserID, &rule.NotifyTarget, &rule.NotifyUserID, &rule.AutomationID)
+		&rule.AssignUserID, &rule.NotifyTarget, &rule.NotifyUserID, &rule.AutomationID, &rule.PipelineScope)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return "", nil, nil
 	}
@@ -479,6 +508,19 @@ func (repo Repository) evaluateSignal(ctx context.Context, tx pgx.Tx, item pendi
 		return "", nil, nil
 	}
 	rule.ActivatedAt = *activatedAt
+	if rule.PipelineScope && rule.TargetStageID != nil && *rule.TargetStageID == fromStageID {
+		// The lead already is where the rule of the pipeline would put it. The
+		// silence rule has nothing to say about that column; for the others the
+		// move is dropped and the rest of the rule (hand over, warn, automation)
+		// still applies.
+		if signal.Kind == TriggerLeadSilent {
+			return "", nil, nil
+		}
+		rule.TargetStageID = nil
+		if rule.AssignUserID == nil && rule.NotifyTarget == nil && rule.AutomationID == nil {
+			return "", nil, nil
+		}
+	}
 
 	if closedLead {
 		if signal.RecordedAt.Before(rule.ActivatedAt) {
@@ -491,6 +533,10 @@ func (repo Repository) evaluateSignal(ctx context.Context, tx pgx.Tx, item pendi
 		}
 		if err != nil {
 			return "", nil, err
+		}
+	} else if rule.PipelineScope {
+		if !pipelineSignalCounts(signal, rule.ActivatedAt) {
+			return "", nil, nil
 		}
 	} else {
 		var chain *chainOrigin

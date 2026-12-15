@@ -82,10 +82,10 @@ const activeMemberJoin = ` left join public.users %[1]s on %[1]s.id = rule.%[2]s
    and %[1]s_member.user_id = rule.%[2]s and %[1]s_member.is_active and %[1]s_member.deleted_at is null
    and coalesce(%[1]s.is_active, false)`
 
-var ruleSelectSQL = `select rule.id::text, rule.organization_id::text, rule.stage_id::text, rule.trigger_kind,
+var ruleSelectSQL = `select rule.id::text, rule.organization_id::text, rule.stage_id::text, rule.pipeline_id::text, rule.trigger_kind,
  rule.target_stage_id::text, coalesce(target.name, ''), coalesce(target.is_lost, false),
  (rule.target_stage_id is null or (coalesce(target.is_active, false) and coalesce(stage.is_active, true)
-   and target.pipeline_id = stage.pipeline_id
+   and target.pipeline_id = coalesce(stage.pipeline_id, rule.pipeline_id)
    and (not coalesce(target.is_won, false) or rule.trigger_kind = 'deal_won'))),
  rule.assign_user_id::text, coalesce(assignee.name, ''),
  (rule.assign_user_id is null or assignee_member.user_id is not null),
@@ -97,7 +97,7 @@ var ruleSelectSQL = `select rule.id::text, rule.organization_id::text, rule.stag
  rule.wait_minutes, rule.lost_reason, rule.is_enabled, rule.activated_at, rule.revision,
  coalesce(stats.moved, 0), stats.last_moved_at, rule.created_at, rule.updated_at
  from private.stage_movement_rules rule
- join public.stages stage on stage.id = rule.stage_id and stage.organization_id = rule.organization_id
+ left join public.stages stage on stage.id = rule.stage_id and stage.organization_id = rule.organization_id
  left join public.stages target on target.id = rule.target_stage_id and target.organization_id = rule.organization_id` +
 	fmt.Sprintf(activeMemberJoin, "assignee", "assign_user_id") +
 	fmt.Sprintf(activeMemberJoin, "warned", "notify_user_id") + `
@@ -114,7 +114,7 @@ type rowScanner interface {
 
 func scanRule(row rowScanner) (Rule, error) {
 	var rule Rule
-	err := row.Scan(&rule.ID, &rule.OrganizationID, &rule.StageID, &rule.TriggerKind,
+	err := row.Scan(&rule.ID, &rule.OrganizationID, &rule.StageID, &rule.PipelineID, &rule.TriggerKind,
 		&rule.TargetStageID, &rule.TargetStageName, &rule.TargetIsLost, &rule.TargetAvailable,
 		&rule.AssignUserID, &rule.AssignUserName, &rule.AssignUserAvailable,
 		&rule.NotifyTarget, &rule.NotifyUserID, &rule.NotifyUserName, &rule.NotifyUserAvailable,
@@ -124,18 +124,28 @@ func scanRule(row rowScanner) (Rule, error) {
 	return rule, err
 }
 
-func (repo Repository) List(ctx context.Context, tenantContext tenant.Context, stageID string) ([]Rule, error) {
+// scopeFilter is the WHERE of a column or of a pipeline, for the rule table
+// aliased as "rule". The pipeline lists only its own rules, never the rules of
+// its columns.
+func scopeFilter(scope Scope) (string, string) {
+	if scope.StageID != "" {
+		return "rule.stage_id = $2::uuid", scope.StageID
+	}
+	return "rule.stage_id is null and rule.pipeline_id = $2::uuid", scope.PipelineID
+}
+
+func (repo Repository) List(ctx context.Context, tenantContext tenant.Context, scope Scope) ([]Rule, error) {
 	if !canViewRules(tenantContext) {
 		return nil, tenant.ErrOrganizationAccessDenied
 	}
 	organizationID, validOrganization := normalizeUUID(tenantContext.OrganizationID)
-	stageID, validStage := normalizeUUID(stageID)
-	if !validOrganization || !validStage {
-		return nil, invalid("stageId is required and must be a UUID")
+	if !validOrganization {
+		return nil, tenant.ErrOrganizationAccessDenied
 	}
+	filter, id := scopeFilter(scope)
 	rows, err := repo.db.Pool().Query(ctx, ruleSelectSQL+`
- where rule.organization_id = $1::uuid and rule.stage_id = $2::uuid
- order by array_position($3::text[], rule.trigger_kind), rule.created_at`, organizationID, stageID, TriggerKinds)
+ where rule.organization_id = $1::uuid and `+filter+`
+ order by array_position($3::text[], rule.trigger_kind), rule.created_at`, organizationID, id, TriggerKinds)
 	if err != nil {
 		return nil, err
 	}
@@ -151,11 +161,33 @@ func (repo Repository) List(ctx context.Context, tenantContext tenant.Context, s
 	return rules, rows.Err()
 }
 
+// OpenLeads counts the leads in progress of a column or of a pipeline, so the
+// screen can say how many leads a silence rule would start watching.
+func (repo Repository) OpenLeads(ctx context.Context, tenantContext tenant.Context, scope Scope) (int64, error) {
+	if !canViewRules(tenantContext) {
+		return 0, tenant.ErrOrganizationAccessDenied
+	}
+	organizationID, validOrganization := normalizeUUID(tenantContext.OrganizationID)
+	if !validOrganization {
+		return 0, tenant.ErrOrganizationAccessDenied
+	}
+	column, id := "stage_id", scope.StageID
+	if scope.StageID == "" {
+		column, id = "pipeline_id", scope.PipelineID
+	}
+	var count int64
+	err := repo.db.Pool().QueryRow(ctx, `select count(*) from public.leads
+ where organization_id = $1::uuid and `+column+` = $2::uuid and deal_status = 'open'`, organizationID, id).Scan(&count)
+	return count, err
+}
+
 type stageFacts struct {
 	PipelineID string
 	IsWon      bool
 	IsLost     bool
 	IsActive   bool
+	// WholePipeline marks the source of a rule of the pipeline: no column.
+	WholePipeline bool
 }
 
 // lockStage reads a column of this organization and keeps it from being
@@ -170,12 +202,41 @@ func lockStage(ctx context.Context, tx pgx.Tx, organizationID, stageID string) (
 	return facts, err
 }
 
+// lockPipeline reads a pipeline of this organization for a rule of the whole
+// pipeline. The facts it returns stand for "any column in progress".
+func lockPipeline(ctx context.Context, tx pgx.Tx, organizationID, pipelineID string) (stageFacts, error) {
+	var active bool
+	err := tx.QueryRow(ctx, `select coalesce(is_active, true)
+ from public.pipelines where organization_id = $1::uuid and id = $2::uuid for share`, organizationID, pipelineID).Scan(&active)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return stageFacts{}, ErrNotFound
+	}
+	if err != nil {
+		return stageFacts{}, err
+	}
+	return stageFacts{PipelineID: pipelineID, IsActive: active, WholePipeline: true}, nil
+}
+
+// lockSource locks what the rule belongs to: its column or its pipeline.
+func lockSource(ctx context.Context, tx pgx.Tx, organizationID string, input ruleInput) (stageFacts, error) {
+	if input.StageID != "" {
+		return lockStage(ctx, tx, organizationID, input.StageID)
+	}
+	return lockPipeline(ctx, tx, organizationID, input.PipelineID)
+}
+
 // validateStages applies the rules that depend on the columns. target is nil
 // when the rule does not move the lead.
 func validateStages(source stageFacts, target *stageFacts, input *ruleInput) error {
 	dealStatus, closedLead := dealTrigger(input.TriggerKind)
 	if !source.IsActive {
+		if source.WholePipeline {
+			return refused("Este funil está arquivado. Reative o funil para configurar as regras.")
+		}
 		return refused("Esta coluna está arquivada. Reative a coluna para configurar as regras.")
+	}
+	if source.WholePipeline && !pipelineTriggers[input.TriggerKind] {
+		return refused("Este gatilho só existe por coluna.")
 	}
 	if (source.IsWon || source.IsLost) && !closedLead {
 		return refused("Em colunas de Ganho e Perdido só valem os gatilhos de lead marcado como ganho ou como perdido.")
@@ -188,6 +249,9 @@ func validateStages(source stageFacts, target *stageFacts, input *ruleInput) err
 		return refused("A coluna de destino não existe mais ou está arquivada. Escolha outra coluna.")
 	}
 	if target.PipelineID != source.PipelineID {
+		if source.WholePipeline {
+			return refused("A coluna de destino precisa ser deste funil.")
+		}
 		return refused("A coluna de destino precisa ser da mesma pipeline.")
 	}
 	if closedLead {
@@ -289,48 +353,104 @@ func validateActions(ctx context.Context, tx pgx.Tx, organizationID, ruleID stri
 	if target == nil {
 		return nil
 	}
-	return validateNoCycle(ctx, tx, organizationID, ruleID, *input)
+	return validateNoCycle(ctx, tx, organizationID, ruleID, source.PipelineID, *input)
 }
 
-// createsCycle follows the enabled rules of the same trigger starting at the
-// destination. Each column has at most one rule per trigger, so the chain is a
-// path; coming back to the source means leads would go round and round.
-func createsCycle(next map[string]string, source, target string) bool {
-	seen := map[string]bool{}
-	for current := target; current != ""; current = next[current] {
-		if current == source {
-			return true
+// movementMap is what the enabled rules of one trigger do in one pipeline:
+// the destination of each column that has its own rule, and the destination
+// of the rule of the pipeline, which answers for every other column.
+type movementMap struct {
+	columns  map[string]string
+	pipeline string
+	// closing lists the Won and Lost columns. A rule never takes a lead out of
+	// one of them, so a walk ends there.
+	closing map[string]bool
+}
+
+func (movement movementMap) next(stage string) string {
+	if movement.closing[stage] {
+		return ""
+	}
+	if target, own := movement.columns[stage]; own {
+		return target
+	}
+	if movement.pipeline != "" && movement.pipeline != stage {
+		return movement.pipeline
+	}
+	return ""
+}
+
+// createsCycle follows the rules from every column they start in. A walk that
+// comes back to a column it already left means leads would go round and round.
+func (movement movementMap) createsCycle(stages []string) bool {
+	for _, start := range stages {
+		seen := map[string]bool{start: true}
+		for current := movement.next(start); current != ""; current = movement.next(current) {
+			if seen[current] {
+				return true
+			}
+			seen[current] = true
 		}
-		if seen[current] {
-			return false
-		}
-		seen[current] = true
 	}
 	return false
 }
 
-func validateNoCycle(ctx context.Context, tx pgx.Tx, organizationID, ruleID string, input ruleInput) error {
-	rows, err := tx.Query(ctx, `select stage_id::text, target_stage_id::text
- from private.stage_movement_rules
- where organization_id = $1::uuid and trigger_kind = $2 and is_enabled
-   and target_stage_id is not null and ($3::uuid is null or id <> $3::uuid)`, organizationID, input.TriggerKind, nullableUUID(ruleID))
+func validateNoCycle(ctx context.Context, tx pgx.Tx, organizationID, ruleID, pipelineID string, input ruleInput) error {
+	movement := movementMap{columns: map[string]string{}, closing: map[string]bool{}}
+	stages := []string{}
+	rows, err := tx.Query(ctx, `select id::text, coalesce(is_won, false) or coalesce(is_lost, false)
+ from public.stages where organization_id = $1::uuid and pipeline_id = $2::uuid and coalesce(is_active, true)`, organizationID, pipelineID)
 	if err != nil {
 		return err
 	}
-	next := map[string]string{}
 	for rows.Next() {
-		var from, to string
-		if err := rows.Scan(&from, &to); err != nil {
+		var id string
+		var closing bool
+		if err := rows.Scan(&id, &closing); err != nil {
 			rows.Close()
 			return err
 		}
-		next[from] = to
+		stages = append(stages, id)
+		if closing {
+			movement.closing[id] = true
+		}
 	}
 	rows.Close()
 	if err := rows.Err(); err != nil {
 		return err
 	}
-	if createsCycle(next, input.StageID, input.TargetStageID) {
+	rows, err = tx.Query(ctx, `select rule.stage_id::text, rule.target_stage_id::text
+ from private.stage_movement_rules rule
+ left join public.stages stage on stage.id = rule.stage_id and stage.organization_id = rule.organization_id
+ where rule.organization_id = $1::uuid and rule.trigger_kind = $2 and rule.is_enabled
+   and rule.target_stage_id is not null and ($3::uuid is null or rule.id <> $3::uuid)
+   and coalesce(stage.pipeline_id, rule.pipeline_id) = $4::uuid`, organizationID, input.TriggerKind, nullableUUID(ruleID), pipelineID)
+	if err != nil {
+		return err
+	}
+	for rows.Next() {
+		var from *string
+		var to string
+		if err := rows.Scan(&from, &to); err != nil {
+			rows.Close()
+			return err
+		}
+		if from == nil {
+			movement.pipeline = to
+		} else {
+			movement.columns[*from] = to
+		}
+	}
+	rows.Close()
+	if err := rows.Err(); err != nil {
+		return err
+	}
+	if input.StageID == "" {
+		movement.pipeline = input.TargetStageID
+	} else {
+		movement.columns[input.StageID] = input.TargetStageID
+	}
+	if movement.createsCycle(stages) {
 		return refused("Essa regra faria o lead ficar indo e voltando entre as colunas. Escolha outro destino ou desligue a regra da outra coluna.")
 	}
 	return nil
@@ -389,7 +509,7 @@ func (repo Repository) Create(ctx context.Context, tenantContext tenant.Context,
 	if err := prepareSave(operationCtx, tx, organizationID); err != nil {
 		return Rule{}, err
 	}
-	source, err := lockStage(operationCtx, tx, organizationID, input.StageID)
+	source, err := lockSource(operationCtx, tx, organizationID, input)
 	if err != nil {
 		return Rule{}, err
 	}
@@ -400,12 +520,12 @@ func (repo Repository) Create(ctx context.Context, tenantContext tenant.Context,
 	err = tx.QueryRow(operationCtx, `insert into private.stage_movement_rules (
  organization_id, stage_id, trigger_kind, target_stage_id, wait_minutes, lost_reason,
  is_enabled, activated_at, acting_user_id, created_by, updated_by,
- assign_user_id, notify_target, notify_user_id, automation_id
+ assign_user_id, notify_target, notify_user_id, automation_id, pipeline_id
  ) values ($1::uuid, $2::uuid, $3, $4::uuid, $5, $6, $7,
  case when $7 then clock_timestamp() end, case when $7 then $8::uuid end, $8::uuid, $8::uuid,
- $9::uuid, $10, $11::uuid, $12::uuid)
- returning id::text`, organizationID, input.StageID, input.TriggerKind, nullableUUID(input.TargetStageID), input.WaitMinutes, input.LostReason, input.Enabled, userID,
-		nullableUUID(input.AssignUserID), nullableText(input.NotifyTarget), nullableUUID(input.NotifyUserID), nullableUUID(input.AutomationID)).Scan(&ruleID)
+ $9::uuid, $10, $11::uuid, $12::uuid, $13::uuid)
+ returning id::text`, organizationID, nullableUUID(input.StageID), input.TriggerKind, nullableUUID(input.TargetStageID), input.WaitMinutes, input.LostReason, input.Enabled, userID,
+		nullableUUID(input.AssignUserID), nullableText(input.NotifyTarget), nullableUUID(input.NotifyUserID), nullableUUID(input.AutomationID), nullableUUID(input.PipelineID)).Scan(&ruleID)
 	if isUniqueViolation(err) {
 		return Rule{}, ErrRuleExists
 	}
@@ -438,8 +558,8 @@ func (repo Repository) Update(ctx context.Context, tenantContext tenant.Context,
 	var currentWait *int
 	var currentEnabled bool
 	var currentRevision int64
-	err = tx.QueryRow(operationCtx, `select stage_id::text, trigger_kind, target_stage_id::text, wait_minutes, is_enabled, revision
- from private.stage_movement_rules where organization_id = $1::uuid and id = $2::uuid for update`, organizationID, ruleID).Scan(&input.StageID, &input.TriggerKind, &currentTarget, &currentWait, &currentEnabled, &currentRevision)
+	err = tx.QueryRow(operationCtx, `select coalesce(stage_id::text, ''), coalesce(pipeline_id::text, ''), trigger_kind, target_stage_id::text, wait_minutes, is_enabled, revision
+ from private.stage_movement_rules where organization_id = $1::uuid and id = $2::uuid for update`, organizationID, ruleID).Scan(&input.StageID, &input.PipelineID, &input.TriggerKind, &currentTarget, &currentWait, &currentEnabled, &currentRevision)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return Rule{}, ErrNotFound
 	}
@@ -455,7 +575,7 @@ func (repo Repository) Update(ctx context.Context, tenantContext tenant.Context,
 	if err := input.applyWait(input.WaitMinutes); err != nil {
 		return Rule{}, err
 	}
-	source, err := lockStage(operationCtx, tx, organizationID, input.StageID)
+	source, err := lockSource(operationCtx, tx, organizationID, input)
 	if err != nil {
 		return Rule{}, err
 	}
@@ -487,18 +607,24 @@ func (repo Repository) Update(ctx context.Context, tenantContext tenant.Context,
 	return commitAndRead(operationCtx, tx, organizationID, ruleID)
 }
 
-// ListActivity returns the latest decisions for the leads of one column.
-func (repo Repository) ListActivity(ctx context.Context, tenantContext tenant.Context, stageID string, limit int) ([]ActivityEntry, error) {
+// ListActivity returns the latest decisions about the leads of one column
+// (whatever rule decided them) or, for a pipeline, the decisions of the rules
+// of the pipeline itself.
+func (repo Repository) ListActivity(ctx context.Context, tenantContext tenant.Context, scope Scope, limit int) ([]ActivityEntry, error) {
 	if !canViewRules(tenantContext) {
 		return nil, tenant.ErrOrganizationAccessDenied
 	}
 	organizationID, validOrganization := normalizeUUID(tenantContext.OrganizationID)
-	stageID, validStage := normalizeUUID(stageID)
-	if !validOrganization || !validStage {
-		return nil, invalid("stageId is required and must be a UUID")
+	if !validOrganization {
+		return nil, tenant.ErrOrganizationAccessDenied
 	}
 	if limit < 1 || limit > 50 {
 		limit = 20
+	}
+	filter, scopeID := "log.from_stage_id = $2::uuid", scope.StageID
+	if scope.StageID == "" {
+		filter, scopeID = `log.rule_id in (select rule.id from private.stage_movement_rules rule
+   where rule.organization_id = $1::uuid and rule.stage_id is null and rule.pipeline_id = $2::uuid)`, scope.PipelineID
 	}
 	rows, err := repo.db.Pool().Query(ctx, `select log.id::text, log.lead_id::text,
  case when $4 then coalesce(lead.name, '') else '' end, log.trigger_kind,
@@ -507,8 +633,8 @@ func (repo Repository) ListActivity(ctx context.Context, tenantContext tenant.Co
  from private.stage_movement_log log
  join public.leads lead on lead.id = log.lead_id and lead.organization_id = log.organization_id
  left join public.stages target on target.id = log.to_stage_id and target.organization_id = log.organization_id
- where log.organization_id = $1::uuid and log.from_stage_id = $2::uuid
- order by log.created_at desc, log.id desc limit $3`, organizationID, stageID, limit, canSeeLeadNames(tenantContext))
+ where log.organization_id = $1::uuid and `+filter+`
+ order by log.created_at desc, log.id desc limit $3`, organizationID, scopeID, limit, canSeeLeadNames(tenantContext))
 	if err != nil {
 		return nil, err
 	}
@@ -560,8 +686,10 @@ func sameWait(left, right *int) bool {
 
 func isUniqueViolation(err error) bool {
 	var postgresError *pgconn.PgError
+	// One rule per trigger in each column, and one per trigger in each pipeline.
 	return errors.As(err, &postgresError) && postgresError.Code == "23505" &&
-		strings.Contains(postgresError.ConstraintName, "stage_movement_rules_unique_trigger")
+		(strings.Contains(postgresError.ConstraintName, "stage_movement_rules_unique_trigger") ||
+			strings.Contains(postgresError.ConstraintName, "stage_movement_rules_unique_pipeline_trigger"))
 }
 
 func rollback(tx pgx.Tx) {

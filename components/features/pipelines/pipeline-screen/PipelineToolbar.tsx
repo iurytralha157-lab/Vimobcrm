@@ -8,6 +8,7 @@ import {
   Plus,
   RefreshCw,
   Settings,
+  ArrowRightLeft,
   Trash2,
 } from 'lucide-react';
 
@@ -37,6 +38,8 @@ type PipelineToolbarProps = {
   currentPipeline?: PipelineSummary;
   canEditPipeline: boolean;
   canManageAttention: boolean;
+  /** May see the movement rules of the whole pipeline. */
+  canViewMovement: boolean;
   canShowPipelineSettings: boolean;
   canCreateLeads: boolean;
   isMobile: boolean;
@@ -103,6 +106,7 @@ type PipelineToolbarProps = {
   onRequestDeletePipeline: (pipeline: { id: string; name: string; revision?: string }) => void;
   onRequestNewPipeline: () => void;
   onRequestAttentionSettings: () => void;
+  onRequestMovementSettings: () => void;
   onRequestStagesEditor: () => void;
   onRefresh: () => void;
   onCreateLead: () => void;
@@ -114,6 +118,7 @@ export function PipelineToolbar({
   currentPipeline,
   canEditPipeline,
   canManageAttention,
+  canViewMovement,
   canShowPipelineSettings,
   canCreateLeads,
   isMobile,
@@ -180,6 +185,7 @@ export function PipelineToolbar({
   onRequestDeletePipeline,
   onRequestNewPipeline,
   onRequestAttentionSettings,
+  onRequestMovementSettings,
   onRequestStagesEditor,
   onRefresh,
   onCreateLead,
@@ -306,6 +312,15 @@ export function PipelineToolbar({
                       >
                         <BellRing className="mr-2 h-3.5 w-3.5 text-primary" />
                         Prioridades e atenção
+                      </DropdownMenuItem>
+                    )}
+                    {canViewMovement && (
+                      <DropdownMenuItem
+                        onSelect={onRequestMovementSettings}
+                        className="cursor-pointer rounded-[6px] px-2.5 py-2 text-[12px] font-light focus:bg-[var(--app-surface-hover)]"
+                      >
+                        <ArrowRightLeft className="mr-2 h-3.5 w-3.5 text-[var(--app-text-secondary)]" />
+                        Movimentação do funil
                       </DropdownMenuItem>
                     )}
                     {canEditPipeline && (

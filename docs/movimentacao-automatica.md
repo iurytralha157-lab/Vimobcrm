@@ -1,16 +1,25 @@
-# Movimentação automática por coluna
+# Movimentação automática por coluna e por funil
 
 ## Objetivo
 
-Quando algo acontece com um lead da coluna, o CRM faz sozinho o que o gestor
-escolheu: mover para outra coluna, transferir para outra pessoa, avisar alguém
-ou iniciar uma automação. O gestor liga, em cada coluna, os acontecimentos que
-interessam e escolhe as ações. Fica em **Configurações da coluna ›
-Movimentação**.
+Quando algo acontece com um lead, o CRM faz sozinho o que o gestor escolheu:
+mover para outra coluna, transferir para outra pessoa, avisar alguém ou
+iniciar uma automação. O gestor liga os acontecimentos que interessam e
+escolhe as ações em dois lugares:
+
+- **Na coluna** (Configurações da coluna › Movimentação): vale para o lead que
+  está naquela coluna.
+- **No funil** (menu de configurações da pipeline › Movimentação do funil):
+  vale para o lead em qualquer coluna daquele funil. Serve para o que
+  significa a mesma coisa em qualquer coluna: agenda, tempo sem resposta,
+  ganho e perdido.
 
 ## Gatilhos
 
-Cada coluna aceita uma regra por gatilho.
+Cada coluna aceita uma regra por gatilho. Cada funil também, só para os
+gatilhos de agenda, "Lead sem responder", ganho e perdido. "Corretor fez
+contato" e "Lead respondeu" são só por coluna, porque o destino depende de
+onde o lead está.
 
 | Gatilho | O que conta | De onde vem |
 | --- | --- | --- |
@@ -93,6 +102,39 @@ andamento" ou "sem responsável para avisar").
 - Se a regra de uma coluna leva o lead para a coluna de Ganho ou de Perdido, a
   regra dessa coluna de chegada também roda para a mesma marcação.
 
+## Regras do funil
+
+- Uma regra é da coluna ou do funil, nunca dos dois (`stage_id` ou
+  `pipeline_id` em `private.stage_movement_rules`).
+- A regra da coluna vence: se a coluna em que o lead está tem regra ligada
+  para o mesmo gatilho, vale a da coluna e a do funil não age naquele lead.
+  Regra da coluna desligada não conta.
+- A regra do funil nunca move o lead que já está na coluna de destino. Se ela
+  também transfere, avisa ou inicia automação, essas ações ainda acontecem. No
+  "Lead sem responder", quem já está no destino fica de fora por inteiro.
+- "Lead sem responder" do funil só olha leads em andamento (ganhos e perdidos
+  ficam de fora) e pula as colunas que têm a própria regra de tempo ligada.
+- Nos gatilhos de agenda, ganho e perdido, a regra do funil vale para o que
+  foi gravado depois de ela ser ligada, mesmo que o lead tenha mudado de
+  coluna depois do acontecimento. Na regra da coluna continua valendo só o que
+  aconteceu depois de o lead entrar nela.
+- A tela da coluna avisa, em cada gatilho, quando o funil já tem regra ligada
+  para ele e qual das duas está valendo.
+- O círculo é conferido juntando as duas: em cada coluna vale a regra da
+  coluna e, onde não há, a do funil. Coluna de Ganho ou de Perdido encerra o
+  caminho.
+
+## Limite da regra de tempo
+
+- Cada regra de "Lead sem responder" (de coluna ou de funil) move no máximo
+  100 leads por hora (`maximumSilentMovesPerRuleHour` em `queries.go`). Ligar
+  uma regra em uma coluna com milhares de leads antigos não move todos de uma
+  vez: eles andam em lotes, hora a hora, e os fluxos de "mudança de etapa"
+  disparam no mesmo ritmo.
+- A lista de regras devolve `open_leads` (leads em andamento na coluna ou no
+  funil) e `silent_hourly_limit`. A tela mostra os dois no texto de ajuda do
+  prazo, antes de o gestor ligar a regra.
+
 ## Regras de funcionamento
 
 - A regra vale para o lead que está na coluna. Só conta o que foi gravado
@@ -116,7 +158,10 @@ andamento" ou "sem responsável para avisar").
   com versão publicada. Se deixarem de valer, a tela mostra "indisponível" e a
   regra registra o motivo em vez de agir.
 - Regras do mesmo gatilho que fariam o lead andar em círculo são recusadas ao
-  salvar. Um lead não é movido mais de 6 vezes por hora.
+  salvar. Um lead não é movido mais de 6 vezes por hora. Gatilhos diferentes
+  não são conferidos entre si: "Corretor fez contato → B" na coluna A com
+  "Lead respondeu → A" na coluna B faz o lead ir e voltar a cada mensagem
+  (visto em produção em 15/12, na conta de teste).
 - Desligar a regra guarda o destino; ligar de novo começa uma ativação nova.
 - Regra que as colunas não permitem (círculo, destino de Ganho, coluna
   arquivada, Perdido sem motivo, regra sem nenhuma ação, mover para fora de
@@ -132,6 +177,8 @@ andamento" ou "sem responsável para avisar").
 - Aba Movimentação › Últimas ações: cada decisão sobre os leads da coluna, o
   que foi feito (movido, transferido, avisado, automação iniciada) ou por que
   não foi feito. O nome do lead só aparece para quem pode ver todos os leads.
+  No painel do funil, a lista mostra o que as regras do funil fizeram, em
+  qualquer coluna.
 - Banco: `private.stage_movement_log` guarda cada decisão; `details` guarda
   para quem foi transferido, quem foi avisado, a automação iniciada e os
   problemas das ações complementares. O valor `moved` em `outcome` significa
@@ -144,20 +191,33 @@ andamento" ou "sem responsável para avisar").
   e dois gatilhos (`lead_action_facts` e `lead_timeline_events`) que só
   enfileiram um sinal quando a coluna atual do lead tem regra ligada para
   aquele acontecimento. Os gatilhos nunca impedem a gravação original.
+- Banco, regras do funil
+  (`supabase/migrations/20261215140000_stage_movement_pipeline_rules.sql`):
+  coluna `pipeline_id`, `stage_id` opcional, uma regra por funil e gatilho, e
+  os dois gatilhos passam a enfileirar também quando o funil do lead tem regra
+  ligada.
 - API (`apps/api/internal/stagemovement`): rotas `GET/POST /v1/stage-movement-rules`,
   `PUT /v1/stage-movement-rules/{id}` e `GET /v1/stage-movement-rules/activity`;
-  worker que avalia os sinais a cada 10 segundos.
+  worker que avalia os sinais a cada 10 segundos. A lista e as últimas ações
+  recebem `stageId` ou `pipelineId` (um dos dois); criar recebe `stage_id` ou
+  `pipeline_id`.
 - Movimento e transferência: `apps/api/internal/leads/stage_movement_move.go`.
 - Início de automação: `apps/api/internal/automations/stage_rule_queue.go`.
-- Tela: `components/features/pipelines/stage-movement/`.
+- Tela: `components/features/pipelines/stage-movement/` (as mesmas peças na
+  coluna e no funil) e `components/features/pipelines/PipelineMovementSettings.tsx`
+  (painel do funil, aberto pelo menu de configurações da pipeline).
 
 ## Operação
 
 - `STAGE_MOVEMENT_WORKER_ENABLED` (padrão `true`): `false` para o worker. Com
   ele parado, a tela avisa e não deixa ligar regras.
 - Não exige módulo. Permissões em "Quem tem".
-- Antes de a migration ser aplicada, o worker não faz nada e a tela mostra que
-  a função está indisponível.
+- A migration vai antes da API. Sem as tabelas o worker não faz nada, mas a
+  rota das regras responde erro 500 e a aba não carrega (visto em banco local
+  em 15/12, antes de subir em produção). O mesmo vale para a migration das
+  regras do funil: a API nova lê `pipeline_id` em toda consulta de regra, então
+  sem a coluna a aba Movimentação para de carregar e o worker para de mover.
+  A API antiga continua funcionando com a migration nova aplicada.
 
 ## Como conferir
 
@@ -184,11 +244,22 @@ andamento" ou "sem responsável para avisar").
   regras e o corretor sem permissão não; o super admin liga e desliga
   "Movimentação IA" de uma organização e o gestor da conta não consegue.
 
+- Em 15/12/2026, no mesmo ambiente, as regras do funil pela API: visita
+  agendada em qualquer coluna leva para a coluna configurada, a regra da
+  coluna vence a do funil, lead que já está no destino não é movido, perdido
+  em qualquer coluna vai para Perdido mantendo resultado e motivo e avisa o
+  responsável, tempo sem resposta no funil inteiro, regra que faria o lead ir
+  e voltar é recusada, lista e últimas ações do funil, regra desligada para de
+  agir. Com um PostgreSQL local, `TestStageMovementPipelineRulesLocalPostgres`
+  em `apps/api/internal/leads`.
+
 ## Limites conhecidos
 
 - O aviso é uma notificação dentro do CRM. Não foi conferido se esse tipo de
   notificação também gera push no celular.
 - Não há botão de desfazer: o que a regra fez se desfaz na mão.
+- O limite de 100 leads por hora é fixo no código, por regra de tempo. Não há
+  ajuste por organização.
 - O início de automação não tem teste automático próprio no repositório; foi
   conferido no ambiente local descrito acima.
 - Arquivar uma coluna que é destino de uma regra não é bloqueado: a regra para

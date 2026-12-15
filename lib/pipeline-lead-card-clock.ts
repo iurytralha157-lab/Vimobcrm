@@ -5,7 +5,9 @@ export function getPipelineLeadCardClockKey(lead: ClockLead, nowMs: number) {
   const entered = lead.stage_entered_at ? Date.parse(lead.stage_entered_at) : NaN;
   const elapsed = Number.isFinite(entered) ? Math.max(0, nowMs - entered) : NaN;
   const label = !lead.stage_entered_at ? '-' : !Number.isFinite(elapsed) ? '—'
-    : elapsed < 3_600_000 ? `${Math.floor(elapsed / 60_000)}min` : `${Math.floor(elapsed / 3_600_000)}h`;
+    : elapsed < 3_600_000 ? `${Math.floor(elapsed / 60_000)}min`
+    : elapsed < 86_400_000 ? `${Math.floor(elapsed / 3_600_000)}h`
+    : elapsed < 172_800_000 ? '1 dia' : `${Math.floor(elapsed / 86_400_000)} dias`;
   const recent = Boolean(lead.created_at && !lead.assigned_user_id && nowMs - Date.parse(lead.created_at) < 10_000);
   return `${label}:${recent}`;
 }

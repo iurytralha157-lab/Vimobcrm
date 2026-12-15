@@ -40,12 +40,22 @@ func newStageMovementFixture(t *testing.T) *stageMovementFixture {
  alter table public.organizations add primary key (id);
  alter table public.users add primary key (id);
  alter table public.automations add primary key (id);
+ do $$ begin
+ if not exists (select 1 from pg_constraint where conrelid = 'public.pipelines'::regclass and contype = 'p') then
+   alter table public.pipelines add primary key (id);
+ end if;
+ end $$;
  create function private.prepare_queue_manual_transfer(uuid,uuid,uuid,uuid) returns boolean language sql as 'select true';`)
 	migration, err := os.ReadFile(filepath.Join("..", "..", "..", "..", "supabase", "migrations", "20261215010000_stage_movement_rules.sql"))
 	if err != nil {
 		t.Fatal(err)
 	}
 	f.exec(t, string(migration))
+	pipelineRules, err := os.ReadFile(filepath.Join("..", "..", "..", "..", "supabase", "migrations", "20261215140000_stage_movement_pipeline_rules.sql"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	f.exec(t, string(pipelineRules))
 	f.exec(t, `insert into public.stages(id,organization_id,pipeline_id,name,stage_key,is_won,is_lost) values
  ($1,$5,$6,'Atendimento','attending',false,false),($2,$5,$6,'Qualificação','qualified',false,false),
  ($3,$5,$6,'Visita','visit',false,false),($4,$5,$6,'Follow-up','follow_up',false,false)`, f.attending, f.qualified, f.visit, f.followUp, f.org, f.pipeline)
@@ -567,15 +577,15 @@ func TestStageMovementRulesLocalPostgres(t *testing.T) {
 		}(); !errors.Is(err, tenant.ErrOrganizationAccessDenied) {
 			t.Fatalf("viewer saved a rule: %v", err)
 		}
-		rules, err := f.rules.List(f.ctx, viewer, f.attending)
+		rules, err := f.rules.List(f.ctx, viewer, stagemovement.Scope{StageID: f.attending})
 		if err != nil || len(rules) != 1 || rules[0].MovedCount < 1 {
 			t.Fatalf("list: %v %+v", err, rules)
 		}
-		activity, err := f.rules.ListActivity(f.ctx, viewer, f.open, 50)
+		activity, err := f.rules.ListActivity(f.ctx, viewer, stagemovement.Scope{StageID: f.open}, 50)
 		if err != nil || len(activity) == 0 || activity[0].LeadName != "" {
 			t.Fatalf("activity for a viewer without lead_view_all: %v %+v", err, activity)
 		}
-		if activity, err = f.rules.ListActivity(f.ctx, f.manager, f.open, 50); err != nil || activity[0].LeadName == "" {
+		if activity, err = f.rules.ListActivity(f.ctx, f.manager, stagemovement.Scope{StageID: f.open}, 50); err != nil || activity[0].LeadName == "" {
 			t.Fatalf("activity for the manager: %v", err)
 		}
 	})
@@ -611,7 +621,7 @@ func TestStageMovementRulesLocalPostgres(t *testing.T) {
 
 		// The automation of the other rule is shown as unavailable, and saving a
 		// rule that starts one is refused with the reason.
-		rules, err := f.rules.List(f.ctx, plain, next)
+		rules, err := f.rules.List(f.ctx, plain, stagemovement.Scope{StageID: next})
 		if err != nil || len(rules) != 1 || rules[0].AutomationAvailable {
 			t.Fatalf("list without the module: %v %+v", err, rules)
 		}

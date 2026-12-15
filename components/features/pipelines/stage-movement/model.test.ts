@@ -9,14 +9,19 @@ import {
   draftFromRule,
   draftProblem,
   draftsFromRules,
+  movementGroups,
+  pipelineRuleHint,
   planMovementChanges,
   relativeTime,
   ruleActivitySummary,
+  silenceReach,
   skipReasonLabel,
   splitWait,
   targetOptionLabel,
   targetsForTrigger,
   triggersForColumn,
+  triggersForOptions,
+  triggersForPipeline,
   waitMinutes,
   type MovementDraft,
   type MovementOptions,
@@ -39,7 +44,7 @@ const columns: MovementTarget[] = [
 const targets: MovementOptions = { targets: columns, people: [{ id: ana, name: 'Ana' }], automations: [{ id: flow, name: 'Pós-venda' }], terminal: null };
 const noActions = { assign_user_id: null, notify_target: null, notify_user_id: null, automation_id: null };
 const rule = (overrides: Partial<StageMovementRule> = {}): StageMovementRule => ({
-  id: '55555555-5555-4555-8555-555555555555', organization_id: '66666666-6666-4666-8666-666666666666', stage_id: stage,
+  id: '55555555-5555-4555-8555-555555555555', organization_id: '66666666-6666-4666-8666-666666666666', stage_id: stage, pipeline_id: null,
   trigger_kind: 'agent_contact', target_stage_id: attending, target_stage_name: 'Atendimento', target_is_lost: false, target_available: true,
   assign_user_id: null, assign_user_name: '', assign_user_available: true, notify_target: null, notify_user_id: null, notify_user_name: '',
   notify_user_available: true, automation_id: null, automation_name: '', automation_available: true,
@@ -219,4 +224,70 @@ test('times and summaries read in plain words', () => {
   assert.equal(skipReasonLabel('actor_forbidden'), 'Quem ligou a regra perdeu o acesso');
   assert.equal(skipReasonLabel('notify_no_assignee'), 'sem aviso: o lead não tem responsável');
   assert.equal(skipReasonLabel('something_new'), 'A regra não pôde ser aplicada');
+});
+
+test('a whole pipeline offers only the triggers that mean the same in any column', () => {
+  const kinds = triggersForPipeline().map((trigger) => trigger.kind);
+  assert.deepEqual(kinds, ['appointment_scheduled', 'appointment_completed', 'appointment_no_show', 'appointment_cancelled', 'lead_silent', 'deal_won', 'deal_lost']);
+  assert.deepEqual(triggersForOptions({ wholePipeline: true }).map((trigger) => trigger.kind), kinds);
+  assert.equal(triggersForOptions({ terminal: null }).length, MOVEMENT_TRIGGERS.length);
+  // The words of a column ("nesta coluna") are not used for the pipeline.
+  for (const trigger of triggersForPipeline()) assert.doesNotMatch(trigger.description, /nesta coluna/);
+  for (const group of movementGroups(true)) assert.doesNotMatch(group.description, /nesta coluna|na coluna sem/);
+  assert.deepEqual(movementGroups(false), MOVEMENT_GROUPS);
+});
+
+test('saving the rules of a pipeline creates rules of the pipeline, never of a column', () => {
+  const pipeline = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
+  const scope = { kind: 'pipeline', pipelineId: pipeline } as const;
+  const drafts = { ...draftsFromRules([]), appointment_scheduled: draft({ targetStageId: followUp }), agent_contact: draft({ targetStageId: attending }) };
+  const created = planMovementChanges(scope, [], drafts, targets);
+  // "O corretor fez contato" is per column: a draft of it is ignored here.
+  assert.equal(created.length, 1);
+  assert.equal(created[0].type, 'create');
+  assert.deepEqual(created[0].type === 'create' ? created[0].input : null, {
+    pipeline_id: pipeline, trigger_kind: 'appointment_scheduled', target_stage_id: followUp, ...noActions, wait_minutes: null, lost_reason: null, is_enabled: true,
+  });
+  // The same call with a column id still creates a rule of the column.
+  const column = planMovementChanges({ kind: 'stage', stageId: stage }, [], { ...draftsFromRules([]), appointment_scheduled: draft({ targetStageId: followUp }) }, targets);
+  assert.equal(column[0].type === 'create' && 'stage_id' in column[0].input ? column[0].input.stage_id : null, stage);
+  // A saved rule of the pipeline is updated by its id, whatever the owner.
+  const saved = [rule({ stage_id: null, pipeline_id: pipeline, trigger_kind: 'deal_lost', target_stage_id: lost, target_stage_name: 'Perdido', target_is_lost: true })];
+  assert.deepEqual(planMovementChanges(scope, saved, draftsFromRules(saved), targets), []);
+  const off = planMovementChanges(scope, saved, { ...draftsFromRules(saved), deal_lost: { ...draftsFromRules(saved).deal_lost, enabled: false } }, targets);
+  assert.equal(off.length, 1);
+  assert.equal(off[0].type, 'update');
+});
+
+test('the time rule says how many leads it would watch and how fast it moves them', () => {
+  assert.equal(silenceReach(null, 100, false), null);
+  assert.equal(silenceReach(undefined, 100, true), null);
+  assert.equal(silenceReach(0, 100, false), 'Esta coluna tem nenhum lead em andamento agora. A regra move no máximo 100 leads por hora.');
+  assert.equal(silenceReach(1, 100, false), 'Esta coluna tem 1 lead em andamento agora. Quem ficar sem responder pelo prazo entra na regra. A regra move no máximo 100 leads por hora.');
+  assert.equal(silenceReach(7291, 100, true), 'Este funil tem 7.291 leads em andamento agora. Quem ficar sem responder pelo prazo entra na regra. A regra move no máximo 100 leads por hora.');
+  assert.equal(silenceReach(12, null, false), 'Esta coluna tem 12 leads em andamento agora. Quem ficar sem responder pelo prazo entra na regra.');
+});
+
+test('a column says when the rule of the pipeline already answers for a trigger', () => {
+  assert.equal(pipelineRuleHint(undefined, false), null);
+  assert.equal(pipelineRuleHint({ is_enabled: false, target_stage_id: followUp, target_stage_name: 'Follow-up' }, false), null);
+  assert.equal(
+    pipelineRuleHint({ is_enabled: true, target_stage_id: followUp, target_stage_name: 'Follow-up' }, false),
+    'O funil tem uma regra ligada para este gatilho: mover para Follow-up. Ela já vale nesta coluna; se você ligar uma aqui, passa a valer a daqui.',
+  );
+  assert.equal(
+    pipelineRuleHint({ is_enabled: true, target_stage_id: followUp, target_stage_name: 'Follow-up' }, true),
+    'O funil também tem regra para este gatilho: mover para Follow-up. Nesta coluna vale a regra daqui.',
+  );
+  // In the destination column itself the rule of the pipeline moves nobody.
+  assert.equal(
+    pipelineRuleHint({ is_enabled: true, target_stage_id: followUp, target_stage_name: 'Follow-up' }, false, followUp),
+    'O funil manda para esta coluna os leads de outras colunas quando isso acontece. Quem já está aqui não é movido por essa regra.',
+  );
+  assert.match(pipelineRuleHint({ is_enabled: true, target_stage_id: followUp, target_stage_name: 'Follow-up' }, false, attending) ?? '', /mover para Follow-up/);
+  // A rule of the pipeline that only warns has no destination to name.
+  assert.equal(
+    pipelineRuleHint({ is_enabled: true, target_stage_id: null, target_stage_name: '' }, false),
+    'O funil tem uma regra ligada para este gatilho. Ela já vale nesta coluna; se você ligar uma aqui, passa a valer a daqui.',
+  );
 });

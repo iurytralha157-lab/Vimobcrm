@@ -11,7 +11,9 @@ import {
   updateStageMovementRule,
   type StageMovementRule,
   type StageMovementRuleChange,
+  stageMovementScopeKey,
   type StageMovementRuleList,
+  type StageMovementScope,
   type StageMovementTriggerKind,
 } from '@/lib/api/stage-movement-rules'
 import { getStructuredErrorMessage } from '@/lib/api/vimob-error'
@@ -21,32 +23,33 @@ export type StageMovementSaveResult = {
   failed: { kind: StageMovementTriggerKind; message: string }[]
 }
 
-const rulesKey = (organizationId: string | null | undefined, userId: string | null | undefined, stageId: string) =>
-  ['stage-movement-rules', organizationId, userId, stageId] as const
-const activityKey = (organizationId: string | null | undefined, userId: string | null | undefined, stageId: string) =>
-  ['stage-movement-activity', organizationId, userId, stageId] as const
+const rulesKey = (organizationId: string | null | undefined, userId: string | null | undefined, scope: StageMovementScope) =>
+  ['stage-movement-rules', organizationId, userId, stageMovementScopeKey(scope)] as const
+const activityKey = (organizationId: string | null | undefined, userId: string | null | undefined, scope: StageMovementScope) =>
+  ['stage-movement-activity', organizationId, userId, stageMovementScopeKey(scope)] as const
+const scopeId = (scope: StageMovementScope) => (scope.kind === 'stage' ? scope.stageId : scope.pipelineId)
 
-/** The movement rules of a column and whether this environment evaluates them. */
-export function useStageMovementRules(stageId: string, options: { enabled?: boolean } = {}) {
+/** The movement rules of a column or of a pipeline, and whether this environment evaluates them. */
+export function useStageMovementRules(scope: StageMovementScope, options: { enabled?: boolean } = {}) {
   const { activeOrganization, user } = useAuth()
   const organizationId = activeOrganization.organizationId
   return useQuery({
-    queryKey: rulesKey(organizationId, user?.id, stageId),
-    queryFn: ({ signal }) => listStageMovementRules(organizationId as string, stageId, signal),
-    enabled: (options.enabled ?? true) && Boolean(organizationId && user?.id && stageId),
+    queryKey: rulesKey(organizationId, user?.id, scope),
+    queryFn: ({ signal }) => listStageMovementRules(organizationId as string, scope, signal),
+    enabled: (options.enabled ?? true) && Boolean(organizationId && user?.id && scopeId(scope)),
     staleTime: 15_000,
     refetchOnWindowFocus: false,
   })
 }
 
-/** The latest automatic decisions about leads of a column. */
-export function useStageMovementActivity(stageId: string, options: { enabled?: boolean } = {}) {
+/** The latest automatic decisions about leads of a column, or of the rules of a pipeline. */
+export function useStageMovementActivity(scope: StageMovementScope, options: { enabled?: boolean } = {}) {
   const { activeOrganization, user } = useAuth()
   const organizationId = activeOrganization.organizationId
   return useQuery({
-    queryKey: activityKey(organizationId, user?.id, stageId),
-    queryFn: ({ signal }) => listStageMovementActivity(organizationId as string, stageId, signal),
-    enabled: (options.enabled ?? true) && Boolean(organizationId && user?.id && stageId),
+    queryKey: activityKey(organizationId, user?.id, scope),
+    queryFn: ({ signal }) => listStageMovementActivity(organizationId as string, scope, signal),
+    enabled: (options.enabled ?? true) && Boolean(organizationId && user?.id && scopeId(scope)),
     staleTime: 15_000,
     refetchOnWindowFocus: false,
   })
@@ -57,7 +60,7 @@ export function useStageMovementActivity(stageId: string, options: { enabled?: b
  * not stop the others: the result says which were saved and why each failure
  * happened, so the screen keeps the drafts that still need attention.
  */
-export function useSaveStageMovementRules(stageId: string) {
+export function useSaveStageMovementRules(scope: StageMovementScope) {
   const { activeOrganization, user, session } = useAuth()
   const organizationId = activeOrganization.organizationId
   const userId = user?.id ?? null
@@ -82,7 +85,7 @@ export function useSaveStageMovementRules(stageId: string) {
     },
     onSuccess: (result) => {
       // Show what the server saved right away; the refetch below only adds the counters.
-      queryClient.setQueryData<StageMovementRuleList>(rulesKey(organizationId, userId, stageId), (current) => {
+      queryClient.setQueryData<StageMovementRuleList>(rulesKey(organizationId, userId, scope), (current) => {
         if (!current) return current
         const saved = new Map(result.saved.map((rule) => [rule.trigger_kind, rule]))
         const rules = current.rules.map((rule) => saved.get(rule.trigger_kind) ?? rule)
@@ -91,8 +94,9 @@ export function useSaveStageMovementRules(stageId: string) {
       })
     },
     onSettled: () => {
-      void queryClient.invalidateQueries({ queryKey: rulesKey(organizationId, userId, stageId) })
-      void queryClient.invalidateQueries({ queryKey: activityKey(organizationId, userId, stageId) })
+      // The rules of a pipeline show in its columns, so every list is refreshed.
+      void queryClient.invalidateQueries({ queryKey: ['stage-movement-rules', organizationId, userId] })
+      void queryClient.invalidateQueries({ queryKey: activityKey(organizationId, userId, scope) })
     },
   })
 }

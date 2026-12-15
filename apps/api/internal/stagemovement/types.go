@@ -98,6 +98,45 @@ func dealTrigger(kind string) (string, bool) {
 	return "", false
 }
 
+// pipelineTriggers are the triggers a rule of the whole pipeline may have:
+// the ones that mean the same in any column. "The agent made contact" and
+// "the lead answered" depend on where the lead is, so they stay per column.
+var pipelineTriggers = map[string]bool{
+	TriggerAppointmentScheduled: true,
+	TriggerAppointmentCompleted: true,
+	TriggerAppointmentNoShow:    true,
+	TriggerAppointmentCancelled: true,
+	TriggerLeadSilent:           true,
+	TriggerDealWon:              true,
+	TriggerDealLost:             true,
+}
+
+// Scope says what a rule belongs to: one column or one whole pipeline.
+type Scope struct {
+	StageID    string
+	PipelineID string
+}
+
+// ParseScope reads the column or the pipeline of a request: exactly one.
+func ParseScope(stageID, pipelineID string) (Scope, error) {
+	stageID, pipelineID = strings.TrimSpace(stageID), strings.TrimSpace(pipelineID)
+	if (stageID == "") == (pipelineID == "") {
+		return Scope{}, invalid("informe a coluna ou o funil, um dos dois")
+	}
+	if stageID != "" {
+		id, valid := normalizeUUID(stageID)
+		if !valid {
+			return Scope{}, invalid("stageId must be a UUID")
+		}
+		return Scope{StageID: id}, nil
+	}
+	id, valid := normalizeUUID(pipelineID)
+	if !valid {
+		return Scope{}, invalid("pipelineId must be a UUID")
+	}
+	return Scope{PipelineID: id}, nil
+}
+
 func validTriggerKind(value string) bool {
 	for _, kind := range TriggerKinds {
 		if kind == value {
@@ -110,8 +149,10 @@ func validTriggerKind(value string) bool {
 type Rule struct {
 	ID             string `json:"id"`
 	OrganizationID string `json:"organization_id"`
-	StageID        string `json:"stage_id"`
-	TriggerKind    string `json:"trigger_kind"`
+	// A rule belongs to a column (stage_id) or to a whole pipeline (pipeline_id).
+	StageID     *string `json:"stage_id"`
+	PipelineID  *string `json:"pipeline_id"`
+	TriggerKind string  `json:"trigger_kind"`
 	// What the rule does. Every action is optional; a rule has at least one.
 	TargetStageID       *string `json:"target_stage_id"`
 	TargetStageName     string  `json:"target_stage_name"`
@@ -142,6 +183,11 @@ type Rule struct {
 type RulesEnvelope struct {
 	Data             []Rule `json:"data"`
 	RuntimeAvailable bool   `json:"runtime_available"`
+	// OpenLeads is how many leads in progress the column (or the pipeline) has
+	// now: what a silence rule turned on today would start watching.
+	OpenLeads int64 `json:"open_leads"`
+	// SilentHourlyLimit is how many leads one silence rule moves per hour.
+	SilentHourlyLimit int `json:"silent_hourly_limit"`
 }
 
 type RuleEnvelope struct {
@@ -186,6 +232,7 @@ type ActivityEnvelope struct {
 
 type RuleRequest struct {
 	StageID     string `json:"stage_id,omitempty"`
+	PipelineID  string `json:"pipeline_id,omitempty"`
 	TriggerKind string `json:"trigger_kind,omitempty"`
 	// Empty or null means "this rule does not do that".
 	TargetStageID    string  `json:"target_stage_id"`
@@ -201,6 +248,7 @@ type RuleRequest struct {
 
 type ruleInput struct {
 	StageID          string
+	PipelineID       string
 	TriggerKind      string
 	TargetStageID    string
 	AssignUserID     string
@@ -284,29 +332,32 @@ func (request RuleRequest) Validate(create bool) (ruleInput, error) {
 	}
 
 	if create {
-		stageID, valid := normalizeUUID(request.StageID)
-		if !valid {
-			return ruleInput{}, invalid("stage_id is required and must be a UUID")
+		scope, err := ParseScope(request.StageID, request.PipelineID)
+		if err != nil {
+			return ruleInput{}, err
 		}
 		kind := strings.TrimSpace(request.TriggerKind)
 		if !validTriggerKind(kind) {
 			return ruleInput{}, invalid("escolha um gatilho válido")
 		}
+		if scope.PipelineID != "" && !pipelineTriggers[kind] {
+			return ruleInput{}, invalid("este gatilho só existe por coluna")
+		}
 		if request.ExpectedRevision != nil {
 			return ruleInput{}, invalid("create does not accept expected_revision")
 		}
-		input.StageID, input.TriggerKind = stageID, kind
+		input.StageID, input.PipelineID, input.TriggerKind = scope.StageID, scope.PipelineID, kind
 		if err := input.applyWait(request.WaitMinutes); err != nil {
 			return ruleInput{}, err
 		}
-		if input.StageID == input.TargetStageID {
+		if input.StageID != "" && input.StageID == input.TargetStageID {
 			return ruleInput{}, invalid("escolha uma coluna diferente desta")
 		}
 		return input, nil
 	}
 
-	if request.StageID != "" || request.TriggerKind != "" {
-		return ruleInput{}, invalid("uma regra existente não muda de coluna nem de gatilho")
+	if request.StageID != "" || request.PipelineID != "" || request.TriggerKind != "" {
+		return ruleInput{}, invalid("uma regra existente não muda de coluna, de funil nem de gatilho")
 	}
 	if request.ExpectedRevision == nil || *request.ExpectedRevision < 1 {
 		return ruleInput{}, invalid("expected_revision is required")

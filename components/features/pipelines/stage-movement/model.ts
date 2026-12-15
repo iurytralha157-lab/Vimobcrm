@@ -2,9 +2,10 @@ import type {
   StageMovementActivityEntry,
   StageMovementRule,
   StageMovementRuleChange,
+  StageMovementScope,
   StageMovementTriggerKind,
 } from '@/lib/api/stage-movement-rules';
-import { STAGE_MOVEMENT_TRIGGER_TITLES, stageMovementTriggerTitle } from '@/lib/stage-movement-triggers';
+import { STAGE_MOVEMENT_PIPELINE_TRIGGER_KINDS, STAGE_MOVEMENT_TRIGGER_TITLES, stageMovementTriggerTitle } from '@/lib/stage-movement-triggers';
 
 export type MovementGroupId = 'contact' | 'agenda' | 'silence' | 'deal';
 
@@ -48,6 +49,76 @@ export function triggersForColumn(terminal: 'won' | 'lost' | null): readonly Mov
   if (terminal === 'won') return MOVEMENT_TRIGGERS.filter((trigger) => trigger.kind === 'deal_won');
   if (terminal === 'lost') return MOVEMENT_TRIGGERS.filter((trigger) => trigger.kind === 'deal_lost');
   return MOVEMENT_TRIGGERS;
+}
+
+/** What a trigger means when the rule is of the whole pipeline, where "this column" does not exist. */
+const PIPELINE_TRIGGER_DESCRIPTIONS: Partial<Record<StageMovementTriggerKind, string>> = {
+  lead_silent: 'O lead ficou parado em uma coluna deste funil pelo prazo abaixo sem enviar mensagem.',
+  deal_won: 'O lead foi marcado como ganho em qualquer coluna deste funil.',
+  deal_lost: 'O lead foi marcado como perdido em qualquer coluna deste funil.',
+};
+
+const PIPELINE_GROUP_DESCRIPTIONS: Partial<Record<MovementGroupId, string>> = {
+  silence: 'Quando o lead fica parado em qualquer coluna sem responder',
+  deal: 'Quando um lead deste funil é marcado como ganho ou como perdido',
+};
+
+/**
+ * The triggers a whole pipeline offers: the ones that mean the same in any
+ * column. "O corretor fez contato" and "O lead respondeu" depend on where the
+ * lead is, so they stay in the columns.
+ */
+export function triggersForPipeline(): readonly MovementTrigger[] {
+  return MOVEMENT_TRIGGERS
+    .filter((trigger) => STAGE_MOVEMENT_PIPELINE_TRIGGER_KINDS.includes(trigger.kind))
+    .map((trigger) => ({ ...trigger, description: PIPELINE_TRIGGER_DESCRIPTIONS[trigger.kind] ?? trigger.description }));
+}
+
+/** The triggers of the screen in front of the manager: a column, or the whole pipeline. */
+export function triggersForOptions(options: Pick<MovementOptions, 'terminal' | 'wholePipeline'>): readonly MovementTrigger[] {
+  return options.wholePipeline ? triggersForPipeline() : triggersForColumn(options.terminal ?? null);
+}
+
+/** The groups of the screen, with the words of a pipeline when the rules are of the pipeline. */
+export function movementGroups(wholePipeline: boolean): typeof MOVEMENT_GROUPS {
+  if (!wholePipeline) return MOVEMENT_GROUPS;
+  return MOVEMENT_GROUPS.map((group) => ({ ...group, description: PIPELINE_GROUP_DESCRIPTIONS[group.id] ?? group.description }));
+}
+
+function leadCount(count: number) {
+  return count === 1 ? '1 lead' : `${count.toLocaleString('pt-BR')} leads`;
+}
+
+/**
+ * How many leads a "lead without answering" rule would start watching, and how
+ * fast it moves them. Null while the API has not said how many leads there are.
+ */
+export function silenceReach(openLeads: number | null | undefined, hourlyLimit: number | null | undefined, wholePipeline: boolean): string | null {
+  if (openLeads === null || openLeads === undefined) return null;
+  const where = wholePipeline ? 'Este funil tem' : 'Esta coluna tem';
+  const pace = hourlyLimit ? ` A regra move no máximo ${hourlyLimit.toLocaleString('pt-BR')} leads por hora.` : '';
+  if (openLeads === 0) return `${where} nenhum lead em andamento agora.${pace}`;
+  return `${where} ${leadCount(openLeads)} em andamento agora. Quem ficar sem responder pelo prazo entra na regra.${pace}`;
+}
+
+/**
+ * What to tell the manager in a column when the pipeline already has a rule
+ * turned on for the trigger: that rule answers here until the column has its own.
+ */
+export function pipelineRuleHint(
+  rule: Pick<StageMovementRule, 'is_enabled' | 'target_stage_name' | 'target_stage_id'> | undefined,
+  columnRuleOn: boolean,
+  /** The column on the screen: a rule of the pipeline never moves the leads that already are in its destination. */
+  columnId?: string,
+): string | null {
+  if (!rule?.is_enabled) return null;
+  if (columnId && rule.target_stage_id === columnId) {
+    return 'O funil manda para esta coluna os leads de outras colunas quando isso acontece. Quem já está aqui não é movido por essa regra.';
+  }
+  const does = rule.target_stage_id && rule.target_stage_name ? `: mover para ${rule.target_stage_name}` : '';
+  return columnRuleOn
+    ? `O funil também tem regra para este gatilho${does}. Nesta coluna vale a regra daqui.`
+    : `O funil tem uma regra ligada para este gatilho${does}. Ela já vale nesta coluna; se você ligar uma aqui, passa a valer a daqui.`;
 }
 
 export function movementTriggerTitle(kind: string) {
@@ -94,6 +165,8 @@ export type MovementOptions = {
   automations: readonly MovementOption[];
   /** A Won or Lost column: leads never leave it on their own. */
   terminal?: 'won' | 'lost' | null;
+  /** The rules are of the whole pipeline, not of one column. */
+  wholePipeline?: boolean;
 };
 
 /**
@@ -201,18 +274,24 @@ function ruleFields(kind: StageMovementTriggerKind, draft: MovementDraft, option
  * A saved rule that is turned off keeps its actions, so turning it on again restores them.
  */
 export function planMovementChanges(
-  stageId: string,
+  /** The column (its id) or the scope the rules belong to. */
+  owner: string | StageMovementScope,
   rules: readonly StageMovementRule[],
   drafts: MovementDrafts,
   options: MovementOptions,
 ): StageMovementRuleChange[] {
+  const scope: StageMovementScope = typeof owner === 'string' ? { kind: 'stage', stageId: owner } : owner;
+  const scoped: MovementOptions = { ...options, wholePipeline: scope.kind === 'pipeline' };
   const byKind = new Map(rules.map((rule) => [rule.trigger_kind, rule]));
   const changes: StageMovementRuleChange[] = [];
-  for (const { kind } of triggersForColumn(options.terminal ?? null)) {
+  for (const { kind } of triggersForOptions(scoped)) {
     const draft = drafts[kind];
     const rule = byKind.get(kind);
     if (!rule) {
-      if (draft.enabled) changes.push({ type: 'create', kind, input: { stage_id: stageId, trigger_kind: kind, ...ruleFields(kind, draft, options) } });
+      if (draft.enabled) {
+        const fields = { trigger_kind: kind, ...ruleFields(kind, draft, options) };
+        changes.push({ type: 'create', kind, input: scope.kind === 'stage' ? { stage_id: scope.stageId, ...fields } : { pipeline_id: scope.pipelineId, ...fields } });
+      }
       continue;
     }
     if (!draft.enabled) {

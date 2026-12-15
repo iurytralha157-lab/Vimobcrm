@@ -50,6 +50,15 @@ func signalCounts(signal signalFacts, activatedAt, enteredAt time.Time, chain *c
 		!signal.OccurredAt.Before(enteredAt.Add(-staleEventTolerance))
 }
 
+// pipelineSignalCounts is the same question for a rule of the whole pipeline.
+// Such a rule is about the lead wherever it is, so the column the lead is in
+// (and when it arrived there) does not matter: the event must be recorded
+// after the rule was turned on and must not be an old event recorded late.
+func pipelineSignalCounts(signal signalFacts, activatedAt time.Time) bool {
+	return !signal.RecordedAt.Before(activatedAt) &&
+		!signal.OccurredAt.Before(activatedAt.Add(-staleEventTolerance))
+}
+
 // signalRetryAt spaces the attempts after an infrastructure failure:
 // 1, 2, 4 and 8 minutes.
 func signalRetryAt(attempt int, now time.Time) time.Time {

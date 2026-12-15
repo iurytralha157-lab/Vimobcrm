@@ -20,7 +20,7 @@ func TestWriteErrorKeepsTheReasonOfARefusedRule(t *testing.T) {
 		{"loop", refused("Essa regra faria o lead ficar indo e voltando entre as colunas."), http.StatusUnprocessableEntity,
 			"stage_movement_rule_refused", "Essa regra faria o lead ficar indo e voltando entre as colunas."},
 		{"another rule of the trigger", ErrRuleExists, http.StatusConflict,
-			"stage_movement_rule_exists", "Esta coluna já tem uma regra para esse gatilho. Edite a regra existente."},
+			"stage_movement_rule_exists", "Já existe uma regra para esse gatilho aqui. Edite a regra existente."},
 		{"stale revision", ErrRuleChanged, http.StatusConflict,
 			"stage_movement_rule_changed", "Esta regra foi alterada por outra pessoa. Atualize a tela e revise antes de salvar."},
 		{"malformed request", invalid("stage_id is required and must be a UUID"), http.StatusBadRequest,

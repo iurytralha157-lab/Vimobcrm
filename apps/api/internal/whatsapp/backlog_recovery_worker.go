@@ -326,6 +326,7 @@ func (repo Repository) recoverBacklogEnvelope(
 	}
 	messages := extractNativeEvolutionMessages(payload)
 	messages = withoutNativeEvolutionHistorySyncControls(messages)
+	messages = withoutNativeEvolutionMediaQualityUpgrades(messages)
 	messages = withoutNativeEvolutionGroupMessages(messages)
 	if len(messages) == 0 {
 		return 0, 0, nil

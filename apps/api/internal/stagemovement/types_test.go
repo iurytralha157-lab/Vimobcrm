@@ -209,3 +209,43 @@ func TestAITriggersNeedTheReleaseOfTheOrganization(t *testing.T) {
 		t.Fatalf("could not be turned off: %v", err)
 	}
 }
+
+func TestRuleOfTheWholePipeline(t *testing.T) {
+	const pipeline = "7c1f0e52-5d0e-4a55-9a36-2f0f4f1f6a10"
+	on := boolPointer(true)
+	wait := 3 * 24 * 60
+	valid := map[string]RuleRequest{
+		"visit scheduled anywhere":  {PipelineID: pipeline, TriggerKind: TriggerAppointmentScheduled, TargetStageID: testTarget, IsEnabled: on},
+		"silence anywhere":          {PipelineID: pipeline, TriggerKind: TriggerLeadSilent, TargetStageID: testTarget, WaitMinutes: &wait, IsEnabled: on},
+		"lost anywhere, only warns": {PipelineID: pipeline, TriggerKind: TriggerDealLost, NotifyTarget: NotifyAssignee, IsEnabled: on},
+	}
+	for name, request := range valid {
+		input, err := request.Validate(true)
+		if err != nil || input.PipelineID != pipeline || input.StageID != "" {
+			t.Fatalf("%s: input %+v, error %v", name, input, err)
+		}
+	}
+	invalidRequests := map[string]RuleRequest{
+		"agent contact is per column": {PipelineID: pipeline, TriggerKind: TriggerAgentContact, TargetStageID: testTarget, IsEnabled: on},
+		"lead answer is per column":   {PipelineID: pipeline, TriggerKind: TriggerLeadMessage, TargetStageID: testTarget, IsEnabled: on},
+		"column and pipeline at once": {StageID: testStage, PipelineID: pipeline, TriggerKind: TriggerDealWon, TargetStageID: testTarget, IsEnabled: on},
+		"malformed pipeline":          {PipelineID: "funil", TriggerKind: TriggerDealWon, TargetStageID: testTarget, IsEnabled: on},
+	}
+	for name, request := range invalidRequests {
+		if _, err := request.Validate(true); !errors.Is(err, ErrInvalidInput) {
+			t.Fatalf("%s: error %v, want invalid input", name, err)
+		}
+	}
+	revision := int64(1)
+	if _, err := (RuleRequest{PipelineID: pipeline, TargetStageID: testTarget, IsEnabled: on, ExpectedRevision: &revision}).Validate(false); !errors.Is(err, ErrInvalidInput) {
+		t.Fatalf("an existing rule changed pipeline: %v", err)
+	}
+	for name, values := range map[string][2]string{"neither": {"", ""}, "both": {testStage, pipeline}} {
+		if _, err := ParseScope(values[0], values[1]); !errors.Is(err, ErrInvalidInput) {
+			t.Fatalf("scope %s: error %v", name, err)
+		}
+	}
+	if scope, err := ParseScope("", pipeline); err != nil || scope.PipelineID != pipeline || scope.StageID != "" {
+		t.Fatalf("pipeline scope = %+v, %v", scope, err)
+	}
+}

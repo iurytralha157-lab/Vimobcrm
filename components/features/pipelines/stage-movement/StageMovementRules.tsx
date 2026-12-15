@@ -6,26 +6,28 @@ import { toast } from "sonner";
 import { useSaveStageMovementRules, useStageMovementActivity, useStageMovementRules } from "@/hooks/pipelines/use-stage-movement-rules";
 import { useAutomations } from "@/hooks/use-automations";
 import { useOrganizationUsers } from "@/hooks/use-users";
-import type { StageMovementRule, StageMovementTriggerKind } from "@/lib/api/stage-movement-rules";
+import type { StageMovementRule, StageMovementScope, StageMovementTriggerKind } from "@/lib/api/stage-movement-rules";
 import { cn } from "@/lib/utils";
 
 import { StageSettingsActions } from "../stage-settings-footer";
 import {
   LOST_REASON_MAX_LENGTH,
-  MOVEMENT_GROUPS,
   NOTIFY_ASSIGNEE,
   WAIT_UNITS,
   activityLine,
   draftProblem,
   draftsFromRules,
+  movementGroups,
   movementTriggerTitle,
   needsLostReason,
+  pipelineRuleHint,
   planMovementChanges,
   ruleActivitySummary,
+  silenceReach,
   skipReasonLabel,
   targetOptionLabel,
   targetsForTrigger,
-  triggersForColumn,
+  triggersForOptions,
   type DraftProblem,
   type MovementDraft,
   type MovementGroupId,
@@ -47,7 +49,10 @@ const GROUP_ICONS: Record<MovementGroupId, ReactNode> = {
 const EMPTY_OPTIONS: readonly MovementOption[] = [];
 
 type StageMovementRulesProps = Readonly<{
-  stageId: string;
+  /** The column these rules belong to, or the whole pipeline. */
+  scope: StageMovementScope;
+  /** For a column: its pipeline, so the screen can say when a rule of the pipeline already answers here. */
+  pipelineId?: string;
   /** A Won or Lost column only reacts to its own result, and leads never leave it on their own. */
   terminal: "won" | "lost" | null;
   canView: boolean;
@@ -62,11 +67,25 @@ type StageMovementRulesProps = Readonly<{
   onEditorStateChange: (state: { isDirty: boolean; isSaving: boolean }) => void;
 }>;
 
-/** The Movimentação tab of the column settings: what happens to the leads of this column, and what the CRM does then. */
-export function StageMovementRules({ stageId, terminal, canView, canEdit, canListAutomations, automationsReleased, targets, targetsLoading, onEditorStateChange }: StageMovementRulesProps) {
+const NO_PIPELINE: StageMovementScope = { kind: "pipeline", pipelineId: "" };
+
+/**
+ * The movement rules of a column (the Movimentação tab of its settings) or of
+ * a whole pipeline: what happens to the leads, and what the CRM does then.
+ */
+export function StageMovementRules({ scope, pipelineId, terminal, canView, canEdit, canListAutomations, automationsReleased, targets, targetsLoading, onEditorStateChange }: StageMovementRulesProps) {
   const enabled = canView;
-  const rulesQuery = useStageMovementRules(stageId, { enabled });
-  const activityQuery = useStageMovementActivity(stageId, { enabled });
+  const wholePipeline = scope.kind === "pipeline";
+  const here = wholePipeline ? "deste funil" : "desta coluna";
+  const rulesQuery = useStageMovementRules(scope, { enabled });
+  const activityQuery = useStageMovementActivity(scope, { enabled });
+  // In a column, the rules of its pipeline: they answer here where the column has none.
+  const pipelineScope = useMemo<StageMovementScope>(() => (pipelineId ? { kind: "pipeline", pipelineId } : NO_PIPELINE), [pipelineId]);
+  const pipelineRulesQuery = useStageMovementRules(pipelineScope, { enabled: enabled && !wholePipeline && Boolean(pipelineId) });
+  const pipelineRuleByKind = useMemo(
+    () => new Map((wholePipeline ? [] : pipelineRulesQuery.data?.rules ?? []).map((rule) => [rule.trigger_kind, rule])),
+    [wholePipeline, pipelineRulesQuery.data],
+  );
   const usersQuery = useOrganizationUsers({ enabled });
   const automationsQuery = useAutomations(enabled && canListAutomations);
   const people = useMemo(
@@ -87,16 +106,17 @@ export function StageMovementRules({ stageId, terminal, canView, canEdit, canLis
     }
     return [...kept].map(([id, name]) => ({ id, name }));
   }, [canListAutomations, automationsQuery.data, savedRules]);
-  const options = useMemo<MovementOptions>(() => ({ targets, people, automations, terminal }), [targets, people, automations, terminal]);
-  const triggers = useMemo(() => triggersForColumn(terminal), [terminal]);
-  const save = useSaveStageMovementRules(stageId);
+  const options = useMemo<MovementOptions>(() => ({ targets, people, automations, terminal, wholePipeline }), [targets, people, automations, terminal, wholePipeline]);
+  const triggers = useMemo(() => triggersForOptions({ terminal, wholePipeline }), [terminal, wholePipeline]);
+  const reach = silenceReach(rulesQuery.data?.openLeads, rulesQuery.data?.silentHourlyLimit, wholePipeline);
+  const save = useSaveStageMovementRules(scope);
   // Only what the manager touched; everything else follows the saved rules.
   const [edits, setEdits] = useState<Partial<Record<StageMovementTriggerKind, MovementDraft>>>({});
   const [showProblems, setShowProblems] = useState(false);
 
   const ruleByKind = useMemo(() => new Map(savedRules.map((rule) => [rule.trigger_kind, rule])), [savedRules]);
   const drafts = useMemo(() => ({ ...draftsFromRules(savedRules), ...edits }), [savedRules, edits]);
-  const changes = useMemo(() => planMovementChanges(stageId, savedRules, drafts, options), [stageId, savedRules, drafts, options]);
+  const changes = useMemo(() => planMovementChanges(scope, savedRules, drafts, options), [scope, savedRules, drafts, options]);
   const isDirty = changes.length > 0;
   const isSaving = save.isPending;
 
@@ -125,7 +145,9 @@ export function StageMovementRules({ stageId, terminal, canView, canEdit, canLis
         return;
       }
       setShowProblems(false);
-      toast.success(result.saved.length === 1 ? "Regra da coluna salva." : "Regras da coluna salvas.");
+      toast.success(wholePipeline
+        ? (result.saved.length === 1 ? "Regra do funil salva." : "Regras do funil salvas.")
+        : (result.saved.length === 1 ? "Regra da coluna salva." : "Regras da coluna salvas."));
     } catch (error) {
       toast.error(error instanceof Error ? error.message : "Não foi possível salvar. Suas alterações continuam na tela.");
     }
@@ -134,7 +156,7 @@ export function StageMovementRules({ stageId, terminal, canView, canEdit, canLis
   if (!canView) {
     return (
       <>
-        <StateBlock title="Sem acesso" text="Você não tem permissão para ver as regras de movimentação desta coluna." />
+        <StateBlock title="Sem acesso" text={`Você não tem permissão para ver as regras de movimentação ${here}.`} />
         <StageSettingsActions cancelLabel="Fechar" />
       </>
     );
@@ -142,7 +164,7 @@ export function StageMovementRules({ stageId, terminal, canView, canEdit, canLis
   if (rulesQuery.isPending || targetsLoading) {
     return (
       <>
-        <StateBlock title="Carregando as regras" text="Buscando o que esta coluna faz hoje." />
+        <StateBlock title="Carregando as regras" text={wholePipeline ? "Buscando o que este funil faz hoje." : "Buscando o que esta coluna faz hoje."} />
         <StageSettingsActions cancelLabel="Fechar" />
       </>
     );
@@ -152,7 +174,7 @@ export function StageMovementRules({ stageId, terminal, canView, canEdit, canLis
       <>
         <StateBlock
           title="Não foi possível carregar"
-          text="As regras desta coluna não puderam ser lidas. Nada foi alterado."
+          text={`As regras ${here} não puderam ser lidas. Nada foi alterado.`}
           action={<button type="button" className={B_SM} onClick={() => void rulesQuery.refetch()}>Tentar de novo</button>}
         />
         <StageSettingsActions cancelLabel="Fechar" />
@@ -166,7 +188,10 @@ export function StageMovementRules({ stageId, terminal, canView, canEdit, canLis
         <div>
           <p className={ST}>Movimentação automática</p>
           <p className={SS}>
-            {terminal
+            {wholePipeline
+              ? `Vale para o lead em qualquer coluna deste funil: quando acontece o que você ligar abaixo, o CRM faz o que você escolher (${automationsReleased ? "mover, transferir, avisar ou iniciar uma automação" : "mover, transferir ou avisar"}). Se a coluna em que o lead está tiver regra própria ligada para o mesmo gatilho, vale a da coluna. O lead que já está na coluna de destino não é movido. Só conta o que acontecer depois de a regra ser ligada.`
+              : null}
+            {wholePipeline ? null : terminal
               ? `Quando um lead é marcado como ${terminal === "won" ? "ganho" : "perdido"} nesta coluna, o CRM faz o que você escolher abaixo: ${automationsReleased ? "transferir, avisar ou iniciar uma automação" : "transferir ou avisar"}. Sair desta coluna continua sendo feito por uma pessoa.`
               : `Quando acontece o que você ligar abaixo com um lead desta coluna, o CRM faz o que você escolher: ${automationsReleased ? "mover, transferir, avisar ou iniciar uma automação" : "mover, transferir ou avisar"}. Só conta o que acontecer depois de a regra ser ligada.`}
           </p>
@@ -177,7 +202,7 @@ export function StageMovementRules({ stageId, terminal, canView, canEdit, canLis
             <span className={SS}>Este ambiente não está processando as regras agora. Dá para desligar uma regra, mas não para ligar.</span>
           </div>
         ) : null}
-        {MOVEMENT_GROUPS.filter((group) => triggers.some((trigger) => trigger.group === group.id)).map((group) => (
+        {movementGroups(wholePipeline).filter((group) => triggers.some((trigger) => trigger.group === group.id)).map((group) => (
           <Section key={group.id} icon={GROUP_ICONS[group.id]} title={group.title} sub={group.description}>
             {triggers.filter((trigger) => trigger.group === group.id).map((trigger) => (
               <TriggerBlock
@@ -192,6 +217,8 @@ export function StageMovementRules({ stageId, terminal, canView, canEdit, canLis
                 disabled={!canEdit || isSaving}
                 canTurnOn={runtimeAvailable}
                 problem={showProblems ? draftProblem(trigger.kind, drafts[trigger.kind], options) : null}
+                reach={trigger.kind === "lead_silent" ? reach : null}
+                pipelineHint={pipelineRuleHint(pipelineRuleByKind.get(trigger.kind), drafts[trigger.kind].enabled, scope.kind === "stage" ? scope.stageId : undefined)}
                 onChange={(patch) => update(trigger.kind, patch)}
               />
             ))}
@@ -200,13 +227,13 @@ export function StageMovementRules({ stageId, terminal, canView, canEdit, canLis
         <Section
           icon={<Svg><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01" /></Svg>}
           title="Últimas ações"
-          sub="O que as regras desta coluna fizeram, do mais recente para o mais antigo"
+          sub={wholePipeline ? "O que as regras deste funil fizeram, do mais recente para o mais antigo" : "O que foi feito com os leads desta coluna, do mais recente para o mais antigo"}
           actions={<button type="button" className={B_SM} disabled={activityQuery.isFetching} onClick={() => void activityQuery.refetch()}>{activityQuery.isFetching ? "Atualizando…" : "Atualizar"}</button>}
         >
           {activityQuery.isError ? (
             <p className={SS} role="alert">Não foi possível carregar as últimas ações.</p>
           ) : !activityQuery.data?.length ? (
-            <p className={SS}>{activityQuery.isPending ? "Carregando…" : "Nenhuma regra desta coluna foi aplicada ainda."}</p>
+            <p className={SS}>{activityQuery.isPending ? "Carregando…" : `Nenhuma regra ${here} foi aplicada ainda.`}</p>
           ) : (
             activityQuery.data.map((entry) => (
               <div key={entry.id} className={ROW}>
@@ -247,7 +274,7 @@ function StateBlock({ title, text, action }: Readonly<{ title: string; text: str
 }
 
 function TriggerBlock({
-  trigger, draft, rule, options, optionsLoading, canListAutomations, automationsReleased, disabled, canTurnOn, problem, onChange,
+  trigger, draft, rule, options, optionsLoading, canListAutomations, automationsReleased, disabled, canTurnOn, problem, reach, pipelineHint, onChange,
 }: Readonly<{
   trigger: MovementTrigger;
   draft: MovementDraft;
@@ -261,6 +288,10 @@ function TriggerBlock({
   /** False where the rules are not being processed: a rule can only be turned off there. */
   canTurnOn: boolean;
   problem: DraftProblem | null;
+  /** For the time rule: how many leads it would watch, and how fast it moves them. */
+  reach: string | null;
+  /** In a column: the rule of the pipeline that already answers for this trigger. */
+  pipelineHint: string | null;
   onChange: (patch: Partial<MovementDraft>) => void;
 }>) {
   const targets = targetsForTrigger(trigger.kind, options);
@@ -292,10 +323,11 @@ function TriggerBlock({
         onToggle={() => onChange({ enabled: !draft.enabled })}
         trailing={unavailable ? <Badge tone="o">{unavailable}</Badge> : null}
       />
+      {pipelineHint ? <p className={SS} data-movement-pipeline-hint={trigger.kind}>{pipelineHint}</p> : null}
       {draft.enabled ? (
         <>
           {trigger.kind === "lead_silent" ? (
-            <Field label="Depois de" required error={waitProblem} help="De 5 minutos a 365 dias, contados da entrada do lead na coluna ou de quando a regra foi ligada.">
+            <Field label="Depois de" required error={waitProblem} help={`De 5 minutos a 365 dias, contados da entrada do lead na coluna ou de quando a regra foi ligada.${reach ? ` ${reach}` : ""}`}>
               {(id, errorId) => (
                 <div className="flex gap-[6px]">
                   <input id={id} className={cn(IN, "w-[88px] shrink-0")} inputMode="numeric" maxLength={6} value={draft.waitValue} disabled={disabled} placeholder="3"

@@ -1,25 +1,25 @@
 {
   "schemaVersion": 2,
-  "sourceDigestSha256": "246cd890c73b5fa5c8bccae97b175afd62e0461060ee45f730194b0153fd9656",
-  "surfaceInventoryDigestSha256": "92d51a68259a1a7a41d7e555c22fde176b96bd8f10f27238c4b34a9b87f3fe1a",
+  "sourceDigestSha256": "d0deef58055cc338cb8cc0d9ec0da75cc2a260bc52616b54b18a2ce7e6c0e26b",
+  "surfaceInventoryDigestSha256": "5054b387a423e01d3319471d5176e60ff5f67e73abc4228eb45546cd689964fd",
   "scope": {
     "excluded": "components/ui, testes, stories e arquivos fora do grafo conservador do inventário de superfícies",
-    "filesScanned": 727,
+    "filesScanned": 728,
     "note": "Achados são candidatos estáticos. Cores de dados e estados semânticos exigem revisão humana antes da troca."
   },
   "counts": {
-    "filesWithFindings": 118,
-    "findings": 792,
-    "protectedReachableFilesWithFindings": 107,
-    "protectedReachableFindings": 776,
+    "filesWithFindings": 119,
+    "findings": 794,
+    "protectedReachableFilesWithFindings": 108,
+    "protectedReachableFindings": 778,
     "bySurfaceScope": {
-      "protected-only": 653,
+      "protected-only": 655,
       "protected-and-public": 123,
       "public-only": 14,
       "infrastructure": 2
     },
     "byPriority": {
-      "P1": 484,
+      "P1": 486,
       "P2": 271,
       "P3": 37
     },
@@ -49,7 +49,7 @@
         "priority": "P1"
       },
       "hardcoded-color": {
-        "count": 420,
+        "count": 422,
         "guidance": "Usar tokens --app-* ou cores semânticas do domínio.",
         "label": "Cor hardcoded",
         "priority": "P1"
@@ -482,6 +482,14 @@
       }
     },
     {
+      "file": "components/features/pipelines/PipelineMovementSettings.tsx",
+      "count": 2,
+      "score": 8,
+      "rules": {
+        "hardcoded-color": 2
+      }
+    },
+    {
       "file": "components/features/properties/property-form/PropertyFormFields.tsx",
       "count": 2,
       "score": 8,
@@ -519,15 +527,6 @@
       "score": 8,
       "rules": {
         "hardcoded-color": 2
-      }
-    },
-    {
-      "file": "components/features/leads/SdrDistributionButton.tsx",
-      "count": 5,
-      "score": 7,
-      "rules": {
-        "medium-shadow": 2,
-        "uppercase-tracking": 3
       }
     }
   ],
@@ -925,6 +924,14 @@
       }
     },
     {
+      "file": "components/features/pipelines/PipelineMovementSettings.tsx",
+      "count": 2,
+      "score": 8,
+      "rules": {
+        "hardcoded-color": 2
+      }
+    },
+    {
       "file": "components/features/properties/property-form/PropertyFormFields.tsx",
       "count": 2,
       "score": 8,
@@ -968,14 +975,6 @@
     },
     {
       "file": "components/features/dashboard/DashboardScreen.tsx",
-      "count": 2,
-      "score": 6,
-      "rules": {
-        "oversized-radius": 2
-      }
-    },
-    {
-      "file": "components/features/integrations/marketing-connections/MarketingConnectionsScreen.tsx",
       "count": 2,
       "score": 6,
       "rules": {
@@ -2543,7 +2542,7 @@
     },
     {
       "file": "components/features/leads/LeadCard.tsx",
-      "line": 477,
+      "line": 481,
       "match": "#25D366",
       "priority": "P1",
       "rule": "hardcoded-color",
@@ -2830,6 +2829,24 @@
       "weight": 4
     },
     {
+      "file": "components/features/pipelines/PipelineMovementSettings.tsx",
+      "line": 92,
+      "match": "bg-[rgba(255,69,41,.5)]",
+      "priority": "P1",
+      "rule": "hardcoded-color",
+      "surfaceScope": "protected-only",
+      "weight": 4
+    },
+    {
+      "file": "components/features/pipelines/PipelineMovementSettings.tsx",
+      "line": 97,
+      "match": "#666",
+      "priority": "P1",
+      "rule": "hardcoded-color",
+      "surfaceScope": "protected-only",
+      "weight": 4
+    },
+    {
       "file": "components/features/pipelines/stage-inactivity-alert.tsx",
       "line": 153,
       "match": "bg-white",
@@ -2894,7 +2911,7 @@
     },
     {
       "file": "components/features/pipelines/stage-movement/StageMovementRules.tsx",
-      "line": 175,
+      "line": 200,
       "match": "#f4f5f6",
       "priority": "P1",
       "rule": "hardcoded-color",
@@ -2903,7 +2920,7 @@
     },
     {
       "file": "components/features/pipelines/stage-movement/StageMovementRules.tsx",
-      "line": 175,
+      "line": 200,
       "match": "bg-white",
       "priority": "P2",
       "rule": "hardcoded-surface",
@@ -2912,7 +2929,7 @@
     },
     {
       "file": "components/features/pipelines/stage-movement/StageMovementRules.tsx",
-      "line": 238,
+      "line": 265,
       "match": "#f4f5f6",
       "priority": "P1",
       "rule": "hardcoded-color",
@@ -2921,7 +2938,7 @@
     },
     {
       "file": "components/features/pipelines/stage-movement/StageMovementRules.tsx",
-      "line": 238,
+      "line": 265,
       "match": "bg-white",
       "priority": "P2",
       "rule": "hardcoded-surface",
@@ -2930,7 +2947,7 @@
     },
     {
       "file": "components/features/pipelines/stage-movement/StageMovementRules.tsx",
-      "line": 239,
+      "line": 266,
       "match": "bg-[rgba(255,69,41,.5)]",
       "priority": "P1",
       "rule": "hardcoded-color",
@@ -2939,7 +2956,7 @@
     },
     {
       "file": "components/features/pipelines/stage-movement/StageMovementRules.tsx",
-      "line": 346,
+      "line": 378,
       "match": "#d6331a",
       "priority": "P1",
       "rule": "hardcoded-color",
@@ -3254,7 +3271,7 @@
     },
     {
       "file": "components/features/pipelines/StageSettingsDialog.tsx",
-      "line": 266,
+      "line": 269,
       "match": "#f4f5f6",
       "priority": "P1",
       "rule": "hardcoded-color",
@@ -3263,7 +3280,7 @@
     },
     {
       "file": "components/features/pipelines/StageSettingsDialog.tsx",
-      "line": 266,
+      "line": 269,
       "match": "bg-white",
       "priority": "P2",
       "rule": "hardcoded-surface",
@@ -3272,7 +3289,7 @@
     },
     {
       "file": "components/features/pipelines/StageSettingsDialog.tsx",
-      "line": 268,
+      "line": 271,
       "match": "bg-[rgba(255,69,41,.5)]",
       "priority": "P1",
       "rule": "hardcoded-color",
@@ -3281,7 +3298,7 @@
     },
     {
       "file": "components/features/pipelines/StageSettingsDialog.tsx",
-      "line": 278,
+      "line": 281,
       "match": "#5c5c5c",
       "priority": "P1",
       "rule": "hardcoded-color",
@@ -3290,7 +3307,7 @@
     },
     {
       "file": "components/features/pipelines/StageSettingsDialog.tsx",
-      "line": 285,
+      "line": 288,
       "match": "bg-white",
       "priority": "P2",
       "rule": "hardcoded-surface",
@@ -3299,7 +3316,7 @@
     },
     {
       "file": "components/features/pipelines/StageSettingsDialog.tsx",
-      "line": 285,
+      "line": 288,
       "match": "bg-white",
       "priority": "P2",
       "rule": "hardcoded-surface",
@@ -3308,7 +3325,7 @@
     },
     {
       "file": "components/features/pipelines/StageSettingsDialog.tsx",
-      "line": 290,
+      "line": 293,
       "match": "#5c5c5c",
       "priority": "P1",
       "rule": "hardcoded-color",
@@ -3317,7 +3334,7 @@
     },
     {
       "file": "components/features/pipelines/StageSettingsDialog.tsx",
-      "line": 294,
+      "line": 297,
       "match": "bg-white",
       "priority": "P2",
       "rule": "hardcoded-surface",
@@ -3326,25 +3343,7 @@
     },
     {
       "file": "components/features/pipelines/StageSettingsDialog.tsx",
-      "line": 294,
-      "match": "bg-white",
-      "priority": "P2",
-      "rule": "hardcoded-surface",
-      "surfaceScope": "protected-only",
-      "weight": 2
-    },
-    {
-      "file": "components/features/pipelines/StageSettingsDialog.tsx",
-      "line": 307,
-      "match": "#f4f5f6",
-      "priority": "P1",
-      "rule": "hardcoded-color",
-      "surfaceScope": "protected-only",
-      "weight": 4
-    },
-    {
-      "file": "components/features/pipelines/StageSettingsDialog.tsx",
-      "line": 307,
+      "line": 297,
       "match": "bg-white",
       "priority": "P2",
       "rule": "hardcoded-surface",
@@ -3354,6 +3353,24 @@
     {
       "file": "components/features/pipelines/StageSettingsDialog.tsx",
       "line": 310,
+      "match": "#f4f5f6",
+      "priority": "P1",
+      "rule": "hardcoded-color",
+      "surfaceScope": "protected-only",
+      "weight": 4
+    },
+    {
+      "file": "components/features/pipelines/StageSettingsDialog.tsx",
+      "line": 310,
+      "match": "bg-white",
+      "priority": "P2",
+      "rule": "hardcoded-surface",
+      "surfaceScope": "protected-only",
+      "weight": 2
+    },
+    {
+      "file": "components/features/pipelines/StageSettingsDialog.tsx",
+      "line": 313,
       "match": "bg-[rgba(255,69,41,.5)]",
       "priority": "P1",
       "rule": "hardcoded-color",
@@ -3362,7 +3379,7 @@
     },
     {
       "file": "components/features/pipelines/StageSettingsDialog.tsx",
-      "line": 328,
+      "line": 331,
       "match": "bg-white",
       "priority": "P2",
       "rule": "hardcoded-surface",
@@ -3371,7 +3388,7 @@
     },
     {
       "file": "components/features/pipelines/StageSettingsDialog.tsx",
-      "line": 328,
+      "line": 331,
       "match": "bg-white",
       "priority": "P2",
       "rule": "hardcoded-surface",
@@ -3380,7 +3397,7 @@
     },
     {
       "file": "components/features/pipelines/StageSettingsDialog.tsx",
-      "line": 337,
+      "line": 340,
       "match": "#ff4529",
       "priority": "P1",
       "rule": "hardcoded-color",
@@ -3389,7 +3406,7 @@
     },
     {
       "file": "components/features/pipelines/StageSettingsDialog.tsx",
-      "line": 337,
+      "line": 340,
       "match": "bg-white",
       "priority": "P2",
       "rule": "hardcoded-surface",
@@ -3398,7 +3415,7 @@
     },
     {
       "file": "components/features/pipelines/StageSettingsDialog.tsx",
-      "line": 368,
+      "line": 371,
       "match": "bg-white",
       "priority": "P2",
       "rule": "hardcoded-surface",
@@ -3407,7 +3424,7 @@
     },
     {
       "file": "components/features/pipelines/StageSettingsDialog.tsx",
-      "line": 368,
+      "line": 371,
       "match": "bg-white",
       "priority": "P2",
       "rule": "hardcoded-surface",
@@ -3416,7 +3433,7 @@
     },
     {
       "file": "components/features/pipelines/StageSettingsDialog.tsx",
-      "line": 369,
+      "line": 372,
       "match": "bg-[rgba(255,69,41,.5)]",
       "priority": "P1",
       "rule": "hardcoded-color",
@@ -3425,7 +3442,7 @@
     },
     {
       "file": "components/features/pipelines/StageSettingsDialog.tsx",
-      "line": 382,
+      "line": 385,
       "match": "#f4f5f6",
       "priority": "P1",
       "rule": "hardcoded-color",
@@ -3434,7 +3451,7 @@
     },
     {
       "file": "components/features/pipelines/StageSettingsDialog.tsx",
-      "line": 382,
+      "line": 385,
       "match": "bg-white",
       "priority": "P2",
       "rule": "hardcoded-surface",
@@ -3443,7 +3460,7 @@
     },
     {
       "file": "components/features/pipelines/StageSettingsDialog.tsx",
-      "line": 384,
+      "line": 387,
       "match": "bg-[rgba(255,69,41,.5)]",
       "priority": "P1",
       "rule": "hardcoded-color",
@@ -3452,7 +3469,7 @@
     },
     {
       "file": "components/features/pipelines/StageSettingsDialog.tsx",
-      "line": 392,
+      "line": 395,
       "match": "bg-white",
       "priority": "P2",
       "rule": "hardcoded-surface",
@@ -3461,7 +3478,7 @@
     },
     {
       "file": "components/features/pipelines/StageSettingsDialog.tsx",
-      "line": 392,
+      "line": 395,
       "match": "bg-white/70",
       "priority": "P2",
       "rule": "hardcoded-surface",
@@ -3470,7 +3487,7 @@
     },
     {
       "file": "components/features/pipelines/StageSettingsDialog.tsx",
-      "line": 392,
+      "line": 395,
       "match": "bg-white",
       "priority": "P2",
       "rule": "hardcoded-surface",
@@ -3479,7 +3496,7 @@
     },
     {
       "file": "components/features/pipelines/StageSettingsDialog.tsx",
-      "line": 392,
+      "line": 395,
       "match": "bg-white",
       "priority": "P2",
       "rule": "hardcoded-surface",
@@ -3488,7 +3505,7 @@
     },
     {
       "file": "components/features/pipelines/StageSettingsDialog.tsx",
-      "line": 436,
+      "line": 440,
       "match": "#f4f5f6",
       "priority": "P1",
       "rule": "hardcoded-color",
@@ -3497,7 +3514,7 @@
     },
     {
       "file": "components/features/pipelines/StageSettingsDialog.tsx",
-      "line": 436,
+      "line": 440,
       "match": "bg-white",
       "priority": "P2",
       "rule": "hardcoded-surface",
@@ -3506,7 +3523,7 @@
     },
     {
       "file": "components/features/pipelines/StageSettingsDialog.tsx",
-      "line": 437,
+      "line": 441,
       "match": "bg-[rgba(255,69,41,.5)]",
       "priority": "P1",
       "rule": "hardcoded-color",
@@ -3515,7 +3532,7 @@
     },
     {
       "file": "components/features/pipelines/StageSettingsDialog.tsx",
-      "line": 446,
+      "line": 450,
       "match": "#f4f5f6",
       "priority": "P1",
       "rule": "hardcoded-color",
@@ -3524,7 +3541,7 @@
     },
     {
       "file": "components/features/pipelines/StageSettingsDialog.tsx",
-      "line": 446,
+      "line": 450,
       "match": "bg-white",
       "priority": "P2",
       "rule": "hardcoded-surface",
@@ -3533,7 +3550,7 @@
     },
     {
       "file": "components/features/pipelines/StageSettingsDialog.tsx",
-      "line": 448,
+      "line": 452,
       "match": "bg-[rgba(255,69,41,.5)]",
       "priority": "P1",
       "rule": "hardcoded-color",
@@ -3542,7 +3559,7 @@
     },
     {
       "file": "components/features/pipelines/StageSettingsDialog.tsx",
-      "line": 475,
+      "line": 479,
       "match": "#f4f5f6",
       "priority": "P1",
       "rule": "hardcoded-color",
@@ -3551,7 +3568,7 @@
     },
     {
       "file": "components/features/pipelines/StageSettingsDialog.tsx",
-      "line": 475,
+      "line": 479,
       "match": "bg-white",
       "priority": "P2",
       "rule": "hardcoded-surface",
@@ -3560,7 +3577,7 @@
     },
     {
       "file": "components/features/pipelines/StageSettingsDialog.tsx",
-      "line": 477,
+      "line": 481,
       "match": "bg-[rgba(255,69,41,.5)]",
       "priority": "P1",
       "rule": "hardcoded-color",

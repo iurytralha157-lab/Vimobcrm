@@ -24,7 +24,9 @@ const idSchema = z.string().uuid()
 const ruleSchema = z.object({
   id: idSchema,
   organization_id: idSchema,
-  stage_id: idSchema,
+  // A rule belongs to a column (stage_id) or to a whole pipeline (pipeline_id).
+  stage_id: idSchema.nullable(),
+  pipeline_id: idSchema.nullable().default(null),
   trigger_kind: triggerKindSchema,
   // What the rule does. Every action is optional; a rule has at least one.
   target_stage_id: idSchema.nullable(),
@@ -52,7 +54,14 @@ const ruleSchema = z.object({
   updated_at: z.string(),
 })
 
-const rulesResponseSchema = z.object({ data: z.array(ruleSchema), runtime_available: z.boolean() })
+const rulesResponseSchema = z.object({
+  data: z.array(ruleSchema),
+  runtime_available: z.boolean(),
+  // Leads in progress in the column or in the pipeline, and how many leads one
+  // "lead without answering" rule moves per hour.
+  open_leads: z.number().int().min(0).nullable().default(null),
+  silent_hourly_limit: z.number().int().min(1).nullable().default(null),
+})
 const ruleResponseSchema = z.object({ data: ruleSchema, runtime_available: z.boolean() })
 
 const activityEntrySchema = z.object({
@@ -89,7 +98,10 @@ const ruleFields = {
   lost_reason: z.string().trim().max(300).nullable(),
   is_enabled: z.boolean(),
 }
-const createInputSchema = z.object({ ...ruleFields, stage_id: idSchema, trigger_kind: triggerKindSchema }).strict()
+const createInputSchema = z.union([
+  z.object({ ...ruleFields, stage_id: idSchema, trigger_kind: triggerKindSchema }).strict(),
+  z.object({ ...ruleFields, pipeline_id: idSchema, trigger_kind: triggerKindSchema }).strict(),
+])
 const updateInputSchema = z.object({ ...ruleFields, expected_revision: z.number().int().min(1) }).strict()
 
 export type StageMovementTriggerKind = z.infer<typeof triggerKindSchema>
@@ -98,19 +110,39 @@ export type StageMovementRule = z.infer<typeof ruleSchema>
 export type StageMovementActivityEntry = z.infer<typeof activityEntrySchema>
 export type StageMovementRuleCreateInput = z.infer<typeof createInputSchema>
 export type StageMovementRuleUpdateInput = z.infer<typeof updateInputSchema>
-export type StageMovementRuleList = { rules: StageMovementRule[]; runtimeAvailable: boolean }
+export type StageMovementRuleList = {
+  rules: StageMovementRule[]
+  runtimeAvailable: boolean
+  /** Leads in progress in the column or in the pipeline; null when the API did not say. */
+  openLeads: number | null
+  silentHourlyLimit: number | null
+}
+/** What a set of rules belongs to: one column, or one whole pipeline. */
+export type StageMovementScope =
+  | { kind: 'stage'; stageId: string }
+  | { kind: 'pipeline'; pipelineId: string }
+
+export function stageMovementScopeKey(scope: StageMovementScope): string {
+  return scope.kind === 'stage' ? `stage:${scope.stageId}` : `pipeline:${scope.pipelineId}`
+}
+
+function scopeQuery(scope: StageMovementScope) {
+  return scope.kind === 'stage'
+    ? { stageId: idSchema.parse(scope.stageId) }
+    : { pipelineId: idSchema.parse(scope.pipelineId) }
+}
 /** One request of a save: create the rule of a trigger, or update the saved one. */
 export type StageMovementRuleChange =
   | { type: 'create'; kind: StageMovementTriggerKind; input: StageMovementRuleCreateInput }
   | { type: 'update'; kind: StageMovementTriggerKind; ruleId: string; input: StageMovementRuleUpdateInput }
 
-/** The movement rules of one column, plus whether this environment evaluates them. */
-export async function listStageMovementRules(organizationId: string, stageId: string, signal?: AbortSignal): Promise<StageMovementRuleList> {
+/** The movement rules of one column or of one pipeline, plus whether this environment evaluates them. */
+export async function listStageMovementRules(organizationId: string, scope: StageMovementScope, signal?: AbortSignal): Promise<StageMovementRuleList> {
   const response = await vimobAPIRequest<unknown>('/v1/stage-movement-rules', {
-    organizationId, signal, query: { stageId: idSchema.parse(stageId) },
+    organizationId, signal, query: scopeQuery(scope),
   })
   const parsed = rulesResponseSchema.parse(response)
-  return { rules: parsed.data, runtimeAvailable: parsed.runtime_available }
+  return { rules: parsed.data, runtimeAvailable: parsed.runtime_available, openLeads: parsed.open_leads, silentHourlyLimit: parsed.silent_hourly_limit }
 }
 
 export async function createStageMovementRule(organizationId: string, input: StageMovementRuleCreateInput, intent?: VimobAPIRequestIntent): Promise<StageMovementRule> {
@@ -127,10 +159,10 @@ export async function updateStageMovementRule(organizationId: string, ruleId: st
   return ruleResponseSchema.parse(response).data
 }
 
-/** The latest automatic decisions about leads of one column: moved, or not and why. */
-export async function listStageMovementActivity(organizationId: string, stageId: string, signal?: AbortSignal): Promise<StageMovementActivityEntry[]> {
+/** The latest automatic decisions about leads of one column, or made by the rules of one pipeline. */
+export async function listStageMovementActivity(organizationId: string, scope: StageMovementScope, signal?: AbortSignal): Promise<StageMovementActivityEntry[]> {
   const response = await vimobAPIRequest<unknown>('/v1/stage-movement-rules/activity', {
-    organizationId, signal, query: { stageId: idSchema.parse(stageId), limit: 20 },
+    organizationId, signal, query: { ...scopeQuery(scope), limit: 20 },
   })
   return activityResponseSchema.parse(response).data
 }

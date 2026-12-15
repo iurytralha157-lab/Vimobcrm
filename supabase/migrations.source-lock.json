@@ -1254,6 +1254,10 @@
     {
       "file": "20261215010000_stage_movement_rules.sql",
       "sha256": "33e6ff04a390306fe7a4013f3ebf9acfb89566f3f83f5907fe09bd65d72bbd53"
+    },
+    {
+      "file": "20261215140000_stage_movement_pipeline_rules.sql",
+      "sha256": "9723f40fa17dc34efc8c58cc730628d803423e540138a40c075b1030693aa480"
     }
   ]
 }

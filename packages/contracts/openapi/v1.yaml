@@ -7932,25 +7932,37 @@ paths:
                 $ref: "#/components/schemas/APIErrorEnvelope"
   /v1/stage-movement-rules:
     get:
-      summary: List the movement rules of a column
+      summary: List the movement rules of a column or of a whole pipeline
       description: >-
         Requires pipeline.manage, automations.manage or automations.view in the
         selected organization; no module is required. A movement rule
         moves the leads of one column to another column when something happens
         with them (the agent makes contact, the lead answers, a visit is
-        scheduled, the lead stays silent). runtime_available is false when this
-        environment does not evaluate rules; enabled rules do nothing there.
+        scheduled, the lead stays silent). Send stageId for the rules of a
+        column or pipelineId for the rules of the whole pipeline, exactly one
+        of the two. A rule of the pipeline answers for every column that has no
+        enabled rule of its own for that trigger. runtime_available is false
+        when this environment does not evaluate rules; enabled rules do nothing
+        there. open_leads counts the leads in progress of that column or
+        pipeline, and silent_hourly_limit is how many leads one lead_silent
+        rule moves per hour.
       parameters:
         - $ref: "#/components/parameters/OrganizationIdHeader"
         - name: stageId
           in: query
-          required: true
+          required: false
+          schema:
+            type: string
+            format: uuid
+        - name: pipelineId
+          in: query
+          required: false
           schema:
             type: string
             format: uuid
       responses:
         "200":
-          description: Rules of the column, in the order of the trigger catalog.
+          description: Rules of the column or of the pipeline, in the order of the trigger catalog.
           content:
             application/json:
               schema:
@@ -7960,11 +7972,17 @@ paths:
         "403":
           $ref: "#/components/responses/APIError"
     post:
-      summary: Create a movement rule in a column
+      summary: Create a movement rule in a column or in a whole pipeline
       description: >-
         Requires pipeline.manage or automations.manage in the selected
         organization; no module is required. Only starting an
-        automation needs the automations module. A column has
+        automation needs the automations module. Send stage_id for a rule of a
+        column or pipeline_id for a rule of the whole pipeline, exactly one of
+        the two. A pipeline accepts the agenda, lead_silent, deal_won and
+        deal_lost triggers; agent_contact and lead_message exist per column
+        only. A rule of the pipeline never moves a lead that already is in the
+        destination column (its other actions still apply, except for
+        lead_silent). A column, and a pipeline, has
         at most one rule per trigger (stage_movement_rule_exists, 409). A rule
         does at least one thing - move the lead, hand it to a person, warn
         someone or start an automation. For a lead in progress the destination
@@ -8014,18 +8032,26 @@ paths:
           $ref: "#/components/responses/APIError"
   /v1/stage-movement-rules/activity:
     get:
-      summary: List the latest automatic movement decisions of a column
+      summary: List the latest automatic movement decisions of a column or of a pipeline
       description: >-
         Requires pipeline.manage, automations.manage or automations.view in the
-        selected organization; no module is required. Each entry is
-        one decision about a lead that was in the column: moved, or skipped
+        selected organization; no module is required. With stageId, each entry
+        is one decision about a lead that was in the column, whatever rule made
+        it; with pipelineId, the decisions of the rules of the pipeline itself.
+        Send exactly one of the two. Each entry says moved, or skipped
         with the reason. lead_name is empty for callers who cannot view every
         lead of the organization.
       parameters:
         - $ref: "#/components/parameters/OrganizationIdHeader"
         - name: stageId
           in: query
-          required: true
+          required: false
+          schema:
+            type: string
+            format: uuid
+        - name: pipelineId
+          in: query
+          required: false
           schema:
             type: string
             format: uuid
@@ -10726,6 +10752,7 @@ components:
         - id
         - organization_id
         - stage_id
+        - pipeline_id
         - trigger_kind
         - target_stage_id
         - target_stage_name
@@ -10758,8 +10785,13 @@ components:
           type: string
           format: uuid
         stage_id:
-          type: string
+          type: [string, "null"]
           format: uuid
+          description: Column the rule belongs to; null for a rule of the whole pipeline.
+        pipeline_id:
+          type: [string, "null"]
+          format: uuid
+          description: Pipeline the rule belongs to; null for a rule of a column.
         trigger_kind:
           $ref: "#/components/schemas/StageMovementTriggerKind"
         target_stage_id:
@@ -10841,7 +10873,7 @@ components:
           type: boolean
     StageMovementRulesEnvelope:
       type: object
-      required: [data, runtime_available]
+      required: [data, runtime_available, open_leads, silent_hourly_limit]
       properties:
         data:
           type: array
@@ -10849,14 +10881,28 @@ components:
             $ref: "#/components/schemas/StageMovementRule"
         runtime_available:
           type: boolean
+        open_leads:
+          type: integer
+          minimum: 0
+          description: Leads in progress in the column or in the pipeline right now.
+        silent_hourly_limit:
+          type: integer
+          minimum: 1
+          description: How many leads one lead_silent rule moves per hour.
     CreateStageMovementRuleRequest:
       type: object
       additionalProperties: false
-      required: [stage_id, trigger_kind, is_enabled]
+      required: [trigger_kind, is_enabled]
+      description: Exactly one of stage_id and pipeline_id is required.
       properties:
         stage_id:
           type: string
           format: uuid
+          description: Column the rule belongs to.
+        pipeline_id:
+          type: string
+          format: uuid
+          description: Pipeline the rule belongs to, for a rule that answers for every column.
         trigger_kind:
           $ref: "#/components/schemas/StageMovementTriggerKind"
         target_stage_id:

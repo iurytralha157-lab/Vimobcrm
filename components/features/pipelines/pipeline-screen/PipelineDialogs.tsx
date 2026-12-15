@@ -51,6 +51,13 @@ const PipelineAttentionSettings = dynamic(
     ),
   { loading: () => null },
 );
+const PipelineMovementSettings = dynamic(
+  () =>
+    import('@/components/features/pipelines/PipelineMovementSettings').then(
+      (module) => module.PipelineMovementSettings,
+    ),
+  { loading: () => null },
+);
 const StagesEditorDialog = dynamic(
   () =>
     import('@/components/features/pipelines/StagesEditorDialog').then(
@@ -118,6 +125,8 @@ type PipelineDialogsProps = {
   normalizedNewStageColor: string;
   createStagePending: boolean;
   attentionSettingsOpen: boolean;
+  movementSettingsOpen: boolean;
+  onMovementSettingsOpenChange: (open: boolean) => void;
   stagesEditorOpen: boolean;
   archivedStages?: Stage[];
   currentPipelineName: string;
@@ -175,6 +184,8 @@ export function PipelineDialogs({
   normalizedNewStageColor,
   createStagePending,
   attentionSettingsOpen,
+  movementSettingsOpen,
+  onMovementSettingsOpenChange,
   stagesEditorOpen,
   archivedStages = [],
   currentPipelineName,
@@ -416,6 +427,15 @@ export function PipelineDialogs({
         <PipelineAttentionSettings
           open={attentionSettingsOpen}
           onOpenChange={onAttentionSettingsOpenChange}
+          pipelineId={selectedPipelineId}
+          pipelineName={currentPipelineName}
+        />
+      )}
+
+      {selectedPipelineId && movementSettingsOpen && (
+        <PipelineMovementSettings
+          open={movementSettingsOpen}
+          onOpenChange={onMovementSettingsOpenChange}
           pipelineId={selectedPipelineId}
           pipelineName={currentPipelineName}
         />

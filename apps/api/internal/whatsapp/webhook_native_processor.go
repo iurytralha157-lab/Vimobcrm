@@ -778,6 +778,49 @@ func withoutNativeEvolutionHistorySyncControls(messages []nativeEvolutionMessage
 	return filtered
 }
 
+// nativeEvolutionMessageIsMediaQualityUpgrade reports the second copy WhatsApp
+// sends of a photo or video (the HD version, a few seconds after the standard
+// one): an "associated child" of a message that already arrived on its own.
+// WhatsApp shows the two as one bubble. Stored as a message of its own, the
+// child became a second bubble whose media the ordinary download cannot reach
+// ("Mídia não disponível" next to the media that did arrive).
+func nativeEvolutionMessageIsMediaQualityUpgrade(message nativeEvolutionMessage) bool {
+	messageNode := nativeFirstMap(message.Raw, "message", "Message")
+	if len(messageNode) == 0 {
+		messageNode = message.Raw
+	}
+	child := nativeFirstMap(messageNode,
+		"associatedChildMessage.message", "associatedChildMessage.Message",
+		"AssociatedChildMessage.message", "AssociatedChildMessage.Message",
+	)
+	if len(child) == 0 {
+		return false
+	}
+	if len(nativeFirstMap(child, "imageMessage", "ImageMessage", "videoMessage", "VideoMessage")) == 0 {
+		return false
+	}
+	association := nativeFirstMap(messageNode,
+		"messageContextInfo.messageAssociation", "messageContextInfo.MessageAssociation",
+		"MessageContextInfo.messageAssociation", "MessageContextInfo.MessageAssociation",
+	)
+	parentID := strings.TrimSpace(firstString(association,
+		"parentMessageKey.ID", "parentMessageKey.id", "ParentMessageKey.ID", "ParentMessageKey.id",
+	))
+	// Only a child that names another message as its parent is a second copy.
+	return parentID != "" && parentID != strings.TrimSpace(message.ProviderMessageID)
+}
+
+func withoutNativeEvolutionMediaQualityUpgrades(messages []nativeEvolutionMessage) []nativeEvolutionMessage {
+	filtered := make([]nativeEvolutionMessage, 0, len(messages))
+	for _, message := range messages {
+		if nativeEvolutionMessageIsMediaQualityUpgrade(message) {
+			continue
+		}
+		filtered = append(filtered, message)
+	}
+	return filtered
+}
+
 func withoutNativeEvolutionGroupMessages(messages []nativeEvolutionMessage) []nativeEvolutionMessage {
 	filtered := make([]nativeEvolutionMessage, 0, len(messages))
 	for _, message := range messages {
@@ -914,6 +957,7 @@ func (repo Repository) processEvolutionWebhookNative(ctx context.Context, item p
 		}
 		messages = withoutNativeEvolutionEncryptedEditControls(messages)
 		messages = withoutNativeEvolutionHistorySyncControls(messages)
+		messages = withoutNativeEvolutionMediaQualityUpgrades(messages)
 		messages = withoutNativeEvolutionGroupMessages(messages)
 		messages = withoutNativeEvolutionPNConflicts(messages)
 		messages = withoutNativeWebhookQuarantinedMessages(payload, messages)

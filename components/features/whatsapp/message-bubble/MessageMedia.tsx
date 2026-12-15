@@ -39,6 +39,7 @@ import { MessageAudioPlayer } from "./MessageAudioPlayer";
 import {
   formatMessageFileSize,
   formatMessageTime,
+  mediaFailureDetail,
   normalizeMessageMediaMimeType,
 } from "./model";
 import { MessageStatus } from "./MessageStatus";
@@ -345,13 +346,19 @@ export function MessageMedia({
       return renderMediaPolicyPlaceholder();
     }
 
+    // In a sent message the bubble is orange with white text: the block follows
+    // the bubble instead of painting red on orange.
+    const failureDetail = mediaFailureDetail(mediaError);
     return (
-      <div className="flex min-w-[min(180px,100%)] max-w-full flex-col items-center gap-2 rounded-[6px] bg-destructive/10 p-4 sm:min-w-[180px]">
-        <AlertCircle className="h-6 w-6 text-destructive" aria-hidden="true" />
-        <span className="text-[12px] font-light text-muted-foreground">Mídia não disponível</span>
-        {mediaError && (
-          <span className="text-xs text-muted-foreground/70 text-center max-w-[180px] truncate">
-            {mediaError}
+      <div className={cn(
+        "flex min-w-[min(180px,100%)] max-w-full flex-col items-center gap-2 rounded-[6px] p-4 sm:min-w-[180px]",
+        fromMe ? "bg-primary-foreground/10" : "bg-destructive/10",
+      )}>
+        <AlertCircle className={cn("h-6 w-6", fromMe ? "opacity-90" : "text-destructive")} aria-hidden="true" />
+        <span className={cn("text-[12px] font-light", fromMe ? "opacity-90" : "text-muted-foreground")}>Mídia não disponível</span>
+        {failureDetail && (
+          <span className={cn("max-w-[180px] text-center text-[10px] font-light", fromMe ? "opacity-70" : "text-muted-foreground/70")}>
+            {failureDetail}
           </span>
         )}
         {(onRefreshMedia || onRetryMedia) && (

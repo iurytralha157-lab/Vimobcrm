@@ -30,6 +30,7 @@ import { AutomationForm } from '@/components/features/automations/AutomationForm
 import { AutomationsList } from '@/components/features/automations/AutomationsList';
 import { StageOperationalRules } from '@/components/features/cadences';
 import { StageSettingsActions, StageSettingsFooterProvider } from './stage-settings-footer';
+import type { StageMovementScope } from '@/lib/api/stage-movement-rules';
 import { StageMovementRules } from './stage-movement/StageMovementRules';
 import { useStageInactivityAlertEditor } from './stage-inactivity-alert';
 import { StageAutomation } from '@/hooks/use-stage-automations';
@@ -117,6 +118,8 @@ export function StageSettingsDialog({
   const handleRulesState = useCallback((state: { isDirty: boolean; isSaving: boolean }) => setRulesState(state), []);
   // The active columns of this pipeline. Each trigger of the Movimentação tab picks the ones it may use:
   // a lead in progress never goes to Won, and a won or lost lead keeps its result.
+  const movementStageId = stage?.id ?? '';
+  const movementScope = useMemo<StageMovementScope>(() => ({ kind: 'stage', stageId: movementStageId }), [movementStageId]);
   const movementTargets = useMemo(() => (pipelineStages ?? [])
     .filter((item) => item.id !== stage?.id && item.is_active !== false)
     .sort((a, b) => (a.position ?? 0) - (b.position ?? 0))
@@ -417,7 +420,8 @@ export function StageSettingsDialog({
           <TabsContent value="movement" className="mt-0">
             <StageMovementRules
               key={stage.id}
-              stageId={stage.id}
+              scope={movementScope}
+              pipelineId={stage.pipeline_id}
               terminal={stage.is_won ? 'won' : stage.is_lost ? 'lost' : null}
               canView={canViewMovement}
               canEdit={canEditMovement}

@@ -7,7 +7,7 @@
     "overlayDefinition": "cada raiz Dialog/AlertDialog/Sheet/DropdownMenu/Popover importada da primitiva UI, fora de components/ui",
     "routeDefinition": "cada app/**/page.tsx; grupos (x) e slots @x nao compoem a URL"
   },
-  "sourceDigestSha256": "92d51a68259a1a7a41d7e555c22fde176b96bd8f10f27238c4b34a9b87f3fe1a",
+  "sourceDigestSha256": "5054b387a423e01d3319471d5176e60ff5f67e73abc4228eb45546cd689964fd",
   "stableIdIndex": {
     "schemaVersion": 1,
     "algorithm": "sha256/80-bit",
@@ -2375,10 +2375,10 @@
           "kind": "dialog"
         },
         {
-          "id": "overlay:7e81054efa8f7d072a88",
+          "id": "overlay:1547df254d982a5c37c0",
           "column": 7,
           "file": "components/features/pipelines/pipeline-screen/PipelineDialogs.tsx",
-          "line": 263,
+          "line": 274,
           "owner": "PipelineDialogs",
           "routes": [
             "/crm/pipelines"
@@ -2386,10 +2386,10 @@
           "kind": "dialog"
         },
         {
-          "id": "overlay:9b51671d6faffe4e374b",
+          "id": "overlay:efa5d1c36833f4d2968d",
           "column": 7,
           "file": "components/features/pipelines/pipeline-screen/PipelineDialogs.tsx",
-          "line": 319,
+          "line": 330,
           "owner": "PipelineDialogs",
           "routes": [
             "/crm/pipelines"
@@ -2397,10 +2397,10 @@
           "kind": "dialog"
         },
         {
-          "id": "overlay:e7324f04ca06008be1c7",
+          "id": "overlay:cdb29e8a303760518759",
           "column": 7,
           "file": "components/features/pipelines/pipeline-screen/PipelineDialogs.tsx",
-          "line": 435,
+          "line": 455,
           "owner": "PipelineDialogs",
           "routes": [
             "/crm/pipelines"
@@ -2430,10 +2430,10 @@
           "kind": "dialog"
         },
         {
-          "id": "overlay:d6aeb973858b41a37ce7",
+          "id": "overlay:27322f62a08285fafb6f",
           "column": 13,
           "file": "components/features/pipelines/pipeline-screen/PipelineToolbar.tsx",
-          "line": 196,
+          "line": 202,
           "owner": "PipelineToolbar",
           "routes": [
             "/crm/pipelines"
@@ -2441,10 +2441,10 @@
           "kind": "dropdownMenu"
         },
         {
-          "id": "overlay:b1fcdb82f0cc414414ad",
+          "id": "overlay:dcb5c33cdc3a6294b118",
           "column": 17,
           "file": "components/features/pipelines/pipeline-screen/PipelineToolbar.tsx",
-          "line": 279,
+          "line": 285,
           "owner": "PipelineToolbar",
           "routes": [
             "/crm/pipelines"
@@ -2472,6 +2472,28 @@
             "/crm/pipelines"
           ],
           "kind": "sheet"
+        },
+        {
+          "id": "overlay:b6f91998d2877314b072",
+          "column": 7,
+          "file": "components/features/pipelines/PipelineMovementSettings.tsx",
+          "line": 79,
+          "owner": "PipelineMovementSettings",
+          "routes": [
+            "/crm/pipelines"
+          ],
+          "kind": "sheet"
+        },
+        {
+          "id": "overlay:6db54727780f753d4fef",
+          "column": 7,
+          "file": "components/features/pipelines/PipelineMovementSettings.tsx",
+          "line": 124,
+          "owner": "PipelineMovementSettings",
+          "routes": [
+            "/crm/pipelines"
+          ],
+          "kind": "alertDialog"
         },
         {
           "id": "overlay:9225833712999abdfb19",
@@ -2518,10 +2540,10 @@
           "kind": "alertDialog"
         },
         {
-          "id": "overlay:9bb3cab38dfb6bb88793",
+          "id": "overlay:290409bd416b90b91dd0",
           "column": 5,
           "file": "components/features/pipelines/StageSettingsDialog.tsx",
-          "line": 234,
+          "line": 237,
           "owner": "StageSettingsDialog",
           "routes": [
             "/crm/pipelines"
@@ -2529,10 +2551,10 @@
           "kind": "sheet"
         },
         {
-          "id": "overlay:f62291724673c49bc09c",
+          "id": "overlay:85479775607db7844b49",
           "column": 5,
           "file": "components/features/pipelines/StageSettingsDialog.tsx",
-          "line": 513,
+          "line": 517,
           "owner": "StageSettingsDialog",
           "routes": [
             "/crm/pipelines"
@@ -2540,10 +2562,10 @@
           "kind": "alertDialog"
         },
         {
-          "id": "overlay:01df10dd8c26e6fa22e0",
+          "id": "overlay:ea1c92399670d7fa2349",
           "column": 5,
           "file": "components/features/pipelines/StageSettingsDialog.tsx",
-          "line": 526,
+          "line": 530,
           "owner": "StageSettingsDialog",
           "routes": [
             "/crm/pipelines"
@@ -5115,10 +5137,10 @@
           "kind": "dialog"
         },
         {
-          "id": "overlay:9c3764bb1f6008ecd389",
+          "id": "overlay:ff61722d327b2271ac44",
           "column": 7,
           "file": "components/features/whatsapp/message-bubble/MessageMedia.tsx",
-          "line": 743,
+          "line": 750,
           "owner": "MessageMedia",
           "routes": [
             "/agenda",
@@ -6683,10 +6705,10 @@
           "hasSubmitHandler": true
         },
         {
-          "id": "form:5003500a2144c9bebf3a",
+          "id": "form:7c7675a1f01c881583c6",
           "column": 11,
           "file": "components/features/pipelines/pipeline-screen/PipelineDialogs.tsx",
-          "line": 279,
+          "line": 290,
           "owner": "PipelineDialogs",
           "routes": [
             "/crm/pipelines"
@@ -6695,10 +6717,10 @@
           "hasSubmitHandler": true
         },
         {
-          "id": "form:30522c1f74812a1c36f9",
+          "id": "form:868d737b0847b600ceae",
           "column": 11,
           "file": "components/features/pipelines/pipeline-screen/PipelineDialogs.tsx",
-          "line": 335,
+          "line": 346,
           "owner": "PipelineDialogs",
           "routes": [
             "/crm/pipelines"
@@ -20341,10 +20363,10 @@
           "tag": "button"
         },
         {
-          "id": "cta:85fa1b2049e20bef331b",
+          "id": "cta:de9be7dda5aa9ff984c2",
           "column": 21,
           "file": "components/features/leads/LeadCard.tsx",
-          "line": 608,
+          "line": 612,
           "owner": "renderCard",
           "routes": [
             "/crm/pipelines"
@@ -20353,10 +20375,10 @@
           "tag": "button"
         },
         {
-          "id": "cta:40cb81168a95ca6e3ec3",
+          "id": "cta:895dc77fee256ffdcc5a",
           "column": 19,
           "file": "components/features/leads/LeadCard.tsx",
-          "line": 629,
+          "line": 633,
           "owner": "renderCard",
           "routes": [
             "/crm/pipelines"
@@ -20365,10 +20387,10 @@
           "tag": "button"
         },
         {
-          "id": "cta:33d6758cc74b35e8ce4c",
+          "id": "cta:b08f73eb4b08964b5292",
           "column": 19,
           "file": "components/features/leads/LeadCard.tsx",
-          "line": 640,
+          "line": 644,
           "owner": "renderCard",
           "routes": [
             "/crm/pipelines"
@@ -20377,10 +20399,10 @@
           "tag": "button"
         },
         {
-          "id": "cta:5c274ee4d6b0d7be40bf",
+          "id": "cta:1b630441e9e415a18b99",
           "column": 19,
           "file": "components/features/leads/LeadCard.tsx",
-          "line": 651,
+          "line": 655,
           "owner": "renderCard",
           "routes": [
             "/crm/pipelines"
@@ -22413,10 +22435,10 @@
           "tag": "button"
         },
         {
-          "id": "cta:8d5dd28d9b7d7943ebfa",
+          "id": "cta:c83655809866259bbc2e",
           "column": 15,
           "file": "components/features/pipelines/pipeline-screen/PipelineDialogs.tsx",
-          "line": 295,
+          "line": 306,
           "owner": "PipelineDialogs",
           "routes": [
             "/crm/pipelines"
@@ -22425,10 +22447,10 @@
           "tag": "Button"
         },
         {
-          "id": "cta:19d4f9ae7641cdac1b06",
+          "id": "cta:3847843bc4c42f617153",
           "column": 15,
           "file": "components/features/pipelines/pipeline-screen/PipelineDialogs.tsx",
-          "line": 304,
+          "line": 315,
           "owner": "PipelineDialogs",
           "routes": [
             "/crm/pipelines"
@@ -22437,10 +22459,10 @@
           "tag": "Button"
         },
         {
-          "id": "cta:ba33c63a336ed37639a8",
+          "id": "cta:ec5d24e8a41e08d74b0c",
           "column": 15,
           "file": "components/features/pipelines/pipeline-screen/PipelineDialogs.tsx",
-          "line": 391,
+          "line": 402,
           "owner": "PipelineDialogs",
           "routes": [
             "/crm/pipelines"
@@ -22449,10 +22471,10 @@
           "tag": "Button"
         },
         {
-          "id": "cta:2c0e3ef7f3649b7419a2",
+          "id": "cta:c28d285227d3e1c05e63",
           "column": 15,
           "file": "components/features/pipelines/pipeline-screen/PipelineDialogs.tsx",
-          "line": 400,
+          "line": 411,
           "owner": "PipelineDialogs",
           "routes": [
             "/crm/pipelines"
@@ -22509,10 +22531,10 @@
           "tag": "Button"
         },
         {
-          "id": "cta:59ae7b8ec5a047a9f73c",
+          "id": "cta:b44ac37cc1250a342171",
           "column": 17,
           "file": "components/features/pipelines/pipeline-screen/PipelineToolbar.tsx",
-          "line": 198,
+          "line": 204,
           "owner": "PipelineToolbar",
           "routes": [
             "/crm/pipelines"
@@ -22521,10 +22543,10 @@
           "tag": "Button"
         },
         {
-          "id": "cta:e8750ad3d999484621c7",
+          "id": "cta:0b2547e41ba9d4b18a16",
           "column": 21,
           "file": "components/features/pipelines/pipeline-screen/PipelineToolbar.tsx",
-          "line": 281,
+          "line": 287,
           "owner": "PipelineToolbar",
           "routes": [
             "/crm/pipelines"
@@ -22533,10 +22555,10 @@
           "tag": "Button"
         },
         {
-          "id": "cta:82f21c7973f5b72d6808",
+          "id": "cta:5f8537e5fde92a514935",
           "column": 11,
           "file": "components/features/pipelines/pipeline-screen/PipelineToolbar.tsx",
-          "line": 328,
+          "line": 343,
           "owner": "PipelineToolbar",
           "routes": [
             "/crm/pipelines"
@@ -22545,10 +22567,10 @@
           "tag": "Button"
         },
         {
-          "id": "cta:8ec2bfdfa01c01d248fb",
+          "id": "cta:aeeff1b0ce2c4f2e30d6",
           "column": 13,
           "file": "components/features/pipelines/pipeline-screen/PipelineToolbar.tsx",
-          "line": 416,
+          "line": 431,
           "owner": "PipelineToolbar",
           "routes": [
             "/crm/pipelines"
@@ -22581,10 +22603,10 @@
           "tag": "Button"
         },
         {
-          "id": "cta:5f52041e728368f9c2b0",
+          "id": "cta:20b874f79b5e001487d4",
           "column": 19,
           "file": "components/features/pipelines/stage-movement/StageMovementRules.tsx",
-          "line": 156,
+          "line": 178,
           "owner": "StageMovementRules",
           "routes": [
             "/crm/pipelines"
@@ -22593,10 +22615,10 @@
           "tag": "button"
         },
         {
-          "id": "cta:a17e12fd870c2361b24e",
+          "id": "cta:42565dedef14eb0b0ff4",
           "column": 20,
           "file": "components/features/pipelines/stage-movement/StageMovementRules.tsx",
-          "line": 204,
+          "line": 231,
           "owner": "StageMovementRules",
           "routes": [
             "/crm/pipelines"
@@ -22809,10 +22831,10 @@
           "tag": "Button"
         },
         {
-          "id": "cta:36201e08191ab0a184b3",
+          "id": "cta:b78dec0282e9de3e6d85",
           "column": 17,
           "file": "components/features/pipelines/StageSettingsDialog.tsx",
-          "line": 392,
+          "line": 395,
           "owner": "StageSettingsDialog",
           "routes": [
             "/crm/pipelines"
@@ -41432,10 +41454,10 @@
           "tag": "button"
         },
         {
-          "id": "cta:4cb424dcf9e3ada26199",
+          "id": "cta:4935fcae07dba5a3944a",
           "column": 11,
           "file": "components/features/whatsapp/message-bubble/MessageMedia.tsx",
-          "line": 288,
+          "line": 289,
           "owner": "renderMediaPolicyPlaceholder",
           "routes": [
             "/agenda",
@@ -41492,10 +41514,10 @@
           "tag": "Button"
         },
         {
-          "id": "cta:887edce5a519de8e38c6",
+          "id": "cta:ef10f6f14ba18c59f5ca",
           "column": 13,
           "file": "components/features/whatsapp/message-bubble/MessageMedia.tsx",
-          "line": 320,
+          "line": 321,
           "owner": "renderMediaPending",
           "routes": [
             "/agenda",
@@ -41552,10 +41574,10 @@
           "tag": "Button"
         },
         {
-          "id": "cta:afdeb4b58f0b25632440",
+          "id": "cta:c63c534a4d35257ea581",
           "column": 11,
           "file": "components/features/whatsapp/message-bubble/MessageMedia.tsx",
-          "line": 358,
+          "line": 365,
           "owner": "renderMediaFailed",
           "routes": [
             "/agenda",
@@ -41612,10 +41634,10 @@
           "tag": "Button"
         },
         {
-          "id": "cta:57c737f1627ca87802f6",
+          "id": "cta:29f6e71bbe759910c530",
           "column": 15,
           "file": "components/features/whatsapp/message-bubble/MessageMedia.tsx",
-          "line": 465,
+          "line": 472,
           "owner": "renderMedia",
           "routes": [
             "/agenda",
@@ -41672,10 +41694,10 @@
           "tag": "Button"
         },
         {
-          "id": "cta:2cdeb0e79b06f434b80a",
+          "id": "cta:eb8923772447e7ad9dd1",
           "column": 15,
           "file": "components/features/whatsapp/message-bubble/MessageMedia.tsx",
-          "line": 469,
+          "line": 476,
           "owner": "renderMedia",
           "routes": [
             "/agenda",
@@ -41732,10 +41754,10 @@
           "tag": "Button"
         },
         {
-          "id": "cta:48195572e2267d80ccbe",
+          "id": "cta:3fb45e044cceb98796c2",
           "column": 17,
           "file": "components/features/whatsapp/message-bubble/MessageMedia.tsx",
-          "line": 513,
+          "line": 520,
           "owner": "renderMedia",
           "routes": [
             "/agenda",
@@ -41792,10 +41814,10 @@
           "tag": "button"
         },
         {
-          "id": "cta:343bcd1c9c3949eefa82",
+          "id": "cta:9a67bf13693ca0ccec15",
           "column": 15,
           "file": "components/features/whatsapp/message-bubble/MessageMedia.tsx",
-          "line": 547,
+          "line": 554,
           "owner": "renderMedia",
           "routes": [
             "/agenda",
@@ -41852,10 +41874,10 @@
           "tag": "Button"
         },
         {
-          "id": "cta:2b85a869532484c73e2f",
+          "id": "cta:95f3ab9416d109e0f39e",
           "column": 15,
           "file": "components/features/whatsapp/message-bubble/MessageMedia.tsx",
-          "line": 551,
+          "line": 558,
           "owner": "renderMedia",
           "routes": [
             "/agenda",
@@ -41912,10 +41934,10 @@
           "tag": "Button"
         },
         {
-          "id": "cta:d2370d7cb0f53f4fa08b",
+          "id": "cta:8445ed76edebd892050d",
           "column": 17,
           "file": "components/features/whatsapp/message-bubble/MessageMedia.tsx",
-          "line": 618,
+          "line": 625,
           "owner": "renderMedia",
           "routes": [
             "/agenda",
@@ -41972,10 +41994,10 @@
           "tag": "button"
         },
         {
-          "id": "cta:82e96f7028d2d090a7bf",
+          "id": "cta:857a1db4a4bbf4dec94c",
           "column": 15,
           "file": "components/features/whatsapp/message-bubble/MessageMedia.tsx",
-          "line": 682,
+          "line": 689,
           "owner": "renderMedia",
           "routes": [
             "/agenda",
@@ -42032,10 +42054,10 @@
           "tag": "Button"
         },
         {
-          "id": "cta:f0acc85515fe95b16565",
+          "id": "cta:3a3d35707e1a80f69bee",
           "column": 15,
           "file": "components/features/whatsapp/message-bubble/MessageMedia.tsx",
-          "line": 686,
+          "line": 693,
           "owner": "renderMedia",
           "routes": [
             "/agenda",
@@ -42092,10 +42114,10 @@
           "tag": "Button"
         },
         {
-          "id": "cta:6102970f3c11a32298ca",
+          "id": "cta:f8d088d1a2f43301f67c",
           "column": 25,
           "file": "components/features/whatsapp/message-bubble/MessageMedia.tsx",
-          "line": 741,
+          "line": 748,
           "owner": "MessageMedia",
           "routes": [
             "/agenda",
@@ -49155,10 +49177,10 @@
           "tag": "TabsTrigger"
         },
         {
-          "id": "control:85ce7225e2be67814f0b",
+          "id": "control:988881dc8905df5fbc2e",
           "column": 13,
           "file": "components/features/pipelines/pipeline-screen/PipelineDialogs.tsx",
-          "line": 451,
+          "line": 471,
           "owner": "PipelineDialogs",
           "routes": [
             "/crm/pipelines"
@@ -49167,10 +49189,10 @@
           "tag": "AlertDialogCancel"
         },
         {
-          "id": "control:de482a437a13e1ddf662",
+          "id": "control:21d1c8bae69e57b2e776",
           "column": 13,
           "file": "components/features/pipelines/pipeline-screen/PipelineDialogs.tsx",
-          "line": 457,
+          "line": 477,
           "owner": "PipelineDialogs",
           "routes": [
             "/crm/pipelines"
@@ -49179,10 +49201,10 @@
           "tag": "AlertDialogAction"
         },
         {
-          "id": "control:c4eadd14b1c835020060",
+          "id": "control:a4d05923ce1d16602bcc",
           "column": 23,
           "file": "components/features/pipelines/pipeline-screen/PipelineToolbar.tsx",
-          "line": 226,
+          "line": 232,
           "owner": "PipelineToolbar",
           "routes": [
             "/crm/pipelines"
@@ -49191,10 +49213,10 @@
           "tag": "DropdownMenuItem"
         },
         {
-          "id": "control:e8d84084944593d09766",
+          "id": "control:d454d7408c7ccde3307a",
           "column": 25,
           "file": "components/features/pipelines/pipeline-screen/PipelineToolbar.tsx",
-          "line": 242,
+          "line": 248,
           "owner": "PipelineToolbar",
           "routes": [
             "/crm/pipelines"
@@ -49203,22 +49225,10 @@
           "tag": "DropdownMenuItem"
         },
         {
-          "id": "control:42f93aad8153d24d0594",
+          "id": "control:d9e11619803b0a2072ad",
           "column": 21,
           "file": "components/features/pipelines/pipeline-screen/PipelineToolbar.tsx",
-          "line": 264,
-          "owner": "PipelineToolbar",
-          "routes": [
-            "/crm/pipelines"
-          ],
-          "kind": "DropdownMenuItem",
-          "tag": "DropdownMenuItem"
-        },
-        {
-          "id": "control:1f9dbf48080ec55ba32c",
-          "column": 23,
-          "file": "components/features/pipelines/pipeline-screen/PipelineToolbar.tsx",
-          "line": 297,
+          "line": 270,
           "owner": "PipelineToolbar",
           "routes": [
             "/crm/pipelines"
@@ -49239,10 +49249,34 @@
           "tag": "DropdownMenuItem"
         },
         {
-          "id": "control:cc6e56f826ec82a03448",
+          "id": "control:b8eba548cc52f316ce22",
           "column": 23,
           "file": "components/features/pipelines/pipeline-screen/PipelineToolbar.tsx",
-          "line": 312,
+          "line": 309,
+          "owner": "PipelineToolbar",
+          "routes": [
+            "/crm/pipelines"
+          ],
+          "kind": "DropdownMenuItem",
+          "tag": "DropdownMenuItem"
+        },
+        {
+          "id": "control:20eeb246fcceab6ee22f",
+          "column": 23,
+          "file": "components/features/pipelines/pipeline-screen/PipelineToolbar.tsx",
+          "line": 318,
+          "owner": "PipelineToolbar",
+          "routes": [
+            "/crm/pipelines"
+          ],
+          "kind": "DropdownMenuItem",
+          "tag": "DropdownMenuItem"
+        },
+        {
+          "id": "control:cc42da9d36c0422c2ca2",
+          "column": 23,
+          "file": "components/features/pipelines/pipeline-screen/PipelineToolbar.tsx",
+          "line": 327,
           "owner": "PipelineToolbar",
           "routes": [
             "/crm/pipelines"
@@ -49261,6 +49295,30 @@
           ],
           "kind": "DropdownMenuItem",
           "tag": "DropdownMenuItem"
+        },
+        {
+          "id": "control:e6d17cfb5435be0daca7",
+          "column": 13,
+          "file": "components/features/pipelines/PipelineMovementSettings.tsx",
+          "line": 133,
+          "owner": "PipelineMovementSettings",
+          "routes": [
+            "/crm/pipelines"
+          ],
+          "kind": "AlertDialogCancel",
+          "tag": "AlertDialogCancel"
+        },
+        {
+          "id": "control:ce530a26fe8c48f45833",
+          "column": 13,
+          "file": "components/features/pipelines/PipelineMovementSettings.tsx",
+          "line": 134,
+          "owner": "PipelineMovementSettings",
+          "routes": [
+            "/crm/pipelines"
+          ],
+          "kind": "AlertDialogAction",
+          "tag": "AlertDialogAction"
         },
         {
           "id": "control:2111e0e15d4f2872d79a",
@@ -49311,42 +49369,6 @@
           "tag": "AlertDialogAction"
         },
         {
-          "id": "control:9a1560ba9c1bb80ebd99",
-          "column": 15,
-          "file": "components/features/pipelines/StageSettingsDialog.tsx",
-          "line": 250,
-          "owner": "StageSettingsDialog",
-          "routes": [
-            "/crm/pipelines"
-          ],
-          "kind": "TabsTrigger",
-          "tag": "TabsTrigger"
-        },
-        {
-          "id": "control:2bda07de7d78365d3f26",
-          "column": 15,
-          "file": "components/features/pipelines/StageSettingsDialog.tsx",
-          "line": 251,
-          "owner": "StageSettingsDialog",
-          "routes": [
-            "/crm/pipelines"
-          ],
-          "kind": "TabsTrigger",
-          "tag": "TabsTrigger"
-        },
-        {
-          "id": "control:42d1b345671442fda30d",
-          "column": 15,
-          "file": "components/features/pipelines/StageSettingsDialog.tsx",
-          "line": 252,
-          "owner": "StageSettingsDialog",
-          "routes": [
-            "/crm/pipelines"
-          ],
-          "kind": "TabsTrigger",
-          "tag": "TabsTrigger"
-        },
-        {
           "id": "control:d7654f7e7e798b709343",
           "column": 15,
           "file": "components/features/pipelines/StageSettingsDialog.tsx",
@@ -49359,10 +49381,46 @@
           "tag": "TabsTrigger"
         },
         {
-          "id": "control:3784fa55cfecdb0b21d9",
+          "id": "control:6b623466400b1be43e84",
+          "column": 15,
+          "file": "components/features/pipelines/StageSettingsDialog.tsx",
+          "line": 254,
+          "owner": "StageSettingsDialog",
+          "routes": [
+            "/crm/pipelines"
+          ],
+          "kind": "TabsTrigger",
+          "tag": "TabsTrigger"
+        },
+        {
+          "id": "control:f349dba1bbf4ec6fa4bd",
+          "column": 15,
+          "file": "components/features/pipelines/StageSettingsDialog.tsx",
+          "line": 255,
+          "owner": "StageSettingsDialog",
+          "routes": [
+            "/crm/pipelines"
+          ],
+          "kind": "TabsTrigger",
+          "tag": "TabsTrigger"
+        },
+        {
+          "id": "control:9f6d104ddff175024f69",
+          "column": 15,
+          "file": "components/features/pipelines/StageSettingsDialog.tsx",
+          "line": 256,
+          "owner": "StageSettingsDialog",
+          "routes": [
+            "/crm/pipelines"
+          ],
+          "kind": "TabsTrigger",
+          "tag": "TabsTrigger"
+        },
+        {
+          "id": "control:b8768152d73b22060afc",
           "column": 11,
           "file": "components/features/pipelines/StageSettingsDialog.tsx",
-          "line": 521,
+          "line": 525,
           "owner": "StageSettingsDialog",
           "routes": [
             "/crm/pipelines"
@@ -49371,10 +49429,10 @@
           "tag": "AlertDialogCancel"
         },
         {
-          "id": "control:f433fcf197b7eafdbd08",
+          "id": "control:d2c209f4f6b2ba437238",
           "column": 11,
           "file": "components/features/pipelines/StageSettingsDialog.tsx",
-          "line": 522,
+          "line": 526,
           "owner": "StageSettingsDialog",
           "routes": [
             "/crm/pipelines"
@@ -49383,10 +49441,10 @@
           "tag": "AlertDialogAction"
         },
         {
-          "id": "control:ba8b51fe7e1a5c87b1a1",
+          "id": "control:f083af986852a0b80b64",
           "column": 11,
           "file": "components/features/pipelines/StageSettingsDialog.tsx",
-          "line": 533,
+          "line": 537,
           "owner": "StageSettingsDialog",
           "routes": [
             "/crm/pipelines"
@@ -49395,10 +49453,10 @@
           "tag": "AlertDialogCancel"
         },
         {
-          "id": "control:050c76b1b9bac85d1779",
+          "id": "control:c479e77e2dffadfd80b8",
           "column": 11,
           "file": "components/features/pipelines/StageSettingsDialog.tsx",
-          "line": 534,
+          "line": 538,
           "owner": "StageSettingsDialog",
           "routes": [
             "/crm/pipelines"
@@ -51943,10 +52001,10 @@
           "tag": "DropdownMenuItem"
         },
         {
-          "id": "control:de1137b83c4ba2962ed0",
+          "id": "control:6c2cff72b6253200e8ae",
           "column": 13,
           "file": "components/features/whatsapp/message-bubble/MessageMedia.tsx",
-          "line": 775,
+          "line": 782,
           "owner": "MessageMedia",
           "routes": [
             "/agenda",
@@ -52003,10 +52061,10 @@
           "tag": "AlertDialogCancel"
         },
         {
-          "id": "control:50f899ce4a53d8583dc4",
+          "id": "control:fb6146c3bfef733e1a43",
           "column": 13,
           "file": "components/features/whatsapp/message-bubble/MessageMedia.tsx",
-          "line": 776,
+          "line": 783,
           "owner": "MessageMedia",
           "routes": [
             "/agenda",
@@ -52758,7 +52816,7 @@
         }
       ]
     },
-    "digestSha256": "8053f86a464c576ec38a14875f82b96985e6e0b30dbf546a58d374fffe525715"
+    "digestSha256": "f801d808e3820246d73d80da2975a0c385aae774721bc6e7f514e38ee865737b"
   },
   "routes": [
     {
@@ -60095,6 +60153,15 @@
         "protected"
       ],
       "file": "components/features/pipelines/PipelineAttentionSettings.tsx",
+      "routes": [
+        "/crm/pipelines"
+      ]
+    },
+    {
+      "access": [
+        "protected"
+      ],
+      "file": "components/features/pipelines/PipelineMovementSettings.tsx",
       "routes": [
         "/crm/pipelines"
       ]
@@ -68872,25 +68939,25 @@
       "formsWithoutLocalSubmitContract": 0,
       "internalCtas": 1838,
       "internalCtasRouteReachable": 1745,
-      "overlays": 261,
+      "overlays": 263,
       "overlaysByKind": {
-        "alertDialog": 77,
+        "alertDialog": 78,
         "dialog": 94,
         "dropdownMenu": 34,
         "popover": 41,
-        "sheet": 15
+        "sheet": 16
       },
-      "overlaysRouteReachable": 246,
-      "supplementalControls": 307,
+      "overlaysRouteReachable": 248,
+      "supplementalControls": 310,
       "supplementalControlsByKind": {
-        "AlertDialogAction": 71,
-        "AlertDialogCancel": 74,
-        "DropdownMenuItem": 104,
+        "AlertDialogAction": 72,
+        "AlertDialogCancel": 75,
+        "DropdownMenuItem": 105,
         "DropdownMenuRadioItem": 1,
         "DropdownMenuSubTrigger": 1,
         "TabsTrigger": 56
       },
-      "supplementalControlsRouteReachable": 294
+      "supplementalControlsRouteReachable": 297
     }
   },
   "qaDenominators": {
@@ -68900,8 +68967,8 @@
     "renderableRouteViewportChecksDesktopAndMobile": 178,
     "routeReachableFormImplementations": 57,
     "routeReachableInternalCtaImplementations": 1745,
-    "routeReachableOverlayImplementations": 246,
-    "routeReachableSupplementalOverlayAndTabControls": 294
+    "routeReachableOverlayImplementations": 248,
+    "routeReachableSupplementalOverlayAndTabControls": 297
   },
   "diagnostics": {
     "formsWithoutLocalSubmitContract": [],

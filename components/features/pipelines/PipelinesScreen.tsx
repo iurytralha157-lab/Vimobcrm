@@ -91,7 +91,7 @@ import {
   type PipelineMoveRevision,
 } from '@/lib/pipeline-move-revision';
 import { useIsMobile } from '@/hooks/use-mobile';
-import { canEditStageOperationalRules, canManagePipeline, canViewStageAutomations } from '@/lib/access/pipeline-settings-access';
+import { canEditStageOperationalRules, canManagePipeline, canViewStageAutomations, canViewStageMovement } from '@/lib/access/pipeline-settings-access';
 import { useLeadVisibility } from '@/hooks/use-lead-visibility';
 import { useSelectedPipelineLeadAccess } from '@/hooks/pipelines';
 import { matchesVerifiedLeadReadScope } from '@/lib/lead-read-snapshot';
@@ -257,6 +257,7 @@ export default function Pipelines() {
     returnFocusElement: HTMLButtonElement | null;
   }>({ tab: 'general', returnFocusElement: null });
   const [attentionSettingsOpen, setAttentionSettingsOpen] = useState(false);
+  const [movementSettingsOpen, setMovementSettingsOpen] = useState(false);
   const [stagesEditorOpen, setStagesEditorOpen] = useState(false);
   const [boardNowMs, setBoardNowMs] = useState(() => Date.now());
 
@@ -828,8 +829,9 @@ export default function Pipelines() {
     !leadsFetching &&
     !pipelinesFetching;
   const canShowColumnActions = canEditPipeline && Boolean(selectedPipelineId) && !isMobile && !isLoading;
+  const canViewMovement = canViewStageMovement(hasPermission);
   const canShowPipelineSettings = Boolean(selectedPipelineId) && !isLoading && (
-    canEditPipeline || canManageAttention
+    canEditPipeline || canManageAttention || canViewMovement
   );
 
   const handleDragStart = useCallback((start: DragStart) => {
@@ -1675,6 +1677,7 @@ export default function Pipelines() {
           currentPipeline={currentPipeline}
           canEditPipeline={canEditPipeline}
           canManageAttention={canManageAttention}
+          canViewMovement={canViewMovement}
           canShowPipelineSettings={canShowPipelineSettings}
           canCreateLeads={canCreateLeads}
           isMobile={isMobile}
@@ -1741,6 +1744,7 @@ export default function Pipelines() {
           onRequestDeletePipeline={handleRequestDeletePipeline}
           onRequestNewPipeline={openNewPipeline}
           onRequestAttentionSettings={() => setAttentionSettingsOpen(true)}
+          onRequestMovementSettings={() => setMovementSettingsOpen(true)}
           onRequestStagesEditor={() => setStagesEditorOpen(true)}
           onRefresh={() => void handleManualRefresh()}
           onCreateLead={() => openNewLeadDialog()}
@@ -1817,6 +1821,8 @@ export default function Pipelines() {
           selectedPipelineId={selectedPipelineId}
           {...catalogDialogProps}
           attentionSettingsOpen={attentionSettingsOpen}
+          movementSettingsOpen={movementSettingsOpen}
+          onMovementSettingsOpenChange={setMovementSettingsOpen}
           stagesEditorOpen={stagesEditorOpen}
           currentPipelineName={currentPipeline?.name || ''}
           onCloseSelectedLead={() => setSelectedLead(null)}

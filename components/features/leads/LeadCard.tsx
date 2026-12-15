@@ -128,7 +128,9 @@ interface LeadCardProps {
   isMovePending?: boolean;
 }
 
-// Formata tempo sempre em horas (ex: "30min", "2h", "72h")
+// Tempo na coluna: minutos, depois horas e, a partir de 24 horas, dias
+// (ex.: "30min", "2h", "1 dia", "24 dias"). O mesmo texto é calculado em
+// lib/pipeline-lead-card-clock.ts, que decide quando o card redesenha.
 const formatShortTime = (date: Date, nowMs = Date.now()): string => {
   const enteredAtMs = date.getTime();
   if (!Number.isFinite(enteredAtMs)) return '—';
@@ -138,7 +140,9 @@ const formatShortTime = (date: Date, nowMs = Date.now()): string => {
     const diffMins = Math.floor(diffMs / 60000);
     return `${diffMins}min`;
   }
-  return `${diffHrs}h`;
+  if (diffHrs < 24) return `${diffHrs}h`;
+  const diffDays = Math.floor(diffHrs / 24);
+  return diffDays === 1 ? '1 dia' : `${diffDays} dias`;
 };
 export const LeadCard = memo(function LeadCard({
   lead,
