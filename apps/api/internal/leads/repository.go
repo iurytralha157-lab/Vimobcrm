@@ -163,10 +163,16 @@ func (repo Repository) RedistributeRoundRobin(ctx context.Context, tenantContext
 		return RoundRobinResult{}, err
 	}
 	if isQueuePoolSnapshot(current) {
-		return RoundRobinResult{}, ErrQueuePoolConflict
-	}
-
-	if !canOperateLeadSnapshot(tenantContext, current) {
+		// An administrator asks the queue to try again for a lead waiting in the
+		// unassigned pool. Other pooled leads keep their own flow.
+		_, handled, err := repo.leadPoolAdminAction(ctx, tx, tenantContext, current.ID)
+		if err != nil {
+			return RoundRobinResult{}, err
+		}
+		if !handled {
+			return RoundRobinResult{}, ErrQueuePoolConflict
+		}
+	} else if !canOperateLeadSnapshot(tenantContext, current) {
 		return RoundRobinResult{}, tenant.ErrOrganizationAccessDenied
 	}
 	if isManagedWhatsAppMessageDistributionLead(current.Data) {
@@ -1201,6 +1207,9 @@ func shouldInsertTransferNotification(reason string) bool {
 	// duplicate WhatsApp and push deliveries for the new assignee.
 	switch strings.ToLower(strings.TrimSpace(reason)) {
 	case "auto_redistribution", manualQueueRedistribution:
+		return false
+	case leadPoolClaimReason:
+		// The person took the lead themselves: nothing to tell them.
 		return false
 	default:
 		return true

@@ -8,6 +8,7 @@ import { toast } from 'sonner';
 import { notifyLeadRealtimeChange } from '@/contexts/LeadRealtimeBus';
 import { invalidateScopedLeadStatus } from '@/lib/pipeline-status-cache';
 import type { Lead } from '@/hooks/use-leads';
+import { canAssignFromLeadPool } from '@/lib/queue-pool';
 import { useLeadRequestScope, type LeadRequestOperation } from '@/hooks/leads/use-lead-request-scope';
 
 interface AssignLeadResult {
@@ -53,8 +54,10 @@ export function useAssignLeadRoundRobin() {
         throw new Error('Não foi possível confirmar seu acesso à organização deste lead.');
       }
       const cached = queryClient.getQueryData<Lead>(['lead', organizationId, leadId]);
-      if (cached?.queue_pool) throw new Error('Use Assumir lead no bolsão desta fila.');
-      if (cached && (cached.organization_id !== organizationId || cached.can_operate === false)) {
+      // An administrator may send a lead of the unassigned pool back to the queue.
+      const fromLeadPool = canAssignFromLeadPool(cached);
+      if (cached?.queue_pool && !fromLeadPool) throw new Error('Use Assumir lead no bolsão desta fila.');
+      if (cached && (cached.organization_id !== organizationId || (cached.can_operate === false && !fromLeadPool))) {
         throw new Error('Você não tem permissão para atribuir este lead.');
       }
       const key = requestKey(organizationId, leadId);

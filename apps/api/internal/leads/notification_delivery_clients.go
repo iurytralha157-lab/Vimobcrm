@@ -456,6 +456,34 @@ type pushPayload struct {
 	Type      string
 	LeadID    *string
 	TargetURL string
+	// The device may have another organization active. The click handler uses
+	// these to open the destination in the organization that sent the notice.
+	OrganizationID string
+	NotificationID string
+}
+
+func newPushPayload(notification pendingNotification) pushPayload {
+	return pushPayload{
+		Title:          notification.Title,
+		Body:           notification.Content,
+		Type:           notification.Type,
+		LeadID:         notification.LeadID,
+		TargetURL:      firstNotificationText(notification.TargetURL, notificationTargetURL(notification)),
+		OrganizationID: notification.OrganizationID,
+		NotificationID: notification.ID,
+	}
+}
+
+// clickData is what the installed app receives when the notice is tapped. FCM
+// accepts only string values here.
+func (payload pushPayload) clickData() map[string]string {
+	return map[string]string{
+		"type":            payload.Type,
+		"lead_id":         nullableStringPointer(payload.LeadID),
+		"target_url":      payload.TargetURL,
+		"organization_id": payload.OrganizationID,
+		"notification_id": payload.NotificationID,
+	}
 }
 
 func newNotificationPushClient(config PushConfig) *notificationPushClient {
@@ -522,11 +550,13 @@ func (client *notificationPushClient) sendWeb(ctx context.Context, subscription 
 	}
 
 	message, err := json.Marshal(map[string]any{
-		"title":      payload.Title,
-		"body":       payload.Body,
-		"type":       payload.Type,
-		"lead_id":    payload.LeadID,
-		"target_url": payload.TargetURL,
+		"title":           payload.Title,
+		"body":            payload.Body,
+		"type":            payload.Type,
+		"lead_id":         payload.LeadID,
+		"target_url":      payload.TargetURL,
+		"organization_id": payload.OrganizationID,
+		"notification_id": payload.NotificationID,
 	})
 	if err != nil {
 		result.Error = err.Error()
@@ -610,11 +640,7 @@ func (client *notificationPushClient) sendNativeFCMV1(ctx context.Context, token
 				"title": payload.Title,
 				"body":  payload.Body,
 			},
-			"data": map[string]string{
-				"type":       payload.Type,
-				"lead_id":    nullableStringPointer(payload.LeadID),
-				"target_url": payload.TargetURL,
-			},
+			"data": payload.clickData(),
 			"android": map[string]any{
 				"priority": "HIGH",
 			},
@@ -680,11 +706,7 @@ func (client *notificationPushClient) sendNativeFCMLegacy(ctx context.Context, t
 			"title": payload.Title,
 			"body":  payload.Body,
 		},
-		"data": map[string]any{
-			"type":       payload.Type,
-			"lead_id":    nullableStringPointer(payload.LeadID),
-			"target_url": payload.TargetURL,
-		},
+		"data": payload.clickData(),
 	}
 	rawBody, err := json.Marshal(body)
 	if err != nil {

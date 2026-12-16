@@ -6,7 +6,7 @@ import { captureLeadRequestIntent } from '../../lib/lead-request-intent.ts';
 import { getGlobalSignOutSessionId } from '../../lib/auth/global-sign-out.ts';
 import { mergeLeadServerResponse } from '../../lib/merge-lead-server-response.ts';
 import { applyScopedLeadStatusPatch } from '../../lib/pipeline-status-cache.ts';
-import { canClaimQueuePool } from '../../lib/queue-pool.ts';
+import { canAssignFromLeadPool, canClaimQueuePool } from '../../lib/queue-pool.ts';
 import { queuePoolClaimAttemptKey, reserveQueuePoolClaimAttempt } from '../../lib/queue-pool-claim-attempt.ts';
 import { createUUID } from '../../lib/client-id.ts';
 import { hasCachedQueuePoolClaim, queuePoolAccessVersion } from '../../lib/queue-pool-cache.ts';
@@ -75,7 +75,7 @@ export function leadHookRuntime(queryClient) {
     compareServerRevisions, formatBRLCurrencyWithDefaultDecimals: String,
     getLeadStatusFinancialReviewMessage,
     mergeLeadServerResponse,
-    canClaimQueuePool, queuePoolClaimAttemptKey, reserveQueuePoolClaimAttempt, createUUID,
+    canAssignFromLeadPool, canClaimQueuePool, queuePoolClaimAttemptKey, reserveQueuePoolClaimAttempt, createUUID,
     hasCachedQueuePoolClaim, queuePoolAccessVersion,
     contactImportScopeKey, createLeadImportScope, runLeadImportBatch, countImportDistributionOutcome, createEmptyImportDistributionSummary, resolveImportDistributionOutcome,
     applyScopedLeadStatusPatch: (...args) => { cachePatches.push(args); return applyScopedLeadStatusPatch(...args); },

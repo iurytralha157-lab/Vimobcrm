@@ -243,6 +243,15 @@ export const roundRobinsAPI = {
     return response.data?.managedSchedules === true
   },
 
+  /** Queue hours (settings.distribution_hours) need the unassigned pool of the organization. */
+  async queueHoursAvailable(organizationId: string) {
+    const response = await vimobAPIRequest<{ data?: { queueHours?: unknown } }>(
+      '/v1/round-robins/capabilities',
+      { organizationId },
+    )
+    return response.data?.queueHours === true
+  },
+
   async getMetaFormOptions(organizationId?: string) {
     const response = await vimobAPIRequest<APIListResponse<APIRoundRobinMetaFormOption>>(
       '/v1/round-robin-meta-forms',

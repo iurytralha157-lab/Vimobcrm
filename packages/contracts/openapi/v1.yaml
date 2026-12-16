@@ -3477,6 +3477,9 @@ paths:
   /v1/leads/{id}/assign:
     post:
       summary: Transfer or clear the lead assignee
+      description: >-
+        A lead waiting in the unassigned pool (queuePool.kind = unassigned) accepts this call only from an actor with
+        queuePool.canAssign, and only with a person as the new assignee: the pool is left by gaining an owner, never by being cleared.
       parameters:
         - $ref: "#/components/parameters/OrganizationIdHeader"
         - name: id
@@ -3511,7 +3514,10 @@ paths:
   /v1/leads/{id}/claim-queue-pool:
     post:
       summary: Atomically claim a visible queue pool lead for the current actor
-      description: Requires lead_operate and the current private queue audience. Queue hours do not restrict manual claims. Generic assignment cannot replace this CAS operation.
+      description: >-
+        Requires lead_operate and the current private queue audience. Queue hours do not restrict manual claims. Generic assignment
+        cannot replace this CAS operation. The same call takes a lead of the unassigned pool (queuePool.kind = unassigned); send
+        roundRobinId, episodeId and revision exactly as received.
       parameters:
         - $ref: "#/components/parameters/OrganizationIdHeader"
         - name: id
@@ -3701,6 +3707,47 @@ paths:
         "403":
           $ref: "#/components/responses/APIError"
         "404":
+          $ref: "#/components/responses/APIError"
+  /v1/leads/{id}/mention-candidates:
+    get:
+      summary: List who can be mentioned in a feedback of the lead
+      description: Active members of the account, other than the caller, who can open this lead with the permissions they have now. A feedback only accepts mentions of these people, and each mentioned person receives an in-app notification that opens the lead. Requires operating leads and seeing this lead.
+      parameters:
+        - $ref: "#/components/parameters/OrganizationIdHeader"
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: People who can be mentioned, ordered by name. At most 300 members of the account are considered.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    type: array
+                    items:
+                      type: object
+                      required: [id, name, avatar_url]
+                      properties:
+                        id:
+                          type: string
+                          format: uuid
+                        name:
+                          type: string
+                        avatar_url:
+                          type: string
+                          nullable: true
+        "403":
+          $ref: "#/components/responses/APIError"
+        "404":
+          $ref: "#/components/responses/APIError"
+        "503":
           $ref: "#/components/responses/APIError"
   /v1/leads/{id}/search-criteria:
     get:
@@ -8288,6 +8335,11 @@ paths:
                     properties:
                       managedSchedules:
                         type: boolean
+                      queueHours:
+                        type: boolean
+                        description: >-
+                          The organization can give a queue its own hours (settings.distribution_hours): the database has
+                          the queue-hours functions and the organization has the lead_pool module.
         "403":
           $ref: "#/components/responses/APIError"
         default:
@@ -19998,6 +20050,14 @@ components:
       properties:
         operating_schedule:
           $ref: "#/components/schemas/QueueOperatingSchedule"
+        distribution_hours:
+          description: >-
+            Queue hours. Outside them the queue distributes to nobody: a lead that needs an owner waits in the
+            unassigned pool of the queue until someone takes it. Needs at least one active day, changes no other
+            setting, can be removed, and is never combined with operating_schedule. Only has effect while the
+            organization has the lead_pool module (see GET /v1/round-robins/capabilities, queueHours).
+          allOf:
+            - $ref: "#/components/schemas/QueueOperatingSchedule"
         pool_notifications:
           type: object
           additionalProperties: false
@@ -20453,14 +20513,31 @@ components:
       additionalProperties: false
       required: [roundRobinId, episodeId, expectedRevision]
       properties:
-        roundRobinId: { type: string, format: uuid }
+        roundRobinId:
+          description: Queue of the pool, exactly as received in queuePool. Empty only for a lead of the unassigned pool that no queue serves.
+          oneOf:
+            - { type: string, format: uuid }
+            - { type: string, const: "" }
         episodeId: { type: string, format: uuid }
         expectedRevision: { type: integer, minimum: 1 }
     QueuePoolMetadata:
       type: object
       required: [roundRobinId, episodeId, revision, state, reason, canClaim]
       properties:
-        roundRobinId: { type: string, format: uuid }
+        roundRobinId:
+          description: Queue of the pool. Empty only when kind is unassigned and no queue serves the lead.
+          oneOf:
+            - { type: string, format: uuid }
+            - { type: string, const: "" }
+        kind:
+          type: string
+          enum: [unassigned]
+          description: >-
+            Present for the unassigned pool (organization module lead_pool) — a lead that found nobody on arrival and waits,
+            read-only, until someone takes it or an administrator hands it over. Absent for the pool of a queue with a calendar.
+        canAssign:
+          type: boolean
+          description: Unassigned pool only. The actor may give the lead to a person (assign) or send it back to its queue (redistribute).
         episodeId: { type: string, format: uuid }
         revision: { type: integer, minimum: 1 }
         state: { type: string, enum: [pool_waiting, pool_ready, limit_exhausted] }

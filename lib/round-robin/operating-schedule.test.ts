@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { createQueueOperatingSchedule, isQueueOperatingScheduleDraft, queueScheduleError, queueScheduleSaveError, queueWarningMinutes } from './operating-schedule';
+import { createQueueOperatingSchedule, isQueueOperatingScheduleDraft, queueScheduleError, queueScheduleSaveError, queueWarningMinutes, queueHoursError } from './operating-schedule';
 import { queueOperatingScheduleSchema } from '@/lib/validation/queue-runtime';
 import { createRoundRobinInputSchema, updateRoundRobinInputSchema } from '@/lib/validation/crm-support';
 import { hydrateDistributionQueueFormData } from './distribution-queue-form';
@@ -91,3 +91,18 @@ test('new queues can save without a schedule while managed admission is unavaila
   assert.ok(queueScheduleSaveError({ ...schedule, timezone: '' }, true));
   assert.equal(createRoundRobinInputSchema.safeParse({ name: 'Nova fila', settings: {} }).success, true);
 });
+
+test('queue hours need a complete week with at least one open day; no hours is always fine', () => {
+  const week = (open: boolean) => ({
+    version: 1 as const, timezone: 'America/Sao_Paulo',
+    days: Array.from({ length: 7 }, (_, day_of_week) => open && day_of_week > 0
+      ? { day_of_week, is_active: true, is_all_day: false, start_time: '08:00', end_time: '18:00' }
+      : { day_of_week, is_active: false, is_all_day: false, start_time: null, end_time: null }),
+  });
+  assert.equal(queueHoursError(undefined), null);
+  assert.equal(queueHoursError(null), null);
+  assert.equal(queueHoursError(week(true)), null);
+  assert.equal(queueHoursError(week(false)), 'Ligue ao menos um dia. Para a fila não distribuir em dia nenhum, desative a fila.');
+  assert.notEqual(queueHoursError({ ...week(true), timezone: '' }), null, 'the shape rules of the calendar apply too');
+});
+

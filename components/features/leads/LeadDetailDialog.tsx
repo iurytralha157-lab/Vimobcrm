@@ -21,6 +21,7 @@ import { ptBR, enUS } from 'date-fns/locale';
 import { useCompleteCadenceTask } from '@/hooks/use-lead-tasks';
 import { useLeadCadenceState } from '@/hooks/leads/use-lead-cadence-state';
 import { useLeadFeedbackDraft } from '@/hooks/leads/use-lead-feedback-draft';
+import { mentionsInText, uploadLeadFeedbackAttachments } from '@/lib/lead-feedback-extras';
 import { useLeadAttachmentUploadDraft } from '@/hooks/leads/use-lead-attachment-upload-draft';
 import { useRecordLeadFeedback } from '@/hooks/leads/use-record-lead-feedback';
 import { useLeadMoveContract } from '@/hooks/leads/use-lead-move-contract';
@@ -49,6 +50,10 @@ import { LeadUnifiedThread, shouldShowEvent } from '@/components/features/leads/
 import { ReentryBadge } from '@/components/features/leads/ReentryBadge';
 import { CopyLeadPhoneButton } from '@/components/features/leads/CopyLeadPhoneButton';
 import { QueuePoolClaimButton } from '@/components/features/leads/QueuePoolClaimButton';
+import { LeadPoolAdminBar } from '@/components/features/leads/lead-detail/LeadPoolAdminBar';
+import { LeadPoolClaimDialog } from '@/components/features/leads/lead-detail/LeadPoolClaimDialog';
+import { useAssignLeadFromPool } from '@/hooks/leads/use-assign-lead-from-pool';
+import { canAssignFromLeadPool, isUnassignedLeadPool } from '@/lib/queue-pool';
 import { resolvedFirstResponse } from '@/components/features/leads/lead-detail/first-response';
 
 import type { TaskOutcome } from '@/components/features/leads/TaskOutcomeDialog';
@@ -287,14 +292,20 @@ export function LeadDetailDialog({
   const [pendingLostStageMove, setPendingLostStageMove] = useState<LeadStageMoveIntent | null>(null);
   const [stageMovePending, setStageMovePending] = useState(false);
   const stageMovePendingRef = useRef(false);
-  const { draft: feedback, updateDraft: setFeedback, kind: feedbackKind, updateKind: setFeedbackKind, acknowledgeSavedDraft, getSubmission } = useLeadFeedbackDraft(
+  const { draft: feedback, updateDraft: setFeedback, kind: feedbackKind, updateKind: setFeedbackKind, acknowledgeSavedDraft, getSubmission,
+    attachments: feedbackAttachments, updateAttachments: updateFeedbackAttachments, mentions: feedbackMentions, updateMentions: updateFeedbackMentions } = useLeadFeedbackDraft(
     leadProp?.organization_id || activeOrganization.organizationId || null, leadId, user?.id || null,
   );
+  // The audio and the images of a feedback are lead documents: they are sent when the feedback is registered.
+  const uploadFeedbackFile = useUploadLeadAttachment({ notifyOnError: false });
+  const [feedbackUploading, setFeedbackUploading] = useState(false);
 
   const handleSaveFeedback = async () => {
-    if (!canProgressLead || !feedback.trim() || feedbackSubmittingRef.current) return;
+    if (!canProgressLead || (!feedback.trim() && feedbackAttachments.length === 0) || feedbackSubmittingRef.current) return;
     feedbackSubmittingRef.current = true;
     const submittedDraft = feedback;
+    const submittedAttachments = feedbackAttachments;
+    const submittedMentions = mentionsInText(submittedDraft, feedbackMentions);
     let operation: ReturnType<typeof captureDetailOperation> | undefined;
     let mutationStarted = false;
     try {
@@ -302,11 +313,21 @@ export function LeadDetailDialog({
       const nextContactDate = canManageLeadSchedule && scheduleTimeZone && nextContactDays !== null
         ? getNextContactDate(Date.now(), nextContactDays, scheduleTimeZone)
         : null;
-      const command = getSubmission(submittedDraft);
+      let attachmentIds: string[] = [];
+      if (submittedAttachments.length > 0) {
+        setFeedbackUploading(true);
+        try {
+          attachmentIds = await uploadLeadFeedbackAttachments(submittedAttachments, (file) => uploadFeedbackFile.mutateAsync({ leadId: lead.id, file }));
+        } finally {
+          setFeedbackUploading(false);
+        }
+        if (!operation.isCurrent()) return;
+      }
+      const command = getSubmission(submittedDraft, { attachmentIds, mentions: submittedMentions.map((mention) => mention.id) });
       mutationStarted = true;
       await recordLeadFeedback.mutateAsync({ ...command, leadId: lead.id });
       if (!operation.isCurrent()) return;
-      acknowledgeSavedDraft(submittedDraft, command.commandId);
+      acknowledgeSavedDraft(submittedDraft, command.commandId, submittedAttachments.map((attachment) => attachment.key));
       if (operation.isCurrent()) toast.success('Feedback registrado com sucesso!');
       if (operation.isCurrent() && nextContactDate && scheduleTimeZone && user?.id) {
         // The next contact is scheduled right away (09:00 of the chosen day), without opening the agenda form.
@@ -418,6 +439,13 @@ export function LeadDetailDialog({
   const { hasPermission } = useUserPermissions();
   const hasLeadOperatePermission = hasPermission('lead_operate');
   const poolReadOnly = Boolean(localLead?.queue_pool || fullLeadQuery.data?.queue_pool);
+  // A lead waiting in the unassigned pool: people who can only take it get the
+  // question instead of the card; an administrator opens it read-only and may
+  // give it an owner. The server read is the authority once it has arrived.
+  const leadPoolSource = fullLeadQuery.data ?? localLead ?? null;
+  const leadPoolWaiting = isUnassignedLeadPool(leadPoolSource);
+  const canAssignLeadPool = hasLeadOperatePermission && canAssignFromLeadPool(leadPoolSource);
+  const assignFromPool = useAssignLeadFromPool();
   const captureDetailOperation = useLeadDetailOperationScope(
     leadId, activeOrganization.organizationId, user?.id || null, queryClient, hasLeadOperatePermission && !readAccessBlocked && !detailReadState.hideDetails, getGlobalSignOutSessionId(session),
   );
@@ -882,7 +910,7 @@ export function LeadDetailDialog({
   const leadTags = Array.isArray(localLead.tags) ? localLead.tags.filter(hasTagId) : [];
   const safeAllTags = Array.isArray(allTags) ? allTags.filter(Boolean) : [];
   const safeAllUsers = Array.isArray(allUsers) ? allUsers.filter(Boolean) : [];
-  const canTransferLead = canOperateLead;
+  const canTransferLead = canOperateLead || canAssignLeadPool;
   const canUnassignLead = canOperateLead;
   const assigneeCatalogBlocked = Boolean(allUsersState?.loading || allUsersState?.error);
   const assignableUsers = canTransferLead ? safeAllUsers : [];
@@ -958,6 +986,22 @@ export function LeadDetailDialog({
     if (isUpdatingAssignee || assigneeUpdatingRef.current) return;
     if (!canTransferLead) {
       toast.error('Você não tem permissão para trocar o responsável deste lead');
+      return;
+    }
+    if (canAssignLeadPool && !canOperateLead) {
+      // Handing a pooled lead to a person. It cannot be left without an owner.
+      if (assignFromPool.isPending || !leadPoolSource) return;
+      if (!userId) {
+        toast.error('Um lead do bolsão precisa de um responsável.');
+        return;
+      }
+      const target = assignableUsers.find((candidate) => candidate.id === userId);
+      if (!target) {
+        toast.error('Você só pode transferir leads para usuários permitidos');
+        return;
+      }
+      setAssigneePopoverOpen(false);
+      assignFromPool.mutate({ lead: leadPoolSource, userId, userName: target.name });
       return;
     }
     if (!userId && !canUnassignLead) {
@@ -1600,9 +1644,13 @@ export function LeadDetailDialog({
         onComplete: handleCadenceTaskClick,
       }}
       feedback={{
-        value: feedback, kind: feedbackKind, canProgress: canProgressLead, pending: updateLead.isPending || recordLeadFeedback.isPending,
+        value: feedback, kind: feedbackKind, canProgress: canProgressLead, pending: updateLead.isPending || recordLeadFeedback.isPending || feedbackUploading,
+        uploading: feedbackUploading,
         revalidating: leadProgressRevalidating,
         onChange: setFeedback, onKindChange: setFeedbackKind, onSave: handleSaveFeedback,
+        leadId: lead.id, organizationId: leadProp?.organization_id || activeOrganization.organizationId || null, actorId: user?.id || null,
+        attachments: feedbackAttachments, onAttachmentsChange: updateFeedbackAttachments,
+        mentions: feedbackMentions, onMentionsChange: updateFeedbackMentions,
         nextContact: showLeadScheduleAction && scheduleTimeZone ? { days: nextContactDays, type: nextContactType, onChange: setNextContactDays, onTypeChange: setNextContactType } : undefined,
         leadFirstName: normalizeDisplayName(localLead.name, 'o lead').split(/\s+/)[0],
       }}
@@ -1757,6 +1805,7 @@ export function LeadDetailDialog({
         <div className="space-y-3">
           {renderActionSections(mobile)}
           <LeadHistoryTimeline
+            leadId={lead.id}
             events={leadCardHistory}
             loading={leadHistoryQuery.isPending}
             error={leadHistoryQuery.isError}
@@ -1875,7 +1924,15 @@ export function LeadDetailDialog({
     const nextCadence = pickNextCadenceTask(leadCadenceState);
     const layoutProps: LeadDetailLayoutProps = {
       notice: reentryNotice,
-      readNotice: <LeadDetailReadNotice state={detailReadState} onRetry={retryLeadRead} />,
+      readNotice: (
+        <>
+          <LeadDetailReadNotice state={detailReadState} onRetry={retryLeadRead} />
+          {canAssignLeadPool && leadPoolSource && (
+            <LeadPoolAdminBar lead={leadPoolSource} disabled={leadActionPending} changingAssignee={assignFromPool.isPending}
+              onChangeAssignee={() => setAssigneePopoverOpen(true)} />
+          )}
+        </>
+      ),
       stageNav: (
         <LeadDetailStageNav
           stages={stages}
@@ -1912,7 +1969,8 @@ export function LeadDetailDialog({
         badges: (
           <>
             <ReentryBadge count={lead.reentry_count} lastEntryAt={lead.last_entry_at} />
-            <QueuePoolClaimButton lead={localLead} compact disabled={!backgroundRecheck && (fullLeadQuery.isFetching || readAccessPending)} />
+            {!canAssignLeadPool && <QueuePoolClaimButton lead={localLead} compact leadName={leadName}
+              disabled={!backgroundRecheck && (fullLeadQuery.isFetching || readAccessPending)} />}
           </>
         ),
         copyPhone: localLead.phone ? <CopyLeadPhoneButton phone={localLead.phone} className={cn('shrink-0 bg-transparent hover:bg-[var(--app-surface-hover)]', mobile ? 'h-10 w-10' : 'h-8 w-8')} /> : null,
@@ -2079,6 +2137,10 @@ export function LeadDetailDialog({
   if (detailReadState.hideDetails) {
     return renderLeadWindow('Acesso ao lead', 'Confirme o acesso para visualizar os detalhes.',
       <LeadDetailReadNotice state={detailReadState} onRetry={retryLeadRead} onClose={handleCloseLeadDetail} />);
+  }
+  if (leadPoolWaiting && !canAssignLeadPool && leadPoolSource) {
+    // The card opens only for the owner. Taking the lead opens it.
+    return <LeadPoolClaimDialog lead={leadPoolSource} leadName={leadName || 'Lead'} onClose={handleCloseLeadDetail} />;
   }
   return renderLeadWindow(useDrawer && leadName ? `Detalhes do lead ${leadName}` : leadName || 'Detalhes do lead',
     'Dados, ações e histórico do lead.', renderLeadLayout(useDrawer), overlays);

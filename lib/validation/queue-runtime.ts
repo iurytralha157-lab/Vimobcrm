@@ -38,13 +38,18 @@ export const queueOperatingScheduleSchema = z.object({
 export type QueueOperatingSchedule = z.infer<typeof queueOperatingScheduleSchema>;
 export type QueueOperatingDay = z.infer<typeof queueOperatingDaySchema>;
 
+// A lead that no queue serves waits in the unassigned pool without a queue.
+const optionalQueueIdSchema = z.union([uuidSchema, z.literal('')]);
 export const queuePoolClaimInputSchema = z.object({
-  roundRobinId: uuidSchema,
+  roundRobinId: optionalQueueIdSchema,
   episodeId: uuidSchema,
   expectedRevision: z.number().int().positive().max(Number.MAX_SAFE_INTEGER),
 }).strict();
+// kind 'unassigned': the pool of leads that found nobody on arrival. Absent:
+// the pool of a queue with a calendar. canAssign: the person may hand the lead
+// to someone or send it back to the queue (administrators).
 export const apiQueuePoolSchema = z.object({
-  roundRobinId: uuidSchema,
+  roundRobinId: optionalQueueIdSchema,
   episodeId: uuidSchema,
   revision: z.number().int().positive().max(Number.MAX_SAFE_INTEGER),
   state: z.string().min(1).max(80),
@@ -52,9 +57,11 @@ export const apiQueuePoolSchema = z.object({
   enteredAt: timestampSchema.optional(),
   nextActionAt: timestampSchema.optional(),
   canClaim: z.boolean(),
-}).strict();
+  kind: z.literal('unassigned').optional(),
+  canAssign: z.boolean().optional(),
+}).strict().refine((pool) => pool.roundRobinId !== '' || pool.kind === 'unassigned', { message: 'Fila do bolsão ausente.' });
 export const queuePoolSchema = z.object({
-  round_robin_id: uuidSchema,
+  round_robin_id: uuidSchema.nullable(),
   episode_id: uuidSchema,
   revision: z.number().int().positive().max(Number.MAX_SAFE_INTEGER),
   state: z.string().min(1).max(80),
@@ -62,7 +69,9 @@ export const queuePoolSchema = z.object({
   entered_at: timestampSchema.optional(),
   next_action_at: timestampSchema.optional(),
   can_claim: z.boolean(),
-}).strict();
+  kind: z.literal('unassigned').optional(),
+  can_assign: z.boolean().optional(),
+}).strict().refine((pool) => pool.round_robin_id !== null || pool.kind === 'unassigned', { message: 'Fila do bolsão ausente.' });
 export type APIQueuePool = z.infer<typeof apiQueuePoolSchema>;
 export type QueuePool = z.infer<typeof queuePoolSchema>;
 export type QueuePoolClaimInput = z.infer<typeof queuePoolClaimInputSchema>;

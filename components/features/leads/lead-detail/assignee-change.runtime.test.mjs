@@ -11,7 +11,7 @@ import { mergeLeadDetailMutation } from './hydrate-lead-detail.ts';
 import { VimobAPIError } from '../../../../lib/api/vimob-error.ts';
 import { leadFieldOptimismRuntime } from '../../../../hooks/leads/lead-field-optimism-runtime-fixture.mjs';
 
-function fixture({ outsideSchedule = false, availableSchedule = false } = {}) {
+function fixture({ outsideSchedule = false, availableSchedule = false, pool = null } = {}) {
   const runtime = leadHookRuntime(), client = runtime.client();
   const { request: requestScope, captureResource: captureDetailOperation } = runtime.distributionScope();
   const lead = { ...runtime.authorizedLead, updated_at: '2026-10-16T10:00:00.000001Z' }, key = ['lead', 'org-a', lead.id];
@@ -23,7 +23,12 @@ function fixture({ outsideSchedule = false, availableSchedule = false } = {}) {
   const observer = new QueryObserver(client, { queryKey: key, queryFn: async () => readReply ? readReply.promise : ({ ...serverLead }), staleTime: Infinity });
   const unsubscribe = observer.subscribe(() => undefined);
   const refs = { assigneeUpdatingRef: { current: false }, assigneeSelectionRef: { current: null } };
+  const poolHandovers = [];
   const dependencies = {
+    // A lead waiting in the unassigned pool is handed over by its own action;
+    // every other lead keeps the ordinary transfer below.
+    canOperateLead: !pool, canAssignLeadPool: !!pool, leadPoolSource: pool,
+    assignFromPool: { isPending: pool?.pending === true, mutate: variables => poolHandovers.push(variables) },
     ...refs, canTransferLead: true, canUnassignLead: true, lead, user: runtime.auth.user, session: runtime.auth.session,
     activeOrganization: runtime.auth.activeOrganization, captureDetailOperation, requestScope, captureLeadRequestIntent, getGlobalSignOutSessionId,
     assignableUsers: [{ id: 'actor-b', name: 'Synthetic B' }], teams: outsideSchedule || availableSchedule ? [{ members: [{ id: 'member-b', user_id: 'actor-b' }] }] : [],
@@ -50,7 +55,7 @@ function fixture({ outsideSchedule = false, availableSchedule = false } = {}) {
       node => ts.isVariableDeclaration(node) && node.name.getText() === name), bindings, name);
   };
   return {
-    requests, notices, events, restores, choose: (id = 'actor-b') => handler('handleAssignUser')(id),
+    requests, notices, events, restores, poolHandovers, choose: (id = 'actor-b') => handler('handleAssignUser')(id),
     confirm: async () => { handler('handleConfirmAssignee')(confirmation); await Promise.all(completions); },
     patch: patch => { serverLead = { ...serverLead, ...patch }; localLead = { ...serverLead }; client.setQueryData(key, localLead); },
     patchLocal: patch => { localLead = { ...localLead, ...patch }; },
@@ -161,5 +166,35 @@ test('assignment late rejection cannot change replacement organization state', a
     f.patchLocal({ name: 'Replacement', tags: [{ id: 'replacement' }] }); const before = f.state().localLead;
     reply.reject(new VimobAPIError('Denied', { status: 403 })); await pending;
     assert.equal(f.state().localLead, before); assert.equal(f.restores.length, 0); assert.deepEqual(f.notices, []);
+  } finally { f.close(); }
+});
+
+test('a lead waiting in the unassigned pool is handed over by the pool action, never by the ordinary transfer', async () => {
+  const pool = { id: 'lead-pool', queue_pool: { kind: 'unassigned', can_assign: true } };
+  const f = fixture({ pool });
+  try {
+    await f.choose('actor-b');
+    assert.deepEqual(f.poolHandovers, [{ lead: pool, userId: 'actor-b', userName: 'Synthetic B' }]);
+    assert.equal(f.requests.length, 0, 'the ordinary transfer was not called');
+    assert.equal(f.state().popover, false, 'the picker closes');
+  } finally { f.close(); }
+});
+
+test('a pooled lead cannot be left without an owner, nor given to someone outside the allowed list', async () => {
+  const f = fixture({ pool: { id: 'lead-pool', queue_pool: { kind: 'unassigned', can_assign: true } } });
+  try {
+    await f.choose(null);
+    await f.choose('actor-outside');
+    assert.deepEqual(f.poolHandovers, []);
+    assert.equal(f.requests.length, 0);
+    assert.deepEqual(f.notices, ['Um lead do bolsão precisa de um responsável.', 'Você só pode transferir leads para usuários permitidos']);
+  } finally { f.close(); }
+});
+
+test('a second choice while the pooled lead is being handed over is ignored', async () => {
+  const f = fixture({ pool: { id: 'lead-pool', pending: true, queue_pool: { kind: 'unassigned', can_assign: true } } });
+  try {
+    await f.choose('actor-b');
+    assert.deepEqual(f.poolHandovers, []); assert.equal(f.requests.length, 0); assert.deepEqual(f.notices, []);
   } finally { f.close(); }
 });

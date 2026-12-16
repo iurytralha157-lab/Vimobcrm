@@ -1,14 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useCallback } from 'react';
 import { usePushDeviceIntent } from '@/hooks/use-push-device-intent';
 import { useAuth } from '@/contexts/AuthContext';
-import { useRouter } from 'next/navigation';
 import { settingsAPI } from '@/lib/api/settings';
-import { getPushNotificationRoute } from '@/lib/notification-routing';
-import {
-  getTenantEnabledModules,
-  getTenantPermissions,
-  isTenantContextForOrganization,
-} from '@/lib/access/tenant-navigation';
 import {
   forgetCurrentPushEndpoint,
   rememberCurrentPushEndpoint,
@@ -18,15 +11,6 @@ import { useQueryClient } from '@tanstack/react-query';
 // Type definitions for Capacitor Push Notifications
 interface PushNotificationToken {
   value: string;
-}
-
-interface PushNotificationActionPerformed {
-  actionId: string;
-  notification: {
-    title?: string;
-    body?: string;
-    data?: Record<string, unknown>;
-  };
 }
 
 interface PushNotificationReceived {
@@ -43,7 +27,6 @@ interface CapacitorPushNotifications {
   addListener(event: 'registration', callback: (token: PushNotificationToken) => void): Promise<CapacitorPluginListenerHandle>;
   addListener(event: 'registrationError', callback: (error: unknown) => void): Promise<CapacitorPluginListenerHandle>;
   addListener(event: 'pushNotificationReceived', callback: (notification: PushNotificationReceived) => void): Promise<CapacitorPluginListenerHandle>;
-  addListener(event: 'pushNotificationActionPerformed', callback: (action: PushNotificationActionPerformed) => void): Promise<CapacitorPluginListenerHandle>;
 }
 
 type CapacitorBridge = {
@@ -87,8 +70,7 @@ async function getPushNotificationsPlugin(): Promise<CapacitorPushNotifications 
 }
 
 export function usePushNotifications() {
-  const { activeOrganization, profile, tenantContext } = useAuth();
-  const router = useRouter();
+  const { activeOrganization, profile } = useAuth();
   const queryClient = useQueryClient();
   const initialized = useRef(false);
   const initializationGeneration = useRef(0);
@@ -98,32 +80,17 @@ export function usePushNotifications() {
   const profileId = profile?.id;
   const activeOrganizationId = activeOrganization.organizationId;
   const captureIntent = usePushDeviceIntent(profileId, activeOrganizationId);
-  const hasCurrentTenantContext = isTenantContextForOrganization(
-    activeOrganizationId,
-    tenantContext,
-  );
-  const tenantPermissions = hasCurrentTenantContext && tenantContext
-    ? getTenantPermissions(tenantContext)
-    : [];
-  const canViewWhatsApp = Boolean(
-    hasCurrentTenantContext
-      && tenantContext
-      && getTenantEnabledModules(tenantContext).includes('whatsapp')
-      && (tenantPermissions.includes('*') || tenantPermissions.includes('whatsapp_view')),
-  );
   const pushContextRef = useRef({
     profileId,
     organizationId: activeOrganizationId,
-    canViewWhatsApp,
   });
 
   useLayoutEffect(() => {
     pushContextRef.current = {
       profileId,
       organizationId: activeOrganizationId,
-      canViewWhatsApp,
     };
-  }, [activeOrganizationId, canViewWhatsApp, profileId]);
+  }, [activeOrganizationId, profileId]);
 
   // Save token to database
   const saveToken = useCallback(async (token: string) => {
@@ -159,14 +126,6 @@ export function usePushNotifications() {
       intent.finish();
     }
   }, [captureIntent, queryClient]);
-
-  // Handle notification click (navigation)
-  const handleNotificationAction = useCallback((data: Record<string, unknown>) => {
-    console.log('[Push] Notification clicked, data:', data);
-    router.push(getPushNotificationRoute(data, {
-      canViewWhatsApp: pushContextRef.current.canViewWhatsApp,
-    }));
-  }, [router]);
 
   const removeOwnListeners = useCallback(async () => {
     const handles = listenerHandles.current.splice(0);
@@ -277,11 +236,9 @@ export function usePushNotifications() {
         await addOwnedListener(() => PushNotifications.addListener('pushNotificationReceived', (notification) => {
           console.log('[Push] Notification received in foreground:', notification.title);
         }));
-        await addOwnedListener(() => PushNotifications.addListener('pushNotificationActionPerformed', (action) => {
-          if (!isCurrentInitialization()) return;
-          console.log('[Push] Notification action:', action.actionId);
-          handleNotificationAction(action.notification.data || {});
-        }));
+        // The tap on a notification is handled by NativeNotificationTapBridge,
+        // mounted above sign-in and organization selection, so a tap that opens
+        // the app is not lost while this hook waits for the main screen.
 
         if (!isCurrentInitialization()) return;
         await PushNotifications.register();
@@ -308,7 +265,7 @@ export function usePushNotifications() {
       tokenOwnerProfileId.current = null;
       void removeOwnListeners();
     };
-  }, [profileId, activeOrganizationId, captureIntent, saveToken, handleNotificationAction, removeOwnListeners]);
+  }, [profileId, activeOrganizationId, captureIntent, saveToken, removeOwnListeners]);
 
   return {
     isNative: isCapacitorNative(),

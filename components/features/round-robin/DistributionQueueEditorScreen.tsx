@@ -24,7 +24,7 @@ import {
   useCreateQueueAdvanced,
   useUpdateQueueAdvanced,
 } from "@/hooks/use-create-queue-advanced";
-import { useManagedQueueSchedules, useRoundRobin, type RoundRobin } from "@/hooks/use-round-robins";
+import { useManagedQueueSchedules, useQueueHours, useRoundRobin, type RoundRobin } from "@/hooks/use-round-robins";
 import { useUserAccessScope } from "@/hooks/use-user-access-scope";
 import { useUserPermissions } from "@/hooks/use-user-permissions";
 import { VimobAPIError } from "@/lib/api/vimob-client";
@@ -77,6 +77,7 @@ export default function DistributionQueueEditorScreen(
     enabled: canManageDistribution && isEditing,
   });
   const managedSchedules = useManagedQueueSchedules(canManageDistribution);
+  const queueHours = useQueueHours(canManageDistribution);
   const createQueue = useCreateQueueAdvanced();
   const updateQueue = useUpdateQueueAdvanced();
   const queue = isEditing ? roundRobinQuery.data : undefined;
@@ -198,6 +199,7 @@ export default function DistributionQueueEditorScreen(
         open
         queue={queue ? normalizeExistingDistributionQueue(queue) : null}
         managedSchedulesAvailable={managedSchedules.isSuccess && managedSchedules.data}
+        queueHoursAvailable={queueHours.isSuccess && queueHours.data}
         managedSchedulesChecking={managedSchedules.isPending || (managedSchedules.isError && managedSchedules.isFetching)}
         onRetryManagedSchedules={managedSchedules.isError ? () => void managedSchedules.refetch() : undefined}
         closeOnSave

@@ -123,3 +123,24 @@ test('normal round-robin assignment preserves configured unassigned policy and c
     assert.equal(fixture.notices[0].kind, 'success');
   } finally { fixture.close(); }
 });
+
+test('round-robin: an administrator sends a lead of the unassigned pool back to its queue; the pool of a queue with a calendar still refuses', async () => {
+  const fixture = leadHookRuntime();
+  try {
+    fixture.respond(() => ({ success: true, lead_id: 'lead-a', assigned_user_id: 'actor-b' }));
+    const client = fixture.client(), key = ['lead', 'org-a', 'lead-a'];
+    const pooled = pool => ({ ...client.getQueryData(key), id: 'lead-a', organization_id: 'org-a', assigned_user_id: null, can_operate: false, queue_pool: pool });
+    const hook = () => new MutationObserver(client, fixture.render('hooks/use-assign-lead-roundrobin.ts', 'useAssignLeadRoundRobin'));
+
+    client.setQueryData(key, pooled({ kind: 'unassigned', can_assign: false, can_claim: true }));
+    await assert.rejects(hook().mutate('lead-a'), /Use Assumir lead no bolsão desta fila\./);
+    client.setQueryData(key, pooled({ can_claim: true }));
+    await assert.rejects(hook().mutate('lead-a'), /Use Assumir lead no bolsão desta fila\./);
+    assert.equal(fixture.requests.length, 0, 'neither reached the server');
+
+    client.setQueryData(key, pooled({ kind: 'unassigned', can_assign: true, can_claim: true }));
+    await hook().mutate('lead-a');
+    assert.equal(fixture.requests.length, 1); assert.equal(fixture.requests[0].method, 'redistributeLeadRoundRobin');
+  } finally { fixture.close(); }
+});
+

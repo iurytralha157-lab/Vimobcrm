@@ -22,6 +22,15 @@ type Handler struct {
 	publisher             realtime.Publisher
 	moveStageLimiter      *moveStageRateLimiter
 	creativeMediaResolver dashboardCreativeMediaResolver
+	// mentionResolver reads the current permissions of a colleague mentioned
+	// in a feedback. Without it, mentions are refused instead of guessed.
+	mentionResolver transactionalTenantResolver
+}
+
+// WithMentionResolver lets feedback mentions check who can open the lead.
+func (handler Handler) WithMentionResolver(resolver transactionalTenantResolver) Handler {
+	handler.mentionResolver = resolver
+	return handler
 }
 
 func NewHandler(repo Repository, publishers ...realtime.Publisher) Handler {
@@ -424,7 +433,14 @@ func writeLeadError(w http.ResponseWriter, r *http.Request, err error) {
 	if writeLeadFinancialError(w, r, err) {
 		return
 	}
+	var feedbackRefusal leadFeedbackRefusal
+	if errors.As(err, &feedbackRefusal) {
+		httpserver.WriteError(w, r, http.StatusUnprocessableEntity, feedbackRefusal.code, feedbackRefusal.message)
+		return
+	}
 	switch {
+	case errors.Is(err, errLeadMentionsUnavailable):
+		httpserver.WriteError(w, r, http.StatusServiceUnavailable, "lead_mentions_unavailable", "As menções estão indisponíveis agora. Tire a menção ou tente de novo em instantes.")
 	case errors.Is(err, ErrLeadContactOutcomeConflict):
 		httpserver.WriteError(w, r, http.StatusConflict, "lead_contact_outcome_command_conflict", "Esta tentativa já foi registrada com outros dados. Preserve suas anotações e revise o resultado.")
 	case errors.Is(err, ErrLeadContactOutcomeStorageUnavailable):

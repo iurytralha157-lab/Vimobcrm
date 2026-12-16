@@ -14,6 +14,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 	"github.com/vimob-crm/vimob-crm/apps/api/internal/httpserver"
+	"github.com/vimob-crm/vimob-crm/apps/api/internal/realtime"
 	"github.com/vimob-crm/vimob-crm/apps/api/internal/tenant"
 )
 
@@ -26,9 +27,34 @@ type LeadFeedbackRequest struct {
 	// Kind is what the user is logging: "note" (default), "call" or "message".
 	// It becomes the activity type, so the lead history files it in the right tab.
 	Kind string `json:"kind,omitempty"`
+	// AttachmentIDs are lead attachments (audio, images) already uploaded for
+	// this lead that belong to this feedback. With them the text is optional.
+	AttachmentIDs []string `json:"attachmentIds,omitempty"`
+	// Mentions are the colleagues named in the text. Each one is warned in the
+	// CRM and must be able to open the lead.
+	Mentions []string `json:"mentions,omitempty"`
 }
 
-type leadFeedbackInput struct{ commandID, content, kind string }
+type leadFeedbackInput struct {
+	commandID, content, kind string
+	attachmentIDs, mentions  []string
+	// mentionResolver reads the permissions of a mentioned colleague. It is
+	// not part of what the person asked, so it is not part of the digest.
+	mentionResolver transactionalTenantResolver
+}
+
+func (input leadFeedbackInput) hasExtras() bool {
+	return len(input.attachmentIDs) > 0 || len(input.mentions) > 0
+}
+
+// digest keeps the identity plain feedback always had, so receipts written
+// before attachments and mentions existed still replay.
+func (input leadFeedbackInput) digest(leadID string) string {
+	if input.hasExtras() {
+		return feedbackExtrasDigest(leadID, input.kind, input.content, input.attachmentIDs, input.mentions)
+	}
+	return feedbackCommandDigest(leadID, input.kind, input.content)
+}
 
 var leadFeedbackKinds = map[string]bool{"note": true, "call": true, "message": true}
 
@@ -42,12 +68,23 @@ type LeadFeedbackReceipt struct {
 type leadFeedbackResult struct {
 	receipt                         LeadFeedbackReceipt
 	pipelineID, stageID, assigneeID string
+	// notices are the warnings created for the mentioned people in this call.
+	notices []leadFeedbackNotice
 }
 
 func (request LeadFeedbackRequest) Validate() (leadFeedbackInput, error) {
 	commandID, valid := normalizeUUID(request.CommandID)
 	content := strings.TrimSpace(request.Content)
-	if !valid || content == "" || !utf8.ValidString(content) || utf8.RuneCountInString(content) > 2_000 {
+	attachmentIDs, err := normalizeFeedbackReferences(request.AttachmentIDs, maxLeadFeedbackAttachments, "attachments")
+	if err != nil {
+		return leadFeedbackInput{}, err
+	}
+	mentions, err := normalizeFeedbackReferences(request.Mentions, maxLeadFeedbackMentions, "mentions")
+	if err != nil {
+		return leadFeedbackInput{}, err
+	}
+	// A feedback says something: words, or at least one file.
+	if !valid || (content == "" && len(attachmentIDs) == 0) || !utf8.ValidString(content) || utf8.RuneCountInString(content) > 2_000 {
 		return leadFeedbackInput{}, fmt.Errorf("%w: feedback command and content are required", ErrInvalidInput)
 	}
 	kind := strings.TrimSpace(request.Kind)
@@ -57,7 +94,7 @@ func (request LeadFeedbackRequest) Validate() (leadFeedbackInput, error) {
 	if !leadFeedbackKinds[kind] {
 		return leadFeedbackInput{}, fmt.Errorf("%w: feedback kind must be note, call or message", ErrInvalidInput)
 	}
-	return leadFeedbackInput{commandID: commandID, content: content, kind: kind}, nil
+	return leadFeedbackInput{commandID: commandID, content: content, kind: kind, attachmentIDs: attachmentIDs, mentions: mentions}, nil
 }
 
 func feedbackCommandDigest(leadID, kind, content string) string {
@@ -87,10 +124,16 @@ func (handler Handler) RecordFeedback(w http.ResponseWriter, r *http.Request) {
 		writeLeadError(w, r, err)
 		return
 	}
+	input.mentionResolver = handler.mentionResolver
 	result, err := handler.repo.RecordFeedback(r.Context(), actor, r.PathValue("id"), input)
 	if err != nil {
 		writeLeadError(w, r, err)
 		return
+	}
+	for _, notice := range result.notices {
+		handler.publisher.Publish(realtime.NewEvent("notification.created", actor.OrganizationID, actor.UserID, map[string]any{
+			"notificationId": notice.ID, "userId": notice.UserID, "type": "lead_mention", "leadId": result.receipt.LeadID,
+		}))
 	}
 	// Every confirmed ACK can reconcile a lost response through the existing
 	// invalidation event. Replays never append another activity or notification.
@@ -98,6 +141,20 @@ func (handler Handler) RecordFeedback(w http.ResponseWriter, r *http.Request) {
 		"pipelineId": result.pipelineID, "stageId": result.stageID, "assignedUserId": result.assigneeID,
 	})
 	httpserver.WriteJSON(w, http.StatusOK, map[string]LeadFeedbackReceipt{"data": result.receipt})
+}
+
+// ListMentionCandidates answers who can be mentioned in a feedback of this lead.
+func (handler Handler) ListMentionCandidates(w http.ResponseWriter, r *http.Request) {
+	actor, ok := tenant.RequireOrganizationContext(w, r)
+	if !ok {
+		return
+	}
+	candidates, err := handler.repo.ListLeadMentionCandidates(r.Context(), actor, handler.mentionResolver, r.PathValue("id"))
+	if err != nil {
+		writeLeadError(w, r, err)
+		return
+	}
+	httpserver.WriteJSON(w, http.StatusOK, map[string][]LeadMentionCandidate{"data": candidates})
 }
 
 func (repo Repository) RecordFeedback(ctx context.Context, actor tenant.Context, leadID string, input leadFeedbackInput) (leadFeedbackResult, error) {
@@ -115,7 +172,9 @@ func (repo Repository) recordFeedbackWithBegin(ctx context.Context, actor tenant
 	if !actor.IsOrganizationMember() {
 		return leadFeedbackResult{}, tenant.ErrOrganizationAccessDenied
 	}
-	input, err := (LeadFeedbackRequest{CommandID: input.commandID, Content: input.content, Kind: input.kind}).Validate()
+	resolver := input.mentionResolver
+	input, err := (LeadFeedbackRequest{CommandID: input.commandID, Content: input.content, Kind: input.kind,
+		AttachmentIDs: input.attachmentIDs, Mentions: input.mentions}).Validate()
 	if err != nil {
 		return leadFeedbackResult{}, err
 	}
@@ -136,12 +195,26 @@ func (repo Repository) recordFeedbackWithBegin(ctx context.Context, actor tenant
 	if !canProgressLeadSnapshot(actor, current) {
 		return leadFeedbackResult{}, tenant.ErrOrganizationAccessDenied
 	}
-	digest := feedbackCommandDigest(leadID, input.kind, input.content)
+	digest := input.digest(leadID)
 	receipt, replayed, err := claimLeadFeedbackReceipt(ctx, tx, actor, leadID, input.commandID, digest)
 	if err != nil {
 		return leadFeedbackResult{}, err
 	}
+	var notices []leadFeedbackNotice
 	if !replayed {
+		// What the feedback points at is checked before anything is written.
+		attachments, err := loadLeadFeedbackAttachments(ctx, tx, actor.OrganizationID, leadID, input.attachmentIDs)
+		if err != nil {
+			return leadFeedbackResult{}, err
+		}
+		mentions, err := resolveLeadFeedbackMentions(ctx, tx, resolver, actor, leadID, input.mentions)
+		if err != nil {
+			return leadFeedbackResult{}, err
+		}
+		generatedContent := input.content == ""
+		if generatedContent {
+			input.content = feedbackAttachmentLabel(attachments)
+		}
 		updated, err := tx.Exec(ctx, `update public.leads set feedback=$3, updated_at=now()
 			where organization_id=$1::uuid and id=$2::uuid`, actor.OrganizationID, leadID, input.content)
 		if err != nil {
@@ -168,6 +241,19 @@ func (repo Repository) recordFeedbackWithBegin(ctx context.Context, actor tenant
 		if _, valid := normalizeUUID(receipt.ActivityID); !valid || receipt.RecordedAt.IsZero() {
 			return leadFeedbackResult{}, ErrLeadFeedbackStorageUnavailable
 		}
+		if extras := feedbackExtrasMetadata(attachments, mentions, generatedContent); len(extras) > 0 {
+			described, err := tx.Exec(ctx, `update public.activities set metadata = coalesce(metadata, '{}'::jsonb) || $3::jsonb
+				where organization_id=$1::uuid and id=$2::uuid`, actor.OrganizationID, receipt.ActivityID, jsonb(extras))
+			if err != nil {
+				return leadFeedbackResult{}, err
+			}
+			if described.RowsAffected() != 1 {
+				return leadFeedbackResult{}, ErrLeadFeedbackStorageUnavailable
+			}
+		}
+		if notices, err = notifyLeadFeedbackMentions(ctx, tx, actor, leadID, current.Name, receipt.ActivityID, input.content, mentions); err != nil {
+			return leadFeedbackResult{}, err
+		}
 		if err := completeLeadFeedbackReceipt(ctx, tx, actor, receipt, digest); err != nil {
 			return leadFeedbackResult{}, err
 		}
@@ -175,5 +261,5 @@ func (repo Repository) recordFeedbackWithBegin(ctx context.Context, actor tenant
 	if err := tx.Commit(ctx); err != nil {
 		return leadFeedbackResult{}, err // Preserve the command identity on an uncertain outcome.
 	}
-	return leadFeedbackResult{receipt: receipt, pipelineID: current.PipelineID, stageID: current.StageID, assigneeID: current.AssignedUserID}, nil
+	return leadFeedbackResult{receipt: receipt, pipelineID: current.PipelineID, stageID: current.StageID, assigneeID: current.AssignedUserID, notices: notices}, nil
 }

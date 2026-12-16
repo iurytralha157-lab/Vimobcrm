@@ -79,6 +79,27 @@ function getSafePushTarget(rawTarget, data) {
   }
 }
 
+const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+// The device may have another organization active. The link carries the
+// organization that sent the notice and the app opens the destination there.
+function withNotificationLink(safeTarget, data) {
+  const organizationID = data && (data.organization_id || data.organizationId);
+  const notificationID = data && (data.notification_id || data.notificationId);
+  const hasOrganization = typeof organizationID === "string" && UUID_PATTERN.test(organizationID);
+  const hasNotification = typeof notificationID === "string" && UUID_PATTERN.test(notificationID);
+  if (!hasOrganization && !hasNotification) return safeTarget;
+
+  try {
+    const target = new URL(safeTarget, self.location.origin);
+    if (hasOrganization) target.searchParams.set("organization", organizationID.toLowerCase());
+    if (hasNotification) target.searchParams.set("notification", notificationID.toLowerCase());
+    return `${target.pathname}${target.search}${target.hash}`;
+  } catch {
+    return safeTarget;
+  }
+}
+
 self.addEventListener("push", (event) => {
   let payload = {};
   try {
@@ -98,6 +119,8 @@ self.addEventListener("push", (event) => {
   const notificationData = {
     type: notification.type,
     lead_id: notification.lead_id,
+    organization_id: notification.organization_id,
+    notification_id: notification.notification_id,
     ...(notification.data && typeof notification.data === "object" ? notification.data : {}),
   };
   const rawTarget = notificationData.target_url
@@ -125,7 +148,7 @@ self.addEventListener("notificationclick", (event) => {
 
   const data = event.notification.data || {};
   const rawURL = data.target_url || data.targetUrl || data.url || "/notifications";
-  const safeTarget = getSafePushTarget(rawURL, data);
+  const safeTarget = withNotificationLink(getSafePushTarget(rawURL, data), data);
   const targetURL = new URL(safeTarget, self.location.origin);
   const targetHref = targetURL.href;
 

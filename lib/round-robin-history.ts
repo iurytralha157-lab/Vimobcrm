@@ -16,7 +16,7 @@ const labels: Record<string, string> = {
   redistribution_warning_minutes: 'Aviso prévio (min)', redistribution_max_attempts: 'Limite de atribuições',
   operating_schedule: 'Escala da fila', timezone: 'Fuso horário', days: 'Dias e horários', day_of_week: 'Dia da semana',
   is_all_day: 'Dia inteiro', start_time: 'Início', end_time: 'Fim', ignore_availability: 'Ignorar disponibilidade',
-  pool_notifications: 'Notificações do bolsão', enabled: 'Habilitado', whatsapp: 'WhatsApp', in_app: 'No aplicativo',
+  pool_notifications: 'Notificações do bolsão', distribution_hours: 'Horário da fila', enabled: 'Habilitado', whatsapp: 'WhatsApp', in_app: 'No aplicativo',
   user_id: 'Corretor', team_id: 'Equipe', weight: 'Peso de distribuição', position: 'Ordem na fila', priority: 'Prioridade',
   match_type: 'Tipo de critério', match_value: 'Valor do critério', match: 'Critério', type: 'Tipo', values: 'Valores',
   meta_form_id: 'ID do formulário Meta', preserve_position: 'Manter posição',

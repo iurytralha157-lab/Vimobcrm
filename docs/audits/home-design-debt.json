@@ -1,31 +1,31 @@
 {
   "schemaVersion": 2,
-  "sourceDigestSha256": "d0deef58055cc338cb8cc0d9ec0da75cc2a260bc52616b54b18a2ce7e6c0e26b",
-  "surfaceInventoryDigestSha256": "5054b387a423e01d3319471d5176e60ff5f67e73abc4228eb45546cd689964fd",
+  "sourceDigestSha256": "6fbac82d57463c39011a7ebdb3967d740dd995101ecd76d169f5ecfb6b27c030",
+  "surfaceInventoryDigestSha256": "78ba7f5d957d6a79ba1c1cc1d7d1f1b66505ae1f88bbf2f44c1fccf6f9de4a1a",
   "scope": {
     "excluded": "components/ui, testes, stories e arquivos fora do grafo conservador do inventário de superfícies",
-    "filesScanned": 728,
+    "filesScanned": 733,
     "note": "Achados são candidatos estáticos. Cores de dados e estados semânticos exigem revisão humana antes da troca."
   },
   "counts": {
-    "filesWithFindings": 119,
-    "findings": 794,
-    "protectedReachableFilesWithFindings": 108,
-    "protectedReachableFindings": 778,
+    "filesWithFindings": 123,
+    "findings": 806,
+    "protectedReachableFilesWithFindings": 112,
+    "protectedReachableFindings": 790,
     "bySurfaceScope": {
-      "protected-only": 655,
-      "protected-and-public": 123,
+      "protected-only": 661,
+      "protected-and-public": 129,
       "public-only": 14,
       "infrastructure": 2
     },
     "byPriority": {
-      "P1": 486,
+      "P1": 498,
       "P2": 271,
       "P3": 37
     },
     "byRule": {
       "heavy-shadow": {
-        "count": 12,
+        "count": 13,
         "guidance": "Usar shadow-none ou a sombra sutil dos pop-ups globais.",
         "label": "Sombra forte",
         "priority": "P1"
@@ -49,7 +49,7 @@
         "priority": "P1"
       },
       "hardcoded-color": {
-        "count": 422,
+        "count": 433,
         "guidance": "Usar tokens --app-* ou cores semânticas do domínio.",
         "label": "Cor hardcoded",
         "priority": "P1"
@@ -371,6 +371,14 @@
       }
     },
     {
+      "file": "components/features/leads/lead-detail/LeadPoolAdminBar.tsx",
+      "count": 4,
+      "score": 16,
+      "rules": {
+        "hardcoded-color": 4
+      }
+    },
+    {
       "file": "components/features/cadences/StageOperationalRules.tsx",
       "count": 6,
       "score": 14,
@@ -394,6 +402,22 @@
       "score": 12,
       "rules": {
         "oversized-radius": 4
+      }
+    },
+    {
+      "file": "components/features/leads/lead-detail/LeadPoolClaimDialog.tsx",
+      "count": 3,
+      "score": 12,
+      "rules": {
+        "hardcoded-color": 3
+      }
+    },
+    {
+      "file": "components/features/leads/QueuePoolClaimButton.tsx",
+      "count": 3,
+      "score": 12,
+      "rules": {
+        "hardcoded-color": 3
       }
     },
     {
@@ -482,6 +506,15 @@
       }
     },
     {
+      "file": "components/features/leads/lead-detail/LeadFeedbackComposer.tsx",
+      "count": 2,
+      "score": 8,
+      "rules": {
+        "heavy-shadow": 1,
+        "hardcoded-color": 1
+      }
+    },
+    {
       "file": "components/features/pipelines/PipelineMovementSettings.tsx",
       "count": 2,
       "score": 8,
@@ -491,38 +524,6 @@
     },
     {
       "file": "components/features/properties/property-form/PropertyFormFields.tsx",
-      "count": 2,
-      "score": 8,
-      "rules": {
-        "hardcoded-color": 2
-      }
-    },
-    {
-      "file": "components/features/public-site/editorial/EditorialGallery.tsx",
-      "count": 2,
-      "score": 8,
-      "rules": {
-        "hardcoded-color": 2
-      }
-    },
-    {
-      "file": "components/features/public-site/editorial/EditorialPages.tsx",
-      "count": 2,
-      "score": 8,
-      "rules": {
-        "hardcoded-color": 2
-      }
-    },
-    {
-      "file": "components/features/public-site/editorial/EditorialPropertyDetail.tsx",
-      "count": 2,
-      "score": 8,
-      "rules": {
-        "hardcoded-color": 2
-      }
-    },
-    {
-      "file": "components/shared/forms/EditorDialogWorkspace.tsx",
       "count": 2,
       "score": 8,
       "rules": {
@@ -821,6 +822,14 @@
       }
     },
     {
+      "file": "components/features/leads/lead-detail/LeadPoolAdminBar.tsx",
+      "count": 4,
+      "score": 16,
+      "rules": {
+        "hardcoded-color": 4
+      }
+    },
+    {
       "file": "components/features/cadences/StageOperationalRules.tsx",
       "count": 6,
       "score": 14,
@@ -844,6 +853,22 @@
       "score": 12,
       "rules": {
         "oversized-radius": 4
+      }
+    },
+    {
+      "file": "components/features/leads/lead-detail/LeadPoolClaimDialog.tsx",
+      "count": 3,
+      "score": 12,
+      "rules": {
+        "hardcoded-color": 3
+      }
+    },
+    {
+      "file": "components/features/leads/QueuePoolClaimButton.tsx",
+      "count": 3,
+      "score": 12,
+      "rules": {
+        "hardcoded-color": 3
       }
     },
     {
@@ -924,6 +949,15 @@
       }
     },
     {
+      "file": "components/features/leads/lead-detail/LeadFeedbackComposer.tsx",
+      "count": 2,
+      "score": 8,
+      "rules": {
+        "heavy-shadow": 1,
+        "hardcoded-color": 1
+      }
+    },
+    {
       "file": "components/features/pipelines/PipelineMovementSettings.tsx",
       "count": 2,
       "score": 8,
@@ -945,40 +979,6 @@
       "score": 8,
       "rules": {
         "hardcoded-color": 2
-      }
-    },
-    {
-      "file": "components/features/leads/SdrDistributionButton.tsx",
-      "count": 5,
-      "score": 7,
-      "rules": {
-        "medium-shadow": 2,
-        "uppercase-tracking": 3
-      }
-    },
-    {
-      "file": "components/features/admin/home-publications/PublicationImageField.tsx",
-      "count": 2,
-      "score": 6,
-      "rules": {
-        "hardcoded-color": 1,
-        "hardcoded-surface": 1
-      }
-    },
-    {
-      "file": "components/features/dashboard/DashboardKpis.tsx",
-      "count": 2,
-      "score": 6,
-      "rules": {
-        "oversized-radius": 2
-      }
-    },
-    {
-      "file": "components/features/dashboard/DashboardScreen.tsx",
-      "count": 2,
-      "score": 6,
-      "rules": {
-        "oversized-radius": 2
       }
     }
   ],
@@ -2407,7 +2407,7 @@
     },
     {
       "file": "components/features/integrations/MetaFormConfigDialog.tsx",
-      "line": 479,
+      "line": 480,
       "match": "uppercase",
       "priority": "P3",
       "rule": "uppercase-tracking",
@@ -2416,7 +2416,7 @@
     },
     {
       "file": "components/features/integrations/MetaFormConfigDialog.tsx",
-      "line": 481,
+      "line": 482,
       "match": "uppercase",
       "priority": "P3",
       "rule": "uppercase-tracking",
@@ -2469,8 +2469,26 @@
       "weight": 1
     },
     {
+      "file": "components/features/leads/lead-detail/LeadFeedbackComposer.tsx",
+      "line": 260,
+      "match": "shadow-[0_8px_24px_rgba",
+      "priority": "P1",
+      "rule": "heavy-shadow",
+      "surfaceScope": "protected-only",
+      "weight": 4
+    },
+    {
+      "file": "components/features/leads/lead-detail/LeadFeedbackComposer.tsx",
+      "line": 299,
+      "match": "#d6331a",
+      "priority": "P1",
+      "rule": "hardcoded-color",
+      "surfaceScope": "protected-only",
+      "weight": 4
+    },
+    {
       "file": "components/features/leads/lead-detail/LeadHistoryTimeline.tsx",
-      "line": 138,
+      "line": 144,
       "match": "uppercase",
       "priority": "P3",
       "rule": "uppercase-tracking",
@@ -2479,7 +2497,7 @@
     },
     {
       "file": "components/features/leads/lead-detail/LeadHistoryTimeline.tsx",
-      "line": 188,
+      "line": 201,
       "match": "uppercase",
       "priority": "P3",
       "rule": "uppercase-tracking",
@@ -2523,6 +2541,69 @@
       "weight": 1
     },
     {
+      "file": "components/features/leads/lead-detail/LeadPoolAdminBar.tsx",
+      "line": 30,
+      "match": "bg-[rgba(255,69,41,.08)]",
+      "priority": "P1",
+      "rule": "hardcoded-color",
+      "surfaceScope": "protected-only",
+      "weight": 4
+    },
+    {
+      "file": "components/features/leads/lead-detail/LeadPoolAdminBar.tsx",
+      "line": 31,
+      "match": "bg-[rgba(255,69,41,.5)]",
+      "priority": "P1",
+      "rule": "hardcoded-color",
+      "surfaceScope": "protected-only",
+      "weight": 4
+    },
+    {
+      "file": "components/features/leads/lead-detail/LeadPoolAdminBar.tsx",
+      "line": 42,
+      "match": "#ff4529",
+      "priority": "P1",
+      "rule": "hardcoded-color",
+      "surfaceScope": "protected-only",
+      "weight": 4
+    },
+    {
+      "file": "components/features/leads/lead-detail/LeadPoolAdminBar.tsx",
+      "line": 42,
+      "match": "#ff4529",
+      "priority": "P1",
+      "rule": "hardcoded-color",
+      "surfaceScope": "protected-only",
+      "weight": 4
+    },
+    {
+      "file": "components/features/leads/lead-detail/LeadPoolClaimDialog.tsx",
+      "line": 18,
+      "match": "#ff4529",
+      "priority": "P1",
+      "rule": "hardcoded-color",
+      "surfaceScope": "protected-and-public",
+      "weight": 4
+    },
+    {
+      "file": "components/features/leads/lead-detail/LeadPoolClaimDialog.tsx",
+      "line": 18,
+      "match": "#ff4529",
+      "priority": "P1",
+      "rule": "hardcoded-color",
+      "surfaceScope": "protected-and-public",
+      "weight": 4
+    },
+    {
+      "file": "components/features/leads/lead-detail/LeadPoolClaimDialog.tsx",
+      "line": 38,
+      "match": "bg-[rgba(255,69,41,.5)]",
+      "priority": "P1",
+      "rule": "hardcoded-color",
+      "surfaceScope": "protected-and-public",
+      "weight": 4
+    },
+    {
       "file": "components/features/leads/lead-detail/LeadTagPickerContent.tsx",
       "line": 75,
       "match": "#F97316",
@@ -2547,6 +2628,33 @@
       "priority": "P1",
       "rule": "hardcoded-color",
       "surfaceScope": "protected-only",
+      "weight": 4
+    },
+    {
+      "file": "components/features/leads/QueuePoolClaimButton.tsx",
+      "line": 17,
+      "match": "bg-[rgba(255,69,41,.12)]",
+      "priority": "P1",
+      "rule": "hardcoded-color",
+      "surfaceScope": "protected-and-public",
+      "weight": 4
+    },
+    {
+      "file": "components/features/leads/QueuePoolClaimButton.tsx",
+      "line": 17,
+      "match": "#c2331d",
+      "priority": "P1",
+      "rule": "hardcoded-color",
+      "surfaceScope": "protected-and-public",
+      "weight": 4
+    },
+    {
+      "file": "components/features/leads/QueuePoolClaimButton.tsx",
+      "line": 17,
+      "match": "#ff8a75",
+      "priority": "P1",
+      "rule": "hardcoded-color",
+      "surfaceScope": "protected-and-public",
       "weight": 4
     },
     {

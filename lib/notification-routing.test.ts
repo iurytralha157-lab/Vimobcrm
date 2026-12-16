@@ -23,3 +23,18 @@ test('permission removal prevents opening WhatsApp and external targets remain i
   assert.equal(getPushNotificationRoute({ url: 'https://other.example/crm' }), '/notifications')
   assert.equal(getPushNotificationRoute({ type: 'whatsapp', url: 'https://other.example/crm' }, { canViewWhatsApp: true }), '/crm/conversas')
 })
+
+test('a push click carries the organization that sent it and the notification id', () => {
+  const organization = '33333333-3333-4333-8333-333333333333'
+  const other = '55555555-5555-4555-8555-555555555555'
+  const id = '44444444-4444-4444-8444-444444444444'
+  assert.equal(
+    getPushNotificationRoute({ type: 'lead', lead_id: lead, organization_id: organization, notification_id: id }),
+    `/crm/pipelines?lead=${lead}&organization=${organization}&notification=${id}`,
+  )
+  assert.equal(getPushNotificationRoute({ type: 'schedule', target_url: '/agenda?event=e1', organizationId: organization }), `/agenda?event=e1&organization=${organization}`)
+  assert.equal(getPushNotificationRoute({ type: 'lead', lead_id: lead, organization_id: 'not-an-id' }), `/crm/pipelines?lead=${lead}`)
+  // The permission known on the device belongs to the organization open there.
+  assert.equal(getPushNotificationRoute({ ...notification, organization_id: organization }, { activeOrganizationId: organization }), `/notifications?organization=${organization}`)
+  assert.equal(getPushNotificationRoute({ ...notification, target_url: target, organization_id: other }, { activeOrganizationId: organization }), `${target}&organization=${other}`)
+})

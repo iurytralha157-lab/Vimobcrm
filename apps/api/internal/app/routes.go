@@ -733,6 +733,7 @@ func registerRoutes(mux *http.ServeMux, dependencies routeDependencies) {
 	mux.Handle("GET /v1/leads/{id}", withActiveOrganization(http.HandlerFunc(leadsHandler.Show)))
 	mux.Handle("PATCH /v1/leads/{id}", withActivePermission(permissions.LeadOperate, http.HandlerFunc(leadsHandler.Update)))
 	mux.Handle("POST /v1/leads/{id}/feedback", withActivePermission(permissions.LeadOperate, http.HandlerFunc(leadsHandler.RecordFeedback)))
+	mux.Handle("GET /v1/leads/{id}/mention-candidates", withActivePermission(permissions.LeadOperate, http.HandlerFunc(leadsHandler.ListMentionCandidates)))
 	mux.Handle("POST /v1/leads/{id}/contact-outcomes", withActivePermission(permissions.LeadOperate, http.HandlerFunc(leadsHandler.RecordContactOutcome)))
 	mux.Handle("DELETE /v1/leads/{id}", withActivePermission(permissions.LeadDelete, http.HandlerFunc(leadsHandler.Delete)))
 	mux.Handle("POST /v1/leads/{id}/attachments", withActivePermission(permissions.LeadOperate, http.HandlerFunc(leadsHandler.UploadLeadAttachment)))

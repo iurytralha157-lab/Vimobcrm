@@ -16,6 +16,8 @@ import {
   getPostLoginPathFromSearchParams,
 } from '@/lib/auth/post-login-redirect';
 import { SUPER_ADMIN_HOME_ROUTE } from '@/lib/auth/post-login-destination';
+import { notificationLinkFromPath } from '@/lib/notification-link';
+import { readPendingNotificationDestination } from '@/lib/pending-notification-destination';
 import {
   ORGANIZATION_SWITCH_WAIT_MS,
   runBestEffortAuthOperation,
@@ -29,10 +31,15 @@ import {
 
 const defaultOrganizationRedirectPath = DEFAULT_AUTHENTICATED_ROUTE;
 
-function getCurrentRedirectPath() {
+function getCurrentRedirectPath(userId?: string | null) {
   if (typeof window === 'undefined') {
     return defaultOrganizationRedirectPath;
   }
+
+  // A notification tapped on the way here wins over the address this page was
+  // opened with: the person asked for that destination.
+  const tappedNotification = readPendingNotificationDestination(userId ?? null)?.path;
+  if (tappedNotification) return tappedNotification;
 
   const params = new URLSearchParams(window.location.search);
   return getPostLoginPathFromSearchParams(params, defaultOrganizationRedirectPath);
@@ -82,6 +89,7 @@ export default function SelectOrganization() {
   const [failedOrgId, setFailedOrgId] = useState<string | null>(null);
   const [failedLogoUrl, setFailedLogoUrl] = useState<string | null>(null);
   const autoRoutingOrgIdRef = useRef<string | null>(null);
+  const userId = user?.id ?? null;
 
   const organizations = useMemo(() => {
     const map = new Map<string, (typeof rawOrganizations)[number]>();
@@ -152,7 +160,7 @@ export default function SelectOrganization() {
       );
 
       if (result === 'completed') {
-        router.replace(getCurrentRedirectPath());
+        router.replace(getCurrentRedirectPath(userId));
         return;
       }
 
@@ -160,7 +168,39 @@ export default function SelectOrganization() {
       setFailedOrgId(onlyOrgId);
       setSelectionError('Não foi possível abrir esta organização. Tente novamente.');
     })();
-  }, [organizations, router, selectionError, shouldAutoRouteSingleOrg, switchOrganization]);
+  }, [organizations, router, selectionError, shouldAutoRouteSingleOrg, switchOrganization, userId]);
+
+  // The destination is a notification link that names the organization to
+  // open. When it is one of this person's own, open it without asking.
+  const linkedOrganizationId = organizationsLoaded && !organizationsError && !loading && !isInitializingOrg
+    && pendingOrgId === null && !selectionError
+    ? notificationLinkFromPath(getCurrentRedirectPath(userId)).organizationId
+    : null;
+  const linkedOrganizationIsOwn = Boolean(linkedOrganizationId && organizations.some((org) => (
+    org.organization_id === linkedOrganizationId && org.is_active
+  )));
+
+  useEffect(() => {
+    if (!linkedOrganizationId || !linkedOrganizationIsOwn) return;
+    if (autoRoutingOrgIdRef.current === linkedOrganizationId) return;
+
+    autoRoutingOrgIdRef.current = linkedOrganizationId;
+    void (async () => {
+      const result = await runBestEffortAuthOperation(
+        () => switchOrganization(linkedOrganizationId),
+        ORGANIZATION_SWITCH_WAIT_MS,
+      );
+
+      if (result === 'completed') {
+        router.replace(getCurrentRedirectPath(userId));
+        return;
+      }
+
+      autoRoutingOrgIdRef.current = null;
+      setFailedOrgId(linkedOrganizationId);
+      setSelectionError('Não foi possível abrir esta organização. Tente novamente.');
+    })();
+  }, [linkedOrganizationId, linkedOrganizationIsOwn, router, switchOrganization, userId]);
 
   async function handleSelectOrg(orgId: string) {
     setSelectionError(null);
@@ -174,7 +214,7 @@ export default function SelectOrganization() {
       );
 
       if (result === 'completed') {
-        router.replace(getCurrentRedirectPath());
+        router.replace(getCurrentRedirectPath(userId));
         return;
       }
 
@@ -203,7 +243,7 @@ export default function SelectOrganization() {
     hasSelectionError: selectionError !== null,
     isInitializingOrganization: isInitializingOrg,
     organizationsLoaded,
-    shouldAutoRouteSingleOrganization: shouldAutoRouteSingleOrg,
+    shouldAutoRouteSingleOrganization: shouldAutoRouteSingleOrg || linkedOrganizationIsOwn,
   });
   const visibleSelectionError = selectionError || organizationsError;
 

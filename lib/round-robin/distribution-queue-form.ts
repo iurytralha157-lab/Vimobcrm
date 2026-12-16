@@ -10,6 +10,8 @@ import {
 
 export interface DistributionQueueSettings {
   operating_schedule?: QueueOperatingSchedule;
+  /** Queue hours: same shape as the calendar; the queue only pauses outside them. */
+  distribution_hours?: QueueOperatingSchedule;
   pool_notifications?: { enabled: boolean };
   ignore_availability?: boolean;
   auto_tag_ids?: string[];

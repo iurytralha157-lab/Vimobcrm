@@ -28,23 +28,31 @@ func (repo Repository) Assign(ctx context.Context, tenantContext tenant.Context,
 		return Lead{}, err
 	}
 	if isQueuePoolSnapshot(current) {
-		return Lead{}, ErrQueuePoolConflict
-	}
+		// An administrator hands a lead of the unassigned pool to a person. A
+		// lead in the pool of a queue with a calendar still needs the claim.
+		handled, err := repo.assignFromLeadPool(ctx, tx, tenantContext, current, input)
+		if err != nil {
+			return Lead{}, err
+		}
+		if !handled {
+			return Lead{}, ErrQueuePoolConflict
+		}
+	} else {
+		if !canOperateLeadSnapshot(tenantContext, current) {
+			return Lead{}, tenant.ErrOrganizationAccessDenied
+		}
+		if err := validateLeadAssignmentRevision(current, input); err != nil {
+			return Lead{}, err
+		}
 
-	if !canOperateLeadSnapshot(tenantContext, current) {
-		return Lead{}, tenant.ErrOrganizationAccessDenied
-	}
-	if err := validateLeadAssignmentRevision(current, input); err != nil {
-		return Lead{}, err
-	}
+		teamID, err := repo.resolveManualAssignmentTeam(ctx, tx, tenantContext, current, input.AssignedUserID)
+		if err != nil {
+			return Lead{}, err
+		}
 
-	teamID, err := repo.resolveManualAssignmentTeam(ctx, tx, tenantContext, current, input.AssignedUserID)
-	if err != nil {
-		return Lead{}, err
-	}
-
-	if err := repo.transferLeadAssignee(ctx, tx, tenantContext, current, input.AssignedUserID, teamID, "manual_transfer"); err != nil {
-		return Lead{}, err
+		if err := repo.transferLeadAssignee(ctx, tx, tenantContext, current, input.AssignedUserID, teamID, "manual_transfer"); err != nil {
+			return Lead{}, err
+		}
 	}
 
 	updatedLead, err := repo.getLeadForMutation(ctx, tx, tenantContext, leadID)

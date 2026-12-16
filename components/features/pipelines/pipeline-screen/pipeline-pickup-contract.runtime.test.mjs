@@ -20,6 +20,9 @@ async function configure(page, options = {}) {
       ...stage, leads: stage.leads.map((lead, index) => index ? lead : ({
         ...lead, ...(options.cardDenied ? { can_operate: false } : {}),
         ...(options.pool ? { queue_pool: { id: 'synthetic-pool' }, assigned_user_id: null } : {}),
+        ...(options.leadPool ? { can_operate: false, can_progress: false, assigned_user_id: null, queue_pool: {
+          kind: 'unassigned', round_robin_id: null, episode_id: '11111111-1111-4111-8111-111111111111', revision: 1,
+          state: 'pool_waiting', reason: 'no_available_members', can_claim: true } } : {}),
       })),
     }));
     window.h.render();
@@ -148,3 +151,28 @@ for (const [label, options] of [
     } finally { await page.close(); }
   });
 }
+
+test('trying to drag a lead that waits in the unassigned pool asks to take it, once, and never drags', { timeout: 20_000 }, async () => {
+  const page = await openBoard(1280, 720);
+  try {
+    const handle = await configure(page, { contractError: true, leadPool: true });
+    assert.equal(await handle.getAttribute('aria-describedby'), null, 'a pooled card has no DnD sensor activator');
+    const box = await handle.boundingBox();
+    await page.mouse.move(box.x + 100, box.y + 30);
+    await page.mouse.down();
+    // A small tremor is not a drag attempt.
+    await page.mouse.move(box.x + 104, box.y + 32, { steps: 2 });
+    assert.equal(await page.evaluate(() => window.h.opened), 0);
+    await page.mouse.move(box.x + 160, box.y + 40, { steps: 6 });
+    assert.equal(await page.evaluate(() => window.h.opened), 1, 'the attempt opens the lead, where the question is asked');
+    await page.mouse.move(box.x + 260, box.y + 60, { steps: 6 });
+    await page.mouse.up();
+    assert.equal(await page.evaluate(() => window.h.opened), 1, 'the release of the same gesture does not open it again');
+    assert.equal(await page.evaluate(() => window.h.dragging), false);
+    assert.equal(await page.evaluate(() => window.h.drop ?? null), null);
+    // A plain click still opens it (the question is asked by the card).
+    await page.mouse.move(box.x + 100, box.y + 30);
+    await page.mouse.down(); await page.mouse.up();
+    assert.equal(await page.evaluate(() => window.h.opened), 2);
+  } finally { await page.close(); }
+});

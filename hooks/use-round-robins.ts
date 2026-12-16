@@ -101,6 +101,19 @@ export function useManagedQueueSchedules(enabled: boolean) {
   });
 }
 
+/** Whether this organization can give a queue its own hours (the light schedule). */
+export function useQueueHours(enabled: boolean) {
+  const organizationId = useActiveOrganizationId();
+  return useQuery({
+    queryKey: ['round-robin-queue-hours', organizationId],
+    queryFn: () => roundRobinsAPI.queueHoursAvailable(requireOrganizationId(organizationId)),
+    enabled: Boolean(organizationId) && enabled,
+    staleTime: 0,
+    refetchOnMount: 'always',
+    retry: false,
+  });
+}
+
 export function useRoundRobin(
   roundRobinId?: string | null,
   options: { enabled?: boolean } = {},

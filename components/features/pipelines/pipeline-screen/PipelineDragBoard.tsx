@@ -11,6 +11,7 @@ import type { DragStart, DropResult } from '@hello-pangea/dnd';
 import { LeadCard } from '@/components/features/leads/LeadCard';
 import type { StageWithLeads } from '@/hooks/use-stages';
 import { leadProgressCapability } from '@/lib/lead-operation-capability';
+import { isUnassignedLeadPool } from '@/lib/queue-pool';
 import { pipelineLeadCardPropsEqual } from '@/lib/pipeline-lead-card-clock';
 
 type CardProps = ComponentProps<typeof LeadCard> & { stageId: string };
@@ -23,6 +24,8 @@ type Props = {
   renderOverlay: (leadId: string) => ReactNode;
   children: ReactNode;
 };
+
+const POOL_DRAG_ATTEMPT_DISTANCE = 12;
 
 const collisions: CollisionDetection = args => {
   const hits = pointerWithin(args);
@@ -226,9 +229,27 @@ export const PipelineSortableLeadCard = memo(function PipelineSortableLeadCard({
   const { setNodeRef, setActivatorNodeRef, attributes, listeners, transform, transition, isDragging } = useSortable({ id: props.lead.id, disabled: { draggable: disabled, droppable: false }, data: { kind: 'lead', stageId, index: props.index }, transition: reducedMotion ? null : dragTransition });
   const suppressPointerClick = useRef(false);
   useLayoutEffect(() => { if (isDragging) suppressPointerClick.current = true; }, [isDragging]);
+  // A lead waiting in the pool cannot be dragged. Trying to drag it asks the
+  // same question as tapping it: take the lead first.
+  const { lead, onClick } = props;
+  const waitingInPool = isUnassignedLeadPool(lead);
+  const poolDragAttempt = useRef<{ x: number; y: number; asked: boolean } | null>(null);
   const preparePointerClick = useCallback((event: PointerEvent<HTMLDivElement>) => {
-    if (!isDragging && event.isPrimary && event.button === 0) suppressPointerClick.current = false;
-  }, [isDragging]);
+    if (!isDragging && event.isPrimary && event.button === 0) {
+      suppressPointerClick.current = false;
+      poolDragAttempt.current = waitingInPool ? { x: event.clientX, y: event.clientY, asked: false } : null;
+    }
+  }, [isDragging, waitingInPool]);
+  const noticePoolDragAttempt = useCallback((event: PointerEvent<HTMLDivElement>) => {
+    const attempt = poolDragAttempt.current;
+    // Only the mouse: a finger sliding over the card is scrolling the column.
+    if (!attempt || attempt.asked || !event.isPrimary || event.pointerType !== 'mouse' || event.buttons === 0) return;
+    if (Math.hypot(event.clientX - attempt.x, event.clientY - attempt.y) < POOL_DRAG_ATTEMPT_DISTANCE) return;
+    attempt.asked = true;
+    // The release that ends this gesture must not open the card a second time.
+    suppressPointerClick.current = true;
+    onClick(lead);
+  }, [lead, onClick]);
   const guardPointerClick = useCallback((event: MouseEvent<HTMLDivElement>) => {
     // Escape can end the sensor before mouseup; that residual click must not open the lead.
     if (event.detail > 0 && suppressPointerClick.current) {
@@ -239,9 +260,10 @@ export const PipelineSortableLeadCard = memo(function PipelineSortableLeadCard({
   }, []);
   const transformStyle = CSS.Transform.toString(transform);
   const presentation = useMemo(() => ({ innerRef: setNodeRef,
-    handleProps: { ...(disabled ? {} : { ...attributes, ...listeners }), onPointerDownCapture: preparePointerClick, onClickCapture: guardPointerClick }, handleRef: setActivatorNodeRef,
+    handleProps: { ...(disabled ? {} : { ...attributes, ...listeners }), onPointerDownCapture: preparePointerClick, onClickCapture: guardPointerClick,
+      ...(waitingInPool ? { onPointerMoveCapture: noticePoolDragAttempt } : {}) }, handleRef: setActivatorNodeRef,
     style: { transform: transformStyle, transition: reducedMotion ? 'none' : transition, opacity: isDragging ? 0.25 : undefined },
     isDragging, decorateDragging: false,
-  }), [setNodeRef, setActivatorNodeRef, attributes, listeners, transformStyle, transition, isDragging, disabled, reducedMotion, preparePointerClick, guardPointerClick]);
+  }), [setNodeRef, setActivatorNodeRef, attributes, listeners, transformStyle, transition, isDragging, disabled, reducedMotion, preparePointerClick, guardPointerClick, waitingInPool, noticePoolDragAttempt]);
   return <LeadCard {...props} isDragDisabled={disabled} dragPresentation={presentation} />;
 }, pipelineLeadCardPropsEqual);

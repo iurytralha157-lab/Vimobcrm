@@ -1,5 +1,7 @@
-import { ReactNode, useEffect, useState } from 'react';
+import { ReactNode, useEffect, useRef, useState } from 'react';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
+import { useQueryClient } from '@tanstack/react-query';
+import { toast } from 'sonner';
 import { cn } from '@/lib/utils';
 import { AppSidebar } from './AppSidebar';
 import { AppHeader } from './AppHeader';
@@ -27,6 +29,21 @@ import { canManageOrganization } from '@/lib/access/organization';
 import { DEFAULT_AUTHENTICATED_ROUTE } from '@/config/constants';
 import { hasValidatedProtectedAppAccess } from '@/lib/auth/active-organization';
 import { SUPER_ADMIN_HOME_ROUTE, shouldRedirectToSuperAdminHome } from '@/lib/auth/post-login-destination';
+import { notificationsAPI } from '@/lib/api/notifications';
+import {
+  NOTIFICATION_ID_PARAM,
+  NOTIFICATION_ORGANIZATION_PARAM,
+  notificationLinkId,
+} from '@/lib/notification-link';
+import {
+  clearPendingNotificationDestination,
+  markPendingNotificationDestinationRetried,
+  nextPendingNotificationStep,
+  readPendingNotificationDestination,
+} from '@/lib/pending-notification-destination';
+import { setProtectedShellReady } from '@/lib/protected-shell-state';
+
+const NOTIFICATION_CENTER_ROUTE = '/notifications';
 
 const INITIAL_SIDEBAR_BOOT_FALLBACK_MS = 1400;
 let hasCompletedInitialAppShellBoot = false;
@@ -144,9 +161,17 @@ export function AppLayout({ children, title, belowHeader, disableMainScroll = fa
   const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
-  const linkedOrganizationId = searchParams.get('organization');
+  const queryClient = useQueryClient();
+  const linkedOrganizationId = searchParams.get(NOTIFICATION_ORGANIZATION_PARAM);
+  const linkedNotificationId = notificationLinkId(searchParams.get(NOTIFICATION_ID_PARAM));
+  const readNotificationRef = useRef<string | null>(null);
+  const linkedSwitchRef = useRef<string | null>(null);
   const searchQuery = searchParams.toString();
   const activeOrganizationId = activeOrganization.organizationId;
+  const userId = user?.id ?? null;
+  const canOpenLinkedOrganization = Boolean(linkedOrganizationId && userOrganizations.some((item) => (
+    item.organization_id === linkedOrganizationId && item.is_active
+  )));
   const isResolvingLinkedOrganization = Boolean(
     linkedOrganizationId
       && organizationsLoaded
@@ -184,9 +209,12 @@ export function AppLayout({ children, title, belowHeader, disableMainScroll = fa
     !permissionsLoading;
 
   useEffect(() => {
+    if (!linkedOrganizationId) {
+      linkedSwitchRef.current = null;
+      return;
+    }
     if (
-      !linkedOrganizationId
-      || !organizationsLoaded
+      !organizationsLoaded
       || loading
       || isInitializingOrg
       || activeOrganizationId === linkedOrganizationId
@@ -194,49 +222,68 @@ export function AppLayout({ children, title, belowHeader, disableMainScroll = fa
       return;
     }
 
-    const canOpenLinkedOrganization = userOrganizations.some((item) => (
-      item.organization_id === linkedOrganizationId && item.is_active
-    ));
+    // One attempt per link. The switch itself changes the session state this
+    // effect depends on, so a failure must neither be swallowed by the re-run
+    // nor start another attempt: the person would stay on the loader forever.
+    if (linkedSwitchRef.current === linkedOrganizationId) return;
+    linkedSwitchRef.current = linkedOrganizationId;
+
+    // The link names an organization this person cannot open (left it, or it
+    // was deactivated). Say so and stay in the notification center instead of
+    // dropping the person on the home page without a reason.
     if (!canOpenLinkedOrganization) {
-      router.replace(DEFAULT_AUTHENTICATED_ROUTE);
+      clearPendingNotificationDestination();
+      toast.error('Você não faz mais parte da organização que enviou este aviso.');
+      router.replace(NOTIFICATION_CENTER_ROUTE);
       return;
     }
 
-    let cancelled = false;
     void switchOrganization(linkedOrganizationId).catch(() => {
-      if (!cancelled) router.replace(DEFAULT_AUTHENTICATED_ROUTE);
+      if (linkedSwitchRef.current !== linkedOrganizationId) return;
+      clearPendingNotificationDestination();
+      toast.error('Não foi possível abrir a organização deste aviso. Tente de novo.');
+      router.replace(NOTIFICATION_CENTER_ROUTE);
     });
-
-    return () => {
-      cancelled = true;
-    };
   }, [
     activeOrganizationId,
+    canOpenLinkedOrganization,
     isInitializingOrg,
     linkedOrganizationId,
     loading,
     organizationsLoaded,
     router,
     switchOrganization,
-    userOrganizations,
   ]);
 
   useEffect(() => {
     if (allowRender || loading || !authInitialized || !organizationsLoaded || isInitializingOrg) return;
+    // The link already says which organization to open and this person can
+    // open it: the effect above is switching, so there is nothing to ask.
+    if (canOpenLinkedOrganization && activeOrganizationId !== linkedOrganizationId) return;
 
-    const redirectTo = pathname
-      ? `${pathname}${searchQuery ? `?${searchQuery}` : ''}`
-      : DEFAULT_AUTHENTICATED_ROUTE;
+    const currentPath = linkedOrganizationId && !canOpenLinkedOrganization
+      // A link to an organization this person cannot open is not worth
+      // returning to after the selection.
+      ? NOTIFICATION_CENTER_ROUTE
+      : pathname
+        ? `${pathname}${searchQuery ? `?${searchQuery}` : ''}`
+        : DEFAULT_AUTHENTICATED_ROUTE;
+    // A tapped notification outlives this detour: selection returns to it.
+    const redirectTo = readPendingNotificationDestination(userId)?.path ?? currentPath;
     const params = new URLSearchParams({ redirectTo });
     router.replace(`/select-organization?${params.toString()}`);
   }, [
+    activeOrganizationId,
     allowRender,
     authInitialized,
+    canOpenLinkedOrganization,
     isInitializingOrg,
+    linkedOrganizationId,
     loading,
     organizationsLoaded,
     pathname,
     router,
+    userId,
     // A screen may rewrite its query while access is lost. Redirect again so
     // that its navigation cannot strand the user on this loader.
     searchQuery,
@@ -245,6 +292,58 @@ export function AppLayout({ children, title, belowHeader, disableMainScroll = fa
   useEffect(() => {
     if (redirectToSuperAdminHome) router.replace(SUPER_ADMIN_HOME_ROUTE);
   }, [redirectToSuperAdminHome, router]);
+
+  const shellReady = allowRender && !isResolvingLinkedOrganization && !redirectToSuperAdminHome;
+
+  useEffect(() => {
+    setProtectedShellReady(shellReady);
+    return () => setProtectedShellReady(false);
+  }, [shellReady]);
+
+  // The notification link did its job once its organization is open: mark the
+  // notice as read and drop the parameters, so that a later manual change of
+  // organization on this page is not undone by a stale link.
+  useEffect(() => {
+    if (!shellReady || (!linkedOrganizationId && !linkedNotificationId)) return;
+    if (linkedOrganizationId && linkedOrganizationId !== activeOrganizationId) return;
+
+    if (linkedNotificationId && readNotificationRef.current !== linkedNotificationId) {
+      readNotificationRef.current = linkedNotificationId;
+      void notificationsAPI.markRead(linkedNotificationId).then(() => {
+        void queryClient.invalidateQueries({ queryKey: ['notifications'] });
+        void queryClient.invalidateQueries({ queryKey: ['unread-notifications-count'] });
+      }).catch(() => undefined);
+    }
+
+    const params = new URLSearchParams(searchQuery);
+    params.delete(NOTIFICATION_ORGANIZATION_PARAM);
+    params.delete(NOTIFICATION_ID_PARAM);
+    const query = params.toString();
+    router.replace(`${pathname}${query ? `?${query}` : ''}`, { scroll: false });
+  }, [
+    activeOrganizationId,
+    linkedNotificationId,
+    linkedOrganizationId,
+    pathname,
+    queryClient,
+    router,
+    searchQuery,
+    shellReady,
+  ]);
+
+  // A notification tapped while the app was still signing in or choosing the
+  // organization: go to its destination now, once.
+  useEffect(() => {
+    if (!shellReady) return;
+    const step = nextPendingNotificationStep(readPendingNotificationDestination(userId), pathname);
+    if (step.kind === 'none') return;
+    if (step.kind === 'navigate') {
+      markPendingNotificationDestinationRetried(userId);
+      router.replace(step.path);
+      return;
+    }
+    clearPendingNotificationDestination();
+  }, [pathname, router, shellReady, userId]);
 
   useEffect(() => {
     if (initialShellReady || !allowRender) return;

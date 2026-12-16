@@ -1258,6 +1258,10 @@
     {
       "file": "20261215140000_stage_movement_pipeline_rules.sql",
       "sha256": "9723f40fa17dc34efc8c58cc730628d803423e540138a40c075b1030693aa480"
+    },
+    {
+      "file": "20261215190000_unassigned_lead_pool.sql",
+      "sha256": "cef73ef34a48427ca94ec577adc405b23d07871e1bbc0720996ea55834b6532f"
     }
   ]
 }

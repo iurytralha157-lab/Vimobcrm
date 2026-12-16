@@ -30,7 +30,7 @@ before(async ({ signal }) => {
   }
   // Resolve real individual modules instead of eagerly compiling the icon and
   // locale barrels (thousands of unused files in a development Webpack build).
-  const icons = ['ChevronDown', 'ChevronLeft', 'ChevronRight', 'Loader2', 'MoreVertical', 'Plus', 'RefreshCw', 'Target', 'Phone', 'Mail', 'MessageCircle', 'Clock', 'User', 'Zap', 'Trophy', 'XCircle', 'RotateCw', 'AlertTriangle', 'X', 'Check', 'Circle'];
+  const icons = ['ChevronDown', 'ChevronLeft', 'ChevronRight', 'Loader2', 'MoreVertical', 'Plus', 'RefreshCw', 'Target', 'Phone', 'Mail', 'MessageCircle', 'Clock', 'User', 'Zap', 'Trophy', 'XCircle', 'RotateCw', 'AlertTriangle', 'X', 'Check', 'Circle', 'Inbox', 'UserRoundCheck'];
   const iconModule = join(directory, 'icons.js');
   await writeFile(iconModule, icons.map(name => {
     const file = name.replace(/([A-Z])([A-Z][a-z])/g, '$1-$2').replace(/([a-z0-9])([A-Z])/g, '$1-$2').replace(/([a-z])([0-9])/g, '$1-$2').toLowerCase();

@@ -1416,6 +1416,7 @@ func (repo Repository) attachPipelineBoardLeadEnrichments(ctx context.Context, t
 		if projection.Access != nil {
 			lead.CanOperate = false
 		}
+		redactPipelineLeadPoolContact(lead)
 		enrichment, ok := enrichmentsByLead[lead.ID]
 		if !ok {
 			continue

@@ -498,7 +498,7 @@ func isCadenceNotificationDeliverySuppressed(metadata map[string]any) bool {
 
 func (repo Repository) dispatchPendingNotificationUnchecked(ctx context.Context, notification pendingNotification, channels []string) notificationDeliveryResult {
 	// This event requires the durable attempt-start authorization.
-	if hasMetaUnassignedAdminAlert(notification.Metadata) {
+	if hasMetaUnassignedAdminAlert(notification.Metadata) || isLeadPoolNotification(notification.Metadata) {
 		return notificationDeliveryResult{Error: "queue_notification_policy_changed", SkipPersistence: true}
 	}
 	if rejected := repo.preflightQueueNotification(ctx, notification, ""); rejected != nil {
@@ -810,13 +810,7 @@ func (repo Repository) dispatchPendingPushNotification(ctx context.Context, noti
 }
 
 func (repo Repository) dispatchPushSubscriptions(ctx context.Context, notification pendingNotification, subscriptions []pushSubscription) DispatchChannelResult {
-	payload := pushPayload{
-		Title:     notification.Title,
-		Body:      notification.Content,
-		Type:      notification.Type,
-		LeadID:    notification.LeadID,
-		TargetURL: firstNotificationText(notification.TargetURL, notificationTargetURL(notification)),
-	}
+	payload := newPushPayload(notification)
 	aggregate := DispatchChannelResult{Enabled: true, Attempted: true, Provider: "push", OK: true}
 	permanentFailures := 0
 	for _, subscription := range subscriptions {

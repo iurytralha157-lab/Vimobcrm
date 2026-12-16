@@ -71,6 +71,7 @@ function fixture(kind, { waitForAvailability = false, waitForRequestStart = fals
     captureLeadRequestIntent, getGlobalSignOutSessionId, capturePipelineMoveRevision, mergeLeadServerResponse, mergeLeadDetailMutation, mergeLeadOperationCapability,
     VimobAPIError, getErrorMessage: error => error.message, queryClient: client, fieldOptimism: fields.render(), isDefiniteLeadFieldRejection: fields.isDefiniteLeadFieldRejection,
     canTransferLead: true, canUnassignLead: true, canOperateLead: true, assignableUsers: [{ id: 'actor-b', name: 'Synthetic B' }],
+    canAssignLeadPool: false, leadPoolSource: null, assignFromPool: { isPending: false, mutate() {} },
     teams: waitForAvailability ? [{ members: [{ id: 'member-b', user_id: 'actor-b' }] }] : [],
     loadAssigneeAvailability: () => availability.promise, getLeadAssigneeAvailability: () => ({ available: true, today: null }),
     assigneeUpdatingRef: { current: false }, assigneeSelectionRef: { current: null }, stageMovePendingRef: { current: false }, statusSubmittingRef: { current: false },

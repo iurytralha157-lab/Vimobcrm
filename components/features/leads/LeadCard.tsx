@@ -181,7 +181,7 @@ export const LeadCard = memo(function LeadCard({
   const hasPhone = !!lead.phone;
   const hasEmail = !!lead.email;
   const canUseWhatsApp = !poolReadOnly && hasPhone && hasWhatsAppModule && canViewWhatsApp;
-  const whatsappActionLabel = poolReadOnly ? 'Assuma o lead antes de iniciar o atendimento' : !hasPhone
+  const whatsappActionLabel = poolReadOnly ? (lead.queue_pool?.kind === 'unassigned' ? 'Pegue o lead antes de iniciar o atendimento' : 'Assuma o lead antes de iniciar o atendimento') : !hasPhone
     ? 'Sem telefone'
     : !hasWhatsAppModule
       ? 'Módulo de WhatsApp indisponível'
@@ -560,7 +560,7 @@ export const LeadCard = memo(function LeadCard({
           <TooltipProvider delayDuration={100}>
             <div data-lead-card-part="actions" className="pointer-events-none relative z-30 flex flex-wrap items-center gap-1.5">
               {/* Avatar do responsável ou badge "Sem responsável" / "Atribuindo..." */}
-              {lead.queue_pool && !lead.assigned_user_id ? <QueuePoolClaimButton lead={lead} compact /> : lead.assignee ? <Tooltip>
+              {lead.queue_pool && !lead.assigned_user_id ? <QueuePoolClaimButton lead={lead} compact leadName={leadName} /> : lead.assignee ? <Tooltip>
                   <TooltipTrigger asChild>
                     <Avatar
                       data-lead-card-part="owner"

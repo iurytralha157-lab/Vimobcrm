@@ -214,6 +214,7 @@ func isPlatformTransactionalNotificationEvent(eventKey string) bool {
 	eventKey = strings.ToLower(strings.TrimSpace(eventKey))
 	return eventKey == "onboarding_welcome" ||
 		eventKey == queuePoolAvailableEvent ||
+		eventKey == leadPoolAvailableEvent ||
 		eventKey == whatsappInboundAttendantEvent ||
 		eventKey == "onboarding_email_confirmation" ||
 		eventKey == "schedule_reminder" ||

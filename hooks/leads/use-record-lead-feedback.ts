@@ -20,9 +20,11 @@ export function useRecordLeadFeedback() {
       enforceClientActionRateLimit(`lead:feedback:${operation.userId}:${input.leadId}`, [
         { limit: 2, windowMs: 1000 }, { limit: 30, windowMs: 60_000 },
       ]);
-      const { commandId, content, kind } = input;
+      const { commandId, content, kind, attachmentIds, mentions } = input;
       const command: LeadFeedbackCommand = { commandId, content };
       if (kind && kind !== 'note') command.kind = kind;
+      if (attachmentIds?.length) command.attachmentIds = attachmentIds;
+      if (mentions?.length) command.mentions = mentions;
       return leadFeedbackAPI.record(input.leadId, command, operation.organizationId, operation.intent);
     },
     onSuccess: (_receipt, input, operation) => {
@@ -33,6 +35,7 @@ export function useRecordLeadFeedback() {
         ...['leads', 'contacts-list', 'stages-with-leads'].map(family =>
           client.invalidateQueries({ queryKey: [family, operation.organizationId], refetchType })),
         client.invalidateQueries({ queryKey: ['activities'], refetchType }),
+        ...(input.attachmentIds?.length ? [client.invalidateQueries({ queryKey: ['lead-attachments', operation.organizationId, input.leadId], refetchType })] : []),
       ]).catch(() => { /* A failed refresh does not undo an acknowledged command. */ });
       invalidateLeadHistorySoon(client, input.leadId);
       if (operation.isCurrent()) notifyLeadRealtimeChange({ organizationId: operation.organizationId,

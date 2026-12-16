@@ -437,6 +437,7 @@ const roundRobinConditionInputSchema = z.object({
 })
 const roundRobinSettingsSchema = z.object({
   operating_schedule: queueOperatingScheduleSchema.optional(),
+  distribution_hours: queueOperatingScheduleSchema.optional(),
   pool_notifications: z.object({ enabled: z.boolean() }).strict().optional(),
   auto_tag_ids: z.array(uuidSchema).max(50).transform((tagIds) => Array.from(new Set(tagIds))).optional(),
   enable_redistribution: z.boolean().optional(),

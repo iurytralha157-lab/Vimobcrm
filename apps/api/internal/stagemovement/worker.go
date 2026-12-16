@@ -756,6 +756,10 @@ func (repo Repository) warn(ctx context.Context, tx pgx.Tx, item pendingSignal, 
 		"dedupe_key":   "stage_movement:" + rule.ID + ":" + item.LeadID + ":" + signal.SourceType + ":" + signal.SourceID,
 		"rule_id":      rule.ID,
 		"trigger_kind": signal.Kind,
+		// The warning reaches the person in the notification center and by push.
+		"dispatch": map[string]any{
+			"push": map[string]any{"required": true, "status": "pending"},
+		},
 	})
 	if err != nil {
 		return nil, "", err

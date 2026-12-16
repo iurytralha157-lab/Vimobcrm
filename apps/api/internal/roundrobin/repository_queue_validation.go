@@ -7,6 +7,8 @@ import (
 
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgtype"
+
+	"github.com/vimob-crm/vimob-crm/apps/api/internal/distribution"
 )
 
 type roundRobinState struct {
@@ -186,6 +188,18 @@ func managedQueueSchedulesAvailable(ctx context.Context, q queryer) (bool, error
 		and not exists(select 1 from pg_catalog.pg_trigger
 		  where tgrelid='public.round_robins'::regclass and tgname='queue_managed_admission_hold')`).Scan(&available)
 	return available, err
+}
+
+// Queue hours (settings.distribution_hours) need the database functions and
+// the organization's unassigned pool: outside its hours the queue leaves the
+// lead in that pool. Without either, the hours would silently do nothing.
+func queueHoursAvailable(ctx context.Context, q queryer, organizationID string) (bool, error) {
+	if !distribution.QueueHoursAvailable(ctx, q) {
+		return false, nil
+	}
+	var enabled bool
+	err := q.QueryRow(ctx, `select private.unassigned_lead_pool_enabled($1::uuid)`, organizationID).Scan(&enabled)
+	return enabled, err
 }
 
 func (repo Repository) ensurePipeline(ctx context.Context, q queryer, organizationID string, pipelineID string) error {

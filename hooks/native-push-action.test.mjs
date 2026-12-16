@@ -1,39 +1,37 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
-import vm from 'node:vm';
-import ts from 'typescript';
 
-const path=process.env.VIMOB_AUTO_LOGOUT_BEFORE
-  ?'D:/Vimob/tmp/whatsapp-deep-fixes-20261012/media/logout-auto-baseline/use-push-notifications.ts'
-  :new URL('./use-push-notifications.ts',import.meta.url);
-const source=ts.createSourceFile('use-push-notifications.ts',readFileSync(path,'utf8'),ts.ScriptTarget.Latest,true);
-let guard,action,handler;
-function visit(node){
-  if(ts.isVariableDeclaration(node)&&ts.isIdentifier(node.name)){
-    if(node.name.text==='isCurrentInitialization')guard=node.initializer.getText(source);
-    if(node.name.text==='handleNotificationAction')handler=node.initializer.getText(source);
-  }
-  if(ts.isCallExpression(node)&&node.expression.getText(source)==='PushNotifications.addListener'
-    &&node.arguments[0]?.getText(source)==="'pushNotificationActionPerformed'")action=node.arguments[1].getText(source);
-  ts.forEachChild(node,visit);
-}
-visit(source);assert.ok(guard&&action&&handler);
-function harness(){
-  const navigations=[],initializationGeneration={current:1};let intentCurrent=true;
-  const sandbox={generation:1,initializationGeneration,initializationIntent:{isCurrent:()=>intentCurrent},
-    console:{log(){}},useCallback:callback=>callback,router:{push:path=>navigations.push(path)},
-    pushContextRef:{current:{canViewWhatsApp:true}},getPushNotificationRoute:()=>'/conversas?synthetic=1'};
-  vm.runInNewContext(ts.transpileModule(`const isCurrentInitialization=${guard};const handleNotificationAction=${handler};globalThis.click=${action};`,
-    {compilerOptions:{target:ts.ScriptTarget.ES2022}}).outputText,sandbox);
-  return {navigations,initializationGeneration,cancelIntent:()=>{intentCurrent=false},click:()=>sandbox.click({actionId:'tap',notification:{data:{}}})};
-}
-test('current native listener still handles its notification click exactly once',()=>{
-  const h=harness();h.click();assert.equal(h.navigations.length,1);
+// The tap on a notification of the installed app is handled above sign-in and
+// organization selection (NativeNotificationTapBridge). Its behavior is covered
+// by lib/native-notification-tap.test.ts; these checks keep the wiring in place.
+const read = (path) => readFileSync(new URL(path, import.meta.url), 'utf8');
+const hook = read('./use-push-notifications.ts');
+const bridge = read('../components/features/notifications/NativeNotificationTapBridge.tsx');
+const providers = read('../components/providers/auth-provider-wrapper.tsx');
+const layout = read('../components/shared/layout/AppLayout.tsx');
+
+test('the main-screen hook no longer owns the tap: it would only hear it after sign-in and selection', () => {
+  assert.equal(hook.includes("addListener('pushNotificationActionPerformed'"), false);
+  assert.equal(hook.includes('router.push'), false);
 });
-test('a queued native click from a removed initialization cannot navigate a new visit',()=>{
-  const h=harness();h.initializationGeneration.current++;h.click();assert.deepEqual(h.navigations,[]);
+
+test('one listener handles the tap, mounted inside the session and outside the main screen', () => {
+  assert.equal(bridge.match(/\)\.addListener\(/g)?.length, 1);
+  assert.match(bridge, /createNotificationTapHandler\(/);
+  assert.match(bridge, /isProtectedShellReady\(\)/);
+  assert.match(providers, /<AuthProvider>.*<NativeNotificationTapBridge \/>.*\{children\}.*<\/AuthProvider>/s);
+  assert.equal(layout.includes('NativeNotificationTapBridge'), false);
 });
-test('layout-invalidated identity blocks an old click before passive listener cleanup changes its generation',()=>{
-  const h=harness();h.cancelIntent();assert.equal(h.initializationGeneration.current,1);h.click();assert.deepEqual(h.navigations,[]);
+
+test('a tap already delivered is not discarded while the listener is being replaced', () => {
+  const listener = bridge.slice(bridge.indexOf(').addListener('), bridge.indexOf('if (removed)'));
+  assert.match(listener, /handleTap\(action\?\.notification\?\.data \?\? \{\}\)/);
+  assert.equal(/removed/.test(listener), false);
+});
+
+test('the main screen reports when it is on screen and resumes a remembered destination once', () => {
+  assert.match(layout, /setProtectedShellReady\(shellReady\)/);
+  assert.match(layout, /nextPendingNotificationStep\(readPendingNotificationDestination\(userId\), pathname\)/);
+  assert.match(layout, /markPendingNotificationDestinationRetried\(userId\);\s*router\.replace\(step\.path\)/);
 });

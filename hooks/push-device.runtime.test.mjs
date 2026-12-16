@@ -239,11 +239,11 @@ test('same actor new SID cancels native registration and preserves the fresh ses
   assert.equal(await page.evaluate(() => sessionStorage.getItem('vimob-current-push-endpoint')), 'native:android:new-session-token');
 });
 
-test('same actor new SID rejects a removed native action listener before navigation', async t => {
+test('the device hook leaves the notification tap to the bridge above sign-in and never navigates', async t => {
   const page = await open(t);
-  await page.evaluate(() => { h.oldAction=h.listeners.find(item=>item.event==='pushNotificationActionPerformed').callback; h.render('user-a','native','org-a','session-two'); });
+  await page.evaluate(() => { h.render('user-a','native','org-a','session-two'); });
   await page.waitForFunction(() => h.registrations === 2);
-  await page.evaluate(() => h.oldAction({notification:{data:{url:'/conversations'}}}));
+  assert.deepEqual(await page.evaluate(() => h.listeners.filter(item=>item.event==='pushNotificationActionPerformed').length), 0);
   assert.deepEqual(await page.evaluate(() => h.routes), []);
 });
 

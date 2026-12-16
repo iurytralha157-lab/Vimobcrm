@@ -2,6 +2,8 @@ import { useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { format, isSameDay } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
 import { Bot, Loader2, MessageCircle, RefreshCw, Timer } from 'lucide-react';
+import { FeedbackAttachments, FeedbackMentionText } from '@/components/features/leads/lead-detail/LeadFeedbackHistoryExtras';
+import { feedbackHistoryAttachmentIds, feedbackHistoryAttachments, feedbackHistoryMentions, feedbackHistoryTextIsGenerated, isDocumentShownInFeedback } from '@/lib/lead-feedback-extras';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { MessageBubble as WhatsAppMessageBubble } from '@/components/features/whatsapp/MessageBubble';
 import { MessageErrorBoundary } from '@/components/features/whatsapp/MessageErrorBoundary';
@@ -701,14 +703,23 @@ function EventBubble({ event, plainHistory }: { event: UnifiedHistoryEvent; plai
   );
 }
 
-function FeedbackBubble({ event, plainHistory }: { event: UnifiedHistoryEvent; plainHistory: boolean }) {
+function FeedbackBubble({ event, plainHistory, leadId }: { event: UnifiedHistoryEvent; plainHistory: boolean; leadId: string }) {
   const actorName = event.actor?.name || 'Equipe';
+  const attachments = feedbackHistoryAttachments(event.metadata);
+  const mentions = feedbackHistoryMentions(event.metadata);
+  // A feedback sent with files and no words carries a text written by the CRM; the files say it better.
+  const showText = Boolean(event.content) && !(attachments.length > 0 && feedbackHistoryTextIsGenerated(event.metadata));
 
   return (
     <div className="flex items-end justify-end gap-2 px-2">
       <div className={cn('min-w-0 max-w-[82%] rounded-[8px] px-3 py-2 text-[var(--app-text-primary)] [overflow-wrap:anywhere]', plainHistory ? 'bg-[var(--app-surface-solid)]' : 'bg-primary/12')}>
         <div className="mb-0.5 text-[10px] font-light leading-none text-[var(--app-text-tertiary)]">Feedback</div>
-        <div className="whitespace-pre-wrap text-[12px] font-[200] leading-[17px] [overflow-wrap:anywhere]">{event.content}</div>
+        {showText && (
+          <div className="whitespace-pre-wrap text-[12px] font-[200] leading-[17px] [overflow-wrap:anywhere]">
+            <FeedbackMentionText content={event.content || ''} mentions={mentions} />
+          </div>
+        )}
+        <FeedbackAttachments leadId={leadId} attachments={attachments} />
         <div className="mt-1 text-right text-[10px] font-light leading-none text-[var(--app-text-tertiary)]">{formatEventTime(event.timestamp)}</div>
       </div>
       <Avatar className="h-6 w-6 shrink-0 border-0" title={actorName}>
@@ -791,8 +802,11 @@ export function LeadUnifiedThread({ leadId, leadName, leadAvatarUrl, leadCreated
   const items = useMemo<ThreadItem[]>(() => {
     const renderedMessages = visibleMessages.filter((message) => !isInternalNotificationMessage(message));
     const renderedMessageIds = new Set(renderedMessages.map((message) => message.id));
+    // A file sent with a feedback is shown inside that feedback, not again as a document on its own.
+    const feedbackAttachmentIds = feedbackHistoryAttachmentIds(history);
     const visibleEvents = history.filter((event) => {
       if (!shouldShowEvent(event)) return false;
+      if (isDocumentShownInFeedback(event, feedbackAttachmentIds)) return false;
       if (messagesOnly && !event.type.startsWith('whatsapp_')) return false;
       if (!['whatsapp_message_queued', 'whatsapp_message_sent', 'whatsapp_message_failed'].includes(event.type)) {
         return true;
@@ -1060,7 +1074,7 @@ export function LeadUnifiedThread({ leadId, leadName, leadAvatarUrl, leadCreated
                 {showDate && itemDate && <DateSeparator date={itemDate} />}
                 {item.kind === 'event' ? (
                   isFeedbackEvent(item.event) ? (
-                    <FeedbackBubble event={item.event} plainHistory />
+                    <FeedbackBubble event={item.event} plainHistory leadId={leadId} />
                   ) : (
                     <EventBubble event={item.event} plainHistory />
                   )

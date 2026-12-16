@@ -4,6 +4,8 @@ import type { UnifiedHistoryEvent } from '@/hooks/use-lead-history';
 import { cn } from '@/lib/utils';
 import { groupHistoryByDay, HISTORY_CATEGORIES, HISTORY_CATEGORY_LABELS, historyCategoryOf, type HistoryCategory } from './history-categories';
 import { buildHistoryEntries } from './history-entries';
+import { FeedbackAttachments, FeedbackMentionText } from './LeadFeedbackHistoryExtras';
+import { feedbackHistoryAttachmentIds, feedbackHistoryAttachments, feedbackHistoryMentions, feedbackHistoryTextIsGenerated, isDocumentShownInFeedback } from '@/lib/lead-feedback-extras';
 
 const ICON = { strokeWidth: 1.5, className: 'h-3.5 w-3.5' } as const;
 
@@ -41,6 +43,8 @@ const EMPTY: Record<HistoryCategory, { title: string; hint: string }> = {
 };
 
 type LeadHistoryTimelineProps = {
+  /** The lead of this history: the files of a feedback are opened against it. */
+  leadId: string;
   events: UnifiedHistoryEvent[] | undefined;
   loading: boolean;
   error: boolean;
@@ -63,7 +67,7 @@ type LeadHistoryTimelineProps = {
   whatsappHeader?: { phone: string | null; onOpen?: () => void; action?: ReactNode };
 };
 
-export function LeadHistoryTimeline({ events, loading, error, onRetry, hasOlder, loadingOlder, onLoadOlder, now, mobile, whatsappConversation, onCall, stickyInPanel = false, whatsappHeader }: LeadHistoryTimelineProps) {
+export function LeadHistoryTimeline({ leadId, events, loading, error, onRetry, hasOlder, loadingOlder, onLoadOlder, now, mobile, whatsappConversation, onCall, stickyInPanel = false, whatsappHeader }: LeadHistoryTimelineProps) {
   const [category, setCategory] = useState<HistoryCategory>('tudo');
   const rootRef = useRef<HTMLDivElement>(null);
   const [panelHeight, setPanelHeight] = useState<number | null>(null);
@@ -86,7 +90,9 @@ export function LeadHistoryTimeline({ events, loading, error, onRetry, hasOlder,
   }, [stickyInPanel]);
   const sticky = stickyInPanel && panelHeight !== null;
   const listScroll = sticky ? cn('min-h-0', stuck ? 'overflow-y-auto' : 'overflow-hidden') : '';
-  const all = events ?? [];
+  // A file sent with a feedback is shown inside that feedback, not again as a document on its own.
+  const shownInFeedback = feedbackHistoryAttachmentIds(events ?? []);
+  const all = shownInFeedback.size === 0 ? events ?? [] : (events ?? []).filter((event) => !isDocumentShownInFeedback(event, shownInFeedback));
   // What one person did at one moment is one row: the days are split first, then each day's
   // events become entries (see history-entries).
   const days = groupHistoryByDay(all, now, 'oldest').map((day) => ({ ...day, entries: buildHistoryEntries(day.events) }));
@@ -140,6 +146,10 @@ export function LeadHistoryTimeline({ events, loading, error, onRetry, hasOlder,
             {group.entries.map((entry) => {
               const event = entry.events[0];
               const single = entry.lines.length === 1;
+              const feedbackFiles = single ? feedbackHistoryAttachments(event.metadata) : [];
+              const feedbackMentions = single ? feedbackHistoryMentions(event.metadata) : [];
+              // A feedback sent with files and no words carries a text written by the CRM; the files say it better.
+              const generatedText = feedbackFiles.length > 0 && feedbackHistoryTextIsGenerated(event.metadata);
               return (
                 <li key={entry.id} className="flex gap-2.5 py-1.5">
                   <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-[6px] bg-primary/50 text-white">{eventIcon(event)}</span>
@@ -147,9 +157,12 @@ export function LeadHistoryTimeline({ events, loading, error, onRetry, hasOlder,
                     {single ? (
                       <>
                         <p className="break-words text-xs font-normal">{entry.lines[0].label}</p>
-                        {entry.lines[0].detail && (
-                          <p className="mt-0.5 whitespace-pre-wrap break-words text-[11px] font-light text-[var(--app-text-secondary)]">{entry.lines[0].detail}</p>
+                        {entry.lines[0].detail && !generatedText && (
+                          <p className="mt-0.5 whitespace-pre-wrap break-words text-[11px] font-light text-[var(--app-text-secondary)]">
+                            {feedbackMentions.length > 0 ? <FeedbackMentionText content={entry.lines[0].detail} mentions={feedbackMentions} /> : entry.lines[0].detail}
+                          </p>
                         )}
+                        <FeedbackAttachments leadId={leadId} attachments={feedbackFiles} />
                       </>
                     ) : (
                       <ul className="flex flex-col gap-0.5">

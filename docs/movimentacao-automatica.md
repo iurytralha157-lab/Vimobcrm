@@ -79,7 +79,7 @@ Cada regra ligada precisa de pelo menos uma ação. Podem ser combinadas.
 | --- | --- | --- |
 | Mover para | Leva o lead para outra coluna da mesma pipeline | `moveStageTx`, o mesmo movimento do quadro |
 | Transferir para | Troca o responsável pelo lead | `transferLeadAssignee`, com o motivo `stage_movement_rule` em `assignments_log` |
-| Avisar | Notificação no CRM para o responsável pelo lead ou para uma pessoa escolhida | `public.notifications`, tipo `lead_attention`, canal `in_app` |
+| Avisar | Notificação no CRM para o responsável pelo lead ou para uma pessoa escolhida | `public.notifications`, tipo `lead_attention`, canal `in_app` e pedido de push |
 | Iniciar automação | Coloca o lead em uma automação ativa da conta | execução enfileirada como no início manual |
 
 Mover e transferir andam juntos: ou os dois acontecem, ou nenhum. Aviso e
@@ -255,8 +255,9 @@ andamento" ou "sem responsável para avisar").
 
 ## Limites conhecidos
 
-- O aviso é uma notificação dentro do CRM. Não foi conferido se esse tipo de
-  notificação também gera push no celular.
+- O aviso é uma notificação dentro do CRM que também pede push
+  (`metadata.dispatch.push.required`). O push foi conferido só até a fila de
+  entrega; a chegada no celular não foi conferida.
 - Não há botão de desfazer: o que a regra fez se desfaz na mão.
 - O limite de 100 leads por hora é fixo no código, por regra de tempo. Não há
   ajuste por organização.

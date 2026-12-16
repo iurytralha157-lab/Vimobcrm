@@ -121,6 +121,22 @@ export function buildLabel(type: string, metadata: HistoryMetadata): string {
     }
     case 'first_response':
       return 'Primeiro contato';
+    // The pool of leads that arrived with nobody available.
+    case 'lead_pool_entered': {
+      const queueName = metadataString(metadata?.round_robin_name);
+      if (metadata?.reason === 'no_matching_queue') return 'Lead no bolsão: nenhuma fila atende este lead';
+      return queueName ? `Lead no bolsão: ninguém disponível em "${queueName}"` : 'Lead no bolsão: ninguém disponível na fila';
+    }
+    case 'lead_pool_claimed': {
+      const name = metadataString(metadata?.to_user_name);
+      return name ? `Lead pego no bolsão por ${name}` : 'Lead pego no bolsão';
+    }
+    case 'lead_pool_assigned': {
+      const name = metadataString(metadata?.to_user_name);
+      const actor = metadataString(metadata?.actor_name);
+      const target = name ? `passado para ${name}` : 'passado para um responsável';
+      return actor ? `Lead do bolsão ${target} por ${actor}` : `Lead do bolsão ${target}`;
+    }
     case 'whatsapp_message_sent':
       return 'Mensagem enviada (WhatsApp)';
     case 'whatsapp_message_received':

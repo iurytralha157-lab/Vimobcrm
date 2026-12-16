@@ -76,6 +76,9 @@ func (repo Repository) readContactsPageInSnapshot(ctx context.Context, tx contac
 	if err != nil {
 		return ContactPageResponse{}, err
 	}
+	if err := hideLeadPoolContacts(ctx, tx, tenantContext, contacts); err != nil {
+		return ContactPageResponse{}, err
+	}
 	if err := tx.Commit(ctx); err != nil {
 		return ContactPageResponse{}, err
 	}

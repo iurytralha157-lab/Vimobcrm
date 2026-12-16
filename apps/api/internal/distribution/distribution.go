@@ -114,7 +114,7 @@ func Distribute(ctx context.Context, queryer Queryer, request Request) (Result, 
 	var raw []byte
 	err := queryer.QueryRow(
 		ctx,
-		distributeLeadSQL,
+		distributeSQL(ctx, queryer),
 		strings.TrimSpace(request.OrganizationID),
 		strings.TrimSpace(request.LeadID),
 		strings.TrimSpace(request.IdempotencyKey),

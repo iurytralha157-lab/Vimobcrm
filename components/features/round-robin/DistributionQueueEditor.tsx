@@ -62,7 +62,7 @@ import { useDistributionEditorVisit } from "@/hooks/round-robin/use-distribution
 import { getGlobalSignOutSessionId } from "@/lib/auth/global-sign-out";
 import { VimobAPIError } from "@/lib/api/vimob-client";
 import { DistributionQueueScheduleSection } from "@/components/features/round-robin/distribution-queue-editor/DistributionQueueScheduleSection";
-import { queueScheduleSaveError, queueWarningMinutes } from "@/lib/round-robin/operating-schedule";
+import { queueHoursError, queueScheduleSaveError, queueWarningMinutes } from "@/lib/round-robin/operating-schedule";
 import { isValidDistributionQueueName } from "@/lib/round-robin/queue-name";
 import { distributionQueueAutoReplyError } from "@/lib/round-robin/whatsapp-auto-reply-validation";
 import { countDistributionQueueInputCharacters } from "@/lib/round-robin/input-text";
@@ -81,6 +81,8 @@ interface DistributionQueueEditorProps {
   summary?: ReactNode;
   closeOnSave?: boolean;
   managedSchedulesAvailable?: boolean;
+  /** The organization can give a queue its own hours (settings.distribution_hours). */
+  queueHoursAvailable?: boolean;
   managedSchedulesChecking?: boolean;
   onRetryManagedSchedules?: () => void;
   allowedTeamIds?: string[];
@@ -132,6 +134,7 @@ export function DistributionQueueEditor({
   summary,
   closeOnSave = true,
   managedSchedulesAvailable = false,
+  queueHoursAvailable = false,
   managedSchedulesChecking = false,
   onRetryManagedSchedules,
   allowedTeamIds,
@@ -627,9 +630,15 @@ export function DistributionQueueEditor({
     }
   };
 
-  const scheduleError = queueScheduleSaveError(formData.settings.operating_schedule, managedSchedulesAvailable);
+  // Queue hours are the light schedule: offered when the calendar is not, or
+  // kept when the queue already has them. A queue never has both.
+  const usesQueueHours = formData.settings.operating_schedule === undefined
+    && (formData.settings.distribution_hours !== undefined || (!managedSchedulesAvailable && queueHoursAvailable));
+  const scheduleError = queueScheduleSaveError(formData.settings.operating_schedule, managedSchedulesAvailable)
+    ?? queueHoursError(formData.settings.distribution_hours);
   const submitQueueForm = async (payload: DistributionQueueFormData, creationReplay: boolean) => {
-    const payloadScheduleError = queueScheduleSaveError(payload.settings.operating_schedule, managedSchedulesAvailable);
+    const payloadScheduleError = queueScheduleSaveError(payload.settings.operating_schedule, managedSchedulesAvailable)
+      ?? queueHoursError(payload.settings.distribution_hours);
     if (payloadScheduleError) {
       reportSaveError(payloadScheduleError);
       return;
@@ -1039,7 +1048,7 @@ export function DistributionQueueEditor({
     { id: "basic", label: "Nome e destino", description: "Nome, pipeline e estágio inicial", icon: Shuffle, done: isValidDistributionQueueName(formData.name) && hasValidDestination },
     { id: "rules", label: "Critérios de entrada", description: "Quais leads entram nesta fila", icon: Filter, done: hasValidCriteria },
     { id: "members", label: "Participantes", description: "Corretores e equipes que recebem", icon: Users, done: formData.members.some((member) => member.isActive !== false) },
-    { id: "schedule", label: "Horário da fila", description: "Quando a fila distribui", icon: Clock3, done: formData.settings.operating_schedule !== undefined && !scheduleError },
+    { id: "schedule", label: "Horário da fila", description: "Quando a fila distribui", icon: Clock3, done: (formData.settings.operating_schedule !== undefined || formData.settings.distribution_hours !== undefined) && !scheduleError },
     { id: "auto-tags", label: "Tags automáticas", description: "Tags aplicadas ao lead que entra", icon: Tag, done: selectedAutoTagIds.length > 0 },
     { id: "redistribution", label: "Redistribuição", description: "O que acontece se ninguém atender", icon: RefreshCw, done: formData.settings.enable_redistribution === true && hasRedistributionCapacity },
     ...(hasWhatsAppMessageCondition ? [{ id: "whatsapp-auto-reply", label: "Resposta no WhatsApp", description: "Mensagem automática ao lead", icon: MessageCircle, done: formData.settings.whatsapp_distribution_auto_reply_enabled === true && !autoReplyError }] : []),
@@ -1312,16 +1321,21 @@ export function DistributionQueueEditor({
           <div hidden={displayedStep !== "schedule"} className={displayedStep === "schedule" ? "flex flex-1 flex-col" : undefined}>
             <DistributionQueueScheduleSection
               key={`${draftKey ?? wizardId}:${formData.expectedRevision ?? ""}`}
-              available={managedSchedulesAvailable}
+              mode={usesQueueHours ? "hours" : "calendar"}
+              available={usesQueueHours || managedSchedulesAvailable}
               checking={managedSchedulesChecking}
               onRetry={onRetryManagedSchedules}
-              schedule={formData.settings.operating_schedule}
+              schedule={usesQueueHours ? formData.settings.distribution_hours : formData.settings.operating_schedule}
               poolNotificationsEnabled={formData.settings.pool_notifications?.enabled === true}
               onPoolNotificationsChange={(enabled) => updateDraft((previous) => ({ ...previous, settings: { ...previous.settings, pool_notifications: { enabled } } }))}
-              onChange={(schedule) => updateDraft((previous) => ({ ...previous, settings: { ...previous.settings, operating_schedule: schedule, ignore_availability: false } }))}
-              onClear={queue?.settings?.operating_schedule === undefined && !pendingCreationSnapshot
-                ? () => updateDraft((previous) => ({ ...previous, settings: { ...previous.settings, operating_schedule: undefined, ignore_availability: queue?.settings?.ignore_availability, pool_notifications: queue?.settings?.pool_notifications } }))
-                : undefined}
+              onChange={usesQueueHours
+                ? (schedule) => updateDraft((previous) => ({ ...previous, settings: { ...previous.settings, distribution_hours: schedule } }))
+                : (schedule) => updateDraft((previous) => ({ ...previous, settings: { ...previous.settings, operating_schedule: schedule, ignore_availability: false } }))}
+              onClear={usesQueueHours
+                ? () => updateDraft((previous) => ({ ...previous, settings: { ...previous.settings, distribution_hours: undefined } }))
+                : queue?.settings?.operating_schedule === undefined && !pendingCreationSnapshot
+                  ? () => updateDraft((previous) => ({ ...previous, settings: { ...previous.settings, operating_schedule: undefined, ignore_availability: queue?.settings?.ignore_availability, pool_notifications: queue?.settings?.pool_notifications } }))
+                  : undefined}
             />
           </div>
           {displayedStep === "auto-tags" && (

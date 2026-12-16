@@ -326,6 +326,9 @@ func (repo Repository) ListContacts(ctx context.Context, tenantContext tenant.Co
 	if err != nil {
 		return nil, err
 	}
+	if err := hideLeadPoolContacts(ctx, repo.db.Pool(), tenantContext, contacts); err != nil {
+		return nil, err
+	}
 	repo.hydrateContactAvatars(ctx, tenantContext.OrganizationID, contacts)
 	return contacts, nil
 }

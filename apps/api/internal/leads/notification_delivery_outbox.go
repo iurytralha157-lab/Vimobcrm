@@ -955,13 +955,7 @@ func (repo Repository) preparePushSubscriptionDelivery(notification pendingNotif
 		}
 	}
 
-	payload := pushPayload{
-		Title:     notification.Title,
-		Body:      notification.Content,
-		Type:      notification.Type,
-		LeadID:    notification.LeadID,
-		TargetURL: firstNotificationText(notification.TargetURL, notificationTargetURL(notification)),
-	}
+	payload := newPushPayload(notification)
 	return normalizedNotificationPreflight{
 		Provider:         provider,
 		PushSubscription: &subscription,

@@ -35,7 +35,7 @@ import {
 } from "lucide-react";
 import { useProperties } from "@/hooks/use-properties";
 import { MetaForm, MetaFormConfig, type MetaFormQuestion, useSaveFormConfig } from "@/hooks/use-meta-forms";
-import { useManagedQueueSchedules, useRoundRobins } from "@/hooks/use-round-robins";
+import { useManagedQueueSchedules, useQueueHours, useRoundRobins } from "@/hooks/use-round-robins";
 import { useOrganizationUsers } from "@/hooks/use-users";
 import { SearchableTagPicker } from "@/components/shared/SearchableTagPicker";
 import { PropertyPickerDialog } from "@/components/features/properties/PropertyPickerDialog";
@@ -182,6 +182,7 @@ export function MetaFormConfigDialog({
     (hasPermission("property_view") || hasPermission("property_manage"));
   const canManageDistribution = hasPermission("distribution_manage");
   const managedSchedules = useManagedQueueSchedules(open && queueEditorOpen && canManageDistribution);
+  const queueHours = useQueueHours(open && queueEditorOpen && canManageDistribution);
   const { data: properties } = useProperties(undefined, {}, {
     enabled: open && canViewProperties,
   });
@@ -878,6 +879,7 @@ export function MetaFormConfigDialog({
       <DistributionQueueEditor
         open={queueEditorOpen}
         managedSchedulesAvailable={managedSchedules.isSuccess && managedSchedules.data}
+        queueHoursAvailable={queueHours.isSuccess && queueHours.data}
         managedSchedulesChecking={managedSchedules.isPending || (managedSchedules.isError && managedSchedules.isFetching)}
         onRetryManagedSchedules={managedSchedules.isError ? () => void managedSchedules.refetch() : undefined}
         onOpenChange={setQueueEditorOpen}

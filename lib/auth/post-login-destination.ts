@@ -11,6 +11,11 @@ export type PostLoginDestinationInput = {
   isImpersonating: boolean;
   hasActiveOrganization: boolean;
   activeOrganizationCount: number;
+  /**
+   * The requested path names one of this person's own active organizations (a
+   * notification link). The protected app opens it there without asking.
+   */
+  requestedPathOpensOwnOrganization?: boolean;
 };
 
 export type PostLoginDestination =
@@ -31,6 +36,10 @@ export function resolvePostLoginDestination(input: PostLoginDestinationInput): P
   const { requestedPath } = input;
 
   if (getSafeInvitationPostLoginPath(requestedPath)) {
+    return { kind: 'navigate', path: requestedPath };
+  }
+
+  if (input.requestedPathOpensOwnOrganization && !isSuperAdminPath(requestedPath)) {
     return { kind: 'navigate', path: requestedPath };
   }
 

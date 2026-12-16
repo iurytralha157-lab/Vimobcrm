@@ -3,8 +3,11 @@ package leads
 import (
 	"context"
 	"errors"
+	"time"
 
 	"github.com/jackc/pgx/v5"
+
+	"github.com/vimob-crm/vimob-crm/apps/api/internal/distribution"
 )
 
 // The database keeps the lead's visit history and the queue's redistribution order.
@@ -15,7 +18,16 @@ func (repo Repository) selectRoundRobinMemberForRedistribution(
 	organizationID, leadID, roundRobinID, excludedUserID, requiredTeamID string,
 ) (roundRobinSelection, string, error) {
 	selection := roundRobinSelection{RoundRobinID: roundRobinID}
-	err := queryer.QueryRow(ctx, `
+	// Outside its own hours the queue hands the lead to nobody: the lead stays
+	// where it is (or waits in the queue's pool) until the queue opens again.
+	closed, err := distribution.QueueHoursClosed(ctx, queryer, organizationID, roundRobinID, time.Time{})
+	if err != nil {
+		return roundRobinSelection{}, "", err
+	}
+	if closed {
+		return roundRobinSelection{}, "no_next_member", nil
+	}
+	err = queryer.QueryRow(ctx, `
 		select candidate.member_id::text, candidate.user_id::text
 		from private.preview_round_robin_redistribution_candidate(
 			$1::uuid, $2::uuid, $3::uuid,

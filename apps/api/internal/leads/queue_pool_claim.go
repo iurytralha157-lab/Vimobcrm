@@ -33,6 +33,10 @@ func (request ClaimQueuePoolRequest) validate(idempotencyKey string) (claimQueue
 	queueID, queueOK := normalizeUUID(request.RoundRobinID)
 	episodeID, episodeOK := normalizeUUID(request.EpisodeID)
 	key := strings.TrimSpace(idempotencyKey)
+	// A lead that no queue serves waits in the pool without a queue (lead_pool.go).
+	if strings.TrimSpace(request.RoundRobinID) == "" {
+		queueID, queueOK = "", true
+	}
 	if !queueOK || !episodeOK || request.ExpectedRevision == nil || *request.ExpectedRevision < 1 || key == "" || len(key) > 200 || key != idempotencyKey || strings.ContainsAny(key, "\r\n\x00") {
 		return claimQueuePoolInput{}, fmt.Errorf("%w: claim requires queue, episode, revision and Idempotency-Key", ErrInvalidInput)
 	}
@@ -78,6 +82,20 @@ func (repo Repository) ClaimQueuePool(ctx context.Context, actor tenant.Context,
 		return Lead{}, false, err
 	}
 	defer rollbackRedistributionTransaction(ctx, tx)
+	leadPoolEntry, err := isLeadPoolEntry(ctx, tx, actor.OrganizationID, leadID, input.EpisodeID)
+	if err != nil {
+		return Lead{}, false, err
+	}
+	if leadPoolEntry {
+		changed, err := repo.claimLeadPool(ctx, tx, actor, leadID, input)
+		if err != nil {
+			return Lead{}, false, err
+		}
+		return repo.finishQueuePoolClaim(ctx, tx, actor, leadID, changed)
+	}
+	if input.RoundRobinID == "" {
+		return Lead{}, false, ErrLeadNotFound
+	}
 	var raw []byte
 	if err := tx.QueryRow(ctx, `select private.claim_queue_pool($1::uuid,$2::uuid,$3::uuid,$4::uuid,$5::uuid,$6::bigint,$7::text)`, actor.OrganizationID, leadID, actor.UserID, input.RoundRobinID, input.EpisodeID, input.ExpectedRevision, input.IdempotencyKey).Scan(&raw); err != nil {
 		return Lead{}, false, queueRuntimeCommandError(err)
@@ -86,6 +104,10 @@ func (repo Repository) ClaimQueuePool(ctx context.Context, actor tenant.Context,
 	if err != nil {
 		return Lead{}, false, err
 	}
+	return repo.finishQueuePoolClaim(ctx, tx, actor, leadID, changed)
+}
+
+func (repo Repository) finishQueuePoolClaim(ctx context.Context, tx pgx.Tx, actor tenant.Context, leadID string, changed bool) (Lead, bool, error) {
 	lead, err := repo.getLeadForMutation(ctx, tx, actor, leadID)
 	if err != nil {
 		return Lead{}, false, err

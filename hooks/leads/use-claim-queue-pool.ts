@@ -48,7 +48,7 @@ export function useClaimQueuePool() {
       if (!context || !isCurrent(context)) throw new Error('Seu acesso mudou. Abra o lead novamente.');
       const pool = variables.lead.queue_pool!;
       const result = await leadsAPI.claimQueuePool(variables.lead.id, {
-        roundRobinId: pool.round_robin_id, episodeId: pool.episode_id, expectedRevision: pool.revision,
+        roundRobinId: pool.round_robin_id ?? '', episodeId: pool.episode_id, expectedRevision: pool.revision,
       }, context.idempotencyKey, context.operation.organizationId, context.operation.intent);
       if (result.data.assigned_user_id !== context.operation.userId) throw new Error('Não foi possível confirmar quem assumiu este lead. Atualize os dados.');
       return result.data as Lead;

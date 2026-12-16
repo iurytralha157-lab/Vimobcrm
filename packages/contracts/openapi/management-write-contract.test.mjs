@@ -219,4 +219,7 @@ test("queue capabilities report whether an optional managed schedule can be admi
   assert.equal(valid({ data: { managedSchedules: true } }), true);
   assert.equal(valid({ data: { managedSchedules: "true" } }), false);
   assert.equal(valid({ data: {} }), false);
+  // Queue hours are reported next to it; an older server simply omits the field.
+  assert.equal(valid({ data: { managedSchedules: false, queueHours: true } }), true);
+  assert.equal(valid({ data: { managedSchedules: false, queueHours: "yes" } }), false);
 });

@@ -301,7 +301,7 @@ func New(ctx context.Context, cfg config.Config, logger *slog.Logger) (*App, err
 		meta.NewDashboardCreativeMediaResolver(postgres, meta.Config{
 			AppSecret: cfg.Meta.AppSecret, GraphVersion: cfg.Meta.GraphVersion, GraphBaseURL: cfg.Meta.GraphBaseURL,
 		}),
-	)
+	).WithMentionResolver(tenantRepository)
 	pipelinesHandler := pipelines.NewHandler(pipelines.NewRepository(postgres))
 	propertiesRepository := properties.NewRepository(postgres, properties.StorageConfig{
 		ProjectURL: cfg.Storage.ProjectURL,

@@ -75,7 +75,8 @@ func (handler Handler) List(w http.ResponseWriter, r *http.Request) {
 }
 
 func (handler Handler) Capabilities(w http.ResponseWriter, r *http.Request) {
-	if _, ok := tenant.RequireOrganizationContext(w, r); !ok {
+	tenantContext, ok := tenant.RequireOrganizationContext(w, r)
+	if !ok {
 		return
 	}
 	available, err := managedQueueSchedulesAvailable(r.Context(), handler.repo.db.Pool())
@@ -83,8 +84,13 @@ func (handler Handler) Capabilities(w http.ResponseWriter, r *http.Request) {
 		writeRoundRobinError(w, r, err)
 		return
 	}
+	queueHours, err := queueHoursAvailable(r.Context(), handler.repo.db.Pool(), tenantContext.OrganizationID)
+	if err != nil {
+		writeRoundRobinError(w, r, err)
+		return
+	}
 	w.Header().Set("Cache-Control", "no-store")
-	httpserver.WriteJSON(w, http.StatusOK, map[string]map[string]bool{"data": {"managedSchedules": available}})
+	httpserver.WriteJSON(w, http.StatusOK, map[string]map[string]bool{"data": {"managedSchedules": available, "queueHours": queueHours}})
 }
 
 func (handler Handler) Get(w http.ResponseWriter, r *http.Request) {

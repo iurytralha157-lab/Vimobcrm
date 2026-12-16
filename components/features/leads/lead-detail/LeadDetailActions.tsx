@@ -6,8 +6,9 @@ import type { ScheduleEvent } from '@/hooks/use-schedule-events';
 import type { LeadCadenceTaskState } from '@/lib/validation/lead-cadence-state';
 import type { LeadFeedbackKind } from '@/lib/validation/lead-feedback';
 import { cn } from '@/lib/utils';
-import { useControlledText } from '@/hooks/use-controlled-text';
+import type { LeadFeedbackMention, LeadFeedbackPendingAttachment } from '@/lib/lead-feedback-extras';
 import { LeadAgendaCard } from './LeadAgendaCard';
+import { LeadFeedbackComposer } from './LeadFeedbackComposer';
 import { LeadNextActionCard } from './LeadNextActionCard';
 
 type LeadDetailActionsProps = {
@@ -39,6 +40,17 @@ type LeadDetailActionsProps = {
     onChange: (value: string) => void;
     onKindChange: (kind: LeadFeedbackKind) => void;
     onSave: () => void;
+    /** The audio and the images are being sent before the feedback is registered. */
+    uploading?: boolean;
+    leadId: string;
+    organizationId: string | null;
+    actorId: string | null;
+    /** Recorded audio and images that go with this feedback. */
+    attachments: LeadFeedbackPendingAttachment[];
+    onAttachmentsChange: (change: (current: LeadFeedbackPendingAttachment[]) => LeadFeedbackPendingAttachment[]) => void;
+    /** Colleagues picked with "@". */
+    mentions: LeadFeedbackMention[];
+    onMentionsChange: (change: (current: LeadFeedbackMention[]) => LeadFeedbackMention[]) => void;
     /** Present only for users who can manage the agenda. */
     nextContact?: {
       days: number | null;
@@ -79,13 +91,12 @@ export function LeadDetailActions({ mobile, now, schedule, cadence, feedback }: 
     mobile ? 'h-10 justify-center' : 'h-6', active ? 'bg-primary text-primary-foreground' : 'bg-[var(--app-surface-hover)] text-[var(--app-text-secondary)] hover:text-[var(--app-text-primary)]');
   const revalidating = feedback.revalidating === true && !feedback.pending;
   const disabled = !feedback.canProgress || feedback.pending || revalidating;
-  const hasFeedback = Boolean(feedback.value.trim());
+  // An audio or an image alone is a feedback too.
+  const hasFeedback = Boolean(feedback.value.trim()) || feedback.attachments.length > 0;
   const nextContact = feedback.nextContact;
   const [customDate, setCustomDate] = useState(false);
   const customActive = Boolean(nextContact && nextContact.days !== null && (customDate || !NEXT_CONTACT_OPTIONS.some((option) => option.days === nextContact.days)));
   const feedbackId = useId();
-  // The draft lives in the query cache, which answers a tick later; without this the caret jumps to the end.
-  const [feedbackText, changeFeedbackText] = useControlledText(feedback.value, feedback.onChange);
 
   return (
     <>
@@ -134,16 +145,25 @@ export function LeadDetailActions({ mobile, now, schedule, cadence, feedback }: 
 
       <section data-tour="lead-detail-feedback" className="rounded-[8px] bg-[var(--app-surface-soft)] p-2">
         <label htmlFor={feedbackId} className="sr-only">Feedback do atendimento</label>
-        <textarea
+        <LeadFeedbackComposer
           id={feedbackId}
-          placeholder="Como foi o contato? Perfil, objeções, próximos passos…"
-          value={feedbackText}
-          onChange={(event) => changeFeedbackText(event.target.value)}
-          disabled={!feedback.canProgress && !revalidating}
+          mobile={mobile}
+          value={feedback.value}
+          onChange={feedback.onChange}
+          fieldDisabled={!feedback.canProgress && !revalidating}
           readOnly={revalidating}
-          className={cn('block w-full resize-none rounded-[6px] border-0 bg-[var(--app-surface-solid)] px-3 py-2.5 font-light outline-none placeholder:text-[var(--app-text-tertiary)] disabled:opacity-60', mobile ? 'h-24 text-base' : 'h-[60px] text-xs')}
-        />
+          toolsDisabled={disabled}
+          leadId={feedback.leadId}
+          organizationId={feedback.organizationId}
+          actorId={feedback.actorId}
+          attachments={feedback.attachments}
+          onAttachmentsChange={feedback.onAttachmentsChange}
+          mentions={feedback.mentions}
+          onMentionsChange={feedback.onMentionsChange}
+        >
+          {(tools) => (
         <div className={cn('flex flex-wrap items-center gap-1.5 pt-2', mobile && 'grid grid-cols-3')}>
+          {tools}
           <div role="radiogroup" aria-label="Tipo do registro" className={cn('flex gap-1.5', mobile && 'col-span-3 grid grid-cols-3')}>
             {KINDS.map((kind) => (
               <button key={kind.id} type="button" role="radio" aria-checked={feedback.kind === kind.id} disabled={disabled} onClick={() => feedback.onKindChange(kind.id)} className={chip(feedback.kind === kind.id)}>
@@ -165,9 +185,11 @@ export function LeadDetailActions({ mobile, now, schedule, cadence, feedback }: 
             className={cn('rounded-[6px] bg-primary px-3 text-xs font-extralight! text-primary-foreground hover:bg-primary/90',
               (!revalidating || !hasFeedback) && 'disabled:opacity-50', mobile ? 'col-span-3 h-11' : 'h-7')}
           >
-            {feedback.pending ? 'Registrando…' : 'Registrar feedback'}
+            {feedback.uploading ? 'Enviando anexos…' : feedback.pending ? 'Registrando…' : 'Registrar feedback'}
           </button>
         </div>
+          )}
+        </LeadFeedbackComposer>
         {nextContact && nextContact.days !== null && (
           <div className="mt-2.5 flex flex-col gap-2 rounded-[6px] bg-[var(--app-surface-solid)] px-3 py-2.5">
             <div className="flex flex-wrap items-center gap-1.5">

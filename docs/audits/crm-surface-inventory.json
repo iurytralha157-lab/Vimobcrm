@@ -7,7 +7,7 @@
     "overlayDefinition": "cada raiz Dialog/AlertDialog/Sheet/DropdownMenu/Popover importada da primitiva UI, fora de components/ui",
     "routeDefinition": "cada app/**/page.tsx; grupos (x) e slots @x nao compoem a URL"
   },
-  "sourceDigestSha256": "5054b387a423e01d3319471d5176e60ff5f67e73abc4228eb45546cd689964fd",
+  "sourceDigestSha256": "78ba7f5d957d6a79ba1c1cc1d7d1f1b66505ae1f88bbf2f44c1fccf6f9de4a1a",
   "stableIdIndex": {
     "schemaVersion": 1,
     "algorithm": "sha256/80-bit",
@@ -1756,10 +1756,10 @@
           "kind": "dialog"
         },
         {
-          "id": "overlay:eefcc684c1326a35ef38",
+          "id": "overlay:41c82ae90de3531a788c",
           "column": 5,
           "file": "components/features/integrations/MetaFormConfigDialog.tsx",
-          "line": 534,
+          "line": 535,
           "owner": "MetaFormConfigDialog",
           "routes": [
             "/settings/integrations/meta"
@@ -1767,10 +1767,10 @@
           "kind": "popover"
         },
         {
-          "id": "overlay:21739c3b282051e1fed1",
+          "id": "overlay:1d25ae7b6b163fb0dbc9",
           "column": 5,
           "file": "components/features/integrations/MetaFormConfigDialog.tsx",
-          "line": 632,
+          "line": 633,
           "owner": "MetaFormConfigDialog",
           "routes": [
             "/settings/integrations/meta"
@@ -1778,10 +1778,10 @@
           "kind": "popover"
         },
         {
-          "id": "overlay:bfcd7994a81a8092c96f",
+          "id": "overlay:ce196368bf563a5b7b8d",
           "column": 5,
           "file": "components/features/integrations/MetaFormConfigDialog.tsx",
-          "line": 817,
+          "line": 818,
           "owner": "MetaFormConfigDialog",
           "routes": [
             "/settings/integrations/meta"
@@ -2068,6 +2068,65 @@
           "kind": "dialog"
         },
         {
+          "id": "overlay:761983730b0a020c6614",
+          "column": 5,
+          "file": "components/features/leads/lead-detail/LeadPoolClaimDialog.tsx",
+          "line": 34,
+          "owner": "LeadPoolClaimDialog",
+          "routes": [
+            "/agenda",
+            "/automations",
+            "/crm/contacts",
+            "/crm/conversas",
+            "/crm/management",
+            "/crm/management/distribution/[id]/edit",
+            "/crm/management/distribution/new",
+            "/crm/management/teams/[id]/edit",
+            "/crm/management/teams/new",
+            "/crm/pipelines",
+            "/dashboard",
+            "/dashboard/site",
+            "/financeiro",
+            "/financeiro/comissoes",
+            "/financeiro/contas",
+            "/financeiro/contratos",
+            "/financeiro/contratos/[id]",
+            "/financeiro/corretor",
+            "/financeiro/dre",
+            "/financeiro/relatorios",
+            "/gamificacao",
+            "/help/[slug]",
+            "/inicio",
+            "/marketing",
+            "/notifications",
+            "/properties",
+            "/properties/[id]",
+            "/properties/[id]/edit",
+            "/properties/condominiums",
+            "/properties/developments",
+            "/properties/developments/[id]",
+            "/properties/launches",
+            "/properties/locations",
+            "/properties/map",
+            "/properties/new",
+            "/properties/owners",
+            "/properties/ready",
+            "/properties/rentals",
+            "/properties/search",
+            "/properties/settings",
+            "/properties/third-party",
+            "/settings",
+            "/settings/integrations/meta",
+            "/settings/integrations/meta-marketing",
+            "/settings/integrations/whatsapp",
+            "/settings/site",
+            "/settings/users/[id]",
+            "/suporte",
+            "/suporte/[slug]"
+          ],
+          "kind": "alertDialog"
+        },
+        {
           "id": "overlay:ec8f7f4fe06fb717f189",
           "column": 5,
           "file": "components/features/leads/lead-detail/LeadScheduleReadDialog.tsx",
@@ -2116,10 +2175,10 @@
           "kind": "dialog"
         },
         {
-          "id": "overlay:d450926c53f045762f93",
+          "id": "overlay:66eabf5b7d3c46da00e9",
           "column": 37,
           "file": "components/features/leads/LeadDetailDialog.tsx",
-          "line": 1627,
+          "line": 1675,
           "owner": "renderTagList",
           "routes": [
             "/crm/contacts",
@@ -2128,10 +2187,10 @@
           "kind": "popover"
         },
         {
-          "id": "overlay:023bbe786f0574c9da70",
+          "id": "overlay:f22a7ae5714a920fb9bf",
           "column": 5,
           "file": "components/features/leads/LeadDetailDialog.tsx",
-          "line": 2049,
+          "line": 2107,
           "owner": "LeadDetailDialog",
           "routes": [
             "/crm/contacts",
@@ -6329,10 +6388,10 @@
           "hasSubmitHandler": true
         },
         {
-          "id": "form:79163aa21a58912b0efd",
+          "id": "form:d303c0fcaa6fe16081cd",
           "column": 9,
           "file": "components/features/auth/login-form.tsx",
-          "line": 553,
+          "line": 564,
           "owner": "LoginForm",
           "routes": [
             "/login"
@@ -6341,10 +6400,10 @@
           "hasSubmitHandler": true
         },
         {
-          "id": "form:207351a939219c087555",
+          "id": "form:5547cf799bc170c6819d",
           "column": 11,
           "file": "components/features/auth/login-form.tsx",
-          "line": 632,
+          "line": 643,
           "owner": "LoginForm",
           "routes": [
             "/login"
@@ -10785,10 +10844,10 @@
           "tag": "button"
         },
         {
-          "id": "cta:e3c8fbe34ae7e6511180",
+          "id": "cta:2d89a91aada948bb196e",
           "column": 13,
           "file": "components/features/auth/login-form.tsx",
-          "line": 503,
+          "line": 514,
           "owner": "LoginForm",
           "routes": [
             "/login"
@@ -10798,10 +10857,10 @@
           "tag": "Link"
         },
         {
-          "id": "cta:f158259269704307d08a",
+          "id": "cta:d65209b20d2665f4cc58",
           "column": 13,
           "file": "components/features/auth/login-form.tsx",
-          "line": 511,
+          "line": 522,
           "owner": "LoginForm",
           "routes": [
             "/login"
@@ -10810,10 +10869,10 @@
           "tag": "button"
         },
         {
-          "id": "cta:469a6c06af458086b6c9",
+          "id": "cta:2113664980419abcfb1a",
           "column": 11,
           "file": "components/features/auth/login-form.tsx",
-          "line": 602,
+          "line": 613,
           "owner": "LoginForm",
           "routes": [
             "/login"
@@ -10822,10 +10881,10 @@
           "tag": "button"
         },
         {
-          "id": "cta:a887987c3e6980409530",
+          "id": "cta:bb7a613ecdc4558b368c",
           "column": 17,
           "file": "components/features/auth/login-form.tsx",
-          "line": 697,
+          "line": 708,
           "owner": "LoginForm",
           "routes": [
             "/login"
@@ -10834,10 +10893,10 @@
           "tag": "button"
         },
         {
-          "id": "cta:beeba824a24662e5b70b",
+          "id": "cta:887d80b3a6f6189b2e6a",
           "column": 13,
           "file": "components/features/auth/login-form.tsx",
-          "line": 737,
+          "line": 748,
           "owner": "LoginForm",
           "routes": [
             "/login"
@@ -10846,10 +10905,10 @@
           "tag": "button"
         },
         {
-          "id": "cta:f0b91cf78c327ee59195",
+          "id": "cta:72786fc6be844778fa59",
           "column": 17,
           "file": "components/features/auth/login-form.tsx",
-          "line": 757,
+          "line": 768,
           "owner": "LoginForm",
           "routes": [
             "/login"
@@ -10858,10 +10917,10 @@
           "tag": "button"
         },
         {
-          "id": "cta:554cae5fcc320f232119",
+          "id": "cta:88a3330e2d9d0e3998b7",
           "column": 13,
           "file": "components/features/auth/login-form.tsx",
-          "line": 786,
+          "line": 797,
           "owner": "LoginForm",
           "routes": [
             "/login"
@@ -10870,10 +10929,10 @@
           "tag": "button"
         },
         {
-          "id": "cta:86601177965a26e9e4c4",
+          "id": "cta:2dc72bf8f0cd43eb8b02",
           "column": 13,
           "file": "components/features/auth/login-form.tsx",
-          "line": 796,
+          "line": 807,
           "owner": "LoginForm",
           "routes": [
             "/login"
@@ -11009,10 +11068,10 @@
           "tag": "button"
         },
         {
-          "id": "cta:a170cad6784f8af094a3",
+          "id": "cta:6dcf2d7261a10039d32b",
           "column": 11,
           "file": "components/features/auth/screens/SelectOrganizationScreen.tsx",
-          "line": 234,
+          "line": 274,
           "owner": "SelectOrganization",
           "routes": [
             "/select-organization"
@@ -11021,10 +11080,10 @@
           "tag": "button"
         },
         {
-          "id": "cta:2a4979758c1cedf89d5c",
+          "id": "cta:b39e5e66cc6a37e4f6c0",
           "column": 11,
           "file": "components/features/auth/screens/SelectOrganizationScreen.tsx",
-          "line": 241,
+          "line": 281,
           "owner": "SelectOrganization",
           "routes": [
             "/select-organization"
@@ -11033,10 +11092,10 @@
           "tag": "button"
         },
         {
-          "id": "cta:250c948f05321edd0f49",
+          "id": "cta:999520508454a9e00d01",
           "column": 11,
           "file": "components/features/auth/screens/SelectOrganizationScreen.tsx",
-          "line": 303,
+          "line": 343,
           "owner": "SelectOrganization",
           "routes": [
             "/select-organization"
@@ -11045,10 +11104,10 @@
           "tag": "button"
         },
         {
-          "id": "cta:38c78bdbce02a7d0cae5",
+          "id": "cta:d8bc91ef6fee229e8d26",
           "column": 15,
           "file": "components/features/auth/screens/SelectOrganizationScreen.tsx",
-          "line": 341,
+          "line": 381,
           "owner": "SelectOrganization",
           "routes": [
             "/select-organization"
@@ -11057,10 +11116,10 @@
           "tag": "button"
         },
         {
-          "id": "cta:8dd2a04016d554e5fca7",
+          "id": "cta:72ac7c0c5b63bbe9e2e4",
           "column": 17,
           "file": "components/features/auth/screens/SelectOrganizationScreen.tsx",
-          "line": 367,
+          "line": 407,
           "owner": "SelectOrganization",
           "routes": [
             "/select-organization"
@@ -11069,10 +11128,10 @@
           "tag": "button"
         },
         {
-          "id": "cta:d8ceb5f9f0eaef7265c1",
+          "id": "cta:a4540de2e1e060758824",
           "column": 13,
           "file": "components/features/auth/screens/SelectOrganizationScreen.tsx",
-          "line": 424,
+          "line": 464,
           "owner": "SelectOrganization",
           "routes": [
             "/select-organization"
@@ -16729,10 +16788,10 @@
           "tag": "Button"
         },
         {
-          "id": "cta:8cf28a2940d95beaa047",
+          "id": "cta:711a5db4e1739eac4568",
           "column": 9,
           "file": "components/features/integrations/MetaFormConfigDialog.tsx",
-          "line": 402,
+          "line": 403,
           "owner": "MetaFormConfigDialog",
           "routes": [
             "/settings/integrations/meta"
@@ -16741,10 +16800,10 @@
           "tag": "Button"
         },
         {
-          "id": "cta:210939a3ef9f71165aef",
+          "id": "cta:55da9ddfe2206c888274",
           "column": 9,
           "file": "components/features/integrations/MetaFormConfigDialog.tsx",
-          "line": 542,
+          "line": 543,
           "owner": "MetaFormConfigDialog",
           "routes": [
             "/settings/integrations/meta"
@@ -16753,10 +16812,10 @@
           "tag": "Button"
         },
         {
-          "id": "cta:4d3a884501a060e03ddb",
+          "id": "cta:6b569191fdbc4ac78994",
           "column": 9,
           "file": "components/features/integrations/MetaFormConfigDialog.tsx",
-          "line": 640,
+          "line": 641,
           "owner": "MetaFormConfigDialog",
           "routes": [
             "/settings/integrations/meta"
@@ -16765,10 +16824,10 @@
           "tag": "Button"
         },
         {
-          "id": "cta:152e207556536b2644ac",
+          "id": "cta:7a4371786b67612b3715",
           "column": 13,
           "file": "components/features/integrations/MetaFormConfigDialog.tsx",
-          "line": 712,
+          "line": 713,
           "owner": "MetaFormConfigDialog",
           "routes": [
             "/settings/integrations/meta"
@@ -16777,10 +16836,10 @@
           "tag": "Button"
         },
         {
-          "id": "cta:e203c783b041ba354332",
+          "id": "cta:b40a76d05b35a0c64475",
           "column": 15,
           "file": "components/features/integrations/MetaFormConfigDialog.tsx",
-          "line": 762,
+          "line": 763,
           "owner": "MetaFormConfigDialog",
           "routes": [
             "/settings/integrations/meta"
@@ -16789,10 +16848,10 @@
           "tag": "Button"
         },
         {
-          "id": "cta:c6ffc766c11106d9c386",
+          "id": "cta:ef81ada8e844e6ea6c14",
           "column": 15,
           "file": "components/features/integrations/MetaFormConfigDialog.tsx",
-          "line": 835,
+          "line": 836,
           "owner": "MetaFormConfigDialog",
           "routes": [
             "/settings/integrations/meta"
@@ -16801,10 +16860,10 @@
           "tag": "Button"
         },
         {
-          "id": "cta:c692f2974c2077bff56e",
+          "id": "cta:f18381508b7a1c68f446",
           "column": 13,
           "file": "components/features/integrations/MetaFormConfigDialog.tsx",
-          "line": 854,
+          "line": 855,
           "owner": "MetaFormConfigDialog",
           "routes": [
             "/settings/integrations/meta"
@@ -16813,10 +16872,10 @@
           "tag": "Button"
         },
         {
-          "id": "cta:15b7623db79585c1d834",
+          "id": "cta:e252c577f99e067c8716",
           "column": 13,
           "file": "components/features/integrations/MetaFormConfigDialog.tsx",
-          "line": 863,
+          "line": 864,
           "owner": "MetaFormConfigDialog",
           "routes": [
             "/settings/integrations/meta"
@@ -17899,10 +17958,10 @@
           "tag": "button"
         },
         {
-          "id": "cta:e03ce700a4af54cc195f",
+          "id": "cta:edca4a6679e20414209a",
           "column": 11,
           "file": "components/features/leads/lead-detail/LeadDetailActions.tsx",
-          "line": 128,
+          "line": 139,
           "owner": "LeadDetailActions",
           "routes": [
             "/crm/contacts",
@@ -17912,10 +17971,10 @@
           "tag": "button"
         },
         {
-          "id": "cta:ee4f42a8c8c2ccdb3d20",
+          "id": "cta:6ea332f431fcd340bc88",
           "column": 15,
           "file": "components/features/leads/lead-detail/LeadDetailActions.tsx",
-          "line": 149,
+          "line": 169,
           "owner": "LeadDetailActions",
           "routes": [
             "/crm/contacts",
@@ -17925,34 +17984,8 @@
           "tag": "button"
         },
         {
-          "id": "cta:917d1df7549ebe0b9792",
+          "id": "cta:a348c04a7669cb66d1c6",
           "column": 11,
-          "file": "components/features/leads/lead-detail/LeadDetailActions.tsx",
-          "line": 161,
-          "owner": "LeadDetailActions",
-          "routes": [
-            "/crm/contacts",
-            "/crm/pipelines"
-          ],
-          "kind": "actionButton",
-          "tag": "button"
-        },
-        {
-          "id": "cta:5ed93baa50cbb17b4895",
-          "column": 19,
-          "file": "components/features/leads/lead-detail/LeadDetailActions.tsx",
-          "line": 177,
-          "owner": "LeadDetailActions",
-          "routes": [
-            "/crm/contacts",
-            "/crm/pipelines"
-          ],
-          "kind": "actionButton",
-          "tag": "button"
-        },
-        {
-          "id": "cta:7eec78c663efdbb77edb",
-          "column": 17,
           "file": "components/features/leads/lead-detail/LeadDetailActions.tsx",
           "line": 181,
           "owner": "LeadDetailActions",
@@ -17964,10 +17997,36 @@
           "tag": "button"
         },
         {
-          "id": "cta:35bcec913b37ced9fcdc",
+          "id": "cta:0fd894cac32ad7e5bf94",
           "column": 19,
           "file": "components/features/leads/lead-detail/LeadDetailActions.tsx",
-          "line": 201,
+          "line": 199,
+          "owner": "LeadDetailActions",
+          "routes": [
+            "/crm/contacts",
+            "/crm/pipelines"
+          ],
+          "kind": "actionButton",
+          "tag": "button"
+        },
+        {
+          "id": "cta:60386976887131c9d0d0",
+          "column": 17,
+          "file": "components/features/leads/lead-detail/LeadDetailActions.tsx",
+          "line": 203,
+          "owner": "LeadDetailActions",
+          "routes": [
+            "/crm/contacts",
+            "/crm/pipelines"
+          ],
+          "kind": "actionButton",
+          "tag": "button"
+        },
+        {
+          "id": "cta:0bcfcf69d7b17da47bb3",
+          "column": 19,
+          "file": "components/features/leads/lead-detail/LeadDetailActions.tsx",
+          "line": 223,
           "owner": "LeadDetailActions",
           "routes": [
             "/crm/contacts",
@@ -18297,10 +18356,140 @@
           "tag": "button"
         },
         {
-          "id": "cta:e9d039b4193adcc433f8",
+          "id": "cta:c19a6f52a21a69a56b80",
+          "column": 17,
+          "file": "components/features/leads/lead-detail/LeadFeedbackComposer.tsx",
+          "line": 267,
+          "owner": "LeadFeedbackComposer",
+          "routes": [
+            "/crm/contacts",
+            "/crm/pipelines"
+          ],
+          "kind": "actionButton",
+          "tag": "button"
+        },
+        {
+          "id": "cta:dd59c5d086f006a6c918",
+          "column": 15,
+          "file": "components/features/leads/lead-detail/LeadFeedbackComposer.tsx",
+          "line": 276,
+          "owner": "LeadFeedbackComposer",
+          "routes": [
+            "/crm/contacts",
+            "/crm/pipelines"
+          ],
+          "kind": "actionButton",
+          "tag": "button"
+        },
+        {
+          "id": "cta:c60c1147578e1c7f4490",
+          "column": 11,
+          "file": "components/features/leads/lead-detail/LeadFeedbackComposer.tsx",
+          "line": 313,
+          "owner": "LeadFeedbackComposer",
+          "routes": [
+            "/crm/contacts",
+            "/crm/pipelines"
+          ],
+          "kind": "actionButton",
+          "tag": "button"
+        },
+        {
+          "id": "cta:99d281b4bc64ecf8eefc",
+          "column": 13,
+          "file": "components/features/leads/lead-detail/LeadFeedbackComposer.tsx",
+          "line": 317,
+          "owner": "LeadFeedbackComposer",
+          "routes": [
+            "/crm/contacts",
+            "/crm/pipelines"
+          ],
+          "kind": "actionButton",
+          "tag": "button"
+        },
+        {
+          "id": "cta:3cb65844169a5058bf74",
+          "column": 9,
+          "file": "components/features/leads/lead-detail/LeadFeedbackComposer.tsx",
+          "line": 351,
+          "owner": "LeadFeedbackComposer",
+          "routes": [
+            "/crm/contacts",
+            "/crm/pipelines"
+          ],
+          "kind": "actionButton",
+          "tag": "button"
+        },
+        {
+          "id": "cta:3f2f5a68c71b6aca0422",
+          "column": 9,
+          "file": "components/features/leads/lead-detail/LeadFeedbackComposer.tsx",
+          "line": 355,
+          "owner": "LeadFeedbackComposer",
+          "routes": [
+            "/crm/contacts",
+            "/crm/pipelines"
+          ],
+          "kind": "actionButton",
+          "tag": "button"
+        },
+        {
+          "id": "cta:699a3297fbe3f615da87",
+          "column": 11,
+          "file": "components/features/leads/lead-detail/LeadFeedbackComposer.tsx",
+          "line": 360,
+          "owner": "LeadFeedbackComposer",
+          "routes": [
+            "/crm/contacts",
+            "/crm/pipelines"
+          ],
+          "kind": "actionButton",
+          "tag": "button"
+        },
+        {
+          "id": "cta:5545093de2f4247e77e3",
+          "column": 11,
+          "file": "components/features/leads/lead-detail/LeadFeedbackComposer.tsx",
+          "line": 398,
+          "owner": "PendingAttachment",
+          "routes": [
+            "/crm/contacts",
+            "/crm/pipelines"
+          ],
+          "kind": "actionButton",
+          "tag": "button"
+        },
+        {
+          "id": "cta:63a0b68c605a4ff50a18",
+          "column": 7,
+          "file": "components/features/leads/lead-detail/LeadFeedbackComposer.tsx",
+          "line": 408,
+          "owner": "PendingAttachment",
+          "routes": [
+            "/crm/contacts",
+            "/crm/pipelines"
+          ],
+          "kind": "actionButton",
+          "tag": "button"
+        },
+        {
+          "id": "cta:f56c311686758171ce84",
+          "column": 11,
+          "file": "components/features/leads/lead-detail/LeadFeedbackHistoryExtras.tsx",
+          "line": 53,
+          "owner": "FeedbackAttachment",
+          "routes": [
+            "/crm/contacts",
+            "/crm/pipelines"
+          ],
+          "kind": "actionButton",
+          "tag": "button"
+        },
+        {
+          "id": "cta:bb2e05b9e1a8784faebc",
           "column": 13,
           "file": "components/features/leads/lead-detail/LeadHistoryTimeline.tsx",
-          "line": 111,
+          "line": 117,
           "owner": "LeadHistoryTimeline",
           "routes": [
             "/crm/contacts",
@@ -18310,10 +18499,10 @@
           "tag": "button"
         },
         {
-          "id": "cta:3ebddc21399c97d90e81",
+          "id": "cta:34a4eb683b38e0d60d35",
           "column": 7,
           "file": "components/features/leads/lead-detail/LeadHistoryTimeline.tsx",
-          "line": 122,
+          "line": 128,
           "owner": "LeadHistoryTimeline",
           "routes": [
             "/crm/contacts",
@@ -18323,10 +18512,10 @@
           "tag": "button"
         },
         {
-          "id": "cta:eb115bc08af9b72c857c",
+          "id": "cta:7439cc1331982f19b4e3",
           "column": 9,
           "file": "components/features/leads/lead-detail/LeadHistoryTimeline.tsx",
-          "line": 130,
+          "line": 136,
           "owner": "LeadHistoryTimeline",
           "routes": [
             "/crm/contacts",
@@ -18336,10 +18525,10 @@
           "tag": "button"
         },
         {
-          "id": "cta:10c3c954471abc8c8ed6",
+          "id": "cta:70402390ca20df082cc1",
           "column": 11,
           "file": "components/features/leads/lead-detail/LeadHistoryTimeline.tsx",
-          "line": 190,
+          "line": 203,
           "owner": "LeadHistoryTimeline",
           "routes": [
             "/crm/contacts",
@@ -18349,10 +18538,10 @@
           "tag": "button"
         },
         {
-          "id": "cta:bd4cc03a2579c207ff25",
+          "id": "cta:ae4c301dc6534a00f56e",
           "column": 11,
           "file": "components/features/leads/lead-detail/LeadHistoryTimeline.tsx",
-          "line": 207,
+          "line": 220,
           "owner": "LeadHistoryTimeline",
           "routes": [
             "/crm/contacts",
@@ -18438,6 +18627,105 @@
           ],
           "kind": "actionButton",
           "tag": "button"
+        },
+        {
+          "id": "cta:18882332fd8b2c063dc6",
+          "column": 11,
+          "file": "components/features/leads/lead-detail/LeadPoolAdminBar.tsx",
+          "line": 42,
+          "owner": "LeadPoolAdminBar",
+          "routes": [
+            "/crm/contacts",
+            "/crm/pipelines"
+          ],
+          "kind": "actionButton",
+          "tag": "Button"
+        },
+        {
+          "id": "cta:ff51a1d9c2be4593d5ae",
+          "column": 9,
+          "file": "components/features/leads/lead-detail/LeadPoolAdminBar.tsx",
+          "line": 47,
+          "owner": "LeadPoolAdminBar",
+          "routes": [
+            "/crm/contacts",
+            "/crm/pipelines"
+          ],
+          "kind": "actionButton",
+          "tag": "Button"
+        },
+        {
+          "id": "cta:676490617f151976bd79",
+          "column": 11,
+          "file": "components/features/leads/lead-detail/LeadPoolAdminBar.tsx",
+          "line": 52,
+          "owner": "LeadPoolAdminBar",
+          "routes": [
+            "/crm/contacts",
+            "/crm/pipelines"
+          ],
+          "kind": "actionButton",
+          "tag": "Button"
+        },
+        {
+          "id": "cta:d367b2c5cd7eb65312ea",
+          "column": 13,
+          "file": "components/features/leads/lead-detail/LeadPoolClaimDialog.tsx",
+          "line": 58,
+          "owner": "LeadPoolClaimDialog",
+          "routes": [
+            "/agenda",
+            "/automations",
+            "/crm/contacts",
+            "/crm/conversas",
+            "/crm/management",
+            "/crm/management/distribution/[id]/edit",
+            "/crm/management/distribution/new",
+            "/crm/management/teams/[id]/edit",
+            "/crm/management/teams/new",
+            "/crm/pipelines",
+            "/dashboard",
+            "/dashboard/site",
+            "/financeiro",
+            "/financeiro/comissoes",
+            "/financeiro/contas",
+            "/financeiro/contratos",
+            "/financeiro/contratos/[id]",
+            "/financeiro/corretor",
+            "/financeiro/dre",
+            "/financeiro/relatorios",
+            "/gamificacao",
+            "/help/[slug]",
+            "/inicio",
+            "/marketing",
+            "/notifications",
+            "/properties",
+            "/properties/[id]",
+            "/properties/[id]/edit",
+            "/properties/condominiums",
+            "/properties/developments",
+            "/properties/developments/[id]",
+            "/properties/launches",
+            "/properties/locations",
+            "/properties/map",
+            "/properties/new",
+            "/properties/owners",
+            "/properties/ready",
+            "/properties/rentals",
+            "/properties/search",
+            "/properties/settings",
+            "/properties/third-party",
+            "/settings",
+            "/settings/integrations/meta",
+            "/settings/integrations/meta-marketing",
+            "/settings/integrations/whatsapp",
+            "/settings/site",
+            "/settings/users/[id]",
+            "/suporte",
+            "/suporte/[slug]"
+          ],
+          "kind": "actionButton",
+          "tag": "Button"
         },
         {
           "id": "cta:d611e3012a0cf798c933",
@@ -20411,10 +20699,10 @@
           "tag": "button"
         },
         {
-          "id": "cta:6550b95e55261317d945",
+          "id": "cta:871a6ec73e0e5f6e744e",
           "column": 41,
           "file": "components/features/leads/LeadDetailDialog.tsx",
-          "line": 1622,
+          "line": 1670,
           "owner": "renderTagList",
           "routes": [
             "/crm/contacts",
@@ -20424,10 +20712,10 @@
           "tag": "button"
         },
         {
-          "id": "cta:9791f2230e79700473ea",
+          "id": "cta:02a69473614a59fd338f",
           "column": 11,
           "file": "components/features/leads/LeadDetailDialog.tsx",
-          "line": 1629,
+          "line": 1677,
           "owner": "renderTagList",
           "routes": [
             "/crm/contacts",
@@ -20437,10 +20725,10 @@
           "tag": "Button"
         },
         {
-          "id": "cta:41b18607dec9cf615025",
+          "id": "cta:2aeffaff5168ce30cfbf",
           "column": 9,
           "file": "components/features/leads/LeadDetailDialog.tsx",
-          "line": 1709,
+          "line": 1757,
           "owner": "renderLeadLayout",
           "routes": [
             "/crm/contacts",
@@ -20450,10 +20738,10 @@
           "tag": "Button"
         },
         {
-          "id": "cta:ecdc8d50ece16cddebf4",
+          "id": "cta:8b4a28856dde66362dad",
           "column": 11,
           "file": "components/features/leads/LeadDetailDialog.tsx",
-          "line": 1717,
+          "line": 1765,
           "owner": "renderLeadLayout",
           "routes": [
             "/crm/contacts",
@@ -20463,10 +20751,10 @@
           "tag": "Button"
         },
         {
-          "id": "cta:7f0fdc555144c19e3dd8",
+          "id": "cta:f3e2e578be1d4d489d7a",
           "column": 9,
           "file": "components/features/leads/LeadDetailDialog.tsx",
-          "line": 1721,
+          "line": 1769,
           "owner": "renderLeadLayout",
           "routes": [
             "/crm/contacts",
@@ -20476,10 +20764,10 @@
           "tag": "Button"
         },
         {
-          "id": "cta:9aeafd5b8a99ac95699a",
+          "id": "cta:8e9df7ae6bc54f6e2402",
           "column": 13,
           "file": "components/features/leads/LeadDetailDialog.tsx",
-          "line": 1793,
+          "line": 1842,
           "owner": "renderLeadLayout",
           "routes": [
             "/crm/contacts",
@@ -20489,10 +20777,10 @@
           "tag": "Button"
         },
         {
-          "id": "cta:c28b5bb76f59301fcf87",
+          "id": "cta:751d073ca168b4039bd4",
           "column": 9,
           "file": "components/features/leads/LeadDetailDialog.tsx",
-          "line": 1869,
+          "line": 1918,
           "owner": "renderLeadLayout",
           "routes": [
             "/crm/contacts",
@@ -20502,10 +20790,10 @@
           "tag": "button"
         },
         {
-          "id": "cta:e4d805c5b11e2bd81924",
+          "id": "cta:94e37a6336a66228f93b",
           "column": 9,
           "file": "components/features/leads/LeadDetailDialog.tsx",
-          "line": 1870,
+          "line": 1919,
           "owner": "renderLeadLayout",
           "routes": [
             "/crm/contacts",
@@ -20515,10 +20803,10 @@
           "tag": "button"
         },
         {
-          "id": "cta:864043fa0dfa505d11b7",
+          "id": "cta:aebbf131648623f46eab",
           "column": 9,
           "file": "components/features/leads/LeadDetailDialog.tsx",
-          "line": 1901,
+          "line": 1958,
           "owner": "renderLeadLayout",
           "routes": [
             "/crm/contacts",
@@ -20528,10 +20816,10 @@
           "tag": "button"
         },
         {
-          "id": "cta:b1bf250392a5feca7aae",
+          "id": "cta:7189068ee1ad1db581a5",
           "column": 9,
           "file": "components/features/leads/LeadDetailDialog.tsx",
-          "line": 1925,
+          "line": 1983,
           "owner": "renderLeadLayout",
           "routes": [
             "/crm/contacts",
@@ -20541,10 +20829,10 @@
           "tag": "button"
         },
         {
-          "id": "cta:22dd3ed72d9555636a66",
+          "id": "cta:83de17de258bf6fa69bc",
           "column": 13,
           "file": "components/features/leads/LeadDetailDialog.tsx",
-          "line": 1947,
+          "line": 2005,
           "owner": "renderLeadLayout",
           "routes": [
             "/crm/contacts",
@@ -20554,10 +20842,10 @@
           "tag": "Button"
         },
         {
-          "id": "cta:aa862b93ae30fb7a6b12",
+          "id": "cta:841758f87efe27004cc8",
           "column": 13,
           "file": "components/features/leads/LeadDetailDialog.tsx",
-          "line": 1953,
+          "line": 2011,
           "owner": "renderLeadLayout",
           "routes": [
             "/crm/contacts",
@@ -20567,10 +20855,10 @@
           "tag": "Button"
         },
         {
-          "id": "cta:467ec880faf42478b5fa",
+          "id": "cta:22d234d6e6de9cbd7c30",
           "column": 11,
           "file": "components/features/leads/LeadDetailDialog.tsx",
-          "line": 2057,
+          "line": 2115,
           "owner": "LeadDetailDialog",
           "routes": [
             "/crm/contacts",
@@ -20820,10 +21108,10 @@
           "tag": "button"
         },
         {
-          "id": "cta:bff4904b69fc955a6562",
+          "id": "cta:e635cabed66efe1fce74",
           "column": 9,
           "file": "components/features/leads/LeadUnifiedThread.tsx",
-          "line": 963,
+          "line": 977,
           "owner": "LeadUnifiedThread",
           "routes": [
             "/crm/contacts",
@@ -20833,23 +21121,10 @@
           "tag": "button"
         },
         {
-          "id": "cta:c3d35b594fcd805841e4",
+          "id": "cta:4837539cb9c4b8fcfe81",
           "column": 15,
           "file": "components/features/leads/LeadUnifiedThread.tsx",
-          "line": 988,
-          "owner": "LeadUnifiedThread",
-          "routes": [
-            "/crm/contacts",
-            "/crm/pipelines"
-          ],
-          "kind": "actionButton",
-          "tag": "button"
-        },
-        {
-          "id": "cta:278c24f6e3263174f576",
-          "column": 15,
-          "file": "components/features/leads/LeadUnifiedThread.tsx",
-          "line": 1004,
+          "line": 1002,
           "owner": "LeadUnifiedThread",
           "routes": [
             "/crm/contacts",
@@ -20872,10 +21147,23 @@
           "tag": "button"
         },
         {
-          "id": "cta:654ab3e9dfe2d3ae8ea3",
+          "id": "cta:d888e10506dedf4452e3",
+          "column": 15,
+          "file": "components/features/leads/LeadUnifiedThread.tsx",
+          "line": 1032,
+          "owner": "LeadUnifiedThread",
+          "routes": [
+            "/crm/contacts",
+            "/crm/pipelines"
+          ],
+          "kind": "actionButton",
+          "tag": "button"
+        },
+        {
+          "id": "cta:517c6e73a96a16e0817a",
           "column": 37,
           "file": "components/features/leads/LeadUnifiedThread.tsx",
-          "line": 1024,
+          "line": 1038,
           "owner": "LeadUnifiedThread",
           "routes": [
             "/crm/contacts",
@@ -21125,10 +21413,70 @@
           "tag": "Button"
         },
         {
-          "id": "cta:6982731f3cd447978ede",
+          "id": "cta:bff8938652aaea423b51",
+          "column": 7,
+          "file": "components/features/leads/QueuePoolClaimButton.tsx",
+          "line": 24,
+          "owner": "QueuePoolClaimButton",
+          "routes": [
+            "/agenda",
+            "/automations",
+            "/crm/contacts",
+            "/crm/conversas",
+            "/crm/management",
+            "/crm/management/distribution/[id]/edit",
+            "/crm/management/distribution/new",
+            "/crm/management/teams/[id]/edit",
+            "/crm/management/teams/new",
+            "/crm/pipelines",
+            "/dashboard",
+            "/dashboard/site",
+            "/financeiro",
+            "/financeiro/comissoes",
+            "/financeiro/contas",
+            "/financeiro/contratos",
+            "/financeiro/contratos/[id]",
+            "/financeiro/corretor",
+            "/financeiro/dre",
+            "/financeiro/relatorios",
+            "/gamificacao",
+            "/help/[slug]",
+            "/inicio",
+            "/marketing",
+            "/notifications",
+            "/properties",
+            "/properties/[id]",
+            "/properties/[id]/edit",
+            "/properties/condominiums",
+            "/properties/developments",
+            "/properties/developments/[id]",
+            "/properties/launches",
+            "/properties/locations",
+            "/properties/map",
+            "/properties/new",
+            "/properties/owners",
+            "/properties/ready",
+            "/properties/rentals",
+            "/properties/search",
+            "/properties/settings",
+            "/properties/third-party",
+            "/settings",
+            "/settings/integrations/meta",
+            "/settings/integrations/meta-marketing",
+            "/settings/integrations/whatsapp",
+            "/settings/site",
+            "/settings/users/[id]",
+            "/suporte",
+            "/suporte/[slug]"
+          ],
+          "kind": "actionButton",
+          "tag": "Button"
+        },
+        {
+          "id": "cta:cd774a37e123eba73357",
           "column": 10,
           "file": "components/features/leads/QueuePoolClaimButton.tsx",
-          "line": 13,
+          "line": 30,
           "owner": "QueuePoolClaimButton",
           "routes": [
             "/agenda",
@@ -30508,38 +30856,8 @@
           "tag": "Button"
         },
         {
-          "id": "cta:fcf68f17502166d121e2",
+          "id": "cta:b20a3656ec947c6935cc",
           "column": 32,
-          "file": "components/features/round-robin/distribution-queue-editor/DistributionQueueScheduleSection.tsx",
-          "line": 36,
-          "owner": "DistributionQueueScheduleSection",
-          "routes": [
-            "/crm/management",
-            "/crm/management/distribution/[id]/edit",
-            "/crm/management/distribution/new",
-            "/settings/integrations/meta"
-          ],
-          "kind": "actionButton",
-          "tag": "Button"
-        },
-        {
-          "id": "cta:8454f486ade762604e96",
-          "column": 45,
-          "file": "components/features/round-robin/distribution-queue-editor/DistributionQueueScheduleSection.tsx",
-          "line": 37,
-          "owner": "DistributionQueueScheduleSection",
-          "routes": [
-            "/crm/management",
-            "/crm/management/distribution/[id]/edit",
-            "/crm/management/distribution/new",
-            "/settings/integrations/meta"
-          ],
-          "kind": "actionButton",
-          "tag": "Button"
-        },
-        {
-          "id": "cta:92246152a8aebdea6901",
-          "column": 7,
           "file": "components/features/round-robin/distribution-queue-editor/DistributionQueueScheduleSection.tsx",
           "line": 43,
           "owner": "DistributionQueueScheduleSection",
@@ -30553,10 +30871,10 @@
           "tag": "Button"
         },
         {
-          "id": "cta:3ab791d566e1db201eb9",
-          "column": 11,
+          "id": "cta:7bb22001aa30ad763d64",
+          "column": 45,
           "file": "components/features/round-robin/distribution-queue-editor/DistributionQueueScheduleSection.tsx",
-          "line": 76,
+          "line": 44,
           "owner": "DistributionQueueScheduleSection",
           "routes": [
             "/crm/management",
@@ -30568,10 +30886,40 @@
           "tag": "Button"
         },
         {
-          "id": "cta:832613c3aca5a1204ed2",
+          "id": "cta:c25500e48327b22bb4d5",
+          "column": 7,
+          "file": "components/features/round-robin/distribution-queue-editor/DistributionQueueScheduleSection.tsx",
+          "line": 50,
+          "owner": "DistributionQueueScheduleSection",
+          "routes": [
+            "/crm/management",
+            "/crm/management/distribution/[id]/edit",
+            "/crm/management/distribution/new",
+            "/settings/integrations/meta"
+          ],
+          "kind": "actionButton",
+          "tag": "Button"
+        },
+        {
+          "id": "cta:00947f02909e94f95c79",
+          "column": 11,
+          "file": "components/features/round-robin/distribution-queue-editor/DistributionQueueScheduleSection.tsx",
+          "line": 83,
+          "owner": "DistributionQueueScheduleSection",
+          "routes": [
+            "/crm/management",
+            "/crm/management/distribution/[id]/edit",
+            "/crm/management/distribution/new",
+            "/settings/integrations/meta"
+          ],
+          "kind": "actionButton",
+          "tag": "Button"
+        },
+        {
+          "id": "cta:9d61507282b5eb7131cd",
           "column": 25,
           "file": "components/features/round-robin/distribution-queue-editor/DistributionQueueScheduleSection.tsx",
-          "line": 86,
+          "line": 93,
           "owner": "DistributionQueueScheduleSection",
           "routes": [
             "/crm/management",
@@ -30625,10 +30973,10 @@
           "tag": "Button"
         },
         {
-          "id": "cta:a45fd35fb7f5265742f2",
+          "id": "cta:400a51eb100937f1cc22",
           "column": 24,
           "file": "components/features/round-robin/DistributionQueueEditor.tsx",
-          "line": 1099,
+          "line": 1108,
           "owner": "DistributionQueueEditor",
           "routes": [
             "/crm/management",
@@ -30640,10 +30988,10 @@
           "tag": "Button"
         },
         {
-          "id": "cta:9d1c16f7e344c334c180",
+          "id": "cta:562f33883e8e6510f2aa",
           "column": 11,
           "file": "components/features/round-robin/DistributionQueueEditor.tsx",
-          "line": 1105,
+          "line": 1114,
           "owner": "DistributionQueueEditor",
           "routes": [
             "/crm/management",
@@ -30655,10 +31003,10 @@
           "tag": "Button"
         },
         {
-          "id": "cta:062089d9227811f42609",
+          "id": "cta:1f742ee7f70bd9461774",
           "column": 11,
           "file": "components/features/round-robin/DistributionQueueEditor.tsx",
-          "line": 1106,
+          "line": 1115,
           "owner": "DistributionQueueEditor",
           "routes": [
             "/crm/management",
@@ -30670,10 +31018,10 @@
           "tag": "Button"
         },
         {
-          "id": "cta:07adad7ca07b1799ec2f",
+          "id": "cta:e7774767b37bf195afc0",
           "column": 11,
           "file": "components/features/round-robin/DistributionQueueEditor.tsx",
-          "line": 1112,
+          "line": 1121,
           "owner": "DistributionQueueEditor",
           "routes": [
             "/crm/management",
@@ -30685,10 +31033,10 @@
           "tag": "Button"
         },
         {
-          "id": "cta:31476d5b2d25a28f96d8",
+          "id": "cta:276b9b734c053c6aea74",
           "column": 11,
           "file": "components/features/round-robin/DistributionQueueEditor.tsx",
-          "line": 1118,
+          "line": 1127,
           "owner": "DistributionQueueEditor",
           "routes": [
             "/crm/management",
@@ -30701,10 +31049,10 @@
           "tag": "a"
         },
         {
-          "id": "cta:1964b34648fa9c2a8ba8",
+          "id": "cta:a41a63dd1b1e33d593f2",
           "column": 11,
           "file": "components/features/round-robin/DistributionQueueEditor.tsx",
-          "line": 1119,
+          "line": 1128,
           "owner": "DistributionQueueEditor",
           "routes": [
             "/crm/management",
@@ -30716,10 +31064,10 @@
           "tag": "Button"
         },
         {
-          "id": "cta:106926c5203f16589898",
+          "id": "cta:c95629da8c851698990d",
           "column": 13,
           "file": "components/features/round-robin/DistributionQueueEditor.tsx",
-          "line": 1176,
+          "line": 1185,
           "owner": "DistributionQueueEditor",
           "routes": [
             "/crm/management",
@@ -30731,10 +31079,10 @@
           "tag": "Button"
         },
         {
-          "id": "cta:00d375496f245254735d",
+          "id": "cta:09185ae240c81bf712f7",
           "column": 15,
           "file": "components/features/round-robin/DistributionQueueEditor.tsx",
-          "line": 1179,
+          "line": 1188,
           "owner": "DistributionQueueEditor",
           "routes": [
             "/crm/management",
@@ -30746,10 +31094,10 @@
           "tag": "Button"
         },
         {
-          "id": "cta:430589bdec2be842dfb3",
+          "id": "cta:84b1bfae1ad27b8b96eb",
           "column": 13,
           "file": "components/features/round-robin/DistributionQueueEditorScreen.tsx",
-          "line": 158,
+          "line": 159,
           "owner": "DistributionQueueEditorScreen",
           "routes": [
             "/crm/management",
@@ -30760,10 +31108,10 @@
           "tag": "Button"
         },
         {
-          "id": "cta:70baacff5d1397589510",
+          "id": "cta:85db46ad46dac768b95c",
           "column": 9,
           "file": "components/features/round-robin/DistributionQueueEditorScreen.tsx",
-          "line": 285,
+          "line": 287,
           "owner": "QueueMessage",
           "routes": [
             "/crm/management",
@@ -49020,10 +49368,70 @@
           "tag": "AlertDialogAction"
         },
         {
-          "id": "control:d928ca59e6c92150bfa0",
+          "id": "control:1e7a70010409bd521c61",
+          "column": 11,
+          "file": "components/features/leads/lead-detail/LeadPoolClaimDialog.tsx",
+          "line": 56,
+          "owner": "LeadPoolClaimDialog",
+          "routes": [
+            "/agenda",
+            "/automations",
+            "/crm/contacts",
+            "/crm/conversas",
+            "/crm/management",
+            "/crm/management/distribution/[id]/edit",
+            "/crm/management/distribution/new",
+            "/crm/management/teams/[id]/edit",
+            "/crm/management/teams/new",
+            "/crm/pipelines",
+            "/dashboard",
+            "/dashboard/site",
+            "/financeiro",
+            "/financeiro/comissoes",
+            "/financeiro/contas",
+            "/financeiro/contratos",
+            "/financeiro/contratos/[id]",
+            "/financeiro/corretor",
+            "/financeiro/dre",
+            "/financeiro/relatorios",
+            "/gamificacao",
+            "/help/[slug]",
+            "/inicio",
+            "/marketing",
+            "/notifications",
+            "/properties",
+            "/properties/[id]",
+            "/properties/[id]/edit",
+            "/properties/condominiums",
+            "/properties/developments",
+            "/properties/developments/[id]",
+            "/properties/launches",
+            "/properties/locations",
+            "/properties/map",
+            "/properties/new",
+            "/properties/owners",
+            "/properties/ready",
+            "/properties/rentals",
+            "/properties/search",
+            "/properties/settings",
+            "/properties/third-party",
+            "/settings",
+            "/settings/integrations/meta",
+            "/settings/integrations/meta-marketing",
+            "/settings/integrations/whatsapp",
+            "/settings/site",
+            "/settings/users/[id]",
+            "/suporte",
+            "/suporte/[slug]"
+          ],
+          "kind": "AlertDialogCancel",
+          "tag": "AlertDialogCancel"
+        },
+        {
+          "id": "control:7ec7f993ecf4692cf4bd",
           "column": 11,
           "file": "components/features/leads/LeadDetailDialog.tsx",
-          "line": 2056,
+          "line": 2114,
           "owner": "LeadDetailDialog",
           "routes": [
             "/crm/contacts",
@@ -52816,7 +53224,7 @@
         }
       ]
     },
-    "digestSha256": "f801d808e3820246d73d80da2975a0c385aae774721bc6e7f514e38ee865737b"
+    "digestSha256": "71c915b9517ebeac0e4e033eabcf948736ff9089cbb2086a6f7dd4e865d9c7a8"
   },
   "routes": [
     {
@@ -58349,6 +58757,26 @@
       "access": [
         "protected"
       ],
+      "file": "components/features/leads/lead-detail/LeadFeedbackComposer.tsx",
+      "routes": [
+        "/crm/contacts",
+        "/crm/pipelines"
+      ]
+    },
+    {
+      "access": [
+        "protected"
+      ],
+      "file": "components/features/leads/lead-detail/LeadFeedbackHistoryExtras.tsx",
+      "routes": [
+        "/crm/contacts",
+        "/crm/pipelines"
+      ]
+    },
+    {
+      "access": [
+        "protected"
+      ],
       "file": "components/features/leads/lead-detail/LeadHistoryTimeline.tsx",
       "routes": [
         "/crm/contacts",
@@ -58373,6 +58801,74 @@
       "routes": [
         "/crm/contacts",
         "/crm/pipelines"
+      ]
+    },
+    {
+      "access": [
+        "protected"
+      ],
+      "file": "components/features/leads/lead-detail/LeadPoolAdminBar.tsx",
+      "routes": [
+        "/crm/contacts",
+        "/crm/pipelines"
+      ]
+    },
+    {
+      "access": [
+        "protected",
+        "public"
+      ],
+      "file": "components/features/leads/lead-detail/LeadPoolClaimDialog.tsx",
+      "routes": [
+        "/agenda",
+        "/automations",
+        "/crm/contacts",
+        "/crm/conversas",
+        "/crm/management",
+        "/crm/management/distribution/[id]/edit",
+        "/crm/management/distribution/new",
+        "/crm/management/teams/[id]/edit",
+        "/crm/management/teams/new",
+        "/crm/pipelines",
+        "/dashboard",
+        "/dashboard/site",
+        "/financeiro",
+        "/financeiro/comissoes",
+        "/financeiro/contas",
+        "/financeiro/contratos",
+        "/financeiro/contratos/[id]",
+        "/financeiro/corretor",
+        "/financeiro/dre",
+        "/financeiro/relatorios",
+        "/gamificacao",
+        "/help/[slug]",
+        "/inicio",
+        "/marketing",
+        "/notifications",
+        "/properties",
+        "/properties/[id]",
+        "/properties/[id]/edit",
+        "/properties/condominiums",
+        "/properties/developments",
+        "/properties/developments/[id]",
+        "/properties/launches",
+        "/properties/locations",
+        "/properties/map",
+        "/properties/new",
+        "/properties/owners",
+        "/properties/ready",
+        "/properties/rentals",
+        "/properties/search",
+        "/properties/settings",
+        "/properties/third-party",
+        "/settings",
+        "/settings/integrations/meta",
+        "/settings/integrations/meta-marketing",
+        "/settings/integrations/whatsapp",
+        "/settings/site",
+        "/settings/users/[id]",
+        "/suporte",
+        "/suporte/[slug]"
       ]
     },
     {
@@ -59835,6 +60331,106 @@
         "/settings/users/[id]",
         "/suporte",
         "/suporte/[slug]"
+      ]
+    },
+    {
+      "access": [
+        "auth",
+        "protected",
+        "public",
+        "publicSite"
+      ],
+      "file": "components/features/notifications/NativeNotificationTapBridge.tsx",
+      "routes": [
+        "/",
+        "/admin",
+        "/admin/ai",
+        "/admin/announcements",
+        "/admin/audit",
+        "/admin/database",
+        "/admin/email-logs",
+        "/admin/email-templates",
+        "/admin/error-logs",
+        "/admin/help",
+        "/admin/home-content",
+        "/admin/notifications",
+        "/admin/onboarding",
+        "/admin/organizations",
+        "/admin/organizations/[id]",
+        "/admin/plans",
+        "/admin/requests",
+        "/admin/settings",
+        "/admin/system-settings",
+        "/admin/users",
+        "/agenda",
+        "/automations",
+        "/cadastro",
+        "/checkout/[token]",
+        "/checkout/organizacao/[organizationId]",
+        "/comprovantes/[token]",
+        "/confirmar-email",
+        "/contato",
+        "/convite/[token]",
+        "/crm/contacts",
+        "/crm/conversas",
+        "/crm/management",
+        "/crm/management/distribution/[id]/edit",
+        "/crm/management/distribution/new",
+        "/crm/management/teams/[id]/edit",
+        "/crm/management/teams/new",
+        "/crm/pipelines",
+        "/dashboard",
+        "/dashboard/site",
+        "/exclusao-de-dados",
+        "/favoritos",
+        "/financeiro",
+        "/financeiro/comissoes",
+        "/financeiro/contas",
+        "/financeiro/contratos",
+        "/financeiro/contratos/[id]",
+        "/financeiro/corretor",
+        "/financeiro/dre",
+        "/financeiro/relatorios",
+        "/gamificacao",
+        "/help",
+        "/help/[slug]",
+        "/imoveis/[[...path]]",
+        "/imovel/[code]",
+        "/inicio",
+        "/login",
+        "/marketing",
+        "/notifications",
+        "/politica-de-privacidade",
+        "/preview/sem-organizacao",
+        "/properties",
+        "/properties/[id]",
+        "/properties/[id]/edit",
+        "/properties/condominiums",
+        "/properties/developments",
+        "/properties/developments/[id]",
+        "/properties/launches",
+        "/properties/locations",
+        "/properties/map",
+        "/properties/new",
+        "/properties/owners",
+        "/properties/ready",
+        "/properties/rentals",
+        "/properties/search",
+        "/properties/settings",
+        "/properties/third-party",
+        "/reset-password",
+        "/select-organization",
+        "/settings",
+        "/settings/integrations/meta",
+        "/settings/integrations/meta-marketing",
+        "/settings/integrations/whatsapp",
+        "/settings/site",
+        "/settings/users/[id]",
+        "/sites/[slug]/[[...path]]",
+        "/sobre",
+        "/suporte",
+        "/suporte/[slug]",
+        "/termos-de-uso"
       ]
     },
     {
@@ -68926,38 +69522,38 @@
       "asChildButtonsWithUnrecognizedChild": 0,
       "asChildPrimitiveControlsExcluded": 102,
       "asChildPrimitiveControlsWithUnrecognizedChild": 3,
-      "ctasAll": 1914,
+      "ctasAll": 1930,
       "ctasByKind": {
-        "actionButton": 1666,
+        "actionButton": 1681,
         "external": 7,
         "internal": 48,
         "internalDynamic": 124,
-        "unknownDynamic": 69
+        "unknownDynamic": 70
       },
       "forms": 57,
       "formsRouteReachable": 57,
       "formsWithoutLocalSubmitContract": 0,
-      "internalCtas": 1838,
-      "internalCtasRouteReachable": 1745,
-      "overlays": 263,
+      "internalCtas": 1853,
+      "internalCtasRouteReachable": 1760,
+      "overlays": 264,
       "overlaysByKind": {
-        "alertDialog": 78,
+        "alertDialog": 79,
         "dialog": 94,
         "dropdownMenu": 34,
         "popover": 41,
         "sheet": 16
       },
-      "overlaysRouteReachable": 248,
-      "supplementalControls": 310,
+      "overlaysRouteReachable": 249,
+      "supplementalControls": 311,
       "supplementalControlsByKind": {
         "AlertDialogAction": 72,
-        "AlertDialogCancel": 75,
+        "AlertDialogCancel": 76,
         "DropdownMenuItem": 105,
         "DropdownMenuRadioItem": 1,
         "DropdownMenuSubTrigger": 1,
         "TabsTrigger": 56
       },
-      "supplementalControlsRouteReachable": 297
+      "supplementalControlsRouteReachable": 298
     }
   },
   "qaDenominators": {
@@ -68966,9 +69562,9 @@
     "protectedAccessChecksThreePersonas": 204,
     "renderableRouteViewportChecksDesktopAndMobile": 178,
     "routeReachableFormImplementations": 57,
-    "routeReachableInternalCtaImplementations": 1745,
-    "routeReachableOverlayImplementations": 248,
-    "routeReachableSupplementalOverlayAndTabControls": 297
+    "routeReachableInternalCtaImplementations": 1760,
+    "routeReachableOverlayImplementations": 249,
+    "routeReachableSupplementalOverlayAndTabControls": 298
   },
   "diagnostics": {
     "formsWithoutLocalSubmitContract": [],

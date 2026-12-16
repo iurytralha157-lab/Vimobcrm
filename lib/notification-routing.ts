@@ -1,8 +1,11 @@
 import type { Notification } from "@/lib/api/notifications";
 import { getSafeProtectedAppPath } from "@/lib/auth/post-login-redirect";
+import { notificationLinkId, withNotificationLink } from "@/lib/notification-link";
 
 export type NotificationRouteAccess = {
   canViewWhatsApp?: boolean;
+  /** The organization open on this device when the notification is clicked. */
+  activeOrganizationId?: string | null;
 };
 
 export type PushNotificationData = Record<string, unknown>;
@@ -46,10 +49,33 @@ function whatsAppConversationTarget(explicitTarget: string | null, data: PushNot
  * Resolves an OS push click to a protected in-app route. Payload URLs are
  * untrusted input: external/public/auth routes always fall back to the
  * notification center, and WhatsApp remains behind the active tenant access.
+ *
+ * The route carries the organization that sent the notice, so the app opens it
+ * there instead of in whichever organization the device had active.
  */
 export function getPushNotificationRoute(
   data: PushNotificationData,
   access: NotificationRouteAccess = {},
+) {
+  const organizationId = notificationLinkId(pushDataString(data, "organization_id", "organizationId"));
+  const activeOrganizationId = notificationLinkId(access.activeOrganizationId);
+  // The WhatsApp permission known here belongs to the active organization. For
+  // another organization the app decides after switching, as the API does.
+  const opensAnotherOrganization = Boolean(organizationId && organizationId !== activeOrganizationId);
+  return withNotificationLink(
+    pushNotificationDestination(data, {
+      canViewWhatsApp: opensAnotherOrganization ? true : access.canViewWhatsApp,
+    }),
+    {
+      organizationId,
+      notificationId: pushDataString(data, "notification_id", "notificationId"),
+    },
+  );
+}
+
+function pushNotificationDestination(
+  data: PushNotificationData,
+  access: NotificationRouteAccess,
 ) {
   const explicitTarget = getSafeProtectedAppPath(
     pushDataString(data, "target_url", "targetUrl", "url"),

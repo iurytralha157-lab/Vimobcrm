@@ -112,6 +112,8 @@ export const SYSTEM_MODULES = [
   { key: 'ai_agent', label: 'IA' },
   // Release of the column triggers that use AI. The other movement triggers need no module.
   { key: 'stage_movement_ai', label: 'Movimentação IA' },
+  // Leads that arrive with nobody available wait in a pool and have to be taken before anyone works them.
+  { key: 'lead_pool', label: 'Bolsão sem responsável' },
   { key: 'campaigns', label: 'Meta' },
   { key: 'instagram', label: 'Instagram' },
   { key: 'portals', label: 'Portais' },
@@ -128,7 +130,7 @@ export const SYSTEM_MODULES = [
 export type SystemModuleKey = (typeof SYSTEM_MODULES)[number]['key']
 
 // Releases given to one organization at a time, in the super admin. A plan never carries them.
-export const ORGANIZATION_ONLY_MODULE_KEYS: readonly SystemModuleKey[] = ['stage_movement_ai']
+export const ORGANIZATION_ONLY_MODULE_KEYS: readonly SystemModuleKey[] = ['stage_movement_ai', 'lead_pool']
 
 export function isOrganizationOnlyModule(key: string) {
   return (ORGANIZATION_ONLY_MODULE_KEYS as readonly string[]).includes(key)

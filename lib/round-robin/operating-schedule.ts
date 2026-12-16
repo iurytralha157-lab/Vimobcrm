@@ -16,6 +16,20 @@ export function queueScheduleError(value: unknown, required = false): string | n
   return parsed.success ? null : parsed.error.issues[0]?.message || 'Revise o horário semanal da fila.';
 }
 
+/**
+ * Queue hours (settings.distribution_hours): outside them the queue hands the
+ * lead to nobody. A week with every day closed would never distribute, which is
+ * what pausing the queue is for.
+ */
+export function queueHoursError(value: unknown): string | null {
+  if (value === undefined || value === null) return null;
+  const shape = queueScheduleError(value);
+  if (shape) return shape;
+  return (value as QueueOperatingSchedule).days.some((day) => day.is_active)
+    ? null
+    : 'Ligue ao menos um dia. Para a fila não distribuir em dia nenhum, desative a fila.';
+}
+
 export function queueScheduleSaveError(value: unknown, available: boolean): string | null {
   if (value !== undefined && !available) return 'A escala semanal ainda não está disponível.';
   return queueScheduleError(value);

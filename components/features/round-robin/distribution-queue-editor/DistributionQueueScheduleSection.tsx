@@ -8,7 +8,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Switch } from '@/components/ui/switch';
 import { cn } from '@/lib/utils';
-import { createQueueOperatingSchedule, isQueueOperatingScheduleDraft, QUEUE_WEEKDAYS, queueScheduleError } from '@/lib/round-robin/operating-schedule';
+import { createQueueOperatingSchedule, isQueueOperatingScheduleDraft, QUEUE_WEEKDAYS, queueHoursError, queueScheduleError } from '@/lib/round-robin/operating-schedule';
 import { queueOperatingDaySchema, type QueueOperatingDay, type QueueOperatingSchedule } from '@/lib/validation/queue-runtime';
 
 interface Props {
@@ -19,10 +19,17 @@ interface Props {
   onChange: (schedule: QueueOperatingSchedule) => void;
   onClear?: () => void;
   poolNotificationsEnabled?: boolean;
-  onPoolNotificationsChange: (enabled: boolean) => void;
+  onPoolNotificationsChange?: (enabled: boolean) => void;
+  /**
+   * 'hours': the queue only stops distributing outside these hours and the lead
+   * waits in the unassigned pool. The pool warning is push only, so the
+   * WhatsApp switch of the calendar does not apply.
+   */
+  mode?: 'calendar' | 'hours';
 }
 
-export function DistributionQueueScheduleSection({ schedule, available, checking, onRetry, onChange, onClear, poolNotificationsEnabled = false, onPoolNotificationsChange }: Props) {
+export function DistributionQueueScheduleSection({ schedule, available, checking, onRetry, onChange, onClear, poolNotificationsEnabled = false, onPoolNotificationsChange, mode = 'calendar' }: Props) {
+  const hoursOnly = mode === 'hours';
   const fieldId = useId();
   const previousHours = useRef(new WeakMap<QueueOperatingDay, Pick<QueueOperatingDay, 'start_time' | 'end_time'>>());
   const emptyHours = { start_time: null, end_time: null };
@@ -43,7 +50,7 @@ export function DistributionQueueScheduleSection({ schedule, available, checking
       <Button type="button" variant="outline" className={secondaryButton} onClick={() => onChange(createQueueOperatingSchedule())}>Revisar horário da fila</Button>
     </EditorSection>
   );
-  const error = queueScheduleError(schedule);
+  const error = queueScheduleError(schedule) ?? (hoursOnly ? queueHoursError(schedule) : null);
   const setDay = (day: QueueOperatingDay, patch: Partial<QueueOperatingDay>, retainedHours = previousHours.current.get(day)) => {
     if (!schedule) return;
     const nextDay = { ...day, ...patch };
@@ -115,15 +122,16 @@ export function DistributionQueueScheduleSection({ schedule, available, checking
               );
             })}
           </div>
-          {!schedule.days.some((day) => day.is_active) && <p className={EDITOR_HINT_CLASS_NAME}>Todos os dias estão fechados; os leads recebidos aguardarão no bolsão desta fila.</p>}
-          <p className={EDITOR_HINT_CLASS_NAME}>O início está incluído; no horário de fim a fila fecha. Assumir um lead autorizado continua disponível fora da escala.</p>
-          <div className={cn(EDITOR_ROW_CLASS_NAME, 'items-start gap-3 py-3')}>
+          {!hoursOnly && !schedule.days.some((day) => day.is_active) && <p className={EDITOR_HINT_CLASS_NAME}>Todos os dias estão fechados; os leads recebidos aguardarão no bolsão desta fila.</p>}
+          <p className={EDITOR_HINT_CLASS_NAME}>O início está incluído; no horário de fim a fila fecha. {hoursOnly ? 'Pegar um lead do bolsão continua disponível fora do horário.' : 'Assumir um lead autorizado continua disponível fora da escala.'}</p>
+          {hoursOnly && <p data-queue-hours-pool-note className={EDITOR_HINT_CLASS_NAME}>Fora do horário, os participantes desta fila, os líderes deles e os administradores recebem o aviso do bolsão só por push. Quem pegar o lead vira o responsável.</p>}
+          {!hoursOnly && onPoolNotificationsChange && <div className={cn(EDITOR_ROW_CLASS_NAME, 'items-start gap-3 py-3')}>
             <Switch id={`${fieldId}-pool-notifications`} checked={poolNotificationsEnabled} onCheckedChange={onPoolNotificationsChange} />
             <div className="min-w-0 space-y-0.5">
               <Label htmlFor={`${fieldId}-pool-notifications`} className="text-[12px] font-light">Avisar participantes e líderes por WhatsApp</Label>
               <p className={EDITOR_HINT_CLASS_NAME}>Quando houver leads aguardando no bolsão, avisar somente os participantes e líderes autorizados desta fila. O envio depende da configuração de WhatsApp disponível.</p>
             </div>
-          </div>
+          </div>}
         </>
       )}
       {error && <p role="alert" className="text-[11px] text-destructive">{error}</p>}

@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"io"
 	"mime"
+	"net/http"
 	"path/filepath"
 	"strings"
 
@@ -41,7 +42,7 @@ func (repo Repository) UploadLeadAttachment(ctx context.Context, tenantContext t
 	if extraErr != io.EOF {
 		return LeadAttachment{}, fmt.Errorf("%w: attachment size does not match its content", ErrInvalidInput)
 	}
-	contentType = validatedAttachmentContentType(content)
+	contentType = recordedAudioContentType(validatedAttachmentContentType(content), http.DetectContentType(content), contentType)
 	cleanName := sanitizeAttachmentFileName(fileName)
 	digest := attachmentUploadDigest(leadID, cleanName, contentType, content)
 	objectPath := fmt.Sprintf("orgs/%s/leads/%s/docs/%s/%s-%s-%s", tenantContext.OrganizationID, leadID, tenantContext.UserID, key, digest[:16], cleanName)
@@ -57,6 +58,23 @@ func (repo Repository) UploadLeadAttachment(ctx context.Context, tenantContext t
 		FileType: &fileType,
 		FileSize: &fileSize,
 	}, content, contentType, attachmentUploadReceipt{key: key, digest: digest, leadID: leadID, objectPath: objectPath}, columns)
+}
+
+// recordedAudioContentType keeps a voice recording as audio. The browser
+// records voice in the WebM, MP4 or Ogg container, and reading the bytes alone
+// names those containers as video (or as an unknown file). When the bytes are
+// one of those containers and the sender says it is the audio of that same
+// container, the file is that audio; anything else keeps what the bytes say.
+func recordedAudioContentType(validated, sniffed, declared string) string {
+	sniffed = strings.ToLower(strings.TrimSpace(strings.SplitN(sniffed, ";", 2)[0]))
+	declared = strings.ToLower(strings.TrimSpace(strings.SplitN(declared, ";", 2)[0]))
+	containers := map[string]string{
+		"video/webm": "audio/webm", "video/mp4": "audio/mp4", "application/ogg": "audio/ogg", "video/ogg": "audio/ogg",
+	}
+	if audio, ok := containers[sniffed]; ok && declared == audio {
+		return audio
+	}
+	return validated
 }
 
 func sanitizeAttachmentFileName(value string) string {

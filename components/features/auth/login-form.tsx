@@ -20,6 +20,8 @@ import {
 import { useEmailConfirmationResend } from "@/hooks/auth/use-email-confirmation-resend";
 import { usePasswordRecoveryRequest } from "@/hooks/auth/use-password-recovery-request";
 import { resolvePostLoginDestination } from "@/lib/auth/post-login-destination";
+import { notificationLinkFromPath } from "@/lib/notification-link";
+import { readPendingNotificationDestination } from "@/lib/pending-notification-destination";
 import { classifyLoginFailure } from "@/lib/auth/login-failure";
 
 type FormMode = "login" | "recover";
@@ -32,6 +34,11 @@ function getCurrentRedirectPath() {
   if (typeof window === "undefined") {
     return defaultPostLoginPath;
   }
+
+  // A notification tapped before signing in wins over the address the sign-in
+  // page happened to be opened with.
+  const tappedNotification = readPendingNotificationDestination(null)?.path;
+  if (tappedNotification) return tappedNotification;
 
   const params = new URLSearchParams(window.location.search);
   return getPostLoginPathFromSearchParams(params, defaultPostLoginPath);
@@ -287,12 +294,16 @@ export function LoginForm() {
       organizationsLoaded,
     })) return;
 
+    const requestedOrganizationId = notificationLinkFromPath(pendingPostLoginPath).organizationId;
     const destination = resolvePostLoginDestination({
       requestedPath: pendingPostLoginPath,
       isSuperAdmin,
       isImpersonating: Boolean(impersonating),
       hasActiveOrganization: Boolean(organization),
       activeOrganizationCount: userOrganizations.filter((org) => org.is_active).length,
+      requestedPathOpensOwnOrganization: Boolean(requestedOrganizationId && userOrganizations.some((org) => (
+        org.is_active && org.organization_id === requestedOrganizationId
+      ))),
     });
 
     router.replace(

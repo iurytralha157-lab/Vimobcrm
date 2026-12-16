@@ -9,6 +9,7 @@ import { captureLeadRequestIntent } from '../../lib/lead-request-intent.ts';
 import { captureQueryClientAccess } from '../../lib/access/query-client-access.ts';
 import { leadFeedbackCommandSchema, leadFeedbackResponseSchema } from '../../lib/validation/lead-feedback.ts';
 import { parseDomainInput, uuidSchema, validateDomainResponse } from '../../lib/validation/common.ts';
+import { mentionsInText, uploadLeadFeedbackAttachments } from '../../lib/lead-feedback-extras.ts';
 import { deferred, evaluateProduction, productionDeclaration, turn } from './lead-request-runtime-fixture.mjs';
 
 // Production API, detail/request scopes, mutation, draft hook and popup save handler.
@@ -32,6 +33,8 @@ function runtime(initialVariant = 'pipeline') {
   const auth = { activeOrganization: { organizationId: ids.org }, user: { id: ids.actor },
     session: { access_token: token(ids.actor, 'sid-a') } };
   const requests = [], notices = [], events = [], histories = [], invalidations = [], mutations = [], observers = [];
+  // The audio and the images of a feedback go through the lead documents upload first.
+  const uploads = [], uploadingStates = [];
   const invalidate = client.invalidateQueries.bind(client);
   client.invalidateQueries = options => { invalidations.push(options); return invalidate(options); };
   let slots = [], cursor = 0, opened = true, canOperate = true, variant = initialVariant, leadId = ids.lead;
@@ -82,10 +85,15 @@ function runtime(initialVariant = 'pipeline') {
     feedback: draftHook.draft, feedbackSubmittingRef,
     captureDetailOperation: captureOperation, getSubmission: draftHook.getSubmission,
     recordLeadFeedback: mutationHook, acknowledgeSavedDraft: draftHook.acknowledgeSavedDraft,
+    feedbackAttachments: draftHook.attachments, feedbackMentions: draftHook.mentions, mentionsInText, uploadLeadFeedbackAttachments,
+    uploadFeedbackFile: { mutateAsync: async input => { const wait = deferred(); uploads.push({ ...input, wait }); return await wait.promise; } },
+    setFeedbackUploading: value => uploadingStates.push(value),
     lead: { id: leadId }, variant, getErrorMessage: error => error.message,
     updateLead: { mutateAsync: async input => { requests.push({ legacyPatch: input }); } },
   }, 'handleSaveFeedback');
   const type = value => { draftHook.updateDraft(value); render(); };
+  const attach = (...items) => { draftHook.updateAttachments(current => [...current, ...items]); render(); };
+  const mention = (...people) => { draftHook.updateMentions(current => [...current, ...people]); render(); };
   const selectKind = value => { draftHook.updateKind(value); render(); };
   const start = async () => { const promise = handler()(); await turn(); return { promise }; };
   const receipt = request => ({ data: { commandId: request.options.body.commandId, leadId,
@@ -94,6 +102,7 @@ function runtime(initialVariant = 'pipeline') {
   const reject = (request = requests.at(-1), status = 503) => request.wait.reject(Object.assign(new Error('Synthetic transport failure'), { status }));
   render();
   return { client, auth, requests, notices, events, histories, invalidations, render, type, selectKind, start, acknowledge, reject,
+    uploads, uploadingStates, attach, mention, attachments: () => draftHook.attachments, mentions: () => draftHook.mentions,
     selectedKind: () => draftHook.kind,
     draft: () => client.getQueryData(['lead-feedback-draft', auth.activeOrganization.organizationId, leadId]),
     submission: content => draftHook.getSubmission(content), api: deps.leadFeedbackAPI,
@@ -124,6 +133,61 @@ function feedbackServer() {
 
 for (const variant of ['pipeline', 'default']) {
 const variantTest = (name, run) => test(`${variant}: ${name}`, run);
+
+const feedbackFiles = () => ({
+  image: { key: 'file-image', kind: 'image', file: new File([new Uint8Array([137, 80, 78, 71])], 'planta.png', { type: 'image/png' }) },
+  audio: { key: 'file-audio', kind: 'audio', durationSeconds: 12, file: new File([new Uint8Array([26, 69, 223, 163])], 'audio-feedback-20261215-143000.webm', { type: 'audio/webm' }) },
+});
+const people = { bruno: { id: '77777777-7777-4777-8777-777777777771', name: 'Bruno Corretor' }, marta: { id: '77777777-7777-4777-8777-777777777772', name: 'Marta Admin' } };
+const uploadedIds = ['88888888-8888-4888-8888-888888888881', '88888888-8888-4888-8888-888888888882'];
+
+variantTest('the audio and the image are sent first; the feedback points at them and at who is still mentioned', async t => {
+  const h = runtime(variant); t.after(h.dispose); const files = feedbackFiles();
+  h.attach(files.image, files.audio); h.mention(people.bruno, people.marta);
+  // Marta was picked and then erased from the text: she is not mentioned.
+  h.type('Cliente quer a planta. @Bruno Corretor pode enviar?');
+  const save = await h.start();
+  assert.equal(h.requests.length, 0, 'nothing is registered before the files are sent');
+  assert.equal(h.uploads.length, 1); assert.equal(h.uploads[0].leadId, ids.lead); assert.equal(h.uploads[0].file, files.image.file);
+  h.uploads[0].wait.resolve({ id: uploadedIds[0] }); await turn();
+  assert.equal(h.uploads[1].file, files.audio.file); h.uploads[1].wait.resolve({ id: uploadedIds[1] }); await turn(); await turn();
+  assert.deepEqual(h.uploadingStates, [true, false]);
+  const body = h.requests[0].options.body;
+  assert.deepEqual({ content: body.content, attachmentIds: body.attachmentIds, mentions: body.mentions },
+    { content: 'Cliente quer a planta. @Bruno Corretor pode enviar?', attachmentIds: uploadedIds, mentions: [people.bruno.id] });
+  h.acknowledge(); await save.promise; h.render();
+  assert.equal(h.draft(), ''); assert.deepEqual(h.attachments(), []); assert.deepEqual(h.mentions(), []);
+  assert.deepEqual(h.notices.at(-1), { kind: 'success', message: 'Feedback registrado com sucesso!' });
+});
+
+variantTest('a file that was not sent keeps the words and the files, says why, and the retry sends the same file again', async t => {
+  const h = runtime(variant); t.after(h.dispose); const files = feedbackFiles();
+  h.attach(files.image); h.type('Segue a planta');
+  const first = await h.start(); h.uploads[0].wait.reject(new Error('Sem conexão')); await first.promise; h.render();
+  assert.equal(h.requests.length, 0); assert.equal(h.draft(), 'Segue a planta'); assert.deepEqual(h.attachments(), [files.image]);
+  assert.deepEqual(h.notices.at(-1), { kind: 'error', message: 'Não foi possível preparar o feedback: a imagem "planta.png" não foi enviada (Sem conexão). Tente registrar de novo.' });
+  assert.deepEqual(h.uploadingStates, [true, false]);
+  const retry = await h.start(); assert.equal(h.uploads[1].file, files.image.file, 'the same file keeps its upload identity');
+  h.uploads[1].wait.resolve({ id: uploadedIds[0] }); await turn(); await turn();
+  assert.deepEqual(h.requests[0].options.body.attachmentIds, [uploadedIds[0]]);
+  h.acknowledge(); await retry.promise; h.render(); assert.deepEqual(h.attachments(), []);
+});
+
+variantTest('an audio alone is a feedback, and a lost answer retries the same command with the same files', async t => {
+  const h = runtime(variant); t.after(h.dispose); const files = feedbackFiles();
+  const none = await h.start(); await none.promise; assert.equal(h.uploads.length, 0, 'no words and no file is nothing to register');
+  h.attach(files.audio);
+  const first = await h.start(); h.uploads[0].wait.resolve({ id: uploadedIds[1] }); await turn(); await turn();
+  const command = h.requests[0].options.body;
+  assert.deepEqual({ content: command.content, attachmentIds: command.attachmentIds, mentions: command.mentions }, { content: '', attachmentIds: [uploadedIds[1]], mentions: undefined });
+  h.reject(); await first.promise; h.render(); assert.deepEqual(h.attachments(), [files.audio]);
+  const retry = await h.start(); h.uploads[1].wait.resolve({ id: uploadedIds[1] }); await turn(); await turn();
+  assert.equal(h.requests[1].options.body.commandId, command.commandId);
+  // A file added while the answer is on its way stays for the next feedback.
+  h.attach(files.image); h.acknowledge(); await retry.promise; h.render();
+  assert.deepEqual(h.attachments(), [files.image]);
+  assert.notEqual(h.submission('').commandId, command.commandId);
+});
 
 variantTest('a failed POST retains draft and UUID through retry and popup reopening; ACK permits a new UUID', async t => {
   const h = runtime(variant); t.after(h.dispose); h.type('  Feedback útil  ');

@@ -22,6 +22,11 @@ type QueuePoolMetadata struct {
 	EnteredAt    *time.Time `json:"enteredAt,omitempty"`
 	NextActionAt *time.Time `json:"nextActionAt,omitempty"`
 	CanClaim     bool       `json:"canClaim"`
+	// Kind is "unassigned" for the pool of leads that found nobody on arrival
+	// (see lead_pool.go) and empty for the pool of a queue with a calendar.
+	Kind string `json:"kind,omitempty"`
+	// CanAssign: the actor may hand the lead to someone or return it to the queue.
+	CanAssign bool `json:"canAssign,omitempty"`
 }
 
 type queuePoolProjection struct {
@@ -115,6 +120,7 @@ func hydrateQueuePoolLeads(ctx context.Context, queryer notificationRowsQueryer,
 		projection := projections[leads[index].ID]
 		leads[index].QueuePool = projection.Metadata
 		leads[index].QueuePoolReadAccess = projection.Access
+		redactLeadPoolContact(&leads[index])
 		leads[index] = withLeadOperationCapability(actor, leads[index])
 	}
 	return nil
@@ -136,6 +142,7 @@ func hydrateQueuePoolLead(ctx context.Context, queryer leadTeamQueryer, actor te
 			return err
 		}
 	}
+	redactLeadPoolContact(lead)
 	*lead = withLeadOperationCapability(actor, *lead)
 	return nil
 }

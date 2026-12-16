@@ -150,3 +150,35 @@ test('flat Go push payload displays and retains its legacy lead target', async (
   assert.equal(harness.shown[0].options.body, 'Teste');
   assert.equal(harness.shown[0].options.data.url, '/crm/pipelines?lead=lead%201');
 });
+
+test('a click opens the destination in the organization that sent the notice', async () => {
+  const organization = '33333333-3333-4333-8333-333333333333';
+  const notificationID = '44444444-4444-4444-8444-444444444444';
+  const lead = '11111111-1111-4111-8111-111111111111';
+  const harness = createHarness();
+  let work;
+  harness.listeners.get('push')({
+    data: { json: () => ({ title: 'Novo lead', body: 'Teste', type: 'lead', lead_id: lead, target_url: `/crm/pipelines?lead=${lead}`, organization_id: organization, notification_id: notificationID }) },
+    waitUntil(promise) { work = promise; },
+  });
+  await work;
+  const stored = harness.shown[0].options.data;
+  assert.equal(stored.organization_id, organization);
+  assert.equal(stored.notification_id, notificationID);
+
+  await clickNotification(harness, stored);
+  assert.deepEqual(harness.opened, [
+    `https://app.vimobcrm.com.br/crm/pipelines?lead=${lead}&organization=${organization}&notification=${notificationID}`,
+  ]);
+});
+
+test('a malformed organization never reaches the link and an unsafe target still falls back', async () => {
+  const organization = '33333333-3333-4333-8333-333333333333';
+  const malformed = createHarness();
+  await clickNotification(malformed, { target_url: '/agenda?event=1', organization_id: 'x&redirectTo=//evil', notification_id: 7 });
+  assert.deepEqual(malformed.opened, ['https://app.vimobcrm.com.br/agenda?event=1']);
+
+  const unsafe = createHarness();
+  await clickNotification(unsafe, { url: 'https://attacker.example/phishing', organization_id: organization });
+  assert.deepEqual(unsafe.opened, [`https://app.vimobcrm.com.br/notifications?organization=${organization}`]);
+});
