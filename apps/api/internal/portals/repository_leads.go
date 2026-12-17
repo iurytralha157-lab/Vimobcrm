@@ -50,7 +50,7 @@ func (repo Repository) ProcessGrupoOLXLead(ctx context.Context, token string, au
 	}
 	defer tx.Rollback(ctx)
 
-	eventID, existingLeadID, existingPropertyID, duplicate, err := insertWebhookEvent(ctx, tx, integration, "lead", eventKey, payload)
+	eventID, existingLeadID, existingPropertyID, duplicate, err := insertWebhookEvent(ctx, tx, integration, grupoOLXLeadProvider.Key, "lead", eventKey, payload)
 	if err != nil {
 		return leadWebhookResult{}, err
 	}
@@ -123,8 +123,8 @@ func (repo Repository) ProcessGrupoOLXLead(ctx context.Context, token string, au
 		leadMetadata["mcmv"] = mcmv
 	}
 	metadataJSON, _ := json.Marshal(leadMetadata)
-	leadID, reentry, err := repo.persistGrupoOLXLead(
-		ctx, tx, integration, destination, eventKey, name, email, phone,
+	leadID, reentry, err := repo.persistPortalLead(
+		ctx, tx, grupoOLXLeadProvider, integration, destination, eventKey, name, email, phone,
 		sourceDetail, message, providerOccurredAt, propertyID, propertyCode, metadataJSON,
 	)
 	if err != nil {
@@ -200,9 +200,10 @@ func (repo Repository) ProcessGrupoOLXLead(ctx context.Context, token string, au
 	}, nil
 }
 
-func (repo Repository) persistGrupoOLXLead(
+func (repo Repository) persistPortalLead(
 	ctx context.Context,
 	tx pgx.Tx,
+	provider portalLeadProvider,
 	integration publicIntegration,
 	destination portalDestination,
 	eventKey string,
@@ -221,8 +222,8 @@ func (repo Repository) persistGrupoOLXLead(
 		if err != nil {
 			return "", false, err
 		}
-		leadID, reentry, err := repo.persistGrupoOLXLeadWithIdentityMode(
-			ctx, attemptTx, integration, destination, eventKey, name, email, phone,
+		leadID, reentry, err := repo.persistPortalLeadWithIdentityMode(
+			ctx, attemptTx, provider, integration, destination, eventKey, name, email, phone,
 			sourceDetail, message, providerOccurredAt, propertyID, propertyCode, metadataJSON,
 			forceLegacyIdentity,
 		)
@@ -246,9 +247,10 @@ func (repo Repository) persistGrupoOLXLead(
 	return runAttempt(&legacyIdentity)
 }
 
-func (repo Repository) persistGrupoOLXLeadWithIdentityMode(
+func (repo Repository) persistPortalLeadWithIdentityMode(
 	ctx context.Context,
 	tx pgx.Tx,
+	provider portalLeadProvider,
 	integration publicIntegration,
 	destination portalDestination,
 	eventKey string,
@@ -300,13 +302,13 @@ func (repo Repository) persistGrupoOLXLeadWithIdentityMode(
 			  provider, provider_event_id, occurred_at, property_id,
 			  pipeline_id, stage_id, metadata, payload, created_at
 			) values (
-			  $1::uuid, $2::uuid, 'reentry', 'grupo_olx', $3,
-			  'grupo_olx', $4, coalesce(nullif($5, '')::timestamptz, clock_timestamp()),
+			  $1::uuid, $2::uuid, 'reentry', $10, $3,
+			  $10, $4, coalesce(nullif($5, '')::timestamptz, clock_timestamp()),
 			  nullif($6, '')::uuid, nullif($7, '')::uuid, nullif($8, '')::uuid,
 			  $9::jsonb, $9::jsonb, clock_timestamp()
 			)
 		`, leadID, integration.OrganizationID, sourceDetail, eventKey, providerOccurredAt,
-			nullableStringValue(propertyID), destination.PipelineID, destination.StageID, string(metadataJSON)); err != nil {
+			nullableStringValue(propertyID), destination.PipelineID, destination.StageID, string(metadataJSON), provider.Key); err != nil {
 			return "", false, err
 		}
 		if _, err := tx.Exec(ctx, `
@@ -314,7 +316,7 @@ func (repo Repository) persistGrupoOLXLeadWithIdentityMode(
 			set name = coalesce(nullif($3, ''), name),
 			    email = coalesce(nullif($4, ''), email),
 			    phone = coalesce(nullif($5, ''), phone),
-			    source = coalesce(nullif(source, ''), 'grupo_olx'),
+			    source = coalesce(nullif(source, ''), $13),
 			    source_detail = coalesce(nullif($6, ''), source_detail),
 			    message = coalesce(nullif($7, ''), message),
 			    initial_message = coalesce(initial_message, nullif($7, '')),
@@ -333,7 +335,7 @@ func (repo Repository) persistGrupoOLXLeadWithIdentityMode(
 			    updated_at = clock_timestamp()
 			where organization_id = $1::uuid and id = $2::uuid
 		`, integration.OrganizationID, leadID, name, email, phone, sourceDetail, message,
-			destination.PipelineID, destination.StageID, nullableStringValue(propertyID), nullableStringValue(propertyCode), string(metadataJSON)); err != nil {
+			destination.PipelineID, destination.StageID, nullableStringValue(propertyID), nullableStringValue(propertyCode), string(metadataJSON), provider.Key); err != nil {
 			return "", false, err
 		}
 	} else {
@@ -348,16 +350,17 @@ func (repo Repository) persistGrupoOLXLeadWithIdentityMode(
 			  $1::uuid, nullif($2, '')::uuid, nullif($3, '')::uuid,
 			  nullif($4, '')::uuid, nullif($5, '')::uuid,
 			  nullif($6, '')::uuid, nullif($6, '')::uuid, nullif($7, ''),
-			  coalesce(nullif($8, ''), 'Lead Grupo OLX'), nullif($9, ''), nullif($10, ''), 'grupo_olx', $11,
+			  coalesce(nullif($8, ''), $17), nullif($9, ''), nullif($10, ''), $18, $11,
 			  nullif($12, ''), nullif($12, ''), 'new', 'open',
-			  'grupo_olx', 'portal', $13::jsonb, nullif($14, '')::uuid,
+			  $18, 'portal', $13::jsonb, nullif($14, '')::uuid,
 			  clock_timestamp(), clock_timestamp(), $15, nullif($16, '')::uuid
 			)
 			returning id::text
 		`, integration.OrganizationID, destination.PipelineID, destination.StageID,
 			destination.AssignedUserID, destination.TeamID, nullableStringValue(propertyID),
 			nullableStringValue(propertyCode), name, email, phone, sourceDetail, message,
-			string(metadataJSON), destination.AssignedUserID, intakeScopeKey, destination.RoundRobinID).Scan(&leadID)
+			string(metadataJSON), destination.AssignedUserID, intakeScopeKey, destination.RoundRobinID,
+			"Lead "+provider.Label, provider.Key).Scan(&leadID)
 		if err != nil {
 			return "", false, err
 		}
@@ -365,7 +368,7 @@ func (repo Repository) persistGrupoOLXLeadWithIdentityMode(
 		// countable row for the same first provider contact.
 		if _, err := tx.Exec(ctx, `
 			update public.lead_entry_events entry
-			set provider = 'grupo_olx',
+			set provider = $10,
 			    provider_event_id = $3,
 			    source_detail = $4,
 			    occurred_at = coalesce(nullif($5, '')::timestamptz, entry.occurred_at, clock_timestamp()),
@@ -384,7 +387,7 @@ func (repo Repository) persistGrupoOLXLeadWithIdentityMode(
 			  limit 1
 			)
 		`, integration.OrganizationID, leadID, eventKey, sourceDetail, providerOccurredAt,
-			nullableStringValue(propertyID), destination.PipelineID, destination.StageID, string(metadataJSON)); err != nil {
+			nullableStringValue(propertyID), destination.PipelineID, destination.StageID, string(metadataJSON), provider.Key); err != nil {
 			return "", false, err
 		}
 	}
@@ -392,10 +395,10 @@ func (repo Repository) persistGrupoOLXLeadWithIdentityMode(
 	if propertyID != nil {
 		if _, err := tx.Exec(ctx, `
 			insert into public.lead_property_interests (lead_id, property_id, interest_level, notes)
-			values ($1::uuid, $2::uuid, 'high', 'Interesse recebido pelo Grupo OLX')
+			values ($1::uuid, $2::uuid, 'high', $3)
 			on conflict (lead_id, property_id) do update
 			set interest_level = 'high'
-		`, leadID, *propertyID); err != nil {
+		`, leadID, *propertyID, "Interesse recebido pelo "+provider.Label); err != nil {
 			return "", false, err
 		}
 	}

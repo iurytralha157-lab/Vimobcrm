@@ -139,5 +139,5 @@ func (repo Repository) getIntegrationJSON(ctx context.Context, organizationID st
 	if err != nil {
 		return nil, err
 	}
-	return decodeGrupoOLXIntegration(raw)
+	return repo.decodeGrupoOLXIntegration(raw)
 }

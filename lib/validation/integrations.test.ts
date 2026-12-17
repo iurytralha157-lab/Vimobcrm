@@ -679,7 +679,7 @@ test("configuracao de devolucao Meta valida dataset e token write-only", () => {
   );
 });
 
-test("Chaves na Mão aceita somente configuração e publicação XML", () => {
+test("Chaves na Mão aceita feed, destino dos leads e credencial do anunciante", () => {
   const settings = {
     settings: {
       contact_name: "Equipe Vimob",
@@ -694,7 +694,7 @@ test("Chaves na Mão aceita somente configuração e publicação XML", () => {
       ...settings,
       defaultRoundRobinId: "30000000-0000-4000-8000-000000000001",
     }).success,
-    false,
+    true,
   );
   assert.equal(
     chavesNaMaoIntegrationInputSchema.safeParse({
@@ -725,7 +725,7 @@ test("Chaves na Mão aceita somente configuração e publicação XML", () => {
   );
 });
 
-test("resposta Chaves na Mão fixa webhook de leads como indisponível", () => {
+test("resposta Chaves na Mão traz o webhook de leads sem expor o token do anunciante", () => {
   const integration = {
     id: "30000000-0000-4000-8000-000000000003",
     organization_id: "30000000-0000-4000-8000-000000000004",
@@ -733,16 +733,23 @@ test("resposta Chaves na Mão fixa webhook de leads como indisponível", () => {
     status: "pending_setup",
     is_active: true,
     feed_token: "a".repeat(64),
+    webhook_token: "b".repeat(64),
+    default_pipeline_id: null,
+    default_stage_id: null,
+    default_assigned_user_id: null,
+    default_round_robin_id: null,
     settings: {
       contact_name: "Equipe Vimob",
       contact_email: "portais@vimob.com.br",
       detail_base_url: "https://imobiliaria.example/imoveis",
+      lead_account_email: "conta@imobiliaria.example",
     },
     last_feed_accessed_at: null,
+    last_lead_received_at: null,
     last_sync_status: null,
     last_error: null,
-    lead_webhook_available: false,
-    lead_webhook_blocker: "Contrato público de leads indisponível.",
+    lead_webhook_available: true,
+    lead_token_configured: true,
     created_at: "2026-09-08T12:00:00Z",
     updated_at: "2026-09-08T12:00:00Z",
   };
@@ -751,15 +758,19 @@ test("resposta Chaves na Mão fixa webhook de leads como indisponível", () => {
   assert.equal(
     chavesNaMaoIntegrationSchema.safeParse({
       ...integration,
-      lead_webhook_available: true,
+      lead_token: "segredo",
     }).success,
     false,
   );
   assert.equal(
-    chavesNaMaoIntegrationSchema.safeParse({
-      ...integration,
-      webhook_token: "b".repeat(64),
+    chavesNaMaoIntegrationInputSchema.safeParse({
+      leadAccountEmail: "conta@imobiliaria.example",
+      leadToken: "abc123",
     }).success,
+    true,
+  );
+  assert.equal(
+    chavesNaMaoIntegrationInputSchema.safeParse({ leadToken: "abc:123" }).success,
     false,
   );
 });
@@ -989,8 +1000,8 @@ test("catalogo de integracoes exibe todos os provedores em uma grade unica", () 
     /WhatsAppIntegrationSettings/,
     "WhatsApp deve abrir a página dedicada, nunca voltar ao popup de integrações",
   );
-  assert.match(source, /<GrupoOLXIntegrationSettings \/>/);
-  assert.match(source, /<ChavesNaMaoIntegrationSettings \/>/);
+  assert.match(source, /<CanalProIntegrationDialog/);
+  assert.match(source, /<ChavesNaMaoIntegrationDialog/);
   assert.match(source, /<GoogleAnalyticsIntegrationSettings \/>/);
   assert.match(source, /<GoogleTagManagerIntegrationSettings \/>/);
   assert.match(source, /<GoogleSearchConsoleIntegrationSettings \/>/);
@@ -1022,14 +1033,24 @@ test("catalogo de integracoes exibe todos os provedores em uma grade unica", () 
     chavesSettingsSource,
     /integrationQuery\.isSuccess && !integrationQuery\.isError/,
   );
-  assert.match(chavesSettingsSource, /Entrada de leads não disponível/);
+  const chavesDialogSource = readFileSync(
+    resolve(
+      process.cwd(),
+      "components/features/integrations/chaves-na-mao/ChavesNaMaoIntegrationDialog.tsx",
+    ),
+    "utf8",
+  );
+  assert.match(chavesDialogSource, /<PortalLeadDestination/);
+  assert.match(chavesDialogSource, /<ChavesNaMaoIntegrationSettings \/>/);
+  assert.match(chavesDialogSource, /type="password"/);
+  assert.match(chavesDialogSource, /atendimento@chavesnamao\.com\.br/);
   assert.match(chavesSettingsSource, /Manual oficial/);
   assert.match(chavesHookSource, /requireHomologationOpen\(homologationOpen\)/);
   assert.match(
     chavesAPISource,
     /chaves_na_mao_homologation_required/,
   );
-  assert.doesNotMatch(chavesAPISource, /chaves-na-mao\/leads/);
+  assert.match(chavesAPISource, /chaves-na-mao\/leads\//);
   assert.equal(
     createIntegrationProviderManifest("meta").effectiveRequiresAdmin,
     true,

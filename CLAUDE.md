@@ -8,7 +8,7 @@ verdade: em dúvida, copie o que elas fazem.
 ### Telas-modelo
 
 1. **Página de edição/configuração**, em Configurações › Site:
-   - `components/features/site/editor/site-editor-ui.tsx`: classes e peças
+   - `components/features/site/editor/site-editor-ui.tsx` (as peças ficam em `components/shared/settings-ui/settings-ui.tsx`, para outras telas usarem): classes e peças
      (`SEC`, `SI`, `ST`, `SS`, `FL`, `IN`, `SELECT`, `TEXTAREA`, `ROW`, `B`,
      `B_P`, `B_W`, `B_SM`, `B_I`, `Section`, `Field`, `TextField`,
      `SelectField`, `AreaField`, `Toggle`, `ToggleRow`, `Seg`, `Badge`,

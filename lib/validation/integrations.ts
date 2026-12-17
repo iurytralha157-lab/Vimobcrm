@@ -178,6 +178,7 @@ export const grupoOLXIntegrationSchema = z.object({
   last_error: z.string().trim().max(4_000).nullable(),
   created_at: grupoOLXReportTimestampSchema,
   updated_at: grupoOLXReportTimestampSchema,
+  lead_webhook_available: z.boolean().optional(),
 }).strict()
 
 const grupoOLXPublicationPropertySchema = z.object({
@@ -227,8 +228,36 @@ export const apiGrupoOLXPublicationListResponseSchema = apiEnvelopeSchema(
 export type GrupoOLXIntegration = z.infer<typeof grupoOLXIntegrationSchema>
 export type GrupoOLXPublication = z.infer<typeof grupoOLXPublicationSchema>
 
+const chavesNaMaoAccountSettingsSchema = grupoOLXSettingsSchema.extend({
+  account_company_name: z.string().trim().max(160).optional(),
+  account_document: z.string().trim().max(20).refine(
+    (value) => value === '' || (/^[0-9./ -]+$/.test(value) && [11, 14].includes(value.replace(/\D/g, '').length)),
+    'Informe um CPF ou CNPJ valido',
+  ).optional(),
+}).strict()
+
+const chavesNaMaoSettingsSchema = chavesNaMaoAccountSettingsSchema.extend({
+  lead_account_email: z.string().trim().max(320).refine(
+    (value) => value === '' || z.string().email().safeParse(value).success,
+    'Informe um e-mail valido',
+  ).optional(),
+}).strict()
+
 export const chavesNaMaoIntegrationInputSchema = z.object({
-  settings: grupoOLXSettingsSchema.optional(),
+  defaultPipelineId: optionalUUID,
+  defaultStageId: optionalUUID,
+  defaultAssignedUserId: optionalUUID,
+  defaultRoundRobinId: optionalUUID,
+  leadAccountEmail: z.string().trim().max(320).refine(
+    (value) => value === '' || z.string().email().safeParse(value).success,
+    'Informe um e-mail valido',
+  ).nullable().optional(),
+  // Write-only: never returned by the API. Blank keeps the stored token.
+  leadToken: z.string().trim().max(512).refine(
+    (value) => !/[\s:]/.test(value),
+    'O token nao pode ter espacos nem dois-pontos',
+  ).optional(),
+  settings: chavesNaMaoAccountSettingsSchema.optional(),
 }).strict()
 
 export const chavesNaMaoPublicationTypeSchema = z.enum(['STANDARD', 'FEATURED'])
@@ -251,12 +280,18 @@ export const chavesNaMaoIntegrationSchema = z.object({
   status: z.enum(['draft', 'pending_setup', 'connected', 'paused', 'error']),
   is_active: z.boolean(),
   feed_token: z.string().trim().min(32).max(256).nullable(),
-  settings: grupoOLXSettingsSchema,
+  webhook_token: z.string().trim().min(32).max(256).nullable(),
+  default_pipeline_id: uuidSchema.nullable(),
+  default_stage_id: uuidSchema.nullable(),
+  default_assigned_user_id: uuidSchema.nullable(),
+  default_round_robin_id: uuidSchema.nullable(),
+  settings: chavesNaMaoSettingsSchema,
   last_feed_accessed_at: grupoOLXNullableTimestampSchema,
+  last_lead_received_at: grupoOLXNullableTimestampSchema,
   last_sync_status: z.string().trim().max(64).nullable(),
   last_error: z.string().trim().max(4_000).nullable(),
-  lead_webhook_available: z.literal(false),
-  lead_webhook_blocker: z.string().trim().min(1).max(1_000),
+  lead_webhook_available: z.boolean(),
+  lead_token_configured: z.boolean(),
   created_at: grupoOLXReportTimestampSchema,
   updated_at: grupoOLXReportTimestampSchema,
 }).strict()

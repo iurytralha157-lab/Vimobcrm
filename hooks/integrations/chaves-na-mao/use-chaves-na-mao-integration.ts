@@ -86,7 +86,7 @@ export function useSaveChavesNaMaoIntegration(homologationOpen: boolean) {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: integrationQueryKey(organizationId) });
-      toast.success("Configuração do feed salva.");
+      toast.success("Configuração do Chaves na Mão salva.");
     },
     onError: (error) =>
       handleMutationError(error, () => {

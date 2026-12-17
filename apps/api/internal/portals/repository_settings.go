@@ -154,6 +154,18 @@ func decodeGrupoOLXIntegration(raw []byte) (map[string]any, error) {
 	return sanitizeGrupoOLXIntegration(item), nil
 }
 
+// decodeGrupoOLXIntegration also tells the screen whether the CRM-wide
+// SECRET_KEY from Grupo OLX is configured, without exposing it: until it is,
+// Canal Pro cannot be activated and no lead is accepted.
+func (repo Repository) decodeGrupoOLXIntegration(raw []byte) (map[string]any, error) {
+	item, err := decodeGrupoOLXIntegration(raw)
+	if err != nil {
+		return nil, err
+	}
+	item["lead_webhook_available"] = strings.TrimSpace(repo.webhookSecret) != ""
+	return item, nil
+}
+
 func (repo Repository) validateActivationSettings(ctx context.Context, queryer portalQueryer, organizationID string, request GrupoOLXSettingsRequest, lock bool) error {
 	if strings.TrimSpace(repo.webhookSecret) == "" {
 		return ErrWebhookSecretUnavailable
@@ -308,7 +320,7 @@ func (repo Repository) SaveGrupoOLX(ctx context.Context, tenantContext tenant.Co
 	if err != nil {
 		return nil, err
 	}
-	item, err := decodeGrupoOLXIntegration(raw)
+	item, err := repo.decodeGrupoOLXIntegration(raw)
 	if err != nil {
 		return nil, err
 	}
@@ -368,7 +380,7 @@ func (repo Repository) ActivateGrupoOLX(ctx context.Context, tenantContext tenan
 	if err != nil {
 		return nil, err
 	}
-	item, err := decodeGrupoOLXIntegration(raw)
+	item, err := repo.decodeGrupoOLXIntegration(raw)
 	if err != nil {
 		return nil, err
 	}
@@ -435,7 +447,7 @@ func (repo Repository) RegenerateFeedToken(ctx context.Context, tenantContext te
 	if err != nil {
 		return nil, err
 	}
-	return decodeGrupoOLXIntegration(raw)
+	return repo.decodeGrupoOLXIntegration(raw)
 }
 
 func (repo Repository) RegenerateWebhookToken(ctx context.Context, tenantContext tenant.Context) (map[string]any, error) {

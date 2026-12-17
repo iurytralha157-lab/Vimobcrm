@@ -5706,6 +5706,49 @@ paths:
           $ref: "#/components/responses/APIError"
         "503":
           $ref: "#/components/responses/APIError"
+  /v1/public/integrations/portals/chaves-na-mao/leads/{token}:
+    post:
+      summary: Receive an authenticated Chaves na Mão real-estate lead
+      description: >-
+        Contract from github.com/chavesnamao/documentation (lead-documentation).
+        Basic auth carries base64(email:token) of the advertiser account; the token is
+        stored only as a SHA-256 digest. The lead id is the idempotency key, so
+        provider retries return 200 without duplicating the lead. Vehicle leads are
+        rejected with 400 and not retried by the provider.
+      security:
+        - chavesNaMaoLeadBasic: []
+      parameters:
+        - $ref: "#/components/parameters/ChavesNaMaoLeadWebhookToken"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: true
+      responses:
+        "200":
+          description: Lead accepted or returned as an idempotent replay.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/GrupoOLXLeadWebhookResponse"
+        "400":
+          $ref: "#/components/responses/APIError"
+        "401":
+          $ref: "#/components/responses/APIError"
+        "404":
+          $ref: "#/components/responses/APIError"
+        "413":
+          $ref: "#/components/responses/APIError"
+        "429":
+          $ref: "#/components/responses/APIError"
+        "503":
+          description: chaves_na_mao_homologation_required when the integration is not enabled in this environment.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ChavesNaMaoHomologationRequiredErrorEnvelope"
   /v1/public/integrations/portals/chaves-na-mao/feed/{token}:
     get:
       summary: Fetch the dedicated Chaves na Mão XML feed
@@ -5713,7 +5756,7 @@ paths:
         Returns only listings configured for the Chaves na Mão channel. A valid
         token serves an empty drain feed while paused; draft integrations return a
         conflict. The endpoint remains fail-closed until official homologation is
-        explicitly enabled and does not expose a lead-ingestion endpoint.
+        explicitly enabled.
       security: []
       parameters:
         - $ref: "#/components/parameters/ChavesNaMaoFeedToken"
@@ -10320,6 +10363,10 @@ components:
       type: http
       scheme: basic
       description: CRM-wide Grupo OLX SECRET_KEY provisioned by the provider; never stored per tenant.
+    chavesNaMaoLeadBasic:
+      type: http
+      scheme: basic
+      description: Chaves na Mão sends base64(email:token) of the advertiser account; only a SHA-256 digest of the token is stored.
     vimobAPIKeyBearer:
       type: http
       scheme: bearer
@@ -10417,6 +10464,15 @@ components:
       in: path
       required: true
       description: Private per-integration path token. It is a credential and must never be logged.
+      schema:
+        type: string
+        minLength: 32
+        maxLength: 128
+    ChavesNaMaoLeadWebhookToken:
+      name: token
+      in: path
+      required: true
+      description: Private per-integration Chaves na Mão lead path token. It is a credential and must never be logged.
       schema:
         type: string
         minLength: 32
@@ -15995,6 +16051,9 @@ components:
         updated_at:
           type: string
           format: date-time
+        lead_webhook_available:
+          type: boolean
+          description: True when the CRM-wide Grupo OLX SECRET_KEY is configured; without it Canal Pro cannot be activated and leads are refused.
     GrupoOLXIntegrationEnvelope:
       type: object
       required: [data]
@@ -16212,11 +16271,46 @@ components:
           format: uri
           pattern: "^https://"
           maxLength: 2048
+        lead_account_email:
+          type: string
+          format: email
+          maxLength: 320
+          readOnly: true
+          description: Advertiser e-mail used in the lead credentials. Set it through leadAccountEmail.
+        account_company_name:
+          type: string
+          maxLength: 160
+          description: Company name registered in the portal, used in the activation e-mail.
+        account_document:
+          type: string
+          maxLength: 20
+          pattern: "^[0-9./ -]+$"
+          description: CPF (11 digits) or CNPJ (14 digits) registered in the portal.
     ChavesNaMaoSettingsRequest:
       type: object
       additionalProperties: false
-      description: Feed-only settings. Lead routing and webhook fields are intentionally unsupported.
+      description: Feed settings, lead routing and the advertiser lead credentials. leadToken is write-only.
       properties:
+        defaultPipelineId:
+          type: [string, "null"]
+          format: uuid
+        defaultStageId:
+          type: [string, "null"]
+          format: uuid
+        defaultAssignedUserId:
+          type: [string, "null"]
+          format: uuid
+        defaultRoundRobinId:
+          type: [string, "null"]
+          format: uuid
+        leadAccountEmail:
+          type: [string, "null"]
+          format: email
+          maxLength: 320
+        leadToken:
+          type: string
+          maxLength: 512
+          description: Token Integração de leads from the advertiser account. Blank keeps the stored digest; never returned.
         settings:
           $ref: "#/components/schemas/ChavesNaMaoPublicSettings"
     ChavesNaMaoIntegration:
@@ -16233,8 +16327,14 @@ components:
         - last_feed_accessed_at
         - last_sync_status
         - last_error
+        - webhook_token
+        - default_pipeline_id
+        - default_stage_id
+        - default_assigned_user_id
+        - default_round_robin_id
+        - last_lead_received_at
         - lead_webhook_available
-        - lead_webhook_blocker
+        - lead_token_configured
         - created_at
         - updated_at
       properties:
@@ -16256,9 +16356,28 @@ components:
           type: [string, "null"]
           minLength: 32
           maxLength: 256
+        webhook_token:
+          type: [string, "null"]
+          minLength: 32
+          maxLength: 256
+        default_pipeline_id:
+          type: [string, "null"]
+          format: uuid
+        default_stage_id:
+          type: [string, "null"]
+          format: uuid
+        default_assigned_user_id:
+          type: [string, "null"]
+          format: uuid
+        default_round_robin_id:
+          type: [string, "null"]
+          format: uuid
         settings:
           $ref: "#/components/schemas/ChavesNaMaoPublicSettings"
         last_feed_accessed_at:
+          type: [string, "null"]
+          format: date-time
+        last_lead_received_at:
           type: [string, "null"]
           format: date-time
         last_sync_status:
@@ -16269,11 +16388,10 @@ components:
           maxLength: 4000
         lead_webhook_available:
           type: boolean
-          const: false
-        lead_webhook_blocker:
-          type: string
-          minLength: 1
-          maxLength: 1000
+          const: true
+        lead_token_configured:
+          type: boolean
+          description: True when an advertiser lead token digest is stored. The token itself is never returned.
         created_at:
           type: string
           format: date-time

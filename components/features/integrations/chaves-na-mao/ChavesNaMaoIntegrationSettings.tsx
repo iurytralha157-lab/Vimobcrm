@@ -3,7 +3,6 @@
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import {
-  AlertCircle,
   Copy,
   ExternalLink,
   FileCode2,
@@ -247,8 +246,14 @@ export function ChavesNaMaoIntegrationSettings() {
 
   const handleSaveSettings = () => {
     if (!homologationOpen) return;
+    const accountSettings: Record<string, string> = {};
+    for (const key of ["account_company_name", "account_document"]) {
+      const value = settingValue(integration?.settings, key);
+      if (value) accountSettings[key] = value;
+    }
     saveIntegration.mutate({
       settings: {
+        ...accountSettings,
         contact_name: settingsDraft.contactName.trim(),
         contact_email: settingsDraft.contactEmail.trim(),
         contact_phone: settingsDraft.contactPhone.trim(),
@@ -310,8 +315,8 @@ export function ChavesNaMaoIntegrationSettings() {
             </Badge>
           </div>
           <p className="mt-1 text-sm text-muted-foreground">
-            Canal independente para publicação por XML. Ele não reutiliza o
-            Canal Pro e não recebe leads enquanto não existir contrato oficial.
+            Canal independente do Canal Pro: publica os imóveis por XML e
+            recebe os leads do portal direto no funil.
           </p>
         </div>
 
@@ -388,16 +393,6 @@ export function ChavesNaMaoIntegrationSettings() {
           </AlertDescription>
         </Alert>
       ) : null}
-
-      <Alert>
-        <AlertCircle className="h-4 w-4" />
-        <AlertTitle>Entrada de leads não disponível</AlertTitle>
-        <AlertDescription>
-          O portal não publica hoje um contrato imobiliário completo de webhook
-          de leads. Por isso esta tela configura somente o feed de imóveis e não
-          mostra token, destino ou promessa de distribuição de leads.
-        </AlertDescription>
-      </Alert>
 
       <section className="space-y-4 rounded-[8px] border border-white/[0.055] p-4">
         <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">

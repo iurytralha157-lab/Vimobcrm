@@ -10,7 +10,7 @@ import (
 	"github.com/jackc/pgx/v5"
 )
 
-func insertWebhookEvent(ctx context.Context, tx pgx.Tx, integration publicIntegration, eventType string, eventKey string, payload []byte) (string, *string, *string, bool, error) {
+func insertWebhookEvent(ctx context.Context, tx pgx.Tx, integration publicIntegration, portal string, eventType string, eventKey string, payload []byte) (string, *string, *string, bool, error) {
 	var eventID string
 	var leadID *string
 	var propertyID *string
@@ -24,11 +24,11 @@ func insertWebhookEvent(ctx context.Context, tx pgx.Tx, integration publicIntegr
 			source_id,
 			payload
 		)
-		values ($1::uuid, $2::uuid, 'grupo_olx', $3, $4, $4, $5::jsonb)
+		values ($1::uuid, $2::uuid, $6, $3, $4, $4, $5::jsonb)
 		on conflict (integration_id, event_type, event_key) where event_key is not null
 		do nothing
 		returning id::text, lead_id::text, property_id::text
-	`, integration.ID, integration.OrganizationID, eventType, eventKey, string(payload)).Scan(&eventID, &leadID, &propertyID)
+	`, integration.ID, integration.OrganizationID, eventType, eventKey, string(payload), portal).Scan(&eventID, &leadID, &propertyID)
 	if err == nil {
 		return eventID, leadID, propertyID, false, nil
 	}

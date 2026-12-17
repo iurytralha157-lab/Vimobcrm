@@ -33,11 +33,24 @@ test("OpenAPI documents every dedicated Chaves na Mão management operation", ()
   }
 });
 
-test("Chaves na Mão contract is publication-only and fail-closed", () => {
+test("Chaves na Mão contract exposes the official lead webhook and stays fail-closed", () => {
   const schemas = document.components.schemas;
   assert.equal(
     schemas.ChavesNaMaoIntegration.properties.lead_webhook_available.const,
+    true,
+  );
+  assert.equal(
+    schemas.ChavesNaMaoIntegration.properties.lead_token_configured.type,
+    "boolean",
+  );
+  assert.equal(
+    "leadToken" in schemas.ChavesNaMaoIntegration.properties,
     false,
+    "the advertiser lead token must never be returned",
+  );
+  assert.equal(
+    schemas.ChavesNaMaoSettingsRequest.properties.leadToken.type,
+    "string",
   );
   assert.deepEqual(
     schemas.ChavesNaMaoPublicationSetting.properties.publicationType.enum,
@@ -54,13 +67,20 @@ test("Chaves na Mão contract is publication-only and fail-closed", () => {
     "chaves_na_mao_homologation_required",
   );
 
-  const chavesPaths = Object.keys(document.paths).filter((path) =>
-    path.includes("chaves-na-mao"),
+  const leads =
+    document.paths["/v1/public/integrations/portals/chaves-na-mao/leads/{token}"]
+      ?.post;
+  assert.ok(leads, "POST lead webhook is missing");
+  assert.deepEqual(leads.security, [{ chavesNaMaoLeadBasic: [] }]);
+  assert.equal(
+    leads.parameters[0].$ref,
+    "#/components/parameters/ChavesNaMaoLeadWebhookToken",
   );
-  assert.equal(chavesPaths.some((path) => path.includes("/leads")), false);
+  assert.ok(leads.responses["401"]);
+  assert.ok(leads.responses["503"]);
 });
 
-test("public Chaves na Mão feed is tokenized XML without a lead webhook", () => {
+test("public Chaves na Mão feed is tokenized XML", () => {
   const operation =
     document.paths[
       "/v1/public/integrations/portals/chaves-na-mao/feed/{token}"

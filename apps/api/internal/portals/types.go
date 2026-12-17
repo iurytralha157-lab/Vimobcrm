@@ -46,11 +46,17 @@ type GrupoOLXSettingsRequest struct {
 	Settings              map[string]any `json:"settings"`
 }
 
-// ChavesNaMaoSettingsRequest deliberately contains only feed settings. The
-// provider does not publish a current real-estate lead webhook contract, so we
-// do not expose routing or webhook configuration that could imply otherwise.
+// ChavesNaMaoSettingsRequest carries the feed settings, the lead routing and
+// the advertiser lead credentials. LeadToken is write-only: it is stored as a
+// digest and never returned; omit it (or send blank) to keep the current one.
 type ChavesNaMaoSettingsRequest struct {
-	Settings map[string]any `json:"settings"`
+	DefaultPipelineID     OptionalString `json:"defaultPipelineId"`
+	DefaultStageID        OptionalString `json:"defaultStageId"`
+	DefaultAssignedUserID OptionalString `json:"defaultAssignedUserId"`
+	DefaultRoundRobinID   OptionalString `json:"defaultRoundRobinId"`
+	LeadAccountEmail      OptionalString `json:"leadAccountEmail"`
+	LeadToken             *string        `json:"leadToken"`
+	Settings              map[string]any `json:"settings"`
 }
 
 // OptionalString distinguishes an omitted field from an explicit null or empty

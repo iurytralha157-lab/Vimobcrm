@@ -499,6 +499,7 @@ func registerRoutes(mux *http.ServeMux, dependencies routeDependencies) {
 	mux.HandleFunc("POST /v1/public/integrations/portals/grupo-olx/leads/{token}", portalsHandler.GrupoOLXLeadWebhook)
 	mux.HandleFunc("POST /v1/public/integrations/portals/grupo-olx/import-reports/{token}", portalsHandler.GrupoOLXImportReportWebhook)
 	mux.HandleFunc("GET /v1/public/integrations/portals/chaves-na-mao/feed/{token}", portalsHandler.ChavesNaMaoFeed)
+	mux.HandleFunc("POST /v1/public/integrations/portals/chaves-na-mao/leads/{token}", portalsHandler.ChavesNaMaoLeadWebhook)
 	mux.HandleFunc("GET /v1/public/property-publications/{publicationId}/versions/{version}/assets/{assetId}", publicationsHandler.PublicMedia)
 	mux.HandleFunc("GET /v1/public/onboarding/plans", adminHandler.PublicSubscriptionPlans)
 	mux.HandleFunc("POST /v1/public/onboarding/validate-step", adminHandler.PublicOnboardingValidateStep)

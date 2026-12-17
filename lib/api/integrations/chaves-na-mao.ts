@@ -14,11 +14,20 @@ export const CHAVES_NA_MAO_HOMOLOGATION_REQUIRED_CODE =
   "chaves_na_mao_homologation_required";
 
 export type ChavesNaMaoIntegrationInput = {
+  defaultPipelineId?: string | null;
+  defaultStageId?: string | null;
+  defaultAssignedUserId?: string | null;
+  defaultRoundRobinId?: string | null;
+  leadAccountEmail?: string | null;
+  /** Write-only. Leave out (or blank) to keep the token already stored. */
+  leadToken?: string;
   settings?: {
     contact_name?: string;
     contact_email?: string;
     contact_phone?: string;
     detail_base_url?: string;
+    account_company_name?: string;
+    account_document?: string;
   };
 };
 
@@ -44,6 +53,14 @@ export function getChavesNaMaoFeedURL(
   const token = integration?.feed_token?.trim();
   if (!token || integration?.status === "draft") return null;
   return `${getAPIBaseURL()}/v1/public/integrations/portals/chaves-na-mao/feed/${token}.xml`;
+}
+
+export function getChavesNaMaoLeadWebhookURL(
+  integration?: ChavesNaMaoIntegration | null,
+) {
+  const token = integration?.webhook_token?.trim();
+  if (!token) return null;
+  return `${getAPIBaseURL()}/v1/public/integrations/portals/chaves-na-mao/leads/${token}`;
 }
 
 export const chavesNaMaoIntegrationsAPI = {

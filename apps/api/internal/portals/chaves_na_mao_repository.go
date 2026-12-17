@@ -6,6 +6,8 @@ import (
 	"errors"
 	"fmt"
 	"strings"
+	"unicode"
+	"unicode/utf8"
 
 	"github.com/jackc/pgx/v5"
 	"github.com/vimob-crm/vimob-crm/apps/api/internal/jsonvalue"
@@ -22,25 +24,34 @@ func (repo Repository) GetChavesNaMao(ctx context.Context, tenantContext tenant.
 	return repo.getChavesNaMaoIntegrationJSON(ctx, tenantContext.OrganizationID)
 }
 
-func (repo Repository) getChavesNaMaoIntegrationJSON(ctx context.Context, organizationID string) (map[string]any, error) {
-	var raw []byte
-	err := repo.db.Pool().QueryRow(ctx, `
-		select jsonb_build_object(
+const chavesNaMaoIntegrationJSONColumns = `
+		jsonb_build_object(
 			'id', integration.id::text,
 			'organization_id', integration.organization_id::text,
 			'portal', integration.portal,
 			'status', integration.status,
 			'is_active', integration.is_active,
 			'feed_token', integration.feed_token,
+			'webhook_token', integration.webhook_token,
+			'default_pipeline_id', integration.default_pipeline_id::text,
+			'default_stage_id', integration.default_stage_id::text,
+			'default_assigned_user_id', integration.default_assigned_user_id::text,
+			'default_round_robin_id', integration.default_round_robin_id::text,
 			'settings', integration.settings,
 			'last_feed_accessed_at', integration.last_feed_accessed_at,
+			'last_lead_received_at', integration.last_lead_received_at,
 			'last_sync_status', integration.last_sync_status,
 			'last_error', integration.last_error,
-			'lead_webhook_available', false,
-			'lead_webhook_blocker', 'Contrato publico de leads indisponivel; requer homologacao oficial.',
+			'lead_webhook_available', true,
+			'lead_token_configured', coalesce(integration.lead_webhook_secret_ref, '') like 'sha256:%',
 			'created_at', integration.created_at,
 			'updated_at', integration.updated_at
-		)
+		)`
+
+func (repo Repository) getChavesNaMaoIntegrationJSON(ctx context.Context, organizationID string) (map[string]any, error) {
+	var raw []byte
+	err := repo.db.Pool().QueryRow(ctx, `
+		select `+chavesNaMaoIntegrationJSONColumns+`
 		from public.portal_integrations integration
 		where integration.organization_id = $1::uuid
 		  and integration.portal = 'chaves_na_mao'
@@ -55,18 +66,130 @@ func (repo Repository) getChavesNaMaoIntegrationJSON(ctx context.Context, organi
 	return decodeChavesNaMaoIntegration(raw)
 }
 
+const (
+	chavesNaMaoCompanySetting  = "account_company_name"
+	chavesNaMaoDocumentSetting = "account_document"
+)
+
+var chavesNaMaoSettingLimits = map[string]int{
+	chavesNaMaoLeadEmailSetting: 320,
+	chavesNaMaoCompanySetting:   160,
+	chavesNaMaoDocumentSetting:  20,
+}
+
+// normalizeChavesNaMaoSettings accepts the shared feed settings plus the
+// advertiser e-mail used by the provider in the lead Basic credentials.
+func normalizeChavesNaMaoSettings(settings map[string]any, rejectUnknown bool) (map[string]any, error) {
+	if settings == nil {
+		return nil, nil
+	}
+	feedSettings := make(map[string]any, len(settings))
+	leadSettings := map[string]any{}
+	for key, value := range settings {
+		if _, ok := chavesNaMaoSettingLimits[key]; ok {
+			leadSettings[key] = value
+			continue
+		}
+		feedSettings[key] = value
+	}
+	normalized, err := normalizeGrupoOLXSettings(feedSettings, rejectUnknown)
+	if err != nil {
+		return nil, err
+	}
+	if normalized == nil {
+		normalized = map[string]any{}
+	}
+	if raw, ok := leadSettings[chavesNaMaoLeadEmailSetting]; ok {
+		email, err := normalizeChavesNaMaoAccountEmail(raw)
+		if err != nil {
+			if rejectUnknown {
+				return nil, err
+			}
+		} else if email != "" {
+			normalized[chavesNaMaoLeadEmailSetting] = email
+		}
+	}
+	for _, key := range []string{chavesNaMaoCompanySetting, chavesNaMaoDocumentSetting} {
+		raw, ok := leadSettings[key]
+		if !ok {
+			continue
+		}
+		value, err := normalizeChavesNaMaoAccountText(key, raw)
+		if err != nil {
+			if rejectUnknown {
+				return nil, err
+			}
+			continue
+		}
+		if value != "" {
+			normalized[key] = value
+		}
+	}
+	return normalized, nil
+}
+
+// normalizeChavesNaMaoAccountText validates the company name and the CPF or
+// CNPJ that go in the activation e-mail sent to the portal.
+func normalizeChavesNaMaoAccountText(key string, raw any) (string, error) {
+	if raw == nil {
+		return "", nil
+	}
+	text, ok := raw.(string)
+	if !ok {
+		return "", ErrInvalidInput
+	}
+	text = strings.TrimSpace(text)
+	if !utf8.ValidString(text) || utf8.RuneCountInString(text) > chavesNaMaoSettingLimits[key] || strings.IndexFunc(text, unicode.IsControl) >= 0 {
+		return "", ErrInvalidInput
+	}
+	if key == chavesNaMaoDocumentSetting && text != "" {
+		digits := 0
+		for _, char := range text {
+			switch {
+			case char >= '0' && char <= '9':
+				digits++
+			case char == '.' || char == '-' || char == '/' || char == ' ':
+			default:
+				return "", ErrInvalidInput
+			}
+		}
+		if digits != 11 && digits != 14 {
+			return "", ErrInvalidInput
+		}
+	}
+	return text, nil
+}
+
+func normalizeChavesNaMaoAccountEmail(raw any) (string, error) {
+	if raw == nil {
+		return "", nil
+	}
+	text, ok := raw.(string)
+	if !ok {
+		return "", ErrInvalidInput
+	}
+	text = strings.TrimSpace(text)
+	if text == "" {
+		return "", nil
+	}
+	email := normalizeGrupoOLXLeadEmail(text)
+	if email == "" || utf8.RuneCountInString(email) > chavesNaMaoSettingLimits[chavesNaMaoLeadEmailSetting] {
+		return "", ErrInvalidInput
+	}
+	return email, nil
+}
+
 func decodeChavesNaMaoIntegration(raw []byte) (map[string]any, error) {
 	item, err := jsonvalue.DecodeObjectAllowBlank(raw)
 	if err != nil {
 		return nil, err
 	}
 	settings, _ := item["settings"].(map[string]any)
-	normalized, normalizeErr := normalizeGrupoOLXSettings(settings, false)
+	normalized, normalizeErr := normalizeChavesNaMaoSettings(settings, false)
 	if normalizeErr != nil || normalized == nil {
 		normalized = map[string]any{}
 	}
 	item["settings"] = normalized
-	delete(item, "webhook_token")
 	return item, nil
 }
 
@@ -78,45 +201,126 @@ func (repo Repository) SaveChavesNaMao(
 	if err := repo.requireChavesNaMaoHomologation(); err != nil {
 		return nil, err
 	}
-	settings, err := normalizeGrupoOLXSettings(request.Settings, true)
+	var requestSettings map[string]any
+	if request.Settings != nil {
+		// The account e-mail travels in its own field; settings carry feed data.
+		if _, ok := request.Settings[chavesNaMaoLeadEmailSetting]; ok {
+			return nil, ErrInvalidInput
+		}
+		normalized, err := normalizeChavesNaMaoSettings(request.Settings, true)
+		if err != nil {
+			return nil, err
+		}
+		requestSettings = nonNilMap(normalized)
+	}
+	accountEmail := ""
+	if request.LeadAccountEmail.Set && request.LeadAccountEmail.Value != nil {
+		email, err := normalizeChavesNaMaoAccountEmail(*request.LeadAccountEmail.Value)
+		if err != nil {
+			return nil, err
+		}
+		accountEmail = email
+	}
+	tokenHash := ""
+	if request.LeadToken != nil && strings.TrimSpace(*request.LeadToken) != "" {
+		token, err := normalizeChavesNaMaoLeadToken(*request.LeadToken)
+		if err != nil {
+			return nil, err
+		}
+		tokenHash = hashChavesNaMaoLeadToken(token)
+	}
+
+	tx, err := repo.db.Pool().Begin(ctx)
 	if err != nil {
 		return nil, err
 	}
-	settingsJSON, err := json.Marshal(nonNilMap(settings))
+	defer tx.Rollback(ctx)
+	if _, err := tx.Exec(ctx, `
+		insert into public.portal_integrations (organization_id, portal, status, is_active, created_by, updated_at)
+		values ($1::uuid, 'chaves_na_mao', 'draft', false, $2::uuid, now())
+		on conflict (organization_id, portal) do nothing
+	`, tenantContext.OrganizationID, tenantContext.UserID); err != nil {
+		return nil, err
+	}
+	var existingSettingsRaw []byte
+	var pipelineID, stageID, assignedUserID, roundRobinID string
+	if err := tx.QueryRow(ctx, `
+		select settings,
+		       coalesce(default_pipeline_id::text, ''), coalesce(default_stage_id::text, ''),
+		       coalesce(default_assigned_user_id::text, ''), coalesce(default_round_robin_id::text, '')
+		from public.portal_integrations
+		where organization_id = $1::uuid and portal = 'chaves_na_mao'
+		for update
+	`, tenantContext.OrganizationID).Scan(&existingSettingsRaw, &pipelineID, &stageID, &assignedUserID, &roundRobinID); err != nil {
+		return nil, err
+	}
+	existingSettings := map[string]any{}
+	_ = json.Unmarshal(existingSettingsRaw, &existingSettings)
+	existingSettings, _ = normalizeChavesNaMaoSettings(existingSettings, false)
+	finalSettings := nonNilMap(existingSettings)
+	if requestSettings != nil {
+		previousEmail, hasPreviousEmail := finalSettings[chavesNaMaoLeadEmailSetting]
+		finalSettings = requestSettings
+		if hasPreviousEmail {
+			finalSettings[chavesNaMaoLeadEmailSetting] = previousEmail
+		}
+	}
+	if request.LeadAccountEmail.Set {
+		if accountEmail == "" {
+			delete(finalSettings, chavesNaMaoLeadEmailSetting)
+		} else {
+			finalSettings[chavesNaMaoLeadEmailSetting] = accountEmail
+		}
+	}
+	settingsJSON, err := json.Marshal(finalSettings)
 	if err != nil {
 		return nil, err
 	}
+
+	routing := GrupoOLXSettingsRequest{
+		DefaultPipelineID:     request.DefaultPipelineID,
+		DefaultStageID:        request.DefaultStageID,
+		DefaultAssignedUserID: request.DefaultAssignedUserID,
+		DefaultRoundRobinID:   request.DefaultRoundRobinID,
+	}
+	setExistingOptionalString(&routing.DefaultPipelineID, pipelineID)
+	setExistingOptionalString(&routing.DefaultStageID, stageID)
+	setExistingOptionalString(&routing.DefaultAssignedUserID, assignedUserID)
+	setExistingOptionalString(&routing.DefaultRoundRobinID, roundRobinID)
+	if err := repo.validateIntegrationReferences(ctx, tx, tenantContext.OrganizationID, routing); err != nil {
+		return nil, err
+	}
+
 	var raw []byte
-	err = repo.db.Pool().QueryRow(ctx, `
-		insert into public.portal_integrations (
-			organization_id, portal, status, is_active, settings, created_by, updated_at
-		) values ($1::uuid, 'chaves_na_mao', 'draft', false, $2::jsonb, $3::uuid, now())
-		on conflict (organization_id, portal)
-		do update set
-			settings = case when $4::boolean then excluded.settings else portal_integrations.settings end,
-			last_error = null,
-			updated_at = now()
-		returning jsonb_build_object(
-			'id', portal_integrations.id::text,
-			'organization_id', portal_integrations.organization_id::text,
-			'portal', portal_integrations.portal,
-			'status', portal_integrations.status,
-			'is_active', portal_integrations.is_active,
-			'feed_token', portal_integrations.feed_token,
-			'settings', portal_integrations.settings,
-			'last_feed_accessed_at', portal_integrations.last_feed_accessed_at,
-			'last_sync_status', portal_integrations.last_sync_status,
-			'last_error', portal_integrations.last_error,
-			'lead_webhook_available', false,
-			'lead_webhook_blocker', 'Contrato publico de leads indisponivel; requer homologacao oficial.',
-			'created_at', portal_integrations.created_at,
-			'updated_at', portal_integrations.updated_at
-		)
-	`, tenantContext.OrganizationID, string(settingsJSON), tenantContext.UserID, request.Settings != nil).Scan(&raw)
+	err = tx.QueryRow(ctx, `
+		update public.portal_integrations integration
+		set settings = $2::jsonb,
+		    default_pipeline_id = case when $3 then nullif($4, '')::uuid else integration.default_pipeline_id end,
+		    default_stage_id = case when $5 then nullif($6, '')::uuid else integration.default_stage_id end,
+		    default_assigned_user_id = case when $7 then nullif($8, '')::uuid else integration.default_assigned_user_id end,
+		    default_round_robin_id = case when $9 then nullif($10, '')::uuid else integration.default_round_robin_id end,
+		    lead_webhook_secret_ref = coalesce(nullif($11, ''), integration.lead_webhook_secret_ref),
+		    last_error = null,
+		    updated_at = now()
+		where integration.organization_id = $1::uuid and integration.portal = 'chaves_na_mao'
+		returning `+chavesNaMaoIntegrationJSONColumns+`
+	`, tenantContext.OrganizationID, string(settingsJSON),
+		routing.DefaultPipelineID.Set, optionalUUIDText(routing.DefaultPipelineID),
+		routing.DefaultStageID.Set, optionalUUIDText(routing.DefaultStageID),
+		routing.DefaultAssignedUserID.Set, optionalUUIDText(routing.DefaultAssignedUserID),
+		routing.DefaultRoundRobinID.Set, optionalUUIDText(routing.DefaultRoundRobinID),
+		tokenHash).Scan(&raw)
 	if err != nil {
 		return nil, err
 	}
-	return decodeChavesNaMaoIntegration(raw)
+	item, err := decodeChavesNaMaoIntegration(raw)
+	if err != nil {
+		return nil, err
+	}
+	if err := tx.Commit(ctx); err != nil {
+		return nil, err
+	}
+	return item, nil
 }
 
 func (repo Repository) ActivateChavesNaMao(ctx context.Context, tenantContext tenant.Context) (map[string]any, error) {

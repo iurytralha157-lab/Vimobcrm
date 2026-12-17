@@ -134,3 +134,26 @@ func (handler Handler) ChavesNaMaoFeed(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusOK)
 	_, _ = w.Write(body)
 }
+
+// ChavesNaMaoLeadWebhook receives a lead pushed by Chaves na Mao. The path
+// token selects the account; Basic email:token authenticates the provider.
+func (handler Handler) ChavesNaMaoLeadWebhook(w http.ResponseWriter, r *http.Request) {
+	token := cleanPathToken(r.PathValue("token"))
+	if err := handler.repo.allowGrupoOLXPublicIngress(
+		r.Context(), "chaves_na_mao_lead_webhook_ip_token", handler.publicClientIPResolver.Resolve(r), token, 120,
+	); err != nil {
+		_ = r.Body.Close()
+		writePortalError(w, r, err)
+		return
+	}
+	body, ok := readLimitedBody(w, r, maxGrupoOLXLeadWebhookBody)
+	if !ok {
+		return
+	}
+	result, err := handler.repo.ProcessChavesNaMaoLead(r.Context(), token, r.Header.Get("Authorization"), body)
+	if err != nil {
+		writePortalError(w, r, err)
+		return
+	}
+	httpserver.WriteJSON(w, http.StatusOK, map[string]any{"ok": true, "data": result})
+}

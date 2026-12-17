@@ -37,13 +37,13 @@ import {
 import { WebhooksIntegrationSettings } from "@/components/features/integrations/webhooks";
 import { APIAccessIntegrationSettings } from "@/components/features/integrations/api-access";
 import { AIAssistantTab } from "@/components/features/settings/AIAssistantTab";
-import { GrupoOLXIntegrationSettings } from "@/components/features/integrations/grupo-olx";
+import { CanalProIntegrationDialog } from "@/components/features/integrations/grupo-olx";
 import { GoogleCalendarIntegrationSettings } from "@/components/features/integrations/google-calendar";
 import { isGoogleCalendarServiceUnavailable } from "@/lib/api/google-calendar";
 import { GoogleAnalyticsIntegrationSettings } from "@/components/features/integrations/google-analytics";
 import { GoogleSearchConsoleIntegrationSettings } from "@/components/features/integrations/google-search-console";
 import { GoogleTagManagerIntegrationSettings } from "@/components/features/integrations/google-tag-manager";
-import { ChavesNaMaoIntegrationSettings } from "@/components/features/integrations/chaves-na-mao";
+import { ChavesNaMaoIntegrationDialog } from "@/components/features/integrations/chaves-na-mao";
 import {
   useMetaIntegrations,
   type MetaAdAccount,
@@ -115,6 +115,9 @@ const GOOGLE_SITE_CONFIGURATION_IDS = new Set<IntegrationKey>([
   "google-tag-manager",
   "google-search-console",
 ]);
+
+/** Integrations that render their own pop-up instead of the shared dialog. */
+const PORTAL_DIALOG_IDS = new Set<IntegrationKey>(["grupo-olx", "chaves-na-mao"]);
 
 interface MetaOAuthPayload {
   pages?: MetaPage[];
@@ -974,8 +977,18 @@ export function IntegrationsTab({
         </div>
       )}
 
+      {/* The portals open their own pop-up (Modelo 2): guide, account data, lead destination and the generated e-mail. */}
+      <CanalProIntegrationDialog
+        open={effectiveActiveIntegration === "grupo-olx"}
+        onClose={closeIntegration}
+      />
+      <ChavesNaMaoIntegrationDialog
+        open={effectiveActiveIntegration === "chaves-na-mao"}
+        onClose={closeIntegration}
+      />
+
       <Dialog
-        open={!!effectiveActiveIntegration}
+        open={!!effectiveActiveIntegration && !PORTAL_DIALOG_IDS.has(effectiveActiveIntegration)}
         onOpenChange={(open) => !open && closeIntegration()}
       >
         <DialogContent
@@ -1009,12 +1022,6 @@ export function IntegrationsTab({
           )}
           {effectiveActiveIntegration === "google-search-console" && (
             <GoogleSearchConsoleIntegrationSettings />
-          )}
-          {effectiveActiveIntegration === "grupo-olx" && (
-            <GrupoOLXIntegrationSettings />
-          )}
-          {effectiveActiveIntegration === "chaves-na-mao" && (
-            <ChavesNaMaoIntegrationSettings />
           )}
           {effectiveActiveIntegration === "webhooks" && (
             <WebhooksIntegrationSettings />

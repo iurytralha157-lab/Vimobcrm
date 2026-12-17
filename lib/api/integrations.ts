@@ -13,6 +13,7 @@ export type { IntegrationJSON } from './integrations/shared';
 export {
   CHAVES_NA_MAO_HOMOLOGATION_REQUIRED_CODE,
   getChavesNaMaoFeedURL,
+  getChavesNaMaoLeadWebhookURL,
   isChavesNaMaoHomologationRequired,
 } from './integrations/chaves-na-mao';
 export type {

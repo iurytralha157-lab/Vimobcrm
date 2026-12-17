@@ -7,7 +7,7 @@
     "overlayDefinition": "cada raiz Dialog/AlertDialog/Sheet/DropdownMenu/Popover importada da primitiva UI, fora de components/ui",
     "routeDefinition": "cada app/**/page.tsx; grupos (x) e slots @x nao compoem a URL"
   },
-  "sourceDigestSha256": "481cc11eb0e093d6e03b1ed1f85269d1dd62355688b036348b679eb77b1b0cd9",
+  "sourceDigestSha256": "dece0154e821f79288ee3807e86217b7de771944cf8ecfa42c7c78abe04bfdf6",
   "stableIdIndex": {
     "schemaVersion": 1,
     "algorithm": "sha256/80-bit",
@@ -1701,10 +1701,10 @@
           "kind": "alertDialog"
         },
         {
-          "id": "overlay:eb4e99297aba8deb1cda",
+          "id": "overlay:9f0d696e4da261b7145f",
           "column": 7,
           "file": "components/features/integrations/chaves-na-mao/ChavesNaMaoIntegrationSettings.tsx",
-          "line": 653,
+          "line": 648,
           "owner": "ChavesNaMaoIntegrationSettings",
           "routes": [
             "/settings"
@@ -1712,10 +1712,10 @@
           "kind": "alertDialog"
         },
         {
-          "id": "overlay:af2c1783516ff6ea468f",
+          "id": "overlay:ede3d6c9c14d4c1e390e",
           "column": 7,
           "file": "components/features/integrations/GrupoOLXIntegrationSettings.tsx",
-          "line": 587,
+          "line": 472,
           "owner": "GrupoOLXIntegrationSettings",
           "routes": [
             "/settings"
@@ -1723,10 +1723,10 @@
           "kind": "alertDialog"
         },
         {
-          "id": "overlay:714caec47bc1ac46e095",
+          "id": "overlay:990f20c833a8b23fec16",
           "column": 7,
           "file": "components/features/integrations/GrupoOLXIntegrationSettings.tsx",
-          "line": 607,
+          "line": 492,
           "owner": "GrupoOLXIntegrationSettings",
           "routes": [
             "/settings"
@@ -1851,6 +1851,28 @@
           "owner": "MetaIntegrationSettings",
           "routes": [
             "/settings/integrations/meta"
+          ],
+          "kind": "dialog"
+        },
+        {
+          "id": "overlay:396ab659772919f0f554",
+          "column": 5,
+          "file": "components/features/integrations/portal-dialog/portal-dialog-ui.tsx",
+          "line": 167,
+          "owner": "PortalDialogShell",
+          "routes": [
+            "/settings"
+          ],
+          "kind": "dialog"
+        },
+        {
+          "id": "overlay:703e1a4a30fd348db237",
+          "column": 5,
+          "file": "components/features/integrations/portal-dialog/portal-dialog-ui.tsx",
+          "line": 229,
+          "owner": "PortalSubDialog",
+          "routes": [
+            "/settings"
           ],
           "kind": "dialog"
         },
@@ -4072,10 +4094,10 @@
           "kind": "alertDialog"
         },
         {
-          "id": "overlay:859527a43e234f493909",
+          "id": "overlay:f01493d5ac966058c2a1",
           "column": 7,
           "file": "components/features/settings/IntegrationsTab.tsx",
-          "line": 977,
+          "line": 990,
           "owner": "IntegrationsTab",
           "routes": [
             "/settings"
@@ -4371,18 +4393,6 @@
             "/dashboard/site"
           ],
           "kind": "dialog"
-        },
-        {
-          "id": "overlay:e5cdb712d9f1e8610440",
-          "column": 5,
-          "file": "components/features/site/editor/site-editor-ui.tsx",
-          "line": 302,
-          "owner": "useConfirm",
-          "routes": [
-            "/dashboard/site",
-            "/settings/site"
-          ],
-          "kind": "alertDialog"
         },
         {
           "id": "overlay:e757584b9d51b0aadb0c",
@@ -6229,6 +6239,19 @@
             "/suporte/[slug]"
           ],
           "kind": "popover"
+        },
+        {
+          "id": "overlay:9d7c639ff8572bb6f311",
+          "column": 5,
+          "file": "components/shared/settings-ui/settings-ui.tsx",
+          "line": 302,
+          "owner": "useConfirm",
+          "routes": [
+            "/dashboard/site",
+            "/settings",
+            "/settings/site"
+          ],
+          "kind": "alertDialog"
         },
         {
           "id": "overlay:86ebb8e59bf1ebf6112e",
@@ -16414,10 +16437,46 @@
           "tag": "Link"
         },
         {
-          "id": "cta:dff1473dd5a27ad20a22",
+          "id": "cta:4055c6195cc83479269f",
+          "column": 7,
+          "file": "components/features/integrations/chaves-na-mao/ChavesNaMaoIntegrationDialog.tsx",
+          "line": 203,
+          "owner": "ChavesNaMaoIntegrationDialog",
+          "routes": [
+            "/settings"
+          ],
+          "kind": "actionButton",
+          "tag": "button"
+        },
+        {
+          "id": "cta:8c3dafa53b92a1148286",
+          "column": 56,
+          "file": "components/features/integrations/chaves-na-mao/ChavesNaMaoIntegrationDialog.tsx",
+          "line": 235,
+          "owner": "ChavesNaMaoIntegrationDialog",
+          "routes": [
+            "/settings"
+          ],
+          "kind": "actionButton",
+          "tag": "button"
+        },
+        {
+          "id": "cta:f399dc79fa31d6fa97a6",
+          "column": 26,
+          "file": "components/features/integrations/chaves-na-mao/ChavesNaMaoIntegrationDialog.tsx",
+          "line": 308,
+          "owner": "ChavesNaMaoIntegrationDialog",
+          "routes": [
+            "/settings"
+          ],
+          "kind": "actionButton",
+          "tag": "button"
+        },
+        {
+          "id": "cta:0cebb905648076757de6",
           "column": 13,
           "file": "components/features/integrations/chaves-na-mao/ChavesNaMaoIntegrationSettings.tsx",
-          "line": 320,
+          "line": 325,
           "owner": "ChavesNaMaoIntegrationSettings",
           "routes": [
             "/settings"
@@ -16426,10 +16485,10 @@
           "tag": "Button"
         },
         {
-          "id": "cta:27aadceaca79553f10fb",
+          "id": "cta:bfd184f0bdee6c5b69de",
           "column": 13,
           "file": "components/features/integrations/chaves-na-mao/ChavesNaMaoIntegrationSettings.tsx",
-          "line": 330,
+          "line": 335,
           "owner": "ChavesNaMaoIntegrationSettings",
           "routes": [
             "/settings"
@@ -16438,10 +16497,10 @@
           "tag": "Button"
         },
         {
-          "id": "cta:8912303d166937c2d0bd",
+          "id": "cta:622ae813c3413521844e",
           "column": 13,
           "file": "components/features/integrations/chaves-na-mao/ChavesNaMaoIntegrationSettings.tsx",
-          "line": 340,
+          "line": 345,
           "owner": "ChavesNaMaoIntegrationSettings",
           "routes": [
             "/settings"
@@ -16450,10 +16509,10 @@
           "tag": "Button"
         },
         {
-          "id": "cta:84325b95f3d968bbd115",
+          "id": "cta:96cf45861943a8f5963f",
           "column": 11,
           "file": "components/features/integrations/chaves-na-mao/ChavesNaMaoIntegrationSettings.tsx",
-          "line": 410,
+          "line": 405,
           "owner": "ChavesNaMaoIntegrationSettings",
           "routes": [
             "/settings"
@@ -16462,10 +16521,10 @@
           "tag": "Button"
         },
         {
-          "id": "cta:237f0bbc102f886db15a",
+          "id": "cta:797b966dcf474c9d58d1",
           "column": 13,
           "file": "components/features/integrations/chaves-na-mao/ChavesNaMaoIntegrationSettings.tsx",
-          "line": 472,
+          "line": 467,
           "owner": "ChavesNaMaoIntegrationSettings",
           "routes": [
             "/settings"
@@ -16474,10 +16533,10 @@
           "tag": "Button"
         },
         {
-          "id": "cta:017e8b33eb2befe1392a",
+          "id": "cta:f07007dce85a2df6ee57",
           "column": 11,
           "file": "components/features/integrations/chaves-na-mao/ChavesNaMaoIntegrationSettings.tsx",
-          "line": 509,
+          "line": 504,
           "owner": "ChavesNaMaoIntegrationSettings",
           "routes": [
             "/settings"
@@ -16486,10 +16545,10 @@
           "tag": "Button"
         },
         {
-          "id": "cta:2fbe1bbc91cf95fa185f",
+          "id": "cta:2adc92742eb856ab13e2",
           "column": 25,
           "file": "components/features/integrations/chaves-na-mao/ChavesNaMaoIntegrationSettings.tsx",
-          "line": 576,
+          "line": 571,
           "owner": "ChavesNaMaoIntegrationSettings",
           "routes": [
             "/settings"
@@ -16499,10 +16558,10 @@
           "tag": "Link"
         },
         {
-          "id": "cta:23079631d0ccc542bd9a",
+          "id": "cta:77e00c3748ddbae7c918",
           "column": 7,
           "file": "components/features/integrations/chaves-na-mao/ChavesNaMaoIntegrationSettings.tsx",
-          "line": 721,
+          "line": 716,
           "owner": "FeedURLField",
           "routes": [
             "/settings"
@@ -16535,10 +16594,34 @@
           "tag": "Button"
         },
         {
-          "id": "cta:ffcd7c9b6d4f568f83e3",
+          "id": "cta:c2fe89c439cd054a54ff",
+          "column": 21,
+          "file": "components/features/integrations/grupo-olx/CanalProIntegrationDialog.tsx",
+          "line": 189,
+          "owner": "CanalProIntegrationDialog",
+          "routes": [
+            "/settings"
+          ],
+          "kind": "actionButton",
+          "tag": "button"
+        },
+        {
+          "id": "cta:dbaa7af9f5fc883a02c7",
+          "column": 26,
+          "file": "components/features/integrations/grupo-olx/CanalProIntegrationDialog.tsx",
+          "line": 255,
+          "owner": "CanalProIntegrationDialog",
+          "routes": [
+            "/settings"
+          ],
+          "kind": "actionButton",
+          "tag": "button"
+        },
+        {
+          "id": "cta:f6ac43081fcf8d47686b",
           "column": 13,
           "file": "components/features/integrations/GrupoOLXIntegrationSettings.tsx",
-          "line": 539,
+          "line": 424,
           "owner": "GrupoOLXIntegrationSettings",
           "routes": [
             "/settings"
@@ -16547,10 +16630,10 @@
           "tag": "Button"
         },
         {
-          "id": "cta:6a806e33b6da43047509",
+          "id": "cta:bacc0461db20cf41bb8f",
           "column": 13,
           "file": "components/features/integrations/GrupoOLXIntegrationSettings.tsx",
-          "line": 549,
+          "line": 434,
           "owner": "GrupoOLXIntegrationSettings",
           "routes": [
             "/settings"
@@ -16559,10 +16642,10 @@
           "tag": "Button"
         },
         {
-          "id": "cta:82346ef1218f88741fa6",
+          "id": "cta:fd3b16fd70110b0c976c",
           "column": 11,
           "file": "components/features/integrations/GrupoOLXIntegrationSettings.tsx",
-          "line": 559,
+          "line": 444,
           "owner": "GrupoOLXIntegrationSettings",
           "routes": [
             "/settings"
@@ -16571,10 +16654,10 @@
           "tag": "Button"
         },
         {
-          "id": "cta:16f3e3cf5bf8923bf286",
+          "id": "cta:39a7cbfb2b6f886d5cca",
           "column": 11,
           "file": "components/features/integrations/GrupoOLXIntegrationSettings.tsx",
-          "line": 568,
+          "line": 453,
           "owner": "GrupoOLXIntegrationSettings",
           "routes": [
             "/settings"
@@ -16583,10 +16666,10 @@
           "tag": "Button"
         },
         {
-          "id": "cta:8d351eda35f068f4bd22",
+          "id": "cta:d767835f6fdc79d4536c",
           "column": 25,
           "file": "components/features/integrations/GrupoOLXIntegrationSettings.tsx",
-          "line": 702,
+          "line": 554,
           "owner": "GrupoOLXIntegrationSettings",
           "routes": [
             "/settings"
@@ -16595,10 +16678,10 @@
           "tag": "Button"
         },
         {
-          "id": "cta:3955e7833bdc11b0317b",
+          "id": "cta:75a14d25773e7b7669e7",
           "column": 27,
           "file": "components/features/integrations/GrupoOLXIntegrationSettings.tsx",
-          "line": 759,
+          "line": 611,
           "owner": "GrupoOLXIntegrationSettings",
           "routes": [
             "/settings"
@@ -16607,22 +16690,10 @@
           "tag": "Button"
         },
         {
-          "id": "cta:cede38c7c9fac5a8110f",
-          "column": 11,
-          "file": "components/features/integrations/GrupoOLXIntegrationSettings.tsx",
-          "line": 791,
-          "owner": "GrupoOLXIntegrationSettings",
-          "routes": [
-            "/settings"
-          ],
-          "kind": "actionButton",
-          "tag": "Button"
-        },
-        {
-          "id": "cta:3b4cf05bf10c61872e01",
+          "id": "cta:6fd144c695555cffa540",
           "column": 13,
           "file": "components/features/integrations/GrupoOLXIntegrationSettings.tsx",
-          "line": 844,
+          "line": 644,
           "owner": "GrupoOLXIntegrationSettings",
           "routes": [
             "/settings"
@@ -16631,10 +16702,10 @@
           "tag": "Button"
         },
         {
-          "id": "cta:3db92fd346036da0eb60",
+          "id": "cta:684fba09f2c89eeb650f",
           "column": 29,
           "file": "components/features/integrations/GrupoOLXIntegrationSettings.tsx",
-          "line": 898,
+          "line": 698,
           "owner": "GrupoOLXIntegrationSettings",
           "routes": [
             "/settings"
@@ -16642,18 +16713,6 @@
           "href": "`/properties/${property.id}`",
           "kind": "internalDynamic",
           "tag": "Link"
-        },
-        {
-          "id": "cta:a339058e59ab010c85d4",
-          "column": 9,
-          "file": "components/features/integrations/GrupoOLXIntegrationSettings.tsx",
-          "line": 1031,
-          "owner": "EndpointField",
-          "routes": [
-            "/settings"
-          ],
-          "kind": "actionButton",
-          "tag": "Button"
         },
         {
           "id": "cta:cc810a83b81ab0e3ec6f",
@@ -17158,6 +17217,78 @@
           ],
           "kind": "actionButton",
           "tag": "Button"
+        },
+        {
+          "id": "cta:689365d30ed4c44a9045",
+          "column": 15,
+          "file": "components/features/integrations/portal-dialog/portal-dialog-ui.tsx",
+          "line": 90,
+          "owner": "LabeledRow",
+          "routes": [
+            "/settings"
+          ],
+          "kind": "actionButton",
+          "tag": "button"
+        },
+        {
+          "id": "cta:10750a87cbded0e6595c",
+          "column": 11,
+          "file": "components/features/integrations/portal-dialog/portal-dialog-ui.tsx",
+          "line": 182,
+          "owner": "PortalDialogShell",
+          "routes": [
+            "/settings"
+          ],
+          "kind": "actionButton",
+          "tag": "button"
+        },
+        {
+          "id": "cta:3959cda81c03ad8d8398",
+          "column": 15,
+          "file": "components/features/integrations/portal-dialog/portal-dialog-ui.tsx",
+          "line": 190,
+          "owner": "PortalDialogShell",
+          "routes": [
+            "/settings"
+          ],
+          "kind": "actionButton",
+          "tag": "button"
+        },
+        {
+          "id": "cta:e455fd14329c616c397f",
+          "column": 13,
+          "file": "components/features/integrations/portal-dialog/portal-dialog-ui.tsx",
+          "line": 213,
+          "owner": "PortalDialogShell",
+          "routes": [
+            "/settings"
+          ],
+          "kind": "actionButton",
+          "tag": "button"
+        },
+        {
+          "id": "cta:1f17e29bef91e566d25a",
+          "column": 13,
+          "file": "components/features/integrations/portal-dialog/portal-dialog-ui.tsx",
+          "line": 214,
+          "owner": "PortalDialogShell",
+          "routes": [
+            "/settings"
+          ],
+          "kind": "actionButton",
+          "tag": "button"
+        },
+        {
+          "id": "cta:25c9e1217da9fd2022d7",
+          "column": 11,
+          "file": "components/features/integrations/portal-dialog/portal-dialog-ui.tsx",
+          "line": 237,
+          "owner": "PortalSubDialog",
+          "routes": [
+            "/settings"
+          ],
+          "kind": "actionButton",
+          "tag": "button"
         },
         {
           "id": "cta:60184dca50707668790e",
@@ -33874,10 +34005,10 @@
           "tag": "Button"
         },
         {
-          "id": "cta:d2768a6b95564544cc8c",
+          "id": "cta:750dd5931d74cec26518",
           "column": 21,
           "file": "components/features/settings/IntegrationsTab.tsx",
-          "line": 1095,
+          "line": 1102,
           "owner": "IntegrationCard",
           "routes": [
             "/settings"
@@ -33886,10 +34017,10 @@
           "tag": "button"
         },
         {
-          "id": "cta:ae2e984e10f863ea06e0",
+          "id": "cta:510796af8fb3ea207b51",
           "column": 13,
           "file": "components/features/settings/IntegrationsTab.tsx",
-          "line": 1133,
+          "line": 1140,
           "owner": "IntegrationCard",
           "routes": [
             "/settings"
@@ -33898,10 +34029,10 @@
           "tag": "Button"
         },
         {
-          "id": "cta:00b0d07c2258a671ed86",
+          "id": "cta:2fa6bb6666599e44eef4",
           "column": 11,
           "file": "components/features/settings/IntegrationsTab.tsx",
-          "line": 1143,
+          "line": 1150,
           "owner": "IntegrationCard",
           "routes": [
             "/settings"
@@ -35852,58 +35983,6 @@
           "line": 146,
           "owner": "DomainConnectionGuide",
           "routes": [
-            "/settings/site"
-          ],
-          "kind": "actionButton",
-          "tag": "button"
-        },
-        {
-          "id": "cta:8f4f017c1a7af4708bcb",
-          "column": 5,
-          "file": "components/features/site/editor/site-editor-ui.tsx",
-          "line": 131,
-          "owner": "Toggle",
-          "routes": [
-            "/dashboard/site",
-            "/settings/site"
-          ],
-          "kind": "actionButton",
-          "tag": "button"
-        },
-        {
-          "id": "cta:7a80b9d8565a583bec0d",
-          "column": 9,
-          "file": "components/features/site/editor/site-editor-ui.tsx",
-          "line": 159,
-          "owner": "Seg",
-          "routes": [
-            "/dashboard/site",
-            "/settings/site"
-          ],
-          "kind": "actionButton",
-          "tag": "button"
-        },
-        {
-          "id": "cta:81a38a5b59486bcc4a18",
-          "column": 7,
-          "file": "components/features/site/editor/site-editor-ui.tsx",
-          "line": 357,
-          "owner": "UploadDrop",
-          "routes": [
-            "/dashboard/site",
-            "/settings/site"
-          ],
-          "kind": "actionButton",
-          "tag": "button"
-        },
-        {
-          "id": "cta:8f3f718438c9e71ca08b",
-          "column": 9,
-          "file": "components/features/site/editor/site-editor-ui.tsx",
-          "line": 374,
-          "owner": "UploadDrop",
-          "routes": [
-            "/dashboard/site",
             "/settings/site"
           ],
           "kind": "actionButton",
@@ -46998,6 +47077,62 @@
           "tag": "button"
         },
         {
+          "id": "cta:54cdc862ed8a838676de",
+          "column": 5,
+          "file": "components/shared/settings-ui/settings-ui.tsx",
+          "line": 131,
+          "owner": "Toggle",
+          "routes": [
+            "/dashboard/site",
+            "/settings",
+            "/settings/site"
+          ],
+          "kind": "actionButton",
+          "tag": "button"
+        },
+        {
+          "id": "cta:be66810a6cea6987704b",
+          "column": 9,
+          "file": "components/shared/settings-ui/settings-ui.tsx",
+          "line": 159,
+          "owner": "Seg",
+          "routes": [
+            "/dashboard/site",
+            "/settings",
+            "/settings/site"
+          ],
+          "kind": "actionButton",
+          "tag": "button"
+        },
+        {
+          "id": "cta:441fb46b0e40c0345dff",
+          "column": 7,
+          "file": "components/shared/settings-ui/settings-ui.tsx",
+          "line": 357,
+          "owner": "UploadDrop",
+          "routes": [
+            "/dashboard/site",
+            "/settings",
+            "/settings/site"
+          ],
+          "kind": "actionButton",
+          "tag": "button"
+        },
+        {
+          "id": "cta:e37794a0626a7050db9b",
+          "column": 9,
+          "file": "components/shared/settings-ui/settings-ui.tsx",
+          "line": 374,
+          "owner": "UploadDrop",
+          "routes": [
+            "/dashboard/site",
+            "/settings",
+            "/settings/site"
+          ],
+          "kind": "actionButton",
+          "tag": "button"
+        },
+        {
           "id": "cta:ecb97a27053336fb6353",
           "column": 21,
           "file": "components/shared/SharedFilters.tsx",
@@ -48938,10 +49073,10 @@
           "tag": "TabsTrigger"
         },
         {
-          "id": "control:1274923932c5b82e4493",
+          "id": "control:0a8dc5e728738978870f",
           "column": 13,
           "file": "components/features/integrations/chaves-na-mao/ChavesNaMaoIntegrationSettings.tsx",
-          "line": 669,
+          "line": 664,
           "owner": "ChavesNaMaoIntegrationSettings",
           "routes": [
             "/settings"
@@ -48950,10 +49085,10 @@
           "tag": "AlertDialogCancel"
         },
         {
-          "id": "control:10ebaeccd78c336fded4",
+          "id": "control:308e903beb66efd6b847",
           "column": 13,
           "file": "components/features/integrations/chaves-na-mao/ChavesNaMaoIntegrationSettings.tsx",
-          "line": 670,
+          "line": 665,
           "owner": "ChavesNaMaoIntegrationSettings",
           "routes": [
             "/settings"
@@ -48962,10 +49097,10 @@
           "tag": "AlertDialogAction"
         },
         {
-          "id": "control:aec804f752ef2f2a5767",
+          "id": "control:cc2ea9349275c8968073",
           "column": 13,
           "file": "components/features/integrations/GrupoOLXIntegrationSettings.tsx",
-          "line": 601,
+          "line": 486,
           "owner": "GrupoOLXIntegrationSettings",
           "routes": [
             "/settings"
@@ -48974,10 +49109,10 @@
           "tag": "AlertDialogCancel"
         },
         {
-          "id": "control:a259630d87e559fcbb9d",
+          "id": "control:eaac88c5022e22f50f9e",
           "column": 13,
           "file": "components/features/integrations/GrupoOLXIntegrationSettings.tsx",
-          "line": 602,
+          "line": 487,
           "owner": "GrupoOLXIntegrationSettings",
           "routes": [
             "/settings"
@@ -48986,10 +49121,10 @@
           "tag": "AlertDialogAction"
         },
         {
-          "id": "control:0e647fc58fd600887003",
+          "id": "control:d7e6977ce19c4824de2d",
           "column": 13,
           "file": "components/features/integrations/GrupoOLXIntegrationSettings.tsx",
-          "line": 616,
+          "line": 501,
           "owner": "GrupoOLXIntegrationSettings",
           "routes": [
             "/settings"
@@ -48998,10 +49133,10 @@
           "tag": "AlertDialogCancel"
         },
         {
-          "id": "control:1504d7aee01f36967ad1",
+          "id": "control:d8814d29df263b1692d6",
           "column": 13,
           "file": "components/features/integrations/GrupoOLXIntegrationSettings.tsx",
-          "line": 617,
+          "line": 502,
           "owner": "GrupoOLXIntegrationSettings",
           "routes": [
             "/settings"
@@ -51315,32 +51450,6 @@
           "tag": "AlertDialogAction"
         },
         {
-          "id": "control:fab1cb5d69e516715d3e",
-          "column": 11,
-          "file": "components/features/site/editor/site-editor-ui.tsx",
-          "line": 309,
-          "owner": "useConfirm",
-          "routes": [
-            "/dashboard/site",
-            "/settings/site"
-          ],
-          "kind": "AlertDialogCancel",
-          "tag": "AlertDialogCancel"
-        },
-        {
-          "id": "control:f7158e04498011fa281a",
-          "column": 11,
-          "file": "components/features/site/editor/site-editor-ui.tsx",
-          "line": 310,
-          "owner": "useConfirm",
-          "routes": [
-            "/dashboard/site",
-            "/settings/site"
-          ],
-          "kind": "AlertDialogAction",
-          "tag": "AlertDialogAction"
-        },
-        {
           "id": "control:eaca7d1f3f6452758d58",
           "column": 13,
           "file": "components/features/site/editor/SiteEditorScreen.tsx",
@@ -53221,10 +53330,38 @@
           ],
           "kind": "DropdownMenuItem",
           "tag": "DropdownMenuItem"
+        },
+        {
+          "id": "control:d8e8e8727c9762f1ff57",
+          "column": 11,
+          "file": "components/shared/settings-ui/settings-ui.tsx",
+          "line": 309,
+          "owner": "useConfirm",
+          "routes": [
+            "/dashboard/site",
+            "/settings",
+            "/settings/site"
+          ],
+          "kind": "AlertDialogCancel",
+          "tag": "AlertDialogCancel"
+        },
+        {
+          "id": "control:7d13be13d04ba50d2ed5",
+          "column": 11,
+          "file": "components/shared/settings-ui/settings-ui.tsx",
+          "line": 310,
+          "owner": "useConfirm",
+          "routes": [
+            "/dashboard/site",
+            "/settings",
+            "/settings/site"
+          ],
+          "kind": "AlertDialogAction",
+          "tag": "AlertDialogAction"
         }
       ]
     },
-    "digestSha256": "71c915b9517ebeac0e4e033eabcf948736ff9089cbb2086a6f7dd4e865d9c7a8"
+    "digestSha256": "a1279eacc89d9e3d2e60712777c8454b50dc0d88bfbbb8f23c1f6b78b243b455"
   },
   "routes": [
     {
@@ -58126,6 +58263,15 @@
       "access": [
         "protected"
       ],
+      "file": "components/features/integrations/chaves-na-mao/ChavesNaMaoIntegrationDialog.tsx",
+      "routes": [
+        "/settings"
+      ]
+    },
+    {
+      "access": [
+        "protected"
+      ],
       "file": "components/features/integrations/chaves-na-mao/ChavesNaMaoIntegrationSettings.tsx",
       "routes": [
         "/settings"
@@ -58171,7 +58317,7 @@
       "access": [
         "protected"
       ],
-      "file": "components/features/integrations/grupo-olx/CanalProSetupGuide.tsx",
+      "file": "components/features/integrations/grupo-olx/CanalProIntegrationDialog.tsx",
       "routes": [
         "/settings"
       ]
@@ -58237,6 +58383,24 @@
       "file": "components/features/integrations/MetaSettingsScreen.tsx",
       "routes": [
         "/settings/integrations/meta"
+      ]
+    },
+    {
+      "access": [
+        "protected"
+      ],
+      "file": "components/features/integrations/portal-dialog/portal-dialog-ui.tsx",
+      "routes": [
+        "/settings"
+      ]
+    },
+    {
+      "access": [
+        "protected"
+      ],
+      "file": "components/features/integrations/portal-dialog/PortalLeadDestination.tsx",
+      "routes": [
+        "/settings"
       ]
     },
     {
@@ -69323,6 +69487,17 @@
     },
     {
       "access": [
+        "protected"
+      ],
+      "file": "components/shared/settings-ui/settings-ui.tsx",
+      "routes": [
+        "/dashboard/site",
+        "/settings",
+        "/settings/site"
+      ]
+    },
+    {
+      "access": [
         "protected",
         "public"
       ],
@@ -69518,13 +69693,13 @@
       "not-found.tsx": 1
     },
     "surfaces": {
-      "asChildButtonsExcluded": 34,
+      "asChildButtonsExcluded": 33,
       "asChildButtonsWithUnrecognizedChild": 0,
       "asChildPrimitiveControlsExcluded": 101,
       "asChildPrimitiveControlsWithUnrecognizedChild": 3,
-      "ctasAll": 1896,
+      "ctasAll": 1905,
       "ctasByKind": {
-        "actionButton": 1655,
+        "actionButton": 1664,
         "external": 7,
         "internal": 48,
         "internalDynamic": 120,
@@ -69533,17 +69708,17 @@
       "forms": 57,
       "formsRouteReachable": 57,
       "formsWithoutLocalSubmitContract": 0,
-      "internalCtas": 1823,
-      "internalCtasRouteReachable": 1760,
-      "overlays": 260,
+      "internalCtas": 1832,
+      "internalCtasRouteReachable": 1769,
+      "overlays": 262,
       "overlaysByKind": {
         "alertDialog": 77,
-        "dialog": 93,
+        "dialog": 95,
         "dropdownMenu": 33,
         "popover": 41,
         "sheet": 16
       },
-      "overlaysRouteReachable": 249,
+      "overlaysRouteReachable": 251,
       "supplementalControls": 306,
       "supplementalControlsByKind": {
         "AlertDialogAction": 70,
@@ -69562,8 +69737,8 @@
     "protectedAccessChecksThreePersonas": 204,
     "renderableRouteViewportChecksDesktopAndMobile": 178,
     "routeReachableFormImplementations": 57,
-    "routeReachableInternalCtaImplementations": 1760,
-    "routeReachableOverlayImplementations": 249,
+    "routeReachableInternalCtaImplementations": 1769,
+    "routeReachableOverlayImplementations": 251,
     "routeReachableSupplementalOverlayAndTabControls": 298
   },
   "diagnostics": {

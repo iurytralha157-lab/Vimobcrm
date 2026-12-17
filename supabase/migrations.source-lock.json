@@ -1262,6 +1262,10 @@
     {
       "file": "20261215190000_unassigned_lead_pool.sql",
       "sha256": "cef73ef34a48427ca94ec577adc405b23d07871e1bbc0720996ea55834b6532f"
+    },
+    {
+      "file": "20261217160000_chaves_na_mao_lead_webhook.sql",
+      "sha256": "fd4c5d1547468a47af0612048c9bf67fcbe0673b0ee81c95a4211b7128a6747b"
     }
   ]
 }
