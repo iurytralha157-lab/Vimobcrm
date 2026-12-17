@@ -320,21 +320,35 @@ func (repo Repository) Delete(ctx context.Context, tenantContext tenant.Context,
 		return err
 	}
 
-	var teamInUse bool
+	// A team inside a switched-off or deleted queue is released from it, so
+	// deleting the team just works. Only a queue that is still switched on keeps
+	// the block, because removing its team could leave it without brokers.
+	var activeQueues string
 	if err := tx.QueryRow(ctx, `
-		select exists (
-			select 1
-			from public.round_robin_members member
-			join public.round_robins queue
-			  on queue.id = member.round_robin_id
-			 and queue.organization_id = $1::uuid
-			where member.team_id = $2::uuid
-		)
-	`, tenantContext.OrganizationID, teamID).Scan(&teamInUse); err != nil {
+		select coalesce(string_agg(distinct queue.name, ', '), '')
+		from public.round_robin_members member
+		join public.round_robins queue
+		  on queue.id = member.round_robin_id
+		 and queue.organization_id = $1::uuid
+		where member.team_id = $2::uuid
+		  and queue.deleted_at is null
+		  and coalesce(queue.is_active, true) = true
+	`, tenantContext.OrganizationID, teamID).Scan(&activeQueues); err != nil {
 		return err
 	}
-	if teamInUse {
-		return ErrTeamInUse
+	if activeQueues != "" {
+		return &TeamInActiveQueueError{Queues: activeQueues}
+	}
+	if _, err := tx.Exec(ctx, `
+		delete from public.round_robin_members member
+		using public.round_robins queue
+		where queue.id = member.round_robin_id
+		  and queue.organization_id = $1::uuid
+		  and member.organization_id = $1::uuid
+		  and member.team_id = $2::uuid
+		  and (queue.deleted_at is not null or coalesce(queue.is_active, true) = false)
+	`, tenantContext.OrganizationID, teamID); err != nil {
+		return err
 	}
 
 	tag, err := tx.Exec(ctx, `

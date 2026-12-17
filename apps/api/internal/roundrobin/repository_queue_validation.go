@@ -160,12 +160,38 @@ func (repo Repository) validateRedistributionCapacity(ctx context.Context, q que
 	if !boolFromObject(settings, "enable_redistribution") {
 		return nil
 	}
+	// A switched-off queue distributes nothing, so its redistribution needs no
+	// capacity. Requiring two brokers here blocked people from turning a queue
+	// off; the rule applies again when the queue is switched back on.
+	var active bool
+	err := q.QueryRow(ctx, `select coalesce(is_active, true) and deleted_at is null
+		from public.round_robins where organization_id = $1::uuid and id = $2::uuid`, organizationID, roundRobinID).Scan(&active)
+	if err != nil && !errors.Is(err, pgx.ErrNoRows) {
+		return err
+	}
+	if err == nil && !active {
+		return nil
+	}
 
 	eligibleUsers, err := repo.queueEligibleUserCount(ctx, q, organizationID, roundRobinID)
 	if err != nil {
 		return err
 	}
 	if eligibleUsers < 2 {
+		// A queue that distributes by team counts the brokers of that team. When
+		// the team itself is switched off its brokers do not count, so say that
+		// instead of the generic "add another broker" message.
+		var inactiveTeams string
+		if err := q.QueryRow(ctx, `select coalesce(string_agg(distinct t.name, ', '), '')
+			from public.round_robin_members m
+			join public.teams t on t.id = m.team_id and t.organization_id = m.organization_id
+			where m.organization_id = $1::uuid and m.round_robin_id = $2::uuid
+			  and coalesce(m.is_active, true) = true and t.is_active is false`, organizationID, roundRobinID).Scan(&inactiveTeams); err != nil {
+			return err
+		}
+		if inactiveTeams != "" {
+			return fmt.Errorf("%w: automatic redistribution team is inactive: %s", ErrInvalidInput, inactiveTeams)
+		}
 		return fmt.Errorf("%w: automatic redistribution requires at least two active eligible users", ErrInvalidInput)
 	}
 	return nil

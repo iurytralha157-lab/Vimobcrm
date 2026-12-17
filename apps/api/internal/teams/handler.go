@@ -395,6 +395,10 @@ func writeTeamError(w http.ResponseWriter, r *http.Request, err error) {
 		httpserver.WriteError(w, r, http.StatusConflict, "create_result_unavailable", "The original creation result is no longer available.")
 	case errors.Is(err, ErrInvalidInput):
 		httpserver.WriteError(w, r, http.StatusBadRequest, "invalid_team_input", "Team input is invalid.")
+	case errors.As(err, new(*TeamInActiveQueueError)):
+		var inUse *TeamInActiveQueueError
+		errors.As(err, &inUse)
+		httpserver.WriteError(w, r, http.StatusConflict, "team_in_active_queue", "Esta equipe está na fila "+inUse.Queues+", que está ligada. Desligue a fila ou tire a equipe dela e depois exclua a equipe.")
 	case errors.Is(err, ErrTeamInUse):
 		httpserver.WriteError(w, r, http.StatusConflict, "team_in_use", "Team is used by a distribution queue.")
 	case errors.Is(err, ErrTeamRevisionConflict):

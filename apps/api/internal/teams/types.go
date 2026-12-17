@@ -217,3 +217,13 @@ type AssetUpload struct {
 	ContentType string `json:"contentType"`
 	Size        int64  `json:"size"`
 }
+
+// TeamInActiveQueueError blocks deleting a team that a switched-on queue still
+// distributes to. It wraps ErrTeamInUse so older callers keep working.
+type TeamInActiveQueueError struct{ Queues string }
+
+func (e *TeamInActiveQueueError) Error() string {
+	return "team is in use by active queue: " + e.Queues
+}
+
+func (e *TeamInActiveQueueError) Unwrap() error { return ErrTeamInUse }

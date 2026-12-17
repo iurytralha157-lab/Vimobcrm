@@ -104,10 +104,15 @@ func userFacingErrorMessage(code string, original string, status int) string {
 	}
 
 	// Business conflicts may contain useful context such as the existing queue name.
-	if code == "round_robin_condition_conflict" {
+	if code == "round_robin_condition_conflict" || code == "team_in_active_queue" {
 		return strings.TrimSpace(original)
 	}
 	normalizedOriginal := strings.ToLower(original)
+	if code == "invalid_round_robin_input" {
+		if _, teams, ok := strings.Cut(original, "automatic redistribution team is inactive: "); ok && strings.TrimSpace(teams) != "" {
+			return "A equipe " + strings.TrimSpace(teams) + " desta fila está desativada, então a fila fica sem corretores para a redistribuição. Ative a equipe em Gestão › Equipes ou desligue a redistribuição desta fila."
+		}
+	}
 	if code == "invalid_round_robin_input" && strings.Contains(normalizedOriginal, "automatic redistribution requires at least two active eligible users") {
 		return "A redistribuição automática precisa de pelo menos dois corretores ativos. Adicione outro corretor ou desative a redistribuição."
 	}

@@ -202,6 +202,10 @@ func TestQueueCapacityCannotBeReducedBelowRedistributionMinimum(t *testing.T) {
 			return hardeningRow{testScopeQueueID, int64(3), testScopePipelineID, `{"settings":{"enable_redistribution":true}}`}
 		case strings.Contains(query, "count(distinct c.user_id)"):
 			return hardeningRow{1}
+		case strings.Contains(query, "coalesce(is_active, true) and deleted_at is null"):
+			return hardeningRow{true}
+		case strings.Contains(query, "t.is_active is false"):
+			return hardeningRow{""}
 		default:
 			t.Fatalf("unexpected capacity query %s", query)
 			return hardeningErrorRow{ErrInvalidInput}
@@ -249,5 +253,27 @@ func TestMutationResponsesAreReadBeforeTheirTransactionCommits(t *testing.T) {
 		if strings.Count(body, "tx.Commit(ctx)") != 1 {
 			t.Fatalf("%s commits more than once", item.start)
 		}
+	}
+}
+
+// A queue that distributes by team must explain that the team is switched off,
+// instead of asking for "another broker".
+func TestRedistributionCapacityNamesInactiveTeam(t *testing.T) {
+	q := &hardeningQueryer{query: func(query string, args ...any) pgx.Row {
+		switch {
+		case strings.Contains(query, "coalesce(is_active, true) and deleted_at is null"):
+			return hardeningRow{true}
+		case strings.Contains(query, "count(distinct c.user_id)"):
+			return hardeningRow{0}
+		case strings.Contains(query, "t.is_active is false"):
+			return hardeningRow{"EQUIPE PRONTOS"}
+		default:
+			t.Fatalf("unexpected capacity query %s", query)
+			return hardeningErrorRow{ErrInvalidInput}
+		}
+	}}
+	err := (Repository{}).validateRedistributionCapacity(context.Background(), q, testScopeOrganizationID, testScopeQueueID, map[string]any{"enable_redistribution": true})
+	if !errors.Is(err, ErrInvalidInput) || !strings.Contains(err.Error(), "team is inactive: EQUIPE PRONTOS") {
+		t.Fatalf("inactive team not explained: %v", err)
 	}
 }
