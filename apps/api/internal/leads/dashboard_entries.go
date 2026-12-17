@@ -47,6 +47,33 @@ func (repo Repository) buildDashboardCardCohortWhere(tenantContext tenant.Contex
 	return where, args, nil
 }
 
+// Won metrics follow the sale date: a card counts in the period in which it was
+// marked as won, whenever it arrived. Cards won before won_at existed fall back
+// to their creation date. Attribution filters keep the same-arrival cohort,
+// because campaign and ad belong to one arrival.
+func (repo Repository) buildDashboardWonWhere(tenantContext tenant.Context, filter DashboardFilter) ([]string, []any, error) {
+	if dashboardHasEntryAttributionFilter(filter) {
+		return repo.buildDashboardCardCohortWhere(tenantContext, filter, "won")
+	}
+	cardFilter := filter
+	cardFilter.DateFrom, cardFilter.DateTo = nil, nil
+	where, args, err := repo.buildDashboardLeadWhere(tenantContext, cardFilter, dashboardLeadWhereOptions{ForceDealStatus: "won"})
+	if err != nil {
+		return nil, nil, err
+	}
+	for _, bound := range []struct {
+		operator string
+		value    *time.Time
+	}{{">=", filter.DateFrom}, {"<=", filter.DateTo}} {
+		if bound.value == nil {
+			continue
+		}
+		args = append(args, *bound.value)
+		where = append(where, fmt.Sprintf("coalesce(l.won_at, l.created_at) %s $%d::timestamptz", bound.operator, len(args)))
+	}
+	return where, args, nil
+}
+
 // Evolution assigns a card to its first matching CRM arrival, never one bucket
 // per reentry. The no-attribution path avoids sorting rich initial snapshots.
 func (repo Repository) buildDashboardCardCohortCTE(tenantContext tenant.Context, filter DashboardFilter) (string, []any, error) {

@@ -388,3 +388,25 @@ func TestDashboardEntriesReadOnlyReconciliation(t *testing.T) {
 		t.Logf("pipeline=%q cards=%d reentries=%d entries=%d", scope, cards, reentries, actual.TotalEntries)
 	}
 }
+
+func TestDashboardWonMetricsFollowTheSaleDate(t *testing.T) {
+	from := time.Date(2026, time.December, 1, 3, 0, 0, 0, time.UTC)
+	to := time.Date(2027, time.January, 1, 2, 59, 59, 0, time.UTC)
+	viewer := tenant.Context{OrganizationID: "11111111-1111-4111-8111-111111111111", MemberRole: "admin"}
+	where, args, err := (Repository{}).buildDashboardWonWhere(viewer, DashboardFilter{DateFrom: &from, DateTo: &to})
+	if err != nil {
+		t.Fatal(err)
+	}
+	query := strings.Join(where, " and ")
+	if !strings.Contains(query, "coalesce(l.won_at, l.created_at) >=") || !strings.Contains(query, "coalesce(l.won_at, l.created_at) <=") ||
+		strings.Contains(query, "lead_entry_events") || !strings.Contains(query, "l.deal_status =") {
+		t.Fatalf("won cards must be dated by the sale, not by their arrival: %s", query)
+	}
+	if len(args) < 3 || args[len(args)-3] != "won" || args[len(args)-2] != from || args[len(args)-1] != to {
+		t.Fatalf("won predicate arguments: %#v", args)
+	}
+	allTime, _, err := (Repository{}).buildDashboardWonWhere(viewer, DashboardFilter{})
+	if err != nil || strings.Contains(strings.Join(allTime, " and "), "won_at") {
+		t.Fatalf("without a period no sale-date predicate is needed: %v %v", allTime, err)
+	}
+}

@@ -411,13 +411,26 @@ func checkDashboardVimobEntryCohort(t *testing.T, ctx context.Context, database 
 		if err != nil {
 			t.Fatal(err)
 		}
-		if stats.UniqueLeads != 1 || stats.Reentries != 2 || stats.TotalEntries != 3 || stats.TotalLeads != 2 || stats.OpenLeads != 1 || stats.ClosedLeads != 1 || stats.LostLeads != 0 || len(stats.WonDeals) != 1 {
+		if stats.UniqueLeads != 1 || stats.Reentries != 2 || stats.TotalEntries != 3 || stats.TotalLeads != 2 || stats.OpenLeads != 1 || stats.ClosedLeads != 0 || stats.LostLeads != 0 || len(stats.WonDeals) != 0 {
 			t.Fatalf("entries and distinct status counts disagree: %+v", stats)
 		}
 	}
+	// The sale belongs to the day the card was marked as won (15/11), not to the
+	// day of a later reentry (17/11) nor to the day the card arrived (14/11).
 	stats, err := repo.GetDashboardStats(ctx, admin, filter)
-	if err != nil || stats.TotalSalesValue != 100 {
-		t.Fatalf("won reentries must not duplicate sales value: value=%v, err=%v", stats.TotalSalesValue, err)
+	if err != nil || stats.TotalSalesValue != 0 {
+		t.Fatalf("a reentry must not move the sale into its period: value=%v, err=%v", stats.TotalSalesValue, err)
+	}
+	saleFrom := time.Date(2026, 11, 15, 3, 0, 0, 0, time.UTC)
+	saleTo := saleFrom.Add(24*time.Hour - time.Millisecond)
+	saleFilter := DashboardFilter{DateFrom: &saleFrom, DateTo: &saleTo, TeamID: dashboardLoadTeamID, IncludeDetails: true, Limit: 2}
+	stats, err = repo.GetDashboardStats(ctx, admin, saleFilter)
+	if err != nil || stats.TotalLeads != 0 || stats.ClosedLeads != 1 || len(stats.WonDeals) != 1 || stats.TotalSalesValue != 100 {
+		t.Fatalf("a sale counts on the day it was won, whenever the card arrived: %+v, err=%v", stats, err)
+	}
+	ranking, err := repo.GetDashboardTopBrokers(ctx, admin, saleFilter)
+	if err != nil || ranking.IsFallbackMode || len(ranking.Brokers) != 1 || ranking.Brokers[0].ClosedLeads != 1 {
+		t.Fatalf("the ranking follows the sale date: %+v, err=%v", ranking, err)
 	}
 	distribution, err := repo.GetDashboardLeadDistribution(ctx, admin, filter)
 	if err != nil || distribution.TotalLeads != 2 {

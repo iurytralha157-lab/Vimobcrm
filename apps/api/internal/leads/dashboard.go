@@ -121,6 +121,7 @@ func (repo Repository) GetDashboardStats(ctx context.Context, tenantContext tena
 	var wonDeals []WonDealDetail
 	var lostDeals []LostDealDetail
 	var lostLeads int64
+	var previousWon int64
 
 	tx, err := repo.db.Pool().BeginTx(ctx, pgx.TxOptions{
 		IsoLevel:   pgx.RepeatableRead,
@@ -160,6 +161,10 @@ func (repo Repository) GetDashboardStats(ctx context.Context, tenantContext tena
 		if err != nil {
 			return DashboardStats{}, err
 		}
+		previousWon, err = repo.dashboardWonCount(ctx, tx, tenantContext, previousFilter)
+		if err != nil {
+			return DashboardStats{}, err
+		}
 	}
 	if err := tx.Commit(ctx); err != nil {
 		return DashboardStats{}, err
@@ -180,7 +185,7 @@ func (repo Repository) GetDashboardStats(ctx context.Context, tenantContext tena
 		leadsTrend = calculateTrend(currentAggregate.Total, previousAggregate.Total)
 		openTrend = calculateTrend(currentAggregate.Open, previousAggregate.Open)
 		lostTrend = calculateTrend(lostLeads, previousAggregate.Lost)
-		closedTrend = calculateTrend(closedLeads, previousAggregate.Won)
+		closedTrend = calculateTrend(closedLeads, previousWon)
 	}
 
 	return DashboardStats{
@@ -1143,7 +1148,7 @@ func (repo Repository) dashboardAggregate(ctx context.Context, queryer dashboard
 }
 
 func (repo Repository) dashboardWonSummary(ctx context.Context, queryer dashboardQueryer, tenantContext tenant.Context, filter DashboardFilter) (dashboardWonSummary, error) {
-	where, args, err := repo.buildDashboardCardCohortWhere(tenantContext, filter, "won")
+	where, args, err := repo.buildDashboardWonWhere(tenantContext, filter)
 	if err != nil {
 		return dashboardWonSummary{}, err
 	}
@@ -1253,7 +1258,7 @@ func (repo Repository) dashboardLostReasonSummary(ctx context.Context, queryer d
 }
 
 func (repo Repository) dashboardWonCount(ctx context.Context, queryer dashboardQueryer, tenantContext tenant.Context, filter DashboardFilter) (int64, error) {
-	where, args, err := repo.buildDashboardCardCohortWhere(tenantContext, filter, "won")
+	where, args, err := repo.buildDashboardWonWhere(tenantContext, filter)
 	if err != nil {
 		return 0, err
 	}
@@ -1304,7 +1309,7 @@ func (repo Repository) dashboardDealDetails(ctx context.Context, queryer dashboa
 }
 
 func (repo Repository) dashboardWonDeals(ctx context.Context, queryer dashboardQueryer, tenantContext tenant.Context, filter DashboardFilter) ([]WonDealDetail, error) {
-	where, args, err := repo.buildDashboardCardCohortWhere(tenantContext, filter, "won")
+	where, args, err := repo.buildDashboardWonWhere(tenantContext, filter)
 	if err != nil {
 		return nil, err
 	}
@@ -1441,7 +1446,14 @@ func (repo Repository) dashboardTopBrokers(ctx context.Context, tenantContext te
 		forceStatus = ""
 	}
 
-	where, args, err := repo.buildDashboardCardCohortWhere(tenantContext, filter, forceStatus)
+	var where []string
+	var args []any
+	var err error
+	if fallback {
+		where, args, err = repo.buildDashboardCardCohortWhere(tenantContext, filter, forceStatus)
+	} else {
+		where, args, err = repo.buildDashboardWonWhere(tenantContext, filter)
+	}
 	if err != nil {
 		return nil, err
 	}
