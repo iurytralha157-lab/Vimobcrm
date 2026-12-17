@@ -1,7 +1,7 @@
 # Inventario canonico de superficies do CRM
 
 Gerado por `node scripts/audits/inventory-crm-surfaces.mjs --write`.
-O conteudo e deterministico para o digest `78ba7f5d957d6a79ba1c1cc1d7d1f1b66505ae1f88bbf2f44c1fccf6f9de4a1a`.
+O conteudo e deterministico para o digest `481cc11eb0e093d6e03b1ed1f85269d1dd62355688b036348b679eb77b1b0cd9`.
 
 ## Denominadores
 
@@ -14,14 +14,14 @@ O conteudo e deterministico para o digest `78ba7f5d957d6a79ba1c1cc1d7d1f1b66505a
 | Rotas protegidas admin | 19 |
 | Rotas nao protegidas (publicas, site e auth) | 21 |
 | Rotas dinamicas | 17 |
-| Overlays unicos | 264 |
+| Overlays unicos | 260 |
 | Formularios HTML unicos | 57 |
-| CTAs internos unicos | 1853 |
-| Controles complementares de overlay/tab | 311 |
+| CTAs internos unicos | 1823 |
+| Controles complementares de overlay/tab | 306 |
 
-Overlays: `alertDialog` 79, `dialog` 94, `dropdownMenu` 34, `popover` 41, `sheet` 16.
+Overlays: `alertDialog` 77, `dialog` 93, `dropdownMenu` 33, `popover` 41, `sheet` 16.
 
-CTAs declarados, inclusive externos/desconhecidos: `actionButton` 1681, `external` 7, `internal` 48, `internalDynamic` 124, `unknownDynamic` 70.
+CTAs declarados, inclusive externos/desconhecidos: `actionButton` 1655, `external` 7, `internal` 48, `internalDynamic` 120, `unknownDynamic` 66.
 
 ## Identificadores estaveis
 
@@ -62,14 +62,14 @@ Nao se somam esses denominadores como se fossem equivalentes. A cobertura deve s
 
 ## Lacunas do inventario estatico
 
-- 29 arquivo(s) com superficie declarada nao aparecem no grafo conservador iniciado nas rotas.
+- 21 arquivo(s) com superficie declarada nao aparecem no grafo conservador iniciado nas rotas.
 - 17 rota(s) dinamica(s) exigem fixture valida e caso invalido; o inventario nao cria dados.
 - As 19 rotas /admin sao de superadministracao: ADM/Lider/Usuario da organizacao devem ter negacao esperada, e uma persona superadmin separada e necessaria para validar a tela.
 - Imports por barrel sao seguidos em nivel de arquivo e podem superestimar associacoes rota-componente; os denominadores unicos nao duplicam a implementacao.
 - Elementos gerados por map/lista contam uma implementacao de codigo, nao a quantidade dependente dos dados em runtime.
 - Handlers, feature flags, permissoes e destinos dinamicos precisam de verificacao em runtime; este auditor e deliberadamente estatico.
 
-Arquivos com superficie fora do grafo conservador: `components/features/crm-management/DistributionQueueTab.tsx`, `components/features/dashboard/DashboardAlertBar.tsx`, `components/features/dashboard/RecentActivities.tsx`, `components/features/dashboard/UpcomingTasksWidget.tsx`, `components/features/integrations/MetaFormManager.tsx`, `components/features/marketing/MarketingOverviewDashboard.tsx`, `components/features/properties/property-form/PropertyFormAside.tsx`, `components/features/properties/property-form/PropertyFormPreview.tsx`, `components/features/round-robin/RulesManager.tsx`, `components/features/schedule/ScheduleOutcomeDialog.tsx`, `components/features/schedule/event-sheet/EventAssigneesSection.tsx`, `components/features/schedule/event-sheet/EventNotesAndComments.tsx`, `components/features/schedule/event-sheet/EventRelationsSections.tsx`, `components/features/schedule/event-sheet/EventSheetActions.tsx`, `components/features/schedule/event-sheet/EventSheetFeedback.tsx`, `components/features/schedule/event-sheet/EventSheetHeader.tsx`, `components/features/schedule/event-sheet/EventSheetPrimitives.tsx`, `components/features/schedule/event-sheet/EventTimingSection.tsx`, `components/features/schedule/event-sheet/EventVisibilitySection.tsx`, `components/features/site/AboutTab.tsx`, `components/features/site/MenuTab.tsx`, `components/features/site/SearchFiltersTab.tsx`, `components/features/site/SiteFooterLogoUpload.tsx`, `components/features/site/SiteFormPreview.tsx`, `components/features/site/SiteGeneralDashboard.tsx`, `components/features/site/SitePerformancePanel.tsx`, `components/features/site/SiteSettingsScreen.tsx`, `components/features/whatsapp/conversations/ConversationLeadContactInformation.tsx`, `components/shared/forms/EditorWorkspace.tsx`.
+Arquivos com superficie fora do grafo conservador: `components/features/dashboard/RecentActivities.tsx`, `components/features/properties/property-form/PropertyFormAside.tsx`, `components/features/properties/property-form/PropertyFormPreview.tsx`, `components/features/schedule/ScheduleOutcomeDialog.tsx`, `components/features/schedule/event-sheet/EventAssigneesSection.tsx`, `components/features/schedule/event-sheet/EventNotesAndComments.tsx`, `components/features/schedule/event-sheet/EventRelationsSections.tsx`, `components/features/schedule/event-sheet/EventSheetActions.tsx`, `components/features/schedule/event-sheet/EventSheetFeedback.tsx`, `components/features/schedule/event-sheet/EventSheetHeader.tsx`, `components/features/schedule/event-sheet/EventSheetPrimitives.tsx`, `components/features/schedule/event-sheet/EventTimingSection.tsx`, `components/features/schedule/event-sheet/EventVisibilitySection.tsx`, `components/features/site/AboutTab.tsx`, `components/features/site/MenuTab.tsx`, `components/features/site/SearchFiltersTab.tsx`, `components/features/site/SiteFooterLogoUpload.tsx`, `components/features/site/SiteFormPreview.tsx`, `components/features/site/SiteGeneralDashboard.tsx`, `components/features/site/SitePerformancePanel.tsx`, `components/shared/forms/EditorWorkspace.tsx`.
 
 Superficies de erro/infraestrutura verificadas separadamente: `app/(protected)/error.tsx`, `app/error.tsx`.
 

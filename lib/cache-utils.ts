@@ -26,14 +26,11 @@ export async function performFullCacheClear(options: {
   let reload = options.reload ?? false;
   let redirectTo = options.redirectTo;
 
-  console.log('[CacheUtils] Starting full cache clear...', { clearAuth, reload, redirectTo });
-
   // Prevent cache clear + redirect/reload on public routes
   const publicRoutes = ['/login', '/cadastro', '/reset-password', '/onboarding', '/checkout', '/help', '/termos-de-uso', '/politica-de-privacidade'];
   const isPublicRoute = typeof window !== 'undefined' && publicRoutes.some(route => window.location.pathname.startsWith(route));
 
   if (isPublicRoute && (redirectTo || reload)) {
-    console.log('[CacheUtils] Skipping redirect/reload on public route:', window.location.pathname);
     redirectTo = undefined;
     reload = false;
   }
@@ -123,8 +120,6 @@ export async function performFullCacheClear(options: {
     }
   }
   sessionKeysToRemove.forEach(key => { if (isCurrent()) sessionStorage.removeItem(key); });
-
-  console.log('[CacheUtils] Full cache clear completed');
 
   if (!isCurrent()) return;
   if (redirectTo) {

@@ -7,7 +7,7 @@
     "overlayDefinition": "cada raiz Dialog/AlertDialog/Sheet/DropdownMenu/Popover importada da primitiva UI, fora de components/ui",
     "routeDefinition": "cada app/**/page.tsx; grupos (x) e slots @x nao compoem a URL"
   },
-  "sourceDigestSha256": "78ba7f5d957d6a79ba1c1cc1d7d1f1b66505ae1f88bbf2f44c1fccf6f9de4a1a",
+  "sourceDigestSha256": "481cc11eb0e093d6e03b1ed1f85269d1dd62355688b036348b679eb77b1b0cd9",
   "stableIdIndex": {
     "schemaVersion": 1,
     "algorithm": "sha256/80-bit",
@@ -69518,37 +69518,37 @@
       "not-found.tsx": 1
     },
     "surfaces": {
-      "asChildButtonsExcluded": 38,
+      "asChildButtonsExcluded": 34,
       "asChildButtonsWithUnrecognizedChild": 0,
-      "asChildPrimitiveControlsExcluded": 102,
+      "asChildPrimitiveControlsExcluded": 101,
       "asChildPrimitiveControlsWithUnrecognizedChild": 3,
-      "ctasAll": 1930,
+      "ctasAll": 1896,
       "ctasByKind": {
-        "actionButton": 1681,
+        "actionButton": 1655,
         "external": 7,
         "internal": 48,
-        "internalDynamic": 124,
-        "unknownDynamic": 70
+        "internalDynamic": 120,
+        "unknownDynamic": 66
       },
       "forms": 57,
       "formsRouteReachable": 57,
       "formsWithoutLocalSubmitContract": 0,
-      "internalCtas": 1853,
+      "internalCtas": 1823,
       "internalCtasRouteReachable": 1760,
-      "overlays": 264,
+      "overlays": 260,
       "overlaysByKind": {
-        "alertDialog": 79,
-        "dialog": 94,
-        "dropdownMenu": 34,
+        "alertDialog": 77,
+        "dialog": 93,
+        "dropdownMenu": 33,
         "popover": 41,
         "sheet": 16
       },
       "overlaysRouteReachable": 249,
-      "supplementalControls": 311,
+      "supplementalControls": 306,
       "supplementalControlsByKind": {
-        "AlertDialogAction": 72,
-        "AlertDialogCancel": 76,
-        "DropdownMenuItem": 105,
+        "AlertDialogAction": 70,
+        "AlertDialogCancel": 74,
+        "DropdownMenuItem": 104,
         "DropdownMenuRadioItem": 1,
         "DropdownMenuSubTrigger": 1,
         "TabsTrigger": 56
@@ -69574,15 +69574,9 @@
     ],
     "invariantFailures": [],
     "orphanSurfaceFiles": [
-      "components/features/crm-management/DistributionQueueTab.tsx",
-      "components/features/dashboard/DashboardAlertBar.tsx",
       "components/features/dashboard/RecentActivities.tsx",
-      "components/features/dashboard/UpcomingTasksWidget.tsx",
-      "components/features/integrations/MetaFormManager.tsx",
-      "components/features/marketing/MarketingOverviewDashboard.tsx",
       "components/features/properties/property-form/PropertyFormAside.tsx",
       "components/features/properties/property-form/PropertyFormPreview.tsx",
-      "components/features/round-robin/RulesManager.tsx",
       "components/features/schedule/ScheduleOutcomeDialog.tsx",
       "components/features/schedule/event-sheet/EventAssigneesSection.tsx",
       "components/features/schedule/event-sheet/EventNotesAndComments.tsx",
@@ -69600,8 +69594,6 @@
       "components/features/site/SiteFormPreview.tsx",
       "components/features/site/SiteGeneralDashboard.tsx",
       "components/features/site/SitePerformancePanel.tsx",
-      "components/features/site/SiteSettingsScreen.tsx",
-      "components/features/whatsapp/conversations/ConversationLeadContactInformation.tsx",
       "components/shared/forms/EditorWorkspace.tsx"
     ],
     "routeCollisions": [],
@@ -69791,7 +69783,7 @@
     ]
   },
   "gaps": [
-    "29 arquivo(s) com superficie declarada nao aparecem no grafo conservador iniciado nas rotas.",
+    "21 arquivo(s) com superficie declarada nao aparecem no grafo conservador iniciado nas rotas.",
     "17 rota(s) dinamica(s) exigem fixture valida e caso invalido; o inventario nao cria dados.",
     "As 19 rotas /admin sao de superadministracao: ADM/Lider/Usuario da organizacao devem ter negacao esperada, e uma persona superadmin separada e necessaria para validar a tela.",
     "Imports por barrel sao seguidos em nivel de arquivo e podem superestimar associacoes rota-componente; os denominadores unicos nao duplicam a implementacao.",

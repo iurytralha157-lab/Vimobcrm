@@ -1,27 +1,27 @@
 {
   "schemaVersion": 2,
-  "sourceDigestSha256": "6fbac82d57463c39011a7ebdb3967d740dd995101ecd76d169f5ecfb6b27c030",
-  "surfaceInventoryDigestSha256": "78ba7f5d957d6a79ba1c1cc1d7d1f1b66505ae1f88bbf2f44c1fccf6f9de4a1a",
+  "sourceDigestSha256": "73012399b26aeeceacf02344c62c4a89b91641300f3af661670226f254a28af3",
+  "surfaceInventoryDigestSha256": "481cc11eb0e093d6e03b1ed1f85269d1dd62355688b036348b679eb77b1b0cd9",
   "scope": {
     "excluded": "components/ui, testes, stories e arquivos fora do grafo conservador do inventário de superfícies",
-    "filesScanned": 733,
+    "filesScanned": 719,
     "note": "Achados são candidatos estáticos. Cores de dados e estados semânticos exigem revisão humana antes da troca."
   },
   "counts": {
-    "filesWithFindings": 123,
-    "findings": 806,
+    "filesWithFindings": 122,
+    "findings": 805,
     "protectedReachableFilesWithFindings": 112,
     "protectedReachableFindings": 790,
     "bySurfaceScope": {
       "protected-only": 661,
       "protected-and-public": 129,
       "public-only": 14,
-      "infrastructure": 2
+      "infrastructure": 1
     },
     "byPriority": {
       "P1": 498,
       "P2": 271,
-      "P3": 37
+      "P3": 36
     },
     "byRule": {
       "heavy-shadow": {
@@ -67,7 +67,7 @@
         "priority": "P2"
       },
       "uppercase-tracking": {
-        "count": 37,
+        "count": 36,
         "guidance": "Preferir texto natural em 10–12px e peso 300.",
         "label": "Caixa alta/tracking",
         "priority": "P3"
@@ -2764,15 +2764,6 @@
       "rule": "hardcoded-surface",
       "surfaceScope": "protected-only",
       "weight": 2
-    },
-    {
-      "file": "components/features/marketing/MarketingMediaGallery.tsx",
-      "line": 183,
-      "match": "uppercase",
-      "priority": "P3",
-      "rule": "uppercase-tracking",
-      "surfaceScope": "infrastructure",
-      "weight": 1
     },
     {
       "file": "components/features/marketing/MarketingMediaTab.tsx",

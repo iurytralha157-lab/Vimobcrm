@@ -56,7 +56,6 @@ function getPlatform(): 'android' | 'ios' | 'web' {
 // Dynamically import Capacitor Push Notifications
 async function getPushNotificationsPlugin(): Promise<CapacitorPushNotifications | null> {
   if (!isCapacitorNative()) {
-    console.log('[Push] Not running in Capacitor native environment');
     return null;
   }
 
@@ -102,7 +101,6 @@ export function usePushNotifications() {
     tokenOwnerProfileId.current = currentProfileId || null;
 
     if (!currentProfileId || !currentOrganizationId) {
-      console.log('[Push] No user profile, skipping token save');
       return;
     }
 
@@ -118,7 +116,6 @@ export function usePushNotifications() {
       void queryClient.invalidateQueries({
         queryKey: ['settings', 'push-devices', currentOrganizationId],
       });
-      console.log('[Push] Token saved successfully');
     } catch (error) {
       if (!intent.isCurrent()) return;
       console.error('[Push] Error saving token:', error);
@@ -148,7 +145,6 @@ export function usePushNotifications() {
       );
       if (!intent.isCurrent()) return;
 
-      console.log('[Push] Token deactivated');
       forgetCurrentPushEndpoint(endpoint);
       currentToken.current = null;
       tokenOwnerProfileId.current = null;
@@ -179,7 +175,6 @@ export function usePushNotifications() {
   // Initialize on mount
   useEffect(() => {
     if (!isCapacitorNative()) {
-      console.log('[Push] Web environment, skipping push initialization');
       return;
     }
 
@@ -207,34 +202,25 @@ export function usePushNotifications() {
       const PushNotifications = await getPushNotificationsPlugin();
       if (!isCurrentInitialization()) return;
       if (!PushNotifications) {
-        console.log('[Push] Push notifications not available');
         initialized.current = false;
         return;
       }
 
-      console.log('[Push] Initializing push notifications...');
-
       try {
         const permResult = await PushNotifications.requestPermissions();
         if (!isCurrentInitialization()) return;
-        console.log('[Push] Permission result:', permResult.receive);
 
         if (permResult.receive !== 'granted') {
-          console.log('[Push] Permission not granted');
           initialized.current = false;
           return;
         }
 
         await addOwnedListener(() => PushNotifications.addListener('registration', (token) => {
           if (!isCurrentInitialization()) return;
-          console.log('[Push] Device registered');
           void saveToken(token.value);
         }));
         await addOwnedListener(() => PushNotifications.addListener('registrationError', (error) => {
           console.error('[Push] Registration error:', error);
-        }));
-        await addOwnedListener(() => PushNotifications.addListener('pushNotificationReceived', (notification) => {
-          console.log('[Push] Notification received in foreground:', notification.title);
         }));
         // The tap on a notification is handled by NativeNotificationTapBridge,
         // mounted above sign-in and organization selection, so a tap that opens
@@ -242,9 +228,6 @@ export function usePushNotifications() {
 
         if (!isCurrentInitialization()) return;
         await PushNotifications.register();
-        if (isCurrentInitialization()) {
-          console.log('[Push] Push notifications initialized successfully');
-        }
       } catch (error) {
         if (!isCurrentInitialization()) return;
         console.error('[Push] Initialization error:', error);

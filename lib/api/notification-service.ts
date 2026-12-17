@@ -68,8 +68,6 @@ class NotificationService {
       return { success: false, queued: false, error: 'eventKey or templateSlug is required' };
     }
 
-    console.log(`[NotificationService] Dispatching event: ${finalEventKey} for org: ${organizationId}`);
-
     try {
       const data = await notificationsAPI.dispatch({
         eventKey: finalEventKey,

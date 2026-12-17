@@ -6,15 +6,15 @@ Ele prioriza candidatos a revisão; não substitui inspeção renderizada. Cores
 
 ## Resumo
 
-- Arquivos analisados: 733
-- Arquivos com achados: 123
-- Achados: 806
+- Arquivos analisados: 719
+- Arquivos com achados: 122
+- Achados: 805
 - Arquivos protegidos/mistos com achados: 112
 - Achados alcançáveis pelo CRM protegido: 790
-- Distribuição por superfície: protected-only 661, protected-and-public 129, public-only 14, infraestrutura 2
+- Distribuição por superfície: protected-only 661, protected-and-public 129, public-only 14, infraestrutura 1
 - P1: 498
 - P2: 271
-- P3: 37
+- P3: 36
 
 ## Regras
 
@@ -27,7 +27,7 @@ Ele prioriza candidatos a revisão; não substitui inspeção renderizada. Cores
 | P1 | Cor hardcoded | 433 | Usar tokens --app-* ou cores semânticas do domínio. |
 | P2 | Superfície branca/preta fixa | 261 | Usar --app-surface-solid, --app-surface-soft ou --app-surface-hover. |
 | P2 | Movimento agressivo | 0 | Remover scale/translate decorativo de cards e ações operacionais. |
-| P3 | Caixa alta/tracking | 37 | Preferir texto natural em 10–12px e peso 300. |
+| P3 | Caixa alta/tracking | 36 | Preferir texto natural em 10–12px e peso 300. |
 | P2 | Blur no painel | 3 | O overlay pode escurecer; o painel deve usar superfície sólida. |
 
 ## Arquivos prioritários

@@ -71,7 +71,6 @@ function writeWebPushOptOut(
   }
 }
 
-
 // Converte base64 URL-safe para Uint8Array (necessário para applicationServerKey)
 // Suporta tanto chaves raw (65 bytes) quanto SPKI/DER (91 bytes)
 function urlBase64ToUint8Array(base64String: string): ArrayBuffer {
@@ -88,14 +87,10 @@ function urlBase64ToUint8Array(base64String: string): ArrayBuffer {
     outputArray[i] = rawData.charCodeAt(i);
   }
 
-  console.log('[WebPush] VAPID key decoded, length:', outputArray.length, 'bytes');
-
   // Se a chave tem 91 bytes, é formato SPKI/DER
   // A chave pública EC P-256 raw (65 bytes começando com 0x04) está no offset 26
   if (outputArray.length === 91) {
-    console.log('[WebPush] Detectado formato SPKI (91 bytes), extraindo chave raw P-256...');
     const rawKey = outputArray.slice(26);
-    console.log('[WebPush] Chave raw extraída:', rawKey.length, 'bytes, primeiro byte:', '0x' + rawKey[0].toString(16));
     if (rawKey[0] !== 0x04 || rawKey.length !== 65) {
       console.warn('[WebPush] Aviso: chave extraída pode estar em formato incorreto');
     }
@@ -103,9 +98,7 @@ function urlBase64ToUint8Array(base64String: string): ArrayBuffer {
   }
 
   // Chave já em formato raw (65 bytes)
-  if (outputArray.length === 65) {
-    console.log('[WebPush] Chave já em formato raw (65 bytes)');
-  } else {
+  if (outputArray.length !== 65) {
     console.warn('[WebPush] Tamanho de chave inesperado:', outputArray.length);
   }
 
@@ -308,7 +301,6 @@ export function useWebPush() {
         syncOnly: options.syncOnly,
       }, intent.organizationId, { expectedUserId: intent.userId, expectedSessionId: intent.sessionId, signal: intent.signal });
       intent.assertCurrent();
-      console.log('[WebPush] Subscription salva');
       return response;
     } catch (error) {
       if (!intent.isCurrent()) throw error;
@@ -328,7 +320,6 @@ export function useWebPush() {
       await settingsAPI.deactivatePushToken(endpoint, intent.organizationId, { expectedUserId: intent.userId, expectedSessionId: intent.sessionId, signal: intent.signal });
       intent.assertCurrent();
 
-      console.log('[WebPush] Subscription desativada');
     } catch (error) {
       if (!intent.isCurrent()) throw error;
       console.error('[WebPush] Erro ao remover subscription:', error);
