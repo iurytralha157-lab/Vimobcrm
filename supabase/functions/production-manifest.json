@@ -369,12 +369,12 @@
     {
       "slug": "google-calendar-webhook",
       "status": "ACTIVE",
-      "lifecycle": "LIVE",
+      "lifecycle": "TOMBSTONE",
       "version": 9,
       "verify_jwt": false,
       "auth_boundary": "HANDLER_MANAGED",
       "captured_deployment_sha256": "4b33914033b8911d6da1b80d1da4bb44bca464798b3c24a5fbd2fd7909672de0",
-      "source_sha256": "15de5b44623fd071b93f15f2fb134b9c41e3cac9c0f5a58d5f2881a382794064"
+      "source_sha256": "ec4c0ea107502417a2ff0f2a3ec28a75a6a52baf1a35549710226c900634d32b"
     },
     {
       "slug": "imoview-scheduled-sync",
@@ -699,22 +699,22 @@
     {
       "slug": "sla-checker",
       "status": "ACTIVE",
-      "lifecycle": "LIVE",
+      "lifecycle": "TOMBSTONE",
       "version": 658,
       "verify_jwt": false,
       "auth_boundary": "HANDLER_MANAGED",
       "captured_deployment_sha256": null,
-      "source_sha256": "dbd63060a77b451c3a0691fbfbfe4fba253163fc27e72c563de5a2d1e5203398"
+      "source_sha256": "082bf250292673206cd76944ad271329eaa08a9c5ae34aa10250e1660ff0c9c8"
     },
     {
       "slug": "smart-recurring-generator",
       "status": "ACTIVE",
-      "lifecycle": "LIVE",
+      "lifecycle": "TOMBSTONE",
       "version": 582,
       "verify_jwt": false,
       "auth_boundary": "HANDLER_MANAGED",
       "captured_deployment_sha256": null,
-      "source_sha256": "79dd0283cb48e5d0676462bf96b9ebe4f1881f2783fd036e7e26d744d8ffff51"
+      "source_sha256": "b50507f7915be08254783ff5404b9f498ce06bfc9cd26efa600500e67a5d8602"
     },
     {
       "slug": "submit-onboarding",

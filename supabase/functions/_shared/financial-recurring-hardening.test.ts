@@ -34,12 +34,12 @@ test("the legacy financial engine is a private non-writing tombstone", () => {
   assert.doesNotMatch(retiredFinancialEngine, /createClient|\.from\(|\.rpc\(/);
 });
 
-test("financial recurrence fails closed until an atomic database primitive exists", () => {
+test("the smart recurring generator is a retired authenticated tombstone", () => {
   assert.match(canonicalGenerator, /authorizePrivateWorkerRequest\(request\)/);
   assert.match(canonicalGenerator, /request\.method\s*!==\s*"POST"/);
-  assert.match(canonicalGenerator, /status:\s*503/);
-  assert.match(canonicalGenerator, /financial_recurring_atomicity_required/);
-  assert.doesNotMatch(canonicalGenerator, /createClient|\.from\(|\.rpc\(/);
+  assert.match(canonicalGenerator, /status:\s*410/);
+  assert.match(canonicalGenerator, /financial_recurring_generator_retired/);
+  assert.doesNotMatch(canonicalGenerator, /createClient|\.from\(|\.rpc\(|Deno\.env/);
 });
 
 test("both deployed recurring generators are currently recorded as public", () => {

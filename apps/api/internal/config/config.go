@@ -26,6 +26,9 @@ type Config struct {
 	OperationsChecksToken    string
 	StageInactivityEnabled   bool
 	StageMovementEnabled     bool
+	PoolCheckWorkerEnabled   bool // off by default: it moves leads between brokers
+	PoolCheckWorkerInterval  time.Duration
+	PoolCheckWorkerSince     time.Time
 	LogLevel                 slog.Level
 	HTTP                     HTTPConfig
 	Auth                     authpkg.Config
@@ -236,6 +239,9 @@ func Load() (Config, error) {
 		OperationsChecksToken:    strings.TrimSpace(os.Getenv("OPERATIONS_CHECKS_COMMAND_TOKEN")),
 		StageInactivityEnabled:   parseBool("STAGE_INACTIVITY_WORKER_ENABLED", false),
 		StageMovementEnabled:     parseBool("STAGE_MOVEMENT_WORKER_ENABLED", true), // nothing moves until a manager enables a rule
+		PoolCheckWorkerEnabled:   parseBool("POOL_CHECK_WORKER_ENABLED", false),
+		PoolCheckWorkerInterval:  parseDuration("POOL_CHECK_WORKER_INTERVAL", time.Minute),
+		PoolCheckWorkerSince:     parseOptionalTime("POOL_CHECK_WORKER_SINCE"),
 		LogLevel:                 parseLogLevel(getEnv("API_LOG_LEVEL", "info")),
 		HTTP: HTTPConfig{
 			Host:              getEnv("API_HOST", "0.0.0.0"),
@@ -1090,4 +1096,17 @@ func parseLogLevel(value string) slog.Level {
 	default:
 		return slog.LevelInfo
 	}
+}
+
+// parseOptionalTime reads an RFC 3339 instant; empty or malformed means zero.
+func parseOptionalTime(key string) time.Time {
+	value := strings.TrimSpace(os.Getenv(key))
+	if value == "" {
+		return time.Time{}
+	}
+	parsed, err := time.Parse(time.RFC3339, value)
+	if err != nil {
+		return time.Time{}
+	}
+	return parsed
 }

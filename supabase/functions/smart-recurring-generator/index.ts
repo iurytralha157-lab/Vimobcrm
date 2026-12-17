@@ -3,13 +3,12 @@ import { authorizePrivateWorkerRequest } from "../_shared/private-worker-auth.ts
 const jsonHeaders = { "Content-Type": "application/json" };
 
 /**
- * Financial recurrence is deliberately fail-closed.
+ * Retired legacy function (fase 1 da retirada das Edge Functions).
  *
- * The current schema has only a non-unique index on `parent_entry_id`. Without
- * an atomic database primitive (for example, a unique recurrence key consumed
- * by an RPC/upsert), concurrent worker invocations can create duplicate money
- * movements. Re-enable generation only after that invariant is deployed and
- * covered by a database-backed concurrency test.
+ * This worker never generated entries: it always answered 503 because the
+ * schema lacks an atomic recurrence key. Financial recurrence will be built
+ * in the Go API. Keeping this authenticated tombstone means an old cron or
+ * manual invocation gets a clear 410 and nothing touches financial data.
  */
 Deno.serve((request) => {
   if (request.method !== "POST") {
@@ -28,12 +27,10 @@ Deno.serve((request) => {
 
   return new Response(
     JSON.stringify({
-      error: "Financial recurrence is temporarily unavailable",
-      code: "financial_recurring_atomicity_required",
+      error: "Function retired",
+      code: "financial_recurring_generator_retired",
+      replacement: "vimob-api",
     }),
-    {
-      status: 503,
-      headers: { ...jsonHeaders, "Retry-After": "3600" },
-    },
+    { status: 410, headers: jsonHeaders },
   );
 });

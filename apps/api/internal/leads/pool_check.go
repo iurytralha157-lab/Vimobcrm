@@ -7,6 +7,8 @@ import (
 	"fmt"
 	"strings"
 	"time"
+
+	"github.com/vimob-crm/vimob-crm/apps/api/internal/distribution"
 )
 
 type PoolCheckResult struct {
@@ -129,10 +131,62 @@ const redistributePoolCheckLeadSQL = `select public.redistribute_lead_from_pool_
 )`
 
 func (repo Repository) RunPoolCheck(ctx context.Context) (PoolCheckResult, error) {
-	return runPoolCheck(ctx, repo.db.Pool(), time.Now)
+	pool := repo.db.Pool()
+	return runPoolCheckWithQueueHours(ctx, pool, time.Now, poolCheckQueueClosed(pool), time.Time{})
+}
+
+// poolCheckQueueClosedFunc reports whether the queue of a candidate is outside
+// its own hours ("horário da fila"). A closed queue hands the lead to nobody,
+// so the timeout redistribution waits instead of reaching the distributor,
+// which does not consult the queue hours by itself.
+type poolCheckQueueClosedFunc func(ctx context.Context, organizationID, roundRobinID string, at time.Time) (bool, error)
+
+func poolCheckQueueClosed(queryer distribution.Queryer) poolCheckQueueClosedFunc {
+	return func(ctx context.Context, organizationID, roundRobinID string, at time.Time) (bool, error) {
+		return distribution.QueueHoursClosed(ctx, queryer, organizationID, roundRobinID, at)
+	}
+}
+
+func poolCheckActivationFloor(activation, since time.Time) time.Time {
+	if !since.IsZero() && since.After(activation) {
+		return since.UTC().Truncate(time.Millisecond)
+	}
+	return activation
+}
+
+// Warnings only notify the current owner, so they never wait for the queue.
+func queueClosedFor(warning bool, queueClosed poolCheckQueueClosedFunc) poolCheckQueueClosedFunc {
+	if warning {
+		return nil
+	}
+	return queueClosed
+}
+
+// poolCheckGateAttempt answers for a candidate whose queue is closed or whose
+// queue hours could not be read; nil means the redistribution may proceed.
+func poolCheckGateAttempt(ctx context.Context, organizationID string, candidate poolCheckCandidate, at time.Time, queueClosed poolCheckQueueClosedFunc) *PoolCheckAttempt {
+	if queueClosed == nil {
+		return nil
+	}
+	closed, err := queueClosed(ctx, organizationID, candidate.RoundRobinID, at)
+	switch {
+	case err != nil:
+		return &PoolCheckAttempt{LeadID: candidate.LeadID, Error: "pool_queue_hours_check_failed"}
+	case closed:
+		return &PoolCheckAttempt{LeadID: candidate.LeadID, Skipped: true, Error: "queue_closed"}
+	default:
+		return nil
+	}
 }
 
 func runPoolCheck(ctx context.Context, db notificationRowsQueryer, clock func() time.Time) (PoolCheckResult, error) {
+	return runPoolCheckWithQueueHours(ctx, db, clock, nil, time.Time{})
+}
+
+// since, when set, is a floor for the funnel activation: leads assigned before
+// it are left with their broker (the owner chose to apply the deadline only to
+// leads that arrive after the worker is turned on).
+func runPoolCheckWithQueueHours(ctx context.Context, db notificationRowsQueryer, clock func() time.Time, queueClosed poolCheckQueueClosedFunc, since time.Time) (PoolCheckResult, error) {
 	result := PoolCheckResult{Warnings: []PoolCheckAttempt{}, Results: []PoolCheckAttempt{}}
 	pipelines, err := listPoolCheckPipelines(ctx, db)
 	if err != nil {
@@ -143,7 +197,11 @@ func runPoolCheck(ctx context.Context, db notificationRowsQueryer, clock func() 
 		activation := now
 		if pipeline.ActivationAt != nil {
 			activation = *pipeline.ActivationAt
+		} else if !since.IsZero() {
+			// A funnel with the pool on but no activation date starts with the worker.
+			activation = since
 		}
+		activation = poolCheckActivationFloor(activation, since)
 		timeout := now.Add(-time.Duration(pipeline.TimeoutMinutes) * time.Minute)
 		warningMinutes := max(0, min(pipeline.WarningMinutes, pipeline.TimeoutMinutes-1))
 		for _, warning := range []bool{true, false} {
@@ -164,7 +222,13 @@ func runPoolCheck(ctx context.Context, db notificationRowsQueryer, clock func() 
 				if err := ctx.Err(); err != nil {
 					return result, err
 				}
-				attempt := runPoolCheckAttempt(ctx, db, pipeline.OrganizationID, candidate, warning, clock().UTC().Truncate(time.Millisecond))
+				attemptAt := clock().UTC().Truncate(time.Millisecond)
+				var attempt PoolCheckAttempt
+				if gated := poolCheckGateAttempt(ctx, pipeline.OrganizationID, candidate, attemptAt, queueClosedFor(warning, queueClosed)); gated != nil {
+					attempt = *gated
+				} else {
+					attempt = runPoolCheckAttempt(ctx, db, pipeline.OrganizationID, candidate, warning, attemptAt)
+				}
 				if err := ctx.Err(); err != nil {
 					return result, err
 				}

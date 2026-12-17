@@ -23,7 +23,6 @@ for (
     "send-push-notification",
     "cleanup-notifications",
     "notification-scheduler",
-    "sla-checker",
     "pool-checker",
     "lead-notification-dispatcher",
   ]
@@ -71,7 +70,7 @@ test("public-site lead producers share the canonical recipient dedupe key", () =
   );
 });
 
-for (const name of ["sla-checker", "session-health-check"]) {
+for (const name of ["session-health-check"]) {
   test(`${name} requires a durable queue acknowledgement`, () => {
     const source = functionSource(name);
     assert.match(source, /async function enqueueNotification\(/);
@@ -98,15 +97,6 @@ test("recurring notification dedupe keys identify SLA cycles and disconnect epis
       /dedupe_key:\s*`whatsapp_disconnected:[^`]*\$\{disconnectEpisode\}`/g,
     )].length,
     2,
-  );
-
-  const slaChecker = functionSource("sla-checker");
-  assert.doesNotMatch(slaChecker, /now\.getHours\(\)/);
-  assert.equal(
-    [...slaChecker.matchAll(
-      /dedupe_key:\s*`sla_(?:warning|overdue(?:_manager)?):[^`]*\$\{lead\.sla_start_at\}`/g,
-    )].length,
-    3,
   );
 
   const sessionsHook = projectSource("hooks/use-whatsapp-sessions.ts");
@@ -294,7 +284,6 @@ for (
   const name of [
     "lead-notification-dispatcher",
     "public-site-contact",
-    "sla-checker",
     "session-health-check",
   ]
 ) {
@@ -317,3 +306,17 @@ for (
     }
   });
 }
+
+test("sla-checker is a retired authenticated tombstone that points to the Go API", () => {
+  const source = functionSource("sla-checker");
+  assert.match(
+    source,
+    /import \{ authorizePrivateWorkerRequest \} from "\.\.\/_shared\/private-worker-auth\.ts";/,
+  );
+  const serve = source.indexOf("Deno.serve(");
+  const authorization = source.indexOf("authorizePrivateWorkerRequest(req)", serve);
+  assert.ok(serve >= 0 && authorization > serve);
+  assert.match(source, /status:\s*410/);
+  assert.match(source, /\/v1\/internal\/operations\/sla-check/);
+  assert.doesNotMatch(source, /createClient|Deno\.env|fetch\(|\.rpc\(/);
+});

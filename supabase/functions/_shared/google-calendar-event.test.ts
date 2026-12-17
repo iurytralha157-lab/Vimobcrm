@@ -1119,130 +1119,35 @@ test("never processes queued Google-to-Vimob or watch jobs", async () => {
   assert.equal(watchCalls, 0);
 });
 
-test("legacy webhook never queues an inbound pull regardless of channel tenant", async () => {
-  const organizationA = "c0b1c2d3-e4f5-6789-abcd-ef0123456789";
-  const organizationB = "e0b1c2d3-e4f5-6789-abcd-ef0123456789";
-  let queued = 0;
-  let checkedCapability = 0;
-  const handler = loadIsolatedGoogleHandler<(req: Request) => Promise<Response>>(
+test("retired legacy webhook answers 410 without touching data", async () => {
+  let touched = 0;
+  const spy = () => { touched += 1; throw new Error("retired webhook must not run privileged work"); };
+  const handler = loadIsolatedGoogleHandler<(req: Request) => Promise<Response> | Response>(
     "supabase/functions/google-calendar-webhook/index.ts",
     {
-      handleOptions: () => null,
-      supabase: {
-        from: (table: string) => {
-          const query = {
-            select: () => query,
-            eq: () => query,
-            is: () => query,
-            gt: () => query,
-            maybeSingle: async () => ({
-              data: table === "google_calendar_channels"
-                ? {
-                  organization_id: organizationA,
-                  connection_id: "connection-a",
-                  token_hash: "valid-hash",
-                  resource_id: "resource-a",
-                }
-                : {
-                  organization_id: organizationB,
-                  user_id: "user-b",
-                  sync_enabled: true,
-                  disconnected_at: null,
-                },
-              error: null,
-            }),
-          };
-          return query;
-        },
-      },
-      sha256Hex: async () => "valid-hash",
-      constantTimeEqual: (left: string, right: string) => left === right,
-      googleCalendarOrganizationsMatch,
-      getGoogleScheduleCapability: async () => { checkedCapability += 1; return { allowed: true }; },
-      enqueueSyncJob: async () => { queued += 1; },
-      jsonResponse: (body: unknown, status = 200) => new Response(JSON.stringify(body), { status }),
-      errorMessage: (error: unknown) => String(error),
+      headers: {},
+      supabase: { from: spy, rpc: spy },
+      enqueueSyncJob: spy,
+      getGoogleScheduleCapability: spy,
     },
   );
-  const response = await handler(new Request("https://example.test/google-calendar-webhook", {
-    method: "POST",
-    headers: {
-      "x-goog-channel-id": "channel-a",
-      "x-goog-channel-token": "secret",
-      "x-goog-resource-id": "resource-a",
-    },
-  }));
-  assert.equal(response.status, 200);
-  assert.deepEqual(await response.json(), {
-    ok: true,
-    ignored: true,
-    reason: "INBOUND_SYNC_DISABLED",
-  });
-  assert.equal(checkedCapability, 0);
-  assert.equal(queued, 0);
-});
-
-test("legacy webhook never queues an inbound pull for a connected user", async () => {
-  const userB = "b0b1c2d3-e4f5-6789-abcd-ef0123456789";
-  const organizationB = "e0b1c2d3-e4f5-6789-abcd-ef0123456789";
-  let queued = 0;
-  let checkedCapability = 0;
-  const handler = loadIsolatedGoogleHandler<(req: Request) => Promise<Response>>(
-    "supabase/functions/google-calendar-webhook/index.ts",
-    {
-      handleOptions: () => null,
-      supabase: {
-        from: (table: string) => {
-          const query = {
-            select: () => query,
-            eq: () => query,
-            is: () => query,
-            gt: () => query,
-            maybeSingle: async () => ({
-              data: table === "google_calendar_channels"
-                ? {
-                  organization_id: organizationB,
-                  connection_id: "connection-b",
-                  token_hash: "valid-hash",
-                  resource_id: "resource-b",
-                }
-                : {
-                  organization_id: organizationB,
-                  user_id: userB,
-                  sync_enabled: true,
-                  disconnected_at: null,
-                },
-              error: null,
-            }),
-          };
-          return query;
-        },
+  for (const method of ["GET", "POST"]) {
+    const response = await handler(new Request("https://example.test/google-calendar-webhook", {
+      method,
+      headers: {
+        "x-goog-channel-id": "channel-a",
+        "x-goog-channel-token": "secret",
+        "x-goog-resource-id": "resource-a",
       },
-      sha256Hex: async () => "valid-hash",
-      constantTimeEqual: (left: string, right: string) => left === right,
-      googleCalendarOrganizationsMatch,
-      getGoogleScheduleCapability: async () => { checkedCapability += 1; return { allowed: true }; },
-      enqueueSyncJob: async () => { queued += 1; },
-      jsonResponse: (body: unknown, status = 200) => new Response(JSON.stringify(body), { status }),
-      errorMessage: (error: unknown) => String(error),
-    },
-  );
-  const response = await handler(new Request("https://example.test/google-calendar-webhook", {
-    method: "POST",
-    headers: {
-      "x-goog-channel-id": "channel-b",
-      "x-goog-channel-token": "secret",
-      "x-goog-resource-id": "resource-b",
-    },
-  }));
-  assert.equal(response.status, 200);
-  assert.deepEqual(await response.json(), {
-    ok: true,
-    ignored: true,
-    reason: "INBOUND_SYNC_DISABLED",
-  });
-  assert.equal(checkedCapability, 0);
-  assert.equal(queued, 0);
+    }));
+    assert.equal(response.status, 410);
+    assert.deepEqual(await response.json(), {
+      ok: false,
+      code: "google_calendar_webhook_retired",
+      inbound_sync: false,
+    });
+  }
+  assert.equal(touched, 0);
 });
 
 test("OAuth callback rejects revoked Agenda access before exchanging a code", async () => {
@@ -1984,8 +1889,9 @@ test("retires the insecure endpoint and keeps only outbound sync reachable", () 
   assert.doesNotMatch(legacySource, /state\.split|access_token|refresh_token/);
   assert.doesNotMatch(oauthSource, /await syncConnectionFromGoogle|await ensureGoogleWatch/);
   assert.match(oauthSource, /INBOUND_SYNC_DISABLED/);
-  assert.match(webhookSource, /INBOUND_SYNC_DISABLED/);
-  assert.doesNotMatch(webhookSource, /enqueueSyncJob|schedule_events/);
+  assert.match(webhookSource, /google_calendar_webhook_retired/);
+  assert.match(webhookSource, /\b410\b/);
+  assert.doesNotMatch(webhookSource, /enqueueSyncJob|schedule_events|createClient|Deno\.env/);
   assert.match(sharedSource, /googleCalendarInboundDisabled\(\)/);
   assert.match(sharedSource, /google_calendar_claim_outbound_sync_jobs/);
   assert.match(sharedSource, /\["pull_incremental", "full_sync", "renew_watch"\]/);

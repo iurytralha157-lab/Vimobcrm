@@ -288,6 +288,13 @@ func New(ctx context.Context, cfg config.Config, logger *slog.Logger) (*App, err
 		leadsRepository.StartRedistributionWorker(ctx, logger, realtimeHub)
 	})
 	backgroundWorkers.Run(func() {
+		if cfg.PoolCheckWorkerEnabled {
+			leadsRepository.StartPoolCheckWorker(ctx, logger, cfg.PoolCheckWorkerInterval, cfg.PoolCheckWorkerSince)
+		} else if logger != nil {
+			logger.Info("lead pool check worker disabled", "config", "POOL_CHECK_WORKER_ENABLED")
+		}
+	})
+	backgroundWorkers.Run(func() {
 		if !startNotificationDispatchWorker(cfg.Notifications.DispatchWorkerEnabled, func() {
 			leadsRepository.StartNotificationDispatchWorker(ctx, logger)
 		}) && logger != nil {
