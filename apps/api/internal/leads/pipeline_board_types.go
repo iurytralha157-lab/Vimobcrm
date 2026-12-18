@@ -54,6 +54,7 @@ type PipelineBoardFilter struct {
 	CursorBefore     *time.Time
 	CursorBeforeID   string
 	Property         leadPropertyFilter
+	CustomDate       leadCustomDateFilter
 }
 
 type PipelineBoardStage struct {
@@ -255,6 +256,10 @@ func ParsePipelineBoardFilter(values url.Values) (PipelineBoardFilter, error) {
 	if err != nil {
 		return PipelineBoardFilter{}, err
 	}
+	customDateFilter, err := parseLeadCustomDateFilter(values)
+	if err != nil {
+		return PipelineBoardFilter{}, err
+	}
 
 	return PipelineBoardFilter{
 		PipelineID:       strings.TrimSpace(values.Get("pipelineId")),
@@ -283,6 +288,7 @@ func ParsePipelineBoardFilter(values url.Values) (PipelineBoardFilter, error) {
 		CursorBefore:     cursorBefore,
 		CursorBeforeID:   cursorBeforeID,
 		Property:         propertyFilter,
+		CustomDate:       customDateFilter,
 	}, nil
 }
 

@@ -1,3 +1,4 @@
+import { useMemo } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useAuth } from '@/contexts/AuthContext';
 import {
@@ -44,4 +45,16 @@ export function useSaveLeadCustomFieldValues(leadId: string | null | undefined) 
       queryClient.setQueryData(['lead-custom-field-values', organizationId, user?.id, leadId], values);
     },
   });
+}
+
+const NO_DATE_FIELDS: { key: string; label: string }[] = [];
+
+/** Date custom fields of the account, for the "Campos personalizados" filter. */
+export function useLeadCustomDateFields(options: { enabled?: boolean } = {}) {
+  const definitions = useLeadCustomFieldDefinitions(options);
+  const fields = useMemo(
+    () => definitions.data?.filter((definition) => definition.type === 'date').map(({ key, label }) => ({ key, label })) ?? NO_DATE_FIELDS,
+    [definitions.data],
+  );
+  return { fields, isLoading: definitions.isLoading };
 }

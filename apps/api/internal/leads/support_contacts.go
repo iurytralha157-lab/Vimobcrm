@@ -152,6 +152,7 @@ type ContactListFilter struct {
 	ExpectedExportVersion string
 	ExportProjection      string `json:",omitempty"`
 	Property              leadPropertyFilter
+	CustomDate            leadCustomDateFilter
 }
 
 type LeadVisibility struct {
@@ -226,6 +227,10 @@ func ParseContactListFilter(values url.Values) (ContactListFilter, error) {
 		}
 	}
 	filter.Property, err = parseLeadPropertyFilter(values)
+	if err != nil {
+		return ContactListFilter{}, err
+	}
+	filter.CustomDate, err = parseLeadCustomDateFilter(values)
 	if err != nil {
 		return ContactListFilter{}, err
 	}
@@ -882,6 +887,7 @@ func buildContactWhere(tenantContext tenant.Context, filter ContactListFilter) (
 		Ad:        filter.AdID,
 	})
 	appendLeadPropertyFilterConditions(&args, &where, "l", filter.Property)
+	appendLeadCustomDateFilterCondition(&args, &where, "l", filter.CustomDate)
 	if filter.CreatedFrom != "" {
 		add("l.created_at >= $%d::timestamptz", filter.CreatedFrom)
 	}

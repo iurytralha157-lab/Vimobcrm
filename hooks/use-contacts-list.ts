@@ -29,6 +29,10 @@ export interface ContactListFilters {
   propertyDealType?: 'venda' | 'locacao';
   propertyPortfolioType?: 'ready' | 'launch' | 'third_party';
   propertyTypeName?: string;
+  /** Date custom field key and its period (YYYY-MM-DD, both inclusive). */
+  customDateField?: string;
+  customDateFrom?: string;
+  customDateTo?: string;
   createdFrom?: string;
   createdTo?: string;
   sortBy?: 'created_at' | 'name' | 'last_interaction_at' | 'stage';

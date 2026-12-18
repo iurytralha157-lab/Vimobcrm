@@ -97,6 +97,8 @@ import { useSelectedPipelineLeadAccess } from '@/hooks/pipelines';
 import { matchesVerifiedLeadReadScope } from '@/lib/lead-read-snapshot';
 import { useUserPermissions } from '@/hooks/use-user-permissions';
 import { usePropertyTypes } from '@/hooks/use-property-types';
+import { useLeadCustomDateFields } from '@/hooks/leads';
+import { resolveCustomDateFilter } from '@/lib/filters/custom-date-filter';
 import { useOrganizationModules } from '@/hooks/use-organization-modules';
 import { PIPELINE_STAGE_COLOR_FALLBACK } from '@/config/pipeline-stage-colors';
 
@@ -141,6 +143,7 @@ export default function Pipelines() {
   const { data: propertyTypeOptions = [] } = usePropertyTypes({
     enabled: canFilterByProperty && shouldLoadFilterOptions,
   });
+  const { fields: customDateFields } = useLeadCustomDateFields();
   const [selectedLead, setSelectedLead] = useState<PipelineLead | null>(null);
   const [selectedLeadAccessVersion, setSelectedLeadAccessVersion] = useState(0);
   const [lostReasonLead, setLostReasonLead] = useState<PipelineLead | null>(null);
@@ -177,6 +180,8 @@ export default function Pipelines() {
     setPropertyPortfolioType: setFilterPropertyPortfolioType,
     propertyTypeName: filterPropertyTypeName,
     setPropertyTypeName: setFilterPropertyTypeName,
+    customDateFilter: filterCustomDate,
+    setCustomDateFilter: setFilterCustomDate,
     pageId: filterPage,
     setPageId: setFilterPage,
     campaignId: filterCampaign,
@@ -496,6 +501,7 @@ export default function Pipelines() {
     propertyDealType: canFilterByProperty ? filterPropertyDealType || undefined : undefined,
     propertyPortfolioType: canFilterByProperty ? filterPropertyPortfolioType || undefined : undefined,
     propertyTypeName: canFilterByProperty ? filterPropertyTypeName || undefined : undefined,
+    ...(resolveCustomDateFilter(filterCustomDate) ?? {}),
     visibilityScopeKey,
   }), [
     pipelineDateRange,
@@ -515,6 +521,7 @@ export default function Pipelines() {
     filterPropertyDealType,
     filterPropertyPortfolioType,
     filterPropertyTypeName,
+    filterCustomDate,
     visibilityScopeKey,
   ]);
   const pipelineBoardQueryKey = useMemo(
@@ -1718,6 +1725,9 @@ export default function Pipelines() {
           propertyTypeName={filterPropertyTypeName}
           onPropertyTypeNameChange={setFilterPropertyTypeName}
           propertyTypes={propertyTypeOptions}
+          customDateFields={customDateFields}
+          customDateFilter={filterCustomDate}
+          onCustomDateFilterChange={setFilterCustomDate}
           searchQuery={searchQuery}
           onSearchChange={setSearchQuery}
           onClearFilters={clearFilters}

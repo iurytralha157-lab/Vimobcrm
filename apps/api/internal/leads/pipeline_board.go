@@ -1149,6 +1149,7 @@ func buildPipelineLeadWhere(tenantContext tenant.Context, filter PipelineBoardFi
 		Ad:        filter.FilterAd,
 	})
 	appendLeadPropertyFilterConditions(&args, &where, "l", filter.Property)
+	appendLeadCustomDateFilterCondition(&args, &where, "l", filter.CustomDate)
 
 	dateMode := filter.DateMode
 	if dateMode == "" {

@@ -18,6 +18,7 @@ import { createTenantQueryAccessSignature } from '@/lib/access/tenant-query-cach
 import { buildPipelineLeadMetaFilterQueryKey } from '@/lib/pipeline-board-query';
 import { validateDateRangeLimit } from '@/lib/filters/date-range-limits';
 import { isSharedFilterOptionsAccessDenied } from '@/lib/filters/shared-filter-options';
+import type { CustomDateFilterValue } from '@/lib/filters/custom-date-filter';
 
 export interface SharedFilters {
   datePreset: DatePreset | null;
@@ -37,6 +38,7 @@ export interface SharedFilters {
   propertyDealType: string | null;
   propertyPortfolioType: string | null;
   propertyTypeName: string | null;
+  customDateFilter: CustomDateFilterValue | null;
   searchQuery: string;
 }
 
@@ -143,6 +145,8 @@ export function useSharedFilters(options?: {
     setPropertyPortfolioType,
     propertyTypeName,
     setPropertyTypeName,
+    customDateFilter,
+    setCustomDateFilter,
     searchQuery,
     setSearchQuery,
     clearFilters,
@@ -400,9 +404,10 @@ export function useSharedFilters(options?: {
       propertyDealType,
       propertyPortfolioType,
       propertyTypeName,
+      customDateFilter,
       searchQuery,
     }),
-    [datePreset, dateRange, sharedPipelineId, teamId, userId, source, pageId, campaignId, campaignIds, adSetId, adId, tagIds, dealStatus, propertyId, propertyDealType, propertyPortfolioType, propertyTypeName, searchQuery],
+    [datePreset, dateRange, sharedPipelineId, teamId, userId, source, pageId, campaignId, campaignIds, adSetId, adId, tagIds, dealStatus, propertyId, propertyDealType, propertyPortfolioType, propertyTypeName, customDateFilter, searchQuery],
   );
 
   const hasActiveFilters =
@@ -420,6 +425,7 @@ export function useSharedFilters(options?: {
     propertyDealType !== null ||
     propertyPortfolioType !== null ||
     propertyTypeName !== null ||
+    customDateFilter !== null ||
     searchQuery !== '' ||
     Boolean(effectiveDateRange);
 
@@ -461,6 +467,8 @@ export function useSharedFilters(options?: {
     setPropertyPortfolioType,
     propertyTypeName,
     setPropertyTypeName,
+    customDateFilter,
+    setCustomDateFilter,
     searchQuery,
     setSearchQuery,
     clearFilters,

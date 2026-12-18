@@ -27,6 +27,8 @@ import { cn } from '@/lib/utils';
 
 import type { PipelineSummary } from './model';
 import { PipelineRenameDialog } from './PipelineRenameDialog';
+import type { CustomDateField } from '@/components/shared/filters/CustomDateFieldFilter';
+import type { CustomDateFilterValue } from '@/lib/filters/custom-date-filter';
 
 type FilterOption = { id: string; name: string };
 type SourceOption = { value: string; label: string };
@@ -80,6 +82,9 @@ type PipelineToolbarProps = {
   propertyTypeName: string | null;
   onPropertyTypeNameChange: (typeName: string | null) => void;
   propertyTypes: string[];
+  customDateFields: readonly CustomDateField[];
+  customDateFilter: CustomDateFilterValue | null;
+  onCustomDateFilterChange: (value: CustomDateFilterValue | null) => void;
   searchQuery: string;
   onSearchChange: (query: string) => void;
   onClearFilters: () => void;
@@ -159,6 +164,9 @@ export function PipelineToolbar({
   propertyTypeName,
   onPropertyTypeNameChange,
   propertyTypes,
+  customDateFields,
+  customDateFilter,
+  onCustomDateFilterChange,
   searchQuery,
   onSearchChange,
   onClearFilters,
@@ -398,6 +406,9 @@ export function PipelineToolbar({
               propertyTypeName={propertyTypeName}
               onPropertyTypeNameChange={onPropertyTypeNameChange}
               propertyTypes={propertyTypes}
+              customDateFields={customDateFields}
+              customDateFilter={customDateFilter}
+              onCustomDateFilterChange={onCustomDateFilterChange}
               searchQuery={searchQuery}
               onSearchChange={onSearchChange}
               onClear={onClearFilters}

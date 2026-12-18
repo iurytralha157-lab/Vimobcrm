@@ -34,6 +34,9 @@ export interface ContactExportFilters {
   propertyDealType?: string;
   propertyPortfolioType?: string;
   propertyTypeName?: string;
+  customDateField?: string;
+  customDateFrom?: string;
+  customDateTo?: string;
   createdFrom?: string;
   createdTo?: string;
 }

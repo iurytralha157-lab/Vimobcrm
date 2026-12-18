@@ -6,7 +6,7 @@ Ele prioriza candidatos a revisão; não substitui inspeção renderizada. Cores
 
 ## Resumo
 
-- Arquivos analisados: 723
+- Arquivos analisados: 724
 - Arquivos com achados: 125
 - Achados: 830
 - Arquivos protegidos/mistos com achados: 115

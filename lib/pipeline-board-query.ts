@@ -22,6 +22,9 @@ export type PipelineBoardQueryFilters = {
   propertyDealType?: string;
   propertyPortfolioType?: string;
   propertyTypeName?: string;
+  customDateField?: string;
+  customDateFrom?: string;
+  customDateTo?: string;
 };
 
 export type PipelineLeadMetaFilterQueryParams = {
@@ -164,6 +167,9 @@ export function buildPipelineBoardQuery(params: {
     propertyDealType: filters?.propertyDealType,
     propertyPortfolioType: filters?.propertyPortfolioType,
     propertyTypeName: filters?.propertyTypeName,
+    customDateField: filters?.customDateField,
+    customDateFrom: filters?.customDateField ? filters.customDateFrom : undefined,
+    customDateTo: filters?.customDateField ? filters.customDateTo : undefined,
   };
 }
 

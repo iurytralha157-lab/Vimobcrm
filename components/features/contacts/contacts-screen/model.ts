@@ -1,4 +1,5 @@
 import type { ContactListFilters } from '@/hooks/use-contacts-list';
+import { resolveCustomDateFilter, type CustomDateFilterValue } from '@/lib/filters/custom-date-filter';
 
 export { CONTACT_PAGE_SIZE_OPTIONS } from '@/config/contacts';
 
@@ -42,6 +43,7 @@ export type ContactFilterModel = {
   propertyDealType?: string | null;
   propertyPortfolioType?: string | null;
   propertyTypeName?: string | null;
+  customDateFilter?: CustomDateFilterValue | null;
   dateRange: ContactDateRange | null;
   sortBy: ContactListFilters['sortBy'];
   sortDir: ContactListFilters['sortDir'];
@@ -69,6 +71,9 @@ export type ContactExportFilters = Pick<
   | 'propertyDealType'
   | 'propertyPortfolioType'
   | 'propertyTypeName'
+  | 'customDateField'
+  | 'customDateFrom'
+  | 'customDateTo'
   | 'createdFrom'
   | 'createdTo'
 >;
@@ -91,6 +96,7 @@ export function buildContactListFilters({
   propertyDealType,
   propertyPortfolioType,
   propertyTypeName,
+  customDateFilter,
   dateRange,
   sortBy,
   sortDir,
@@ -131,6 +137,7 @@ export function buildContactListFilters({
         ? propertyPortfolioType
         : undefined,
     propertyTypeName: propertyTypeName?.trim() || undefined,
+    ...(resolveCustomDateFilter(customDateFilter) ?? {}),
     createdFrom: dateRange ? dateRange.from.toISOString() : undefined,
     createdTo: dateRange ? dateRange.to.toISOString() : undefined,
     sortBy,
@@ -163,6 +170,9 @@ export function buildContactExportFilters(
     propertyDealType,
     propertyPortfolioType,
     propertyTypeName,
+    customDateField,
+    customDateFrom,
+    customDateTo,
     createdFrom,
     createdTo,
   } = filters;
@@ -186,6 +196,7 @@ export function buildContactExportFilters(
     propertyDealType,
     propertyPortfolioType,
     propertyTypeName,
+    ...(customDateField ? { customDateField, customDateFrom, customDateTo } : {}),
     createdFrom,
     createdTo,
   };

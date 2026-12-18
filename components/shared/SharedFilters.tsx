@@ -55,6 +55,8 @@ import { filterTextSchema, MAX_LEAD_SOURCE_FILTER_LENGTH } from "@/lib/validatio
 import { SearchablePropertyFilter, usePropertyFilterLabel } from "@/components/shared/SearchablePropertyFilter";
 import { FilterSearchSuggestions, type FilterSuggestionGroup } from "@/components/shared/filters/FilterSearchSuggestions";
 import { SharedFilterPanel } from "@/components/shared/filters/SharedFilterPanel";
+import { CustomDateFieldFilter, type CustomDateField } from "@/components/shared/filters/CustomDateFieldFilter";
+import { describeCustomDateFilter, type CustomDateFilterValue } from "@/lib/filters/custom-date-filter";
 import type { FilterPanelCloseReason } from "@/components/shared/filters/filter-panel-events";
 
 const sharedSearchSchema = filterTextSchema(180);
@@ -142,6 +144,11 @@ interface SharedFiltersProps {
   onPropertyTypeNameChange?: (typeName: string | null) => void;
   propertyTypes?: string[];
 
+  /** Date custom fields of the account; the block renders only when there is one. */
+  customDateFields?: readonly CustomDateField[];
+  customDateFilter?: CustomDateFilterValue | null;
+  onCustomDateFilterChange?: (value: CustomDateFilterValue | null) => void;
+
   searchQuery: string;
   onSearchChange: (query: string) => void;
 
@@ -215,6 +222,9 @@ export function SharedFilters({
   propertyTypeName = null,
   onPropertyTypeNameChange,
   propertyTypes = [],
+  customDateFields = [],
+  customDateFilter = null,
+  onCustomDateFilterChange,
   searchQuery,
   onSearchChange,
   onClear,
@@ -567,6 +577,7 @@ export function SharedFilters({
     propertyDealType !== null ||
     propertyPortfolioType !== null ||
     propertyTypeName !== null ||
+    (Boolean(onCustomDateFilterChange) && customDateFilter !== null) ||
     searchQuery.trim() !== "";
   const hasActiveAdvancedFilters = hasAdvancedContentFilters || (advancedFilterCount ?? 0) > 0;
   const hasExtraFilters = advancedContentOnly
@@ -602,6 +613,10 @@ export function SharedFilters({
     if (propertyDealType && onPropertyDealTypeChange) addChip("propertyDeal", `Modalidade: ${{ venda: "Venda", locacao: "Locação" }[propertyDealType] ?? propertyDealType}`, () => onPropertyDealTypeChange(null));
     if (propertyPortfolioType && onPropertyPortfolioTypeChange) addChip("propertyPortfolio", `Categoria: ${{ ready: "Prontos", launch: "Lançamentos", third_party: "Terceiros" }[propertyPortfolioType] ?? propertyPortfolioType}`, () => onPropertyPortfolioTypeChange(null));
     if (propertyTypeName && onPropertyTypeNameChange) addChip("propertyType", `Tipo de imóvel: ${propertyTypeName}`, () => onPropertyTypeNameChange(null));
+    if (customDateFilter && onCustomDateFilterChange) {
+      const fieldLabel = customDateFields.find((item) => item.key === customDateFilter.field)?.label ?? "Campo de data";
+      addChip("customDate", `${fieldLabel}: ${describeCustomDateFilter(customDateFilter)}`, () => onCustomDateFilterChange(null));
+    }
     if (searchQuery.trim()) addChip("search", `Busca: ${searchQuery}`, () => onSearchChange(""));
   }
   const mainFilterCount = new Set(filterChips.map((chip) => chip.key.split(":")[0])).size;
@@ -878,6 +893,17 @@ export function SharedFilters({
                           />
                         </div>
                       </div>
+                    )}
+
+                    {onCustomDateFilterChange && (
+                      <CustomDateFieldFilter
+                        fields={customDateFields}
+                        value={customDateFilter}
+                        onChange={onCustomDateFilterChange}
+                        layerScope={filterLayerId}
+                        selectContentClassName={filterSelectContentClass}
+                        onInternalInteraction={markInternalSelectInteraction}
+                      />
                     )}
 
                     {/* Meta Filters */}

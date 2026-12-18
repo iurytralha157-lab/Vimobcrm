@@ -4,6 +4,7 @@ import { DatePreset, getDateRangeFromPreset } from '@/hooks/use-dashboard-filter
 import { useRelativeDateClock } from '@/hooks/shared/use-relative-date-clock';
 import { sharedFilterSnapshotSchema, type SharedFilterSnapshot } from '@/lib/validation/shared-filter-presets';
 import { filterTextSchema } from '@/lib/validation/filter-text';
+import { customDateFilterSchema, type CustomDateFilterValue } from '@/lib/filters/custom-date-filter';
 
 type NullableFilter = string | null;
 
@@ -41,6 +42,7 @@ interface FilterStateSnapshot {
   propertyDealType: NullableFilter;
   propertyPortfolioType: NullableFilter;
   propertyTypeName: NullableFilter;
+  customDateFilter: CustomDateFilterValue | null;
   searchQuery: string;
 }
 
@@ -84,6 +86,9 @@ interface FilterContextType {
   setPropertyPortfolioType: (propertyPortfolioType: NullableFilter) => void;
   propertyTypeName: NullableFilter;
   setPropertyTypeName: (propertyTypeName: NullableFilter) => void;
+  /** Date custom field of the organization plus its period (vehicle protection accounts). */
+  customDateFilter: CustomDateFilterValue | null;
+  setCustomDateFilter: (customDateFilter: CustomDateFilterValue | null) => void;
   searchQuery: string;
   setSearchQuery: (searchQuery: string) => void;
   clearFilters: () => void;
@@ -112,6 +117,7 @@ const DEFAULT_FILTER_STATE: FilterStateSnapshot = {
   propertyDealType: null,
   propertyPortfolioType: null,
   propertyTypeName: null,
+  customDateFilter: null,
   searchQuery: '',
 };
 
@@ -124,6 +130,11 @@ function normalizePageId(value: unknown): NullableFilter {
   return parsed.success && parsed.data !== 'all'
     ? parsed.data
     : null;
+}
+
+function normalizeCustomDateFilter(value: unknown): CustomDateFilterValue | null {
+  const parsed = customDateFilterSchema.safeParse(value);
+  return parsed.success ? parsed.data : null;
 }
 
 function normalizeSearch(value: unknown) {
@@ -195,6 +206,7 @@ function normalizeFilterSnapshot(parsed: SharedFilterSnapshot): FilterStateSnaps
     propertyDealType: normalizeNullable(parsed.propertyDealType),
     propertyPortfolioType: normalizeNullable(parsed.propertyPortfolioType),
     propertyTypeName: normalizeNullable(parsed.propertyTypeName),
+    customDateFilter: normalizeCustomDateFilter(parsed.customDateFilter),
     searchQuery: normalizeSearch(parsed.searchQuery),
   };
 }
@@ -246,6 +258,7 @@ function InMemoryFilterProvider({ children, isReady }: { children: React.ReactNo
   const [propertyDealType, setPropertyDealTypeInternal] = useState<NullableFilter>(null);
   const [propertyPortfolioType, setPropertyPortfolioTypeInternal] = useState<NullableFilter>(null);
   const [propertyTypeName, setPropertyTypeNameInternal] = useState<NullableFilter>(null);
+  const [customDateFilter, setCustomDateFilterInternal] = useState<CustomDateFilterValue | null>(null);
   const [searchQuery, setSearchQueryInternal] = useState('');
   const [filterApplicationRevision, setFilterApplicationRevision] = useState(0);
   const applyState = useCallback((nextState: FilterStateSnapshot) => {
@@ -266,6 +279,7 @@ function InMemoryFilterProvider({ children, isReady }: { children: React.ReactNo
     setPropertyDealTypeInternal(nextState.propertyDealType);
     setPropertyPortfolioTypeInternal(nextState.propertyPortfolioType);
     setPropertyTypeNameInternal(nextState.propertyTypeName);
+    setCustomDateFilterInternal(nextState.customDateFilter);
     setSearchQueryInternal(nextState.searchQuery);
     setFilterApplicationRevision((revision) => revision + 1);
   }, []);
@@ -412,6 +426,13 @@ function InMemoryFilterProvider({ children, isReady }: { children: React.ReactNo
     [],
   );
 
+  const setCustomDateFilter = useCallback(
+    (value: CustomDateFilterValue | null) => {
+      setCustomDateFilterInternal(value ? normalizeCustomDateFilter(value) : null);
+    },
+    [],
+  );
+
   const setSearchQuery = useCallback(
     (value: string) => {
       setSearchQueryInternal(value);
@@ -430,8 +451,8 @@ function InMemoryFilterProvider({ children, isReady }: { children: React.ReactNo
   const getFilterSnapshot = useCallback(() => sharedFilterSnapshotSchema.parse({
     version: 2, datePreset, customDateRange: serializeRange(customDateRange), pipelineId,
     teamId, userId, source, pageId, campaignId, campaignIds, adSetId, adId, tagIds, dealStatus,
-    propertyId, propertyDealType, propertyPortfolioType, propertyTypeName, searchQuery,
-  }), [datePreset, customDateRange, pipelineId, teamId, userId, source, pageId, campaignId, campaignIds, adSetId, adId, tagIds, dealStatus, propertyId, propertyDealType, propertyPortfolioType, propertyTypeName, searchQuery]);
+    propertyId, propertyDealType, propertyPortfolioType, propertyTypeName, customDateFilter, searchQuery,
+  }), [datePreset, customDateRange, pipelineId, teamId, userId, source, pageId, campaignId, campaignIds, adSetId, adId, tagIds, dealStatus, propertyId, propertyDealType, propertyPortfolioType, propertyTypeName, customDateFilter, searchQuery]);
 
   // Atomic application within this mounted scope; never saved or restored from browser storage.
   const restoreFilterSnapshot = useCallback((snapshot: unknown) => {
@@ -495,6 +516,8 @@ function InMemoryFilterProvider({ children, isReady }: { children: React.ReactNo
       setPropertyPortfolioType,
       propertyTypeName,
       setPropertyTypeName,
+      customDateFilter,
+      setCustomDateFilter,
       searchQuery,
       setSearchQuery,
       clearFilters,
@@ -518,6 +541,7 @@ function InMemoryFilterProvider({ children, isReady }: { children: React.ReactNo
       propertyDealType,
       propertyPortfolioType,
       propertyTypeName,
+      customDateFilter,
       filterApplicationRevision,
       isReady,
       pageId,
@@ -534,6 +558,7 @@ function InMemoryFilterProvider({ children, isReady }: { children: React.ReactNo
       setPropertyDealType,
       setPropertyPortfolioType,
       setPropertyTypeName,
+      setCustomDateFilter,
       setSearchQuery,
       setPageId,
       setPipelineId,

@@ -26,6 +26,9 @@ export const contactListQuerySchema = z.object({
   propertyDealType: z.enum(['venda', 'locacao']).optional(),
   propertyPortfolioType: z.enum(['ready', 'launch', 'third_party']).optional(),
   propertyTypeName: filterTextSchema(120).optional(),
+  customDateField: z.string().regex(/^[a-z][a-z0-9_]{0,59}$/).optional(),
+  customDateFrom: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
+  customDateTo: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
   createdFrom: z.string().trim().datetime({ offset: true }).optional(),
   createdTo: z.string().trim().datetime({ offset: true }).optional(),
   sortBy: z.enum(['created_at', 'name', 'last_interaction_at', 'stage']).optional(),
@@ -42,6 +45,12 @@ export const contactListQuerySchema = z.object({
   }
   if (query.expectedExportVersion && (query.responseMode !== 'page' || query.mode === 'compact')) {
     context.addIssue({ code: z.ZodIssueCode.custom, path: ['expectedExportVersion'], message: 'A versão de exportação exige a resposta paginada completa' })
+  }
+  if (query.customDateField ? !query.customDateFrom && !query.customDateTo : Boolean(query.customDateFrom || query.customDateTo)) {
+    context.addIssue({ code: z.ZodIssueCode.custom, path: ['customDateField'], message: 'Informe o campo de data e o período' })
+  }
+  if (query.customDateFrom && query.customDateTo && query.customDateFrom > query.customDateTo) {
+    context.addIssue({ code: z.ZodIssueCode.custom, path: ['customDateTo'], message: 'A data inicial deve ser antes da final' })
   }
   if (Boolean(query.createdFrom) !== Boolean(query.createdTo)) {
     context.addIssue({ code: z.ZodIssueCode.custom, path: ['createdTo'], message: 'Informe o início e o fim do período' })

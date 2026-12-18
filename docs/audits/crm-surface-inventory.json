@@ -7,7 +7,7 @@
     "overlayDefinition": "cada raiz Dialog/AlertDialog/Sheet/DropdownMenu/Popover importada da primitiva UI, fora de components/ui",
     "routeDefinition": "cada app/**/page.tsx; grupos (x) e slots @x nao compoem a URL"
   },
-  "sourceDigestSha256": "dece0154e821f79288ee3807e86217b7de771944cf8ecfa42c7c78abe04bfdf6",
+  "sourceDigestSha256": "5da50a9bce24ab28afcb8cfcbab89bb3577c0bfda1062d4118e5c8f7a40fbe8a",
   "stableIdIndex": {
     "schemaVersion": 1,
     "algorithm": "sha256/80-bit",
@@ -2511,10 +2511,10 @@
           "kind": "dialog"
         },
         {
-          "id": "overlay:27322f62a08285fafb6f",
+          "id": "overlay:c9a720ccdd7a750b617d",
           "column": 13,
           "file": "components/features/pipelines/pipeline-screen/PipelineToolbar.tsx",
-          "line": 202,
+          "line": 210,
           "owner": "PipelineToolbar",
           "routes": [
             "/crm/pipelines"
@@ -2522,10 +2522,10 @@
           "kind": "dropdownMenu"
         },
         {
-          "id": "overlay:dcb5c33cdc3a6294b118",
+          "id": "overlay:c1f356bf917c7dcf782d",
           "column": 17,
           "file": "components/features/pipelines/pipeline-screen/PipelineToolbar.tsx",
-          "line": 285,
+          "line": 293,
           "owner": "PipelineToolbar",
           "routes": [
             "/crm/pipelines"
@@ -23010,10 +23010,10 @@
           "tag": "Button"
         },
         {
-          "id": "cta:b44ac37cc1250a342171",
+          "id": "cta:49c751c7c262cd64ff10",
           "column": 17,
           "file": "components/features/pipelines/pipeline-screen/PipelineToolbar.tsx",
-          "line": 204,
+          "line": 212,
           "owner": "PipelineToolbar",
           "routes": [
             "/crm/pipelines"
@@ -23022,10 +23022,10 @@
           "tag": "Button"
         },
         {
-          "id": "cta:0b2547e41ba9d4b18a16",
+          "id": "cta:5f21e47542a1bb29ee8d",
           "column": 21,
           "file": "components/features/pipelines/pipeline-screen/PipelineToolbar.tsx",
-          "line": 287,
+          "line": 295,
           "owner": "PipelineToolbar",
           "routes": [
             "/crm/pipelines"
@@ -23034,10 +23034,10 @@
           "tag": "Button"
         },
         {
-          "id": "cta:5f8537e5fde92a514935",
+          "id": "cta:2b311a6a7bbbc650d8e9",
           "column": 11,
           "file": "components/features/pipelines/pipeline-screen/PipelineToolbar.tsx",
-          "line": 343,
+          "line": 351,
           "owner": "PipelineToolbar",
           "routes": [
             "/crm/pipelines"
@@ -23046,10 +23046,10 @@
           "tag": "Button"
         },
         {
-          "id": "cta:aeeff1b0ce2c4f2e30d6",
+          "id": "cta:41889581f190254ebae2",
           "column": 13,
           "file": "components/features/pipelines/pipeline-screen/PipelineToolbar.tsx",
-          "line": 431,
+          "line": 442,
           "owner": "PipelineToolbar",
           "routes": [
             "/crm/pipelines"
@@ -47133,10 +47133,10 @@
           "tag": "button"
         },
         {
-          "id": "cta:ecb97a27053336fb6353",
+          "id": "cta:12e3c9e4644a7aa82ee5",
           "column": 21,
           "file": "components/shared/SharedFilters.tsx",
-          "line": 625,
+          "line": 640,
           "owner": "SharedFilters",
           "routes": [
             "/agenda",
@@ -47193,10 +47193,10 @@
           "tag": "Button"
         },
         {
-          "id": "cta:5a99e10e1dbd459432ac",
+          "id": "cta:96bc57afd11c88ae5cda",
           "column": 13,
           "file": "components/shared/SharedFilters.tsx",
-          "line": 957,
+          "line": 983,
           "owner": "SharedFilters",
           "routes": [
             "/agenda",
@@ -47253,10 +47253,10 @@
           "tag": "Button"
         },
         {
-          "id": "cta:3a5cc3a05563534a506d",
+          "id": "cta:483baba99edefc53755c",
           "column": 11,
           "file": "components/shared/SharedFilters.tsx",
-          "line": 1038,
+          "line": 1064,
           "owner": "SharedFilters",
           "routes": [
             "/agenda",
@@ -49744,10 +49744,10 @@
           "tag": "AlertDialogAction"
         },
         {
-          "id": "control:a4d05923ce1d16602bcc",
+          "id": "control:65c7e4a2b78f25b62cb7",
           "column": 23,
           "file": "components/features/pipelines/pipeline-screen/PipelineToolbar.tsx",
-          "line": 232,
+          "line": 240,
           "owner": "PipelineToolbar",
           "routes": [
             "/crm/pipelines"
@@ -49756,10 +49756,10 @@
           "tag": "DropdownMenuItem"
         },
         {
-          "id": "control:d454d7408c7ccde3307a",
+          "id": "control:912d43fd5b1a529b6ac5",
           "column": 25,
           "file": "components/features/pipelines/pipeline-screen/PipelineToolbar.tsx",
-          "line": 248,
+          "line": 256,
           "owner": "PipelineToolbar",
           "routes": [
             "/crm/pipelines"
@@ -49768,10 +49768,10 @@
           "tag": "DropdownMenuItem"
         },
         {
-          "id": "control:d9e11619803b0a2072ad",
+          "id": "control:6ca374544ac362d05461",
           "column": 21,
           "file": "components/features/pipelines/pipeline-screen/PipelineToolbar.tsx",
-          "line": 270,
+          "line": 278,
           "owner": "PipelineToolbar",
           "routes": [
             "/crm/pipelines"
@@ -49780,10 +49780,10 @@
           "tag": "DropdownMenuItem"
         },
         {
-          "id": "control:0fd2ceac92a0668a3e86",
+          "id": "control:84b977d27751df3868f2",
           "column": 23,
           "file": "components/features/pipelines/pipeline-screen/PipelineToolbar.tsx",
-          "line": 303,
+          "line": 311,
           "owner": "PipelineToolbar",
           "routes": [
             "/crm/pipelines"
@@ -49792,10 +49792,10 @@
           "tag": "DropdownMenuItem"
         },
         {
-          "id": "control:b8eba548cc52f316ce22",
+          "id": "control:bff36da1ed539737078a",
           "column": 23,
           "file": "components/features/pipelines/pipeline-screen/PipelineToolbar.tsx",
-          "line": 309,
+          "line": 317,
           "owner": "PipelineToolbar",
           "routes": [
             "/crm/pipelines"
@@ -49804,10 +49804,10 @@
           "tag": "DropdownMenuItem"
         },
         {
-          "id": "control:20eeb246fcceab6ee22f",
+          "id": "control:6806f5b59935f6d9ccdf",
           "column": 23,
           "file": "components/features/pipelines/pipeline-screen/PipelineToolbar.tsx",
-          "line": 318,
+          "line": 326,
           "owner": "PipelineToolbar",
           "routes": [
             "/crm/pipelines"
@@ -49816,10 +49816,10 @@
           "tag": "DropdownMenuItem"
         },
         {
-          "id": "control:cc42da9d36c0422c2ca2",
+          "id": "control:3c3cdd672b2f70a1c1ce",
           "column": 23,
           "file": "components/features/pipelines/pipeline-screen/PipelineToolbar.tsx",
-          "line": 327,
+          "line": 335,
           "owner": "PipelineToolbar",
           "routes": [
             "/crm/pipelines"
@@ -53361,7 +53361,7 @@
         }
       ]
     },
-    "digestSha256": "a1279eacc89d9e3d2e60712777c8454b50dc0d88bfbbb8f23c1f6b78b243b455"
+    "digestSha256": "736424a433d9c0e92475bc8ddeb0ad75032853ff2e7308925b893013d545ea53"
   },
   "routes": [
     {
@@ -68419,6 +68419,64 @@
         "/properties/third-party",
         "/settings/site",
         "/settings/users/[id]"
+      ]
+    },
+    {
+      "access": [
+        "protected",
+        "public"
+      ],
+      "file": "components/shared/filters/CustomDateFieldFilter.tsx",
+      "routes": [
+        "/agenda",
+        "/automations",
+        "/crm/contacts",
+        "/crm/conversas",
+        "/crm/management",
+        "/crm/management/distribution/[id]/edit",
+        "/crm/management/distribution/new",
+        "/crm/management/teams/[id]/edit",
+        "/crm/management/teams/new",
+        "/crm/pipelines",
+        "/dashboard",
+        "/dashboard/site",
+        "/financeiro",
+        "/financeiro/comissoes",
+        "/financeiro/contas",
+        "/financeiro/contratos",
+        "/financeiro/contratos/[id]",
+        "/financeiro/corretor",
+        "/financeiro/dre",
+        "/financeiro/relatorios",
+        "/gamificacao",
+        "/help/[slug]",
+        "/inicio",
+        "/marketing",
+        "/notifications",
+        "/properties",
+        "/properties/[id]",
+        "/properties/[id]/edit",
+        "/properties/condominiums",
+        "/properties/developments",
+        "/properties/developments/[id]",
+        "/properties/launches",
+        "/properties/locations",
+        "/properties/map",
+        "/properties/new",
+        "/properties/owners",
+        "/properties/ready",
+        "/properties/rentals",
+        "/properties/search",
+        "/properties/settings",
+        "/properties/third-party",
+        "/settings",
+        "/settings/integrations/meta",
+        "/settings/integrations/meta-marketing",
+        "/settings/integrations/whatsapp",
+        "/settings/site",
+        "/settings/users/[id]",
+        "/suporte",
+        "/suporte/[slug]"
       ]
     },
     {

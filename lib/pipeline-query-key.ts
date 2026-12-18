@@ -22,6 +22,9 @@ export interface PipelineQueryKeyFilters {
   propertyDealType?: string | null;
   propertyPortfolioType?: string | null;
   propertyTypeName?: string | null;
+  customDateField?: string;
+  customDateFrom?: string;
+  customDateTo?: string;
   visibilityScopeKey?: string;
 }
 
@@ -75,5 +78,8 @@ export function stageWithLeadsQueryKey(params: {
     normalizePipelineQueryFilter(filters?.propertyDealType),
     normalizePipelineQueryFilter(filters?.propertyPortfolioType),
     normalizePipelineQueryFilter(filters?.propertyTypeName),
+    filters?.customDateField
+      ? `${filters.customDateField}:${filters.customDateFrom ?? ''}:${filters.customDateTo ?? ''}`
+      : undefined,
   ] as const;
 }

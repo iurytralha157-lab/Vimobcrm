@@ -37,6 +37,7 @@ import { useSharedFilters } from "@/hooks/use-shared-filters";
 import { useOrganizationModules } from "@/hooks/use-organization-modules";
 import { usePropertyFilterLabel } from "@/components/shared/SearchablePropertyFilter";
 import { usePropertyTypes } from "@/hooks/use-property-types";
+import { useLeadCustomDateFields } from "@/hooks/leads";
 import { usePipelines, useStages } from "@/hooks/use-stages";
 import { useTags } from "@/hooks/use-tags";
 import { useToast } from "@/hooks/use-toast";
@@ -97,6 +98,8 @@ export default function Contacts() {
     setPropertyPortfolioType: setSelectedPropertyPortfolioType,
     propertyTypeName: selectedPropertyTypeName,
     setPropertyTypeName: setSelectedPropertyTypeName,
+    customDateFilter: selectedCustomDateFilter,
+    setCustomDateFilter: setSelectedCustomDateFilter,
     source: selectedSource,
     setSource: setSelectedSource,
     pageId,
@@ -150,6 +153,7 @@ export default function Contacts() {
   const { data: propertyTypeOptions = [] } = usePropertyTypes({
     enabled: canFilterByProperty && shouldLoadFilterOptions,
   });
+  const { fields: customDateFields } = useLeadCustomDateFields();
   const selectedPropertyFilterLabel = usePropertyFilterLabel(
     canFilterByProperty ? selectedPropertyId : null,
   );
@@ -255,6 +259,7 @@ export default function Contacts() {
     propertyDealType: canFilterByProperty ? selectedPropertyDealType : null,
     propertyPortfolioType: canFilterByProperty ? selectedPropertyPortfolioType : null,
     propertyTypeName: canFilterByProperty ? selectedPropertyTypeName : null,
+    customDateFilter: selectedCustomDateFilter,
     dateRange: contactsDateRange,
     sortBy,
     sortDir,
@@ -566,6 +571,9 @@ export default function Contacts() {
     propertyTypeName: selectedPropertyTypeName,
     onPropertyTypeNameChange: handleFilterChange(setSelectedPropertyTypeName),
     propertyTypes: propertyTypeOptions,
+    customDateFields,
+    customDateFilter: selectedCustomDateFilter,
+    onCustomDateFilterChange: handleFilterChange(setSelectedCustomDateFilter),
     searchQuery: search,
     onSearchChange: (value) => {
       setSearch(value);
@@ -738,6 +746,9 @@ export default function Contacts() {
             adSetId: adSets.find((item) => item.id === filters.adSetId)?.name,
             adId: ads.find((item) => item.id === filters.adId)?.name,
             propertyId: selectedPropertyFilterLabel ?? undefined,
+            customDateField: selectedCustomDateFilter
+              ? customDateFields.find((field) => field.key === selectedCustomDateFilter.field)?.label
+              : undefined,
           }}
           organizationId={organizationId}
           totalCount={totalCount}

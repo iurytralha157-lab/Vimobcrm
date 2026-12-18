@@ -7,6 +7,7 @@ const filterLabels: Partial<Record<keyof ContactExportFilters, string>> = {
   adSetId: 'Conjunto', adId: 'Anúncio', dealStatus: 'Status do negócio',
   propertyId: 'Imóvel', propertyDealType: 'Modalidade do imóvel',
   propertyPortfolioType: 'Categoria do imóvel', propertyTypeName: 'Tipo de imóvel',
+  customDateField: 'Campo de data', customDateFrom: 'Campo de data: de', customDateTo: 'Campo de data: até',
   createdFrom: 'Data inicial', createdTo: 'Data final',
 };
 
@@ -26,6 +27,9 @@ export function getContactExportFilterPreview(
     if (key === 'dealStatus') text = statuses[text] ?? text;
     if (key === 'propertyDealType') text = propertyDealTypes[text] ?? text;
     if (key === 'propertyPortfolioType') text = propertyPortfolios[text] ?? text;
+    if ((key === 'customDateFrom' || key === 'customDateTo') && /^\d{4}-\d{2}-\d{2}$/.test(text)) {
+      text = text.split('-').reverse().join('/');
+    }
     if (key === 'createdFrom' || key === 'createdTo') {
       const date = new Date(text);
       if (!Number.isNaN(date.getTime())) {
