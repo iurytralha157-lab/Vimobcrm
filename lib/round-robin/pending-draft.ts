@@ -20,7 +20,7 @@ const draftSchema = z.object({
     target_pipeline_id: z.string().max(36), target_stage_id: z.string().max(36),
     is_active: z.boolean(), settings: z.record(z.string(), z.unknown()),
     conditions: z.array(z.object({
-      id: z.string().max(200), type: z.enum(["source", "webhook", "whatsapp_session", "meta_form", "website_category", "campaign_contains", "whatsapp_message_contains", "tag", "city", "interest_property"]),
+      id: z.string().max(200), type: z.enum(["source", "webhook", "whatsapp_session", "meta_form", "website_category", "campaign_contains", "whatsapp_message_contains", "tag", "city", "interest_property", "portal"]),
       values: z.array(z.string()), sessionId: z.string().max(36).optional(),
       originalRule: z.object({ id: z.string().max(36), match_type: z.string().nullish(), match_value: z.string().nullish(), match: z.unknown().optional(), priority: z.number().nullish(), is_active: z.boolean().nullish() }).optional(),
       originalFingerprint: z.string().optional(), legacyType: z.string().max(80).optional(),

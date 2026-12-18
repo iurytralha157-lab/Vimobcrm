@@ -39,7 +39,8 @@ export interface DistributionQueueCondition {
     | "whatsapp_message_contains"
     | "tag"
     | "city"
-    | "interest_property";
+    | "interest_property"
+    | "portal";
   originalRule?: ExistingDistributionQueueRule;
   originalFingerprint?: string;
   legacyType?: string;
@@ -157,6 +158,7 @@ export const DISTRIBUTION_QUEUE_CONDITION_TYPES = [
   { value: "tag", label: "Tag" },
   { value: "city", label: "Cidade" },
   { value: "interest_property", label: "Interesse em imóvel" },
+  { value: "portal", label: "Portal imobiliário" },
 ] as const;
 
 export const DISTRIBUTION_QUEUE_SOURCE_OPTIONS = [
@@ -173,6 +175,54 @@ export const DISTRIBUTION_QUEUE_WEBSITE_CATEGORY_OPTIONS = [
   { value: "locacao", label: "Locacao" },
   { value: "lancamento", label: "Lancamento" },
 ] as const;
+
+/**
+ * Origins that report sale or rent; the value is the lead source. "webhook"
+ * covers the generic webhook and the public API (same normalized source).
+ */
+export const DISTRIBUTION_QUEUE_PORTAL_OPTIONS = [
+  { value: "chaves_na_mao", label: "Chaves na Mão" },
+  { value: "grupo_olx", label: "Canal Pro (ZAP, Viva Real e OLX)" },
+  { value: "webhook", label: "Webhook e API (outros sites)" },
+] as const;
+
+/** Business type of the advertised property, as the portal reports it. */
+export const DISTRIBUTION_QUEUE_PORTAL_BUSINESS_OPTIONS = [
+  { value: "venda", label: "Venda" },
+  { value: "locacao", label: "Locação" },
+  { value: "todos", label: "Todos" },
+] as const;
+
+/**
+ * A portal condition value is "<portal>:<business type>", e.g.
+ * "chaves_na_mao:venda". "todos" covers every lead of that portal, so it
+ * replaces the specific types and vice versa.
+ */
+export function togglePortalConditionValue(
+  values: string[],
+  portal: string,
+  businessType: string,
+): string[] {
+  const value = `${portal}:${businessType}`;
+  if (values.includes(value)) return values.filter((item) => item !== value);
+  const others = values.filter((item) => {
+    const [itemPortal, itemType] = item.split(":");
+    if (itemPortal !== portal) return true;
+    return businessType === "todos" ? false : itemType !== "todos";
+  });
+  return [...others, value];
+}
+
+export function portalConditionValueLabel(value: string): string {
+  const [portal, businessType = "todos"] = value.split(":");
+  const portalLabel =
+    DISTRIBUTION_QUEUE_PORTAL_OPTIONS.find((option) => option.value === portal)?.label || portal;
+  const typeLabel =
+    businessType === "todos"
+      ? "todos"
+      : DISTRIBUTION_QUEUE_PORTAL_BUSINESS_OPTIONS.find((option) => option.value === businessType)?.label || businessType;
+  return `${portalLabel}: ${typeLabel}`;
+}
 
 export function isDistributionQueueStrategy(
   value: unknown,

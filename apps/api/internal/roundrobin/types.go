@@ -905,6 +905,8 @@ func buildRuleMatch(matchType string, values []string) map[string]any {
 		return map[string]any{"meta_form_id": values}
 	case "website_category":
 		return map[string]any{"website_category": values}
+	case portalConditionType:
+		return map[string]any{"portal": values}
 	case "campaign_contains":
 		value := ""
 		if len(values) > 0 {

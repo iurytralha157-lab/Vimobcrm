@@ -259,3 +259,17 @@ test("detecta somente formulario vinculado a outra fila", () => {
     undefined,
   );
 });
+
+test("portal condition: Todos replaces the specific types of that portal only", async () => {
+  const { togglePortalConditionValue, portalConditionValueLabel } = await import("./distribution-queue-form");
+  let values = togglePortalConditionValue([], "chaves_na_mao", "venda");
+  values = togglePortalConditionValue(values, "grupo_olx", "locacao");
+  assert.deepEqual(values, ["chaves_na_mao:venda", "grupo_olx:locacao"]);
+  values = togglePortalConditionValue(values, "chaves_na_mao", "todos");
+  assert.deepEqual(values, ["grupo_olx:locacao", "chaves_na_mao:todos"]);
+  values = togglePortalConditionValue(values, "chaves_na_mao", "locacao");
+  assert.deepEqual(values, ["grupo_olx:locacao", "chaves_na_mao:locacao"]);
+  values = togglePortalConditionValue(values, "chaves_na_mao", "locacao");
+  assert.deepEqual(values, ["grupo_olx:locacao"]);
+  assert.equal(portalConditionValueLabel("chaves_na_mao:venda"), "Chaves na Mão: Venda");
+});

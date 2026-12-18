@@ -43,6 +43,7 @@ import {
   DISTRIBUTION_QUEUE_CONDITION_TYPES,
   DISTRIBUTION_QUEUE_SOURCE_OPTIONS,
   DISTRIBUTION_QUEUE_WEBSITE_CATEGORY_OPTIONS,
+  portalConditionValueLabel,
   findConflictingDistributionQueueMetaForm,
   hydrateDistributionQueueFormData,
   isValidWhatsAppDistributionAutoReplyDelay,
@@ -1070,6 +1071,7 @@ export function DistributionQueueEditor({
     values: condition.values.map((value) => {
       if (condition.type === "source") return DISTRIBUTION_QUEUE_SOURCE_OPTIONS.find((option) => option.value === value)?.label || value;
       if (condition.type === "website_category") return DISTRIBUTION_QUEUE_WEBSITE_CATEGORY_OPTIONS.find((option) => option.value === value)?.label || value;
+      if (condition.type === "portal") return portalConditionValueLabel(value);
       if (condition.type === "meta_form") return metaFormConfigs.find((form) => form.config_id === value || form.form_id === value)?.form_name || "Formulário selecionado";
       if (condition.type === "whatsapp_session") {
         const session = whatsappSessions.find((candidate) => candidate.id === value);

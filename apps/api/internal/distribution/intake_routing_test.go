@@ -112,8 +112,8 @@ func TestResolveIntakeDestinationFreezesQueueAndReentryBehavior(t *testing.T) {
 	if len(stub.calls) != 3 {
 		t.Fatalf("query calls = %d, want 3", len(stub.calls))
 	}
-	if len(stub.calls[0].args) != 15 {
-		t.Fatalf("resolver argument count = %d, want 15", len(stub.calls[0].args))
+	if len(stub.calls[0].args) != 17 {
+		t.Fatalf("resolver argument count = %d, want 17", len(stub.calls[0].args))
 	}
 	if stub.calls[0].args[1] != pipelineID || stub.calls[0].args[3] != propertyID || stub.calls[0].args[7] != webhookID {
 		t.Fatalf("resolver lost exact intake context: %#v", stub.calls[0].args)
@@ -166,7 +166,7 @@ func TestResolveIntakeDestinationCanRequireExplicitMatchingRule(t *testing.T) {
 	if !destination.Resolved || destination.RoundRobinID != nil {
 		t.Fatalf("unmatched WhatsApp campaign selected a queue: %#v", destination)
 	}
-	if len(stub.calls) != 1 || len(stub.calls[0].args) != 15 || stub.calls[0].args[14] != true {
+	if len(stub.calls) != 1 || len(stub.calls[0].args) != 17 || stub.calls[0].args[14] != true {
 		t.Fatalf("explicit-rule requirement was not sent to the resolver: %#v", stub.calls)
 	}
 	for _, fragment := range []string{
@@ -297,4 +297,33 @@ func TestPreserveAssigneeForIntakeHonorsSameQueueReentryBehavior(t *testing.T) {
 
 func stringPointerForIntakeTest(value string) *string {
 	return &value
+}
+
+func TestResolveIntakeDestinationSendsPortalBusinessType(t *testing.T) {
+	t.Parallel()
+	stub := &intakeRoutingQueryer{rows: []pgx.Row{
+		intakeRoutingRow{values: []any{"", true, []string{}}},
+	}}
+	businessType := "locacao"
+	if _, err := ResolveIntakeDestination(t.Context(), stub, IntakeContext{
+		OrganizationID:     "11111111-1111-4111-8111-111111111111",
+		Source:             "chaves_na_mao",
+		PortalBusinessType: &businessType,
+		PortalAnyPipeline:  true,
+	}); err != nil {
+		t.Fatalf("ResolveIntakeDestination() error = %v", err)
+	}
+	if len(stub.calls) != 1 || stub.calls[0].args[2] != "chaves_na_mao" ||
+		stub.calls[0].args[15] != "locacao" || stub.calls[0].args[16] != true {
+		t.Fatalf("portal context was not sent to the resolver: %#v", stub.calls[0].args)
+	}
+	for _, fragment := range []string{
+		"normalized.match_type = 'portal'",
+		"in ('todos', coalesce(lead.portal_business_type, ''))",
+		"(lead.portal_any_pipeline and matched_rule.portal_matched)",
+	} {
+		if !strings.Contains(stub.calls[0].sql, fragment) {
+			t.Fatalf("resolver SQL is missing %q", fragment)
+		}
+	}
 }

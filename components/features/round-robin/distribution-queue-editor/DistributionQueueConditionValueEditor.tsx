@@ -21,8 +21,11 @@ import type {
 } from "@/lib/api/round-robins";
 import type { WebhookIntegration } from "@/lib/api/webhooks";
 import {
+  DISTRIBUTION_QUEUE_PORTAL_BUSINESS_OPTIONS,
+  DISTRIBUTION_QUEUE_PORTAL_OPTIONS,
   DISTRIBUTION_QUEUE_SOURCE_OPTIONS,
   DISTRIBUTION_QUEUE_WEBSITE_CATEGORY_OPTIONS,
+  togglePortalConditionValue,
   type DistributionQueueCondition,
 } from "@/lib/round-robin/distribution-queue-form";
 import { cn } from "@/lib/utils";
@@ -369,6 +372,49 @@ export function DistributionQueueConditionValueEditor({
               {option.label}
             </button>
           ))}
+        </div>
+      );
+    case "portal":
+      return (
+        <div className="flex min-w-0 flex-col gap-1.5 rounded-[6px] bg-[var(--app-surface-soft)] p-2">
+          {DISTRIBUTION_QUEUE_PORTAL_OPTIONS.map((portal) => (
+            <div
+              key={portal.value}
+              role="group"
+              aria-label={portal.label}
+              className="flex min-w-0 flex-wrap items-center gap-1.5"
+            >
+              <span className="min-w-[150px] flex-1 text-[12px] font-light text-[var(--app-text-primary)]">
+                {portal.label}
+              </span>
+              {DISTRIBUTION_QUEUE_PORTAL_BUSINESS_OPTIONS.map((businessType) => {
+                const value = `${portal.value}:${businessType.value}`;
+                const selected = condition.values.includes(value);
+                return (
+                  <button
+                    key={value}
+                    type="button"
+                    aria-pressed={selected}
+                    className={conditionOptionBadgeClass(selected)}
+                    onClick={() =>
+                      onUpdate(condition.id, {
+                        values: togglePortalConditionValue(
+                          condition.values,
+                          portal.value,
+                          businessType.value,
+                        ),
+                      })
+                    }
+                  >
+                    {businessType.label}
+                  </button>
+                );
+              })}
+            </div>
+          ))}
+          <span className="text-[11px] font-light text-muted-foreground">
+            Anúncio de venda e locação ao mesmo tempo conta como venda.
+          </span>
         </div>
       );
     case "campaign_contains":

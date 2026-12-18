@@ -333,7 +333,13 @@ func (repo Repository) ProcessChavesNaMaoLead(ctx context.Context, token string,
 	if err != nil {
 		return leadWebhookResult{}, err
 	}
-	destination, err = resolveAutomaticPortalIntakeDestination(ctx, tx, integration.OrganizationID, destination, propertyID)
+	businessType := portalBusinessType(lead.AdPurpose)
+	destination, err = resolveAutomaticPortalIntakeDestination(ctx, tx, integration.OrganizationID, destination, portalIntake{
+		Provider:     provider.Key,
+		BusinessType: businessType,
+		PropertyID:   propertyID,
+		AnyPipeline:  integration.DefaultPipelineID == "" && integration.DefaultAssignedUserID == "",
+	})
 	if err != nil {
 		return leadWebhookResult{}, err
 	}
@@ -357,6 +363,7 @@ func (repo Repository) ProcessChavesNaMaoLead(ctx context.Context, token string,
 		"listing_value":         lead.AdValue,
 		"realty_type":           lead.AdRealtyType,
 		"transaction_type":      lead.AdPurpose,
+		"portal_business_type":  businessType,
 		"lead_type":             lead.ProposeTypeName,
 		"advertiser_name":       lead.ClientName,
 		"advertiser_document":   lead.ClientDocument,

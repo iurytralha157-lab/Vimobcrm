@@ -34,6 +34,13 @@ type IntakeContext struct {
 	UTMCampaign          *string
 	LeadMetaCampaignName *string
 	MetaCampaignID       *string
+	// PortalBusinessType is "venda", "locacao" or empty for real-estate portal
+	// leads (Chaves na Mão, Canal Pro). It feeds the "portal" queue condition.
+	PortalBusinessType *string
+	// PortalAnyPipeline lets a queue scoped to another pipeline take the lead,
+	// but only through an explicit "portal" rule. Portal integrations without a
+	// chosen pipeline use it so each queue decides the lead's pipeline.
+	PortalAnyPipeline bool
 }
 
 type IntakeDestination struct {
@@ -66,7 +73,9 @@ const resolveIntakeQueueIDSQL = `
 		  lower(nullif(btrim($12), '')) as utm_campaign,
 		  lower(nullif(btrim($13), '')) as lead_meta_campaign_name,
 		  lower(nullif(btrim($14), '')) as meta_campaign_id,
-		  $15::boolean as require_explicit_rule
+		  $15::boolean as require_explicit_rule,
+		  lower(nullif(btrim($16), '')) as portal_business_type,
+		  $17::boolean as portal_any_pipeline
 	), locked_tags as materialized (
 		select tag.id
 		from intake_input as input
@@ -95,7 +104,9 @@ const resolveIntakeQueueIDSQL = `
 		  input.utm_campaign,
 		  input.lead_meta_campaign_name,
 		  input.meta_campaign_id,
-		  input.require_explicit_rule
+		  input.require_explicit_rule,
+		  input.portal_business_type,
+		  input.portal_any_pipeline
 		from intake_input as input
 	), matched_queue as (
 		select queue.id
@@ -103,7 +114,6 @@ const resolveIntakeQueueIDSQL = `
 		join public.round_robins as queue
 		  on queue.organization_id = lead.organization_id
 		 and coalesce(queue.is_active, true) = true
-		 and (queue.pipeline_id is null or queue.pipeline_id = lead.pipeline_id)
 		cross join lateral (
 			select exists (
 				select 1
@@ -114,7 +124,9 @@ const resolveIntakeQueueIDSQL = `
 			) as has_rules
 		) as rule_state
 		left join lateral (
-			select max(coalesce(rule.priority, 0)) as matched_priority
+			select
+			  max(coalesce(rule.priority, 0)) as matched_priority,
+			  coalesce(bool_or(normalized.match_type = 'portal'), false) as portal_matched
 			from public.round_robin_rules as rule
 			cross join lateral (
 				select
@@ -189,10 +201,27 @@ const resolveIntakeQueueIDSQL = `
 					where strpos(coalesce(lead.utm_campaign, lead.lead_meta_campaign_name, lead.meta_campaign_id, ''), value) > 0
 				  )
 				)
+				or (
+				  normalized.match_type = 'portal'
+				  and exists (
+					select 1
+					from unnest(match_values.values) as value
+					where private.management_distribution_source(split_part(value, ':', 1)) = lead.source
+					  and coalesce(nullif(btrim(split_part(value, ':', 2)), ''), 'todos')
+						in ('todos', coalesce(lead.portal_business_type, ''))
+				  )
+				)
 			  )
 		) as matched_rule on true
-		where matched_rule.matched_priority is not null
-		   or (not lead.require_explicit_rule and not rule_state.has_rules)
+		where (
+			queue.pipeline_id is null
+			or queue.pipeline_id = lead.pipeline_id
+			or (lead.portal_any_pipeline and matched_rule.portal_matched)
+		  )
+		  and (
+			matched_rule.matched_priority is not null
+			or (not lead.require_explicit_rule and not rule_state.has_rules)
+		  )
 		order by
 		  (matched_rule.matched_priority is null) asc,
 		  (queue.pipeline_id is null) asc,
@@ -276,6 +305,8 @@ func ResolveIntakeDestination(ctx context.Context, queryer Queryer, input Intake
 		nullableText(input.LeadMetaCampaignName),
 		nullableText(input.MetaCampaignID),
 		input.RequireExplicitRule,
+		nullableText(input.PortalBusinessType),
+		input.PortalAnyPipeline,
 	}
 	var selectedQueueID string
 	var pipelineValid bool

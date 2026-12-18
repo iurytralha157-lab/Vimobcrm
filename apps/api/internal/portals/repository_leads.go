@@ -76,7 +76,13 @@ func (repo Repository) ProcessGrupoOLXLead(ctx context.Context, token string, au
 	if err != nil {
 		return leadWebhookResult{}, err
 	}
-	destination, err = resolveAutomaticPortalIntakeDestination(ctx, tx, integration.OrganizationID, destination, propertyID)
+	businessType := portalBusinessType(firstText(body, "transactionType"))
+	destination, err = resolveAutomaticPortalIntakeDestination(ctx, tx, integration.OrganizationID, destination, portalIntake{
+		Provider:     grupoOLXLeadProvider.Key,
+		BusinessType: businessType,
+		PropertyID:   propertyID,
+		AnyPipeline:  integration.DefaultPipelineID == "" && integration.DefaultAssignedUserID == "",
+	})
 	if err != nil {
 		return leadWebhookResult{}, err
 	}
@@ -105,6 +111,7 @@ func (repo Repository) ProcessGrupoOLXLead(ctx context.Context, token string, au
 		"origin_listing_id":     truncatePortalRunes(firstText(body, "originListingId"), 80),
 		"temperature":           truncatePortalRunes(firstText(body, "temperature"), 80),
 		"transaction_type":      truncatePortalRunes(firstText(body, "transactionType"), 80),
+		"portal_business_type":  businessType,
 		"lead_origin":           leadOrigin,
 		"lead_type":             leadType,
 		"provider_occurred_at":  providerOccurredAt,

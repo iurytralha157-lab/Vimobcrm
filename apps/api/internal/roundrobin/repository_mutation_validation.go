@@ -60,6 +60,10 @@ func (repo Repository) validateRuleReferences(ctx context.Context, q queryer, or
 		switch canonicalRuleMatchType(rule.MatchType) {
 		case "source", "city", "website_category", "campaign_contains", "meta_form", "form", "whatsapp_message_contains", "all", "any":
 			// Free text and Meta/managed WhatsApp have their own contract validation.
+		case portalConditionType:
+			if err := validatePortalRuleValues(values); err != nil {
+				return err
+			}
 		case "tag", "property", "interest_property", "webhook", "whatsapp_session":
 			table := map[string]string{"tag": "tags", "property": "properties", "interest_property": "properties", "webhook": "webhooks_integrations", "whatsapp_session": "whatsapp_sessions"}[canonicalRuleMatchType(rule.MatchType)]
 			for _, raw := range values {

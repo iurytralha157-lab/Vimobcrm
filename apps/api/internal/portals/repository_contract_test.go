@@ -283,7 +283,7 @@ func TestGrupoOLXAutomaticIntakeScopesQueueIdentityAndReentryBehavior(t *testing
 	explicitA := portalDestination{
 		RoundRobinID: queueA, RoundRobinResolved: true, ReentryBehavior: "keep_assignee",
 	}
-	explicitAAfterAutomatic, err := resolveAutomaticPortalIntakeDestination(context.Background(), nil, "", explicitA, nil)
+	explicitAAfterAutomatic, err := resolveAutomaticPortalIntakeDestination(context.Background(), nil, "", explicitA, portalIntake{})
 	if err != nil || explicitAAfterAutomatic != explicitA {
 		t.Fatalf("Grupo OLX explicit queue lost precedence: destination=%#v error=%v", explicitAAfterAutomatic, err)
 	}

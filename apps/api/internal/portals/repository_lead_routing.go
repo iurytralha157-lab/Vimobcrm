@@ -161,7 +161,20 @@ func (repo Repository) resolvePortalDestination(ctx context.Context, tx pgx.Tx, 
 	return destination, nil
 }
 
-func resolveAutomaticPortalIntakeDestination(ctx context.Context, tx pgx.Tx, organizationID string, destination portalDestination, propertyID *string) (portalDestination, error) {
+// portalIntake carries what the queue resolver needs to know about a portal
+// lead before it is stored.
+type portalIntake struct {
+	// Provider is the portal key (grupo_olx, chaves_na_mao), the lead source.
+	Provider string
+	// BusinessType is "venda", "locacao" or empty (see portalBusinessType).
+	BusinessType string
+	PropertyID   *string
+	// AnyPipeline is true when the integration has no chosen pipeline, so a
+	// queue of any pipeline may take the lead through an explicit portal rule.
+	AnyPipeline bool
+}
+
+func resolveAutomaticPortalIntakeDestination(ctx context.Context, tx pgx.Tx, organizationID string, destination portalDestination, intake portalIntake) (portalDestination, error) {
 	if destination.RoundRobinResolved {
 		return destination, nil
 	}
@@ -169,17 +182,68 @@ func resolveAutomaticPortalIntakeDestination(ctx context.Context, tx pgx.Tx, org
 	if destination.PipelineID != "" {
 		pipelineID = &destination.PipelineID
 	}
+	source := intake.Provider
+	if source == "" {
+		source = grupoOLXLeadProvider.Key
+	}
+	var businessType *string
+	if intake.BusinessType != "" {
+		businessType = &intake.BusinessType
+	}
 	intakeDestination, err := distribution.ResolveIntakeDestination(ctx, tx, distribution.IntakeContext{
 		OrganizationID:     organizationID,
 		PipelineID:         pipelineID,
-		Source:             "grupo_olx",
-		PropertyID:         propertyID,
-		InterestPropertyID: propertyID,
+		Source:             source,
+		PropertyID:         intake.PropertyID,
+		InterestPropertyID: intake.PropertyID,
+		PortalBusinessType: businessType,
+		PortalAnyPipeline:  intake.AnyPipeline,
 	})
 	if err != nil {
 		return portalDestination{}, err
 	}
-	return applyPortalIntakeDestination(destination, intakeDestination), nil
+	destination = applyPortalIntakeDestination(destination, intakeDestination)
+	if intake.AnyPipeline && destination.RoundRobinID != "" {
+		return placePortalLeadInQueuePipeline(ctx, tx, organizationID, destination)
+	}
+	return destination, nil
+}
+
+// placePortalLeadInQueuePipeline stores the lead directly in the pipeline and
+// stage of the queue that took it, so it does not wait in the account's default
+// pipeline while nobody in the queue is available.
+func placePortalLeadInQueuePipeline(ctx context.Context, tx pgx.Tx, organizationID string, destination portalDestination) (portalDestination, error) {
+	var pipelineID, stageID string
+	err := tx.QueryRow(ctx, `
+		select
+		  coalesce(pipeline.id::text, ''),
+		  coalesce((
+		    select stage.id::text
+		    from public.stages stage
+		    where stage.organization_id = queue.organization_id
+		      and stage.pipeline_id = pipeline.id
+		      and coalesce(stage.is_active, true)
+		    order by (stage.id = queue.target_stage_id) desc, stage.position asc, stage.created_at asc
+		    limit 1
+		  ), '')
+		from public.round_robins queue
+		left join public.pipelines pipeline
+		  on pipeline.organization_id = queue.organization_id
+		 and pipeline.id = coalesce(queue.target_pipeline_id, queue.pipeline_id)
+		 and coalesce(pipeline.is_active, true)
+		where queue.organization_id = $1::uuid and queue.id = $2::uuid
+	`, organizationID, destination.RoundRobinID).Scan(&pipelineID, &stageID)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return destination, nil
+	}
+	if err != nil {
+		return portalDestination{}, err
+	}
+	if pipelineID != "" && stageID != "" {
+		destination.PipelineID = pipelineID
+		destination.StageID = stageID
+	}
+	return destination, nil
 }
 
 func applyPortalIntakeDestination(destination portalDestination, intakeDestination distribution.IntakeDestination) portalDestination {
