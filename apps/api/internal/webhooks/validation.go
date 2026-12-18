@@ -13,6 +13,8 @@ import (
 var outgoingWebhookEvents = map[string]struct{}{
 	"lead.created":   {},
 	"lead.reentered": {},
+	// Needs migration 20261218020000; before it the database refuses this event.
+	"lead.stage_changed": {},
 }
 
 func normalizeWebhookCreateRequest(request WebhookRequest) (WebhookRequest, error) {
@@ -76,7 +78,8 @@ func normalizeWebhookRequestForType(
 	if webhookType == "outgoing" {
 		if request.TargetPipelineID != nil || request.TargetTeamID != nil ||
 			request.TargetStageID != nil || request.TargetPropertyID != nil ||
-			request.TargetTagIDs != nil || request.FieldMapping != nil {
+			request.TargetTagIDs != nil || request.FieldMapping != nil ||
+			request.TargetUserID != nil {
 			return WebhookRequest{}, ErrInvalidInput
 		}
 		urlValue := cleanString(request.WebhookURL)
@@ -156,6 +159,7 @@ func validateWebhookUUIDs(request WebhookRequest) error {
 		request.TargetTeamID,
 		request.TargetStageID,
 		request.TargetPropertyID,
+		request.TargetUserID,
 	} {
 		if value == nil || strings.TrimSpace(*value) == "" {
 			continue
@@ -214,6 +218,25 @@ func (repo Repository) validateWebhookReferences(
 		targetPropertyID = &normalizedPropertyID
 		if !propertyscope.CanRead(tenantContext) {
 			return tenant.ErrOrganizationAccessDenied
+		}
+	}
+	if targetUserID := cleanString(request.TargetUserID); targetUserID != nil {
+		var memberOK bool
+		if err := repo.db.Pool().QueryRow(ctx, `
+			select exists (
+				select 1
+				from public.organization_members member
+				join public.users person on person.id = member.user_id
+				where member.organization_id = $1::uuid
+				  and member.user_id = $2::uuid
+				  and member.is_active = true
+				  and person.is_active = true
+			)
+		`, tenantContext.OrganizationID, *targetUserID).Scan(&memberOK); err != nil {
+			return err
+		}
+		if !memberOK {
+			return ErrInvalidInput
 		}
 	}
 	if request.TargetPipelineID == nil && request.TargetTeamID == nil &&

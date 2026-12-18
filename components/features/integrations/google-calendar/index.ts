@@ -1,4 +1,2 @@
-export {
-  GoogleCalendarConnect,
-  GoogleCalendarConnect as GoogleCalendarIntegrationSettings,
-} from "@/components/features/schedule/GoogleCalendarConnect";
+export { GoogleCalendarConnect } from "@/components/features/schedule/GoogleCalendarConnect";
+export { GoogleCalendarIntegrationDialog } from "./GoogleCalendarIntegrationDialog";

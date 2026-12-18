@@ -6,6 +6,7 @@ import { apiEnvelopeSchema, nonNegativeIntegerSchema, timestampSchema, uuidSchem
 export const outgoingWebhookEventSchema = z.enum([
   "lead.created",
   "lead.reentered",
+  "lead.stage_changed",
 ]);
 export const webhookBacklogPolicySchema = z.enum(["hold", "cancel", "drain"]);
 export type WebhookBacklogPolicy = z.infer<typeof webhookBacklogPolicySchema>;
@@ -19,13 +20,17 @@ const outgoingWebhookURLSchema = z
     message: "Use uma URL HTTPS",
   });
 
+/** An empty string clears the destination (back to the default: the queues decide). */
+const clearableUUID = z.union([uuidSchema, z.literal("")]).nullish();
+
 const webhookMutationSchema = z
   .object({
     name: z.string().trim().min(1).max(180),
     type: z.enum(["incoming", "outgoing"]),
-    target_pipeline_id: optionalUUID,
-    target_team_id: optionalUUID,
-    target_stage_id: optionalUUID,
+    target_pipeline_id: clearableUUID,
+    target_team_id: clearableUUID,
+    target_stage_id: clearableUUID,
+    target_user_id: clearableUUID,
     target_tag_ids: z.array(uuidSchema).max(500).optional(),
     target_property_id: optionalUUID,
     field_mapping: z
@@ -52,7 +57,7 @@ const webhookMutationSchema = z
     webhook_url: outgoingWebhookURLSchema.nullish(),
     trigger_events: z
       .array(outgoingWebhookEventSchema)
-      .max(2)
+      .max(3)
       .refine((events) => new Set(events).size === events.length, {
         message: "Eventos duplicados nao sao permitidos",
       })

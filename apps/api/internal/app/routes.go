@@ -491,6 +491,20 @@ func registerRoutes(mux *http.ServeMux, dependencies routeDependencies) {
 	mux.HandleFunc("POST /v1/whatsapp/webhook/evolution-go", whatsappHandler.EvolutionGoWebhook)
 	mux.Handle("POST /v1/public/webhooks/generic", http.HandlerFunc(webhooksHandler.ReceiveLead))
 	mux.Handle("POST /v1/public/api/leads", http.HandlerFunc(publicAPIHandler.CreateLead))
+	// Public API v1 read and property routes: each API key only reaches what its scopes allow.
+	// Property routes reuse the CRM handlers and run as the user who created the key.
+	mux.Handle("GET /v1/public/api/pipelines", publicAPIHandler.Scoped(publicapi.ScopeLeadsRead, http.HandlerFunc(publicAPIHandler.ListPipelines)))
+	mux.Handle("GET /v1/public/api/leads", publicAPIHandler.Scoped(publicapi.ScopeLeadsRead, http.HandlerFunc(publicAPIHandler.ListLeads)))
+	mux.Handle("GET /v1/public/api/leads/{id}", publicAPIHandler.Scoped(publicapi.ScopeLeadsRead, http.HandlerFunc(publicAPIHandler.GetLead)))
+	publicPropertyRoute := func(scope publicapi.ScopeSet, permissionKeys []string, handler http.Handler) http.Handler {
+		return publicAPIHandler.ActingAsKeyOwner(scope, tenant.RequireOrganization(tenant.RequireModule("properties", tenant.RequireAnyPermission(permissionKeys, handler))))
+	}
+	mux.Handle("GET /v1/public/api/properties", publicPropertyRoute(publicapi.ScopePropertiesRead, []string{permissions.PropertyView, permissions.PropertyManage}, http.HandlerFunc(propertiesHandler.List)))
+	mux.Handle("GET /v1/public/api/properties/{id}", publicPropertyRoute(publicapi.ScopePropertiesRead, []string{permissions.PropertyView, permissions.PropertyManage}, http.HandlerFunc(propertiesHandler.Show)))
+	mux.Handle("POST /v1/public/api/properties", publicPropertyRoute(publicapi.ScopePropertiesWrite, []string{permissions.PropertyManage}, http.HandlerFunc(propertiesHandler.Create)))
+	mux.Handle("PATCH /v1/public/api/properties/{id}", publicPropertyRoute(publicapi.ScopePropertiesWrite, []string{permissions.PropertyManage}, http.HandlerFunc(propertiesHandler.Update)))
+	mux.Handle("POST /v1/public/api/properties/{id}/deactivate", publicPropertyRoute(publicapi.ScopePropertiesWrite, []string{permissions.PropertyManage}, propertiesHandler.SetStatus("inativo")))
+	mux.Handle("POST /v1/public/api/properties/{id}/activate", publicPropertyRoute(publicapi.ScopePropertiesWrite, []string{permissions.PropertyManage}, propertiesHandler.SetStatus("ativo")))
 	mux.HandleFunc("GET /v1/public/integrations/meta/webhook", metaHandler.Webhook)
 	mux.HandleFunc("POST /v1/public/integrations/meta/webhook", metaHandler.Webhook)
 	mux.HandleFunc("GET /v1/public/integrations/meta/oauth/callback", metaOAuthCallbackHandler)
@@ -587,6 +601,7 @@ func registerRoutes(mux *http.ServeMux, dependencies routeDependencies) {
 	mux.Handle("GET /v1/settings/api-keys", withModulePermission("api", permissions.SettingsIntegrations, http.HandlerFunc(settingsHandler.ListAPIKeys)))
 	mux.Handle("POST /v1/settings/api-keys", withActiveModulePermission("api", permissions.SettingsIntegrations, http.HandlerFunc(settingsHandler.CreateAPIKey)))
 	mux.Handle("DELETE /v1/settings/api-keys/{id}", withActiveModulePermission("api", permissions.SettingsIntegrations, http.HandlerFunc(settingsHandler.DeleteAPIKey)))
+	mux.Handle("PUT /v1/settings/api-keys/{id}/destination", withActiveModulePermission("api", permissions.SettingsIntegrations, http.HandlerFunc(settingsHandler.SetAPIKeyDestination)))
 	mux.Handle("GET /v1/settings/subscription", withPermission(permissions.SettingsBilling, http.HandlerFunc(settingsHandler.ShowSubscription)))
 	mux.Handle("POST /v1/settings/subscription/payments/{id}/refresh", withActivePermission(permissions.SettingsBilling, http.HandlerFunc(settingsHandler.RefreshSubscriptionPayment)))
 	mux.Handle("PATCH /v1/settings/subscription/billing", withActivePermission(permissions.SettingsBilling, http.HandlerFunc(settingsHandler.UpdateSubscriptionBilling)))

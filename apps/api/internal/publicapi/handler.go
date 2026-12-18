@@ -23,13 +23,15 @@ type requestAuthorizer interface {
 }
 
 type leadIntake interface {
-	ReceiveAPILead(context.Context, string, string, string, map[string]any) (webhooks.IncomingLeadResult, error)
+	ReceiveAPILead(context.Context, string, string, string, map[string]any, webhooks.APIKeyDestination) (webhooks.IncomingLeadResult, error)
 }
 
 type Handler struct {
 	authorizer             requestAuthorizer
 	intake                 leadIntake
 	publicClientIPResolver publicingress.ClientIPResolver
+	reader                 leadReader
+	resolver               tenantResolver
 }
 
 func NewHandler(repo Repository, intake webhooks.Repository) Handler {
@@ -64,6 +66,10 @@ func (handler Handler) CreateLead(w http.ResponseWriter, r *http.Request) {
 		writePublicAPIError(w, r, err)
 		return
 	}
+	if !principal.Scopes.Has(ScopeLeadsWrite) {
+		writePublicAPIError(w, r, ErrScopeDenied)
+		return
+	}
 
 	idempotencyKey := strings.TrimSpace(r.Header.Get("Idempotency-Key"))
 	if !validIdempotencyKey(idempotencyKey) {
@@ -86,6 +92,11 @@ func (handler Handler) CreateLead(w http.ResponseWriter, r *http.Request) {
 		principal.KeyID,
 		idempotencyKey,
 		payload,
+		webhooks.APIKeyDestination{
+			PipelineID: principal.TargetPipelineID,
+			StageID:    principal.TargetStageID,
+			UserID:     principal.TargetUserID,
+		},
 	)
 	if err != nil {
 		writePublicAPIError(w, r, err)
@@ -161,6 +172,12 @@ func writePublicAPIError(w http.ResponseWriter, r *http.Request, err error) {
 		httpserver.WriteError(w, r, http.StatusBadRequest, "invalid_api_input", "Public API input is invalid.")
 	case errors.Is(err, distribution.ErrIntakeDestinationUnavailable):
 		httpserver.WriteError(w, r, http.StatusServiceUnavailable, "lead_intake_destination_unavailable", "The contact destination is unavailable.")
+	case errors.Is(err, ErrScopeDenied):
+		httpserver.WriteError(w, r, http.StatusForbidden, "api_scope_denied", "This API key is not allowed to use this route.")
+	case errors.Is(err, ErrKeyOwnerUnavailable):
+		httpserver.WriteError(w, r, http.StatusForbidden, "api_key_owner_unavailable", "The user who created this API key can no longer act in the organization.")
+	case errors.Is(err, ErrNotFound):
+		httpserver.WriteError(w, r, http.StatusNotFound, "not_found", "Resource was not found.")
 	case errors.Is(err, webhooks.ErrIdempotencyConflict):
 		httpserver.WriteError(w, r, http.StatusConflict, "idempotency_conflict", "Idempotency-Key was already used with a different payload.")
 	default:

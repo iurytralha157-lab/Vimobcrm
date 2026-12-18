@@ -1266,6 +1266,18 @@
     {
       "file": "20261217160000_chaves_na_mao_lead_webhook.sql",
       "sha256": "fd4c5d1547468a47af0612048c9bf67fcbe0673b0ee81c95a4211b7128a6747b"
+    },
+    {
+      "file": "20261218010000_distribution_portal_condition.sql",
+      "sha256": "edf0ba741961fb194fb4e7071a24bc5b44c10f656346cf4d0b12d0a1b3115c83"
+    },
+    {
+      "file": "20261218020000_public_api_scopes_and_stage_webhook.sql",
+      "sha256": "9ab9a57e48c0bb601738200d8bd6a55112cd93bf38c3811fad11f2627413f891"
+    },
+    {
+      "file": "20261218030000_intake_fixed_destination.sql",
+      "sha256": "a83fd56884ccd65895aa1c8e052eb55a34b3b31bee8c2294fcd4db86e326ae5d"
     }
   ]
 }

@@ -1,31 +1,31 @@
 {
   "schemaVersion": 2,
-  "sourceDigestSha256": "74ed01e41011a6a72764ce5b652107403a388c732302751dfc361028bab10241",
-  "surfaceInventoryDigestSha256": "5da50a9bce24ab28afcb8cfcbab89bb3577c0bfda1062d4118e5c8f7a40fbe8a",
+  "sourceDigestSha256": "89a2a07aa609a849122bd2376f1829870625b28cbd3d70f70050d406fa6fcb36",
+  "surfaceInventoryDigestSha256": "02f165a6329297e35d2069658b09d33d2e7f0f267b65bac27356f72e87175530",
   "scope": {
     "excluded": "components/ui, testes, stories e arquivos fora do grafo conservador do inventário de superfícies",
-    "filesScanned": 724,
+    "filesScanned": 729,
     "note": "Achados são candidatos estáticos. Cores de dados e estados semânticos exigem revisão humana antes da troca."
   },
   "counts": {
-    "filesWithFindings": 125,
-    "findings": 830,
-    "protectedReachableFilesWithFindings": 115,
-    "protectedReachableFindings": 815,
+    "filesWithFindings": 132,
+    "findings": 933,
+    "protectedReachableFilesWithFindings": 122,
+    "protectedReachableFindings": 918,
     "bySurfaceScope": {
-      "protected-only": 686,
+      "protected-only": 789,
       "protected-and-public": 129,
       "public-only": 14,
       "infrastructure": 1
     },
     "byPriority": {
-      "P1": 521,
-      "P2": 273,
+      "P1": 597,
+      "P2": 300,
       "P3": 36
     },
     "byRule": {
       "heavy-shadow": {
-        "count": 14,
+        "count": 15,
         "guidance": "Usar shadow-none ou a sombra sutil dos pop-ups globais.",
         "label": "Sombra forte",
         "priority": "P1"
@@ -49,13 +49,13 @@
         "priority": "P1"
       },
       "hardcoded-color": {
-        "count": 455,
+        "count": 530,
         "guidance": "Usar tokens --app-* ou cores semânticas do domínio.",
         "label": "Cor hardcoded",
         "priority": "P1"
       },
       "hardcoded-surface": {
-        "count": 262,
+        "count": 288,
         "guidance": "Usar --app-surface-solid, --app-surface-soft ou --app-surface-hover.",
         "label": "Superfície branca/preta fixa",
         "priority": "P2"
@@ -73,7 +73,7 @@
         "priority": "P3"
       },
       "panel-blur": {
-        "count": 4,
+        "count": 5,
         "guidance": "O overlay pode escurecer; o painel deve usar superfície sólida.",
         "label": "Blur no painel",
         "priority": "P2"
@@ -132,6 +132,15 @@
       }
     },
     {
+      "file": "components/features/integrations/ai-assistant/AIAssistantIntegrationDialog.tsx",
+      "count": 32,
+      "score": 104,
+      "rules": {
+        "hardcoded-color": 20,
+        "hardcoded-surface": 12
+      }
+    },
+    {
       "file": "components/features/pipelines/StageSettingsDialog.tsx",
       "count": 35,
       "score": 102,
@@ -151,6 +160,17 @@
       }
     },
     {
+      "file": "components/features/integrations/integration-dialog/IntegrationDialogShell.tsx",
+      "count": 27,
+      "score": 96,
+      "rules": {
+        "heavy-shadow": 1,
+        "hardcoded-color": 20,
+        "hardcoded-surface": 5,
+        "panel-blur": 1
+      }
+    },
+    {
       "file": "components/features/pipelines/stage-movement/ui.tsx",
       "count": 27,
       "score": 92,
@@ -166,6 +186,15 @@
       "rules": {
         "hardcoded-color": 17,
         "hardcoded-surface": 11
+      }
+    },
+    {
+      "file": "components/features/integrations/api-access/ApiAccessIntegrationDialog.tsx",
+      "count": 22,
+      "score": 80,
+      "rules": {
+        "hardcoded-color": 18,
+        "hardcoded-surface": 4
       }
     },
     {
@@ -243,6 +272,14 @@
       }
     },
     {
+      "file": "components/features/integrations/google-site/GoogleSiteIntegrationDialog.tsx",
+      "count": 10,
+      "score": 40,
+      "rules": {
+        "hardcoded-color": 10
+      }
+    },
+    {
       "file": "components/features/cadences/stage-operational-rules/AttentionSection.tsx",
       "count": 16,
       "score": 36,
@@ -296,6 +333,15 @@
       "rules": {
         "hardcoded-color": 5,
         "hardcoded-surface": 4
+      }
+    },
+    {
+      "file": "components/features/integrations/webhooks/WebhooksIntegrationDialog.tsx",
+      "count": 8,
+      "score": 26,
+      "rules": {
+        "hardcoded-color": 5,
+        "hardcoded-surface": 3
       }
     },
     {
@@ -489,49 +535,6 @@
         "uppercase-tracking": 2,
         "oversized-radius": 2
       }
-    },
-    {
-      "file": "components/features/pipelines/StageColorPicker.tsx",
-      "count": 4,
-      "score": 8,
-      "rules": {
-        "hardcoded-surface": 4
-      }
-    },
-    {
-      "file": "components/features/site/VisitorMap.tsx",
-      "count": 4,
-      "score": 8,
-      "rules": {
-        "medium-shadow": 4
-      }
-    },
-    {
-      "file": "components/features/pipelines/StageInactivityScopeField.tsx",
-      "count": 3,
-      "score": 8,
-      "rules": {
-        "hardcoded-color": 1,
-        "hardcoded-surface": 2
-      }
-    },
-    {
-      "file": "components/features/properties/property-form/sections/StructureSection.tsx",
-      "count": 3,
-      "score": 8,
-      "rules": {
-        "hardcoded-color": 1,
-        "hardcoded-surface": 2
-      }
-    },
-    {
-      "file": "components/features/leads/lead-detail/LeadFeedbackComposer.tsx",
-      "count": 2,
-      "score": 8,
-      "rules": {
-        "heavy-shadow": 1,
-        "hardcoded-color": 1
-      }
     }
   ],
   "topProtectedFiles": [
@@ -586,6 +589,15 @@
       }
     },
     {
+      "file": "components/features/integrations/ai-assistant/AIAssistantIntegrationDialog.tsx",
+      "count": 32,
+      "score": 104,
+      "rules": {
+        "hardcoded-color": 20,
+        "hardcoded-surface": 12
+      }
+    },
+    {
       "file": "components/features/pipelines/StageSettingsDialog.tsx",
       "count": 35,
       "score": 102,
@@ -605,6 +617,17 @@
       }
     },
     {
+      "file": "components/features/integrations/integration-dialog/IntegrationDialogShell.tsx",
+      "count": 27,
+      "score": 96,
+      "rules": {
+        "heavy-shadow": 1,
+        "hardcoded-color": 20,
+        "hardcoded-surface": 5,
+        "panel-blur": 1
+      }
+    },
+    {
       "file": "components/features/pipelines/stage-movement/ui.tsx",
       "count": 27,
       "score": 92,
@@ -620,6 +643,15 @@
       "rules": {
         "hardcoded-color": 17,
         "hardcoded-surface": 11
+      }
+    },
+    {
+      "file": "components/features/integrations/api-access/ApiAccessIntegrationDialog.tsx",
+      "count": 22,
+      "score": 80,
+      "rules": {
+        "hardcoded-color": 18,
+        "hardcoded-surface": 4
       }
     },
     {
@@ -697,6 +729,14 @@
       }
     },
     {
+      "file": "components/features/integrations/google-site/GoogleSiteIntegrationDialog.tsx",
+      "count": 10,
+      "score": 40,
+      "rules": {
+        "hardcoded-color": 10
+      }
+    },
+    {
       "file": "components/features/cadences/stage-operational-rules/AttentionSection.tsx",
       "count": 16,
       "score": 36,
@@ -750,6 +790,15 @@
       "rules": {
         "hardcoded-color": 5,
         "hardcoded-surface": 4
+      }
+    },
+    {
+      "file": "components/features/integrations/webhooks/WebhooksIntegrationDialog.tsx",
+      "count": 8,
+      "score": 26,
+      "rules": {
+        "hardcoded-color": 5,
+        "hardcoded-surface": 3
       }
     },
     {
@@ -942,49 +991,6 @@
       "score": 8,
       "rules": {
         "hardcoded-surface": 4
-      }
-    },
-    {
-      "file": "components/features/site/VisitorMap.tsx",
-      "count": 4,
-      "score": 8,
-      "rules": {
-        "medium-shadow": 4
-      }
-    },
-    {
-      "file": "components/features/pipelines/StageInactivityScopeField.tsx",
-      "count": 3,
-      "score": 8,
-      "rules": {
-        "hardcoded-color": 1,
-        "hardcoded-surface": 2
-      }
-    },
-    {
-      "file": "components/features/properties/property-form/sections/StructureSection.tsx",
-      "count": 3,
-      "score": 8,
-      "rules": {
-        "hardcoded-color": 1,
-        "hardcoded-surface": 2
-      }
-    },
-    {
-      "file": "components/features/leads/lead-detail/LeadFeedbackComposer.tsx",
-      "count": 2,
-      "score": 8,
-      "rules": {
-        "heavy-shadow": 1,
-        "hardcoded-color": 1
-      }
-    },
-    {
-      "file": "components/features/pipelines/PipelineMovementSettings.tsx",
-      "count": 2,
-      "score": 8,
-      "rules": {
-        "hardcoded-color": 2
       }
     }
   ],
@@ -2376,6 +2382,492 @@
       "weight": 2
     },
     {
+      "file": "components/features/integrations/ai-assistant/AIAssistantIntegrationDialog.tsx",
+      "line": 387,
+      "match": "#fff1ec",
+      "priority": "P1",
+      "rule": "hardcoded-color",
+      "surfaceScope": "protected-only",
+      "weight": 4
+    },
+    {
+      "file": "components/features/integrations/ai-assistant/AIAssistantIntegrationDialog.tsx",
+      "line": 387,
+      "match": "#ff4529",
+      "priority": "P1",
+      "rule": "hardcoded-color",
+      "surfaceScope": "protected-only",
+      "weight": 4
+    },
+    {
+      "file": "components/features/integrations/ai-assistant/AIAssistantIntegrationDialog.tsx",
+      "line": 388,
+      "match": "#b3330f",
+      "priority": "P1",
+      "rule": "hardcoded-color",
+      "surfaceScope": "protected-only",
+      "weight": 4
+    },
+    {
+      "file": "components/features/integrations/ai-assistant/AIAssistantIntegrationDialog.tsx",
+      "line": 388,
+      "match": "#ff8a73",
+      "priority": "P1",
+      "rule": "hardcoded-color",
+      "surfaceScope": "protected-only",
+      "weight": 4
+    },
+    {
+      "file": "components/features/integrations/ai-assistant/AIAssistantIntegrationDialog.tsx",
+      "line": 439,
+      "match": "bg-[rgba(255,69,41,.5)]",
+      "priority": "P1",
+      "rule": "hardcoded-color",
+      "surfaceScope": "protected-only",
+      "weight": 4
+    },
+    {
+      "file": "components/features/integrations/ai-assistant/AIAssistantIntegrationDialog.tsx",
+      "line": 439,
+      "match": "bg-[rgba(255,69,41,.5)]",
+      "priority": "P1",
+      "rule": "hardcoded-color",
+      "surfaceScope": "protected-only",
+      "weight": 4
+    },
+    {
+      "file": "components/features/integrations/ai-assistant/AIAssistantIntegrationDialog.tsx",
+      "line": 494,
+      "match": "#ff4529",
+      "priority": "P1",
+      "rule": "hardcoded-color",
+      "surfaceScope": "protected-only",
+      "weight": 4
+    },
+    {
+      "file": "components/features/integrations/ai-assistant/AIAssistantIntegrationDialog.tsx",
+      "line": 514,
+      "match": "bg-white",
+      "priority": "P2",
+      "rule": "hardcoded-surface",
+      "surfaceScope": "protected-only",
+      "weight": 2
+    },
+    {
+      "file": "components/features/integrations/ai-assistant/AIAssistantIntegrationDialog.tsx",
+      "line": 514,
+      "match": "bg-white",
+      "priority": "P2",
+      "rule": "hardcoded-surface",
+      "surfaceScope": "protected-only",
+      "weight": 2
+    },
+    {
+      "file": "components/features/integrations/ai-assistant/AIAssistantIntegrationDialog.tsx",
+      "line": 520,
+      "match": "#f4f5f6",
+      "priority": "P1",
+      "rule": "hardcoded-color",
+      "surfaceScope": "protected-only",
+      "weight": 4
+    },
+    {
+      "file": "components/features/integrations/ai-assistant/AIAssistantIntegrationDialog.tsx",
+      "line": 520,
+      "match": "bg-white",
+      "priority": "P2",
+      "rule": "hardcoded-surface",
+      "surfaceScope": "protected-only",
+      "weight": 2
+    },
+    {
+      "file": "components/features/integrations/ai-assistant/AIAssistantIntegrationDialog.tsx",
+      "line": 678,
+      "match": "bg-white",
+      "priority": "P2",
+      "rule": "hardcoded-surface",
+      "surfaceScope": "protected-only",
+      "weight": 2
+    },
+    {
+      "file": "components/features/integrations/ai-assistant/AIAssistantIntegrationDialog.tsx",
+      "line": 678,
+      "match": "bg-white",
+      "priority": "P2",
+      "rule": "hardcoded-surface",
+      "surfaceScope": "protected-only",
+      "weight": 2
+    },
+    {
+      "file": "components/features/integrations/ai-assistant/AIAssistantIntegrationDialog.tsx",
+      "line": 691,
+      "match": "#f4f5f6",
+      "priority": "P1",
+      "rule": "hardcoded-color",
+      "surfaceScope": "protected-only",
+      "weight": 4
+    },
+    {
+      "file": "components/features/integrations/ai-assistant/AIAssistantIntegrationDialog.tsx",
+      "line": 691,
+      "match": "bg-white",
+      "priority": "P2",
+      "rule": "hardcoded-surface",
+      "surfaceScope": "protected-only",
+      "weight": 2
+    },
+    {
+      "file": "components/features/integrations/ai-assistant/AIAssistantIntegrationDialog.tsx",
+      "line": 731,
+      "match": "#f4f5f6",
+      "priority": "P1",
+      "rule": "hardcoded-color",
+      "surfaceScope": "protected-only",
+      "weight": 4
+    },
+    {
+      "file": "components/features/integrations/ai-assistant/AIAssistantIntegrationDialog.tsx",
+      "line": 731,
+      "match": "bg-white",
+      "priority": "P2",
+      "rule": "hardcoded-surface",
+      "surfaceScope": "protected-only",
+      "weight": 2
+    },
+    {
+      "file": "components/features/integrations/ai-assistant/AIAssistantIntegrationDialog.tsx",
+      "line": 788,
+      "match": "#f4f5f6",
+      "priority": "P1",
+      "rule": "hardcoded-color",
+      "surfaceScope": "protected-only",
+      "weight": 4
+    },
+    {
+      "file": "components/features/integrations/ai-assistant/AIAssistantIntegrationDialog.tsx",
+      "line": 788,
+      "match": "bg-white",
+      "priority": "P2",
+      "rule": "hardcoded-surface",
+      "surfaceScope": "protected-only",
+      "weight": 2
+    },
+    {
+      "file": "components/features/integrations/ai-assistant/AIAssistantIntegrationDialog.tsx",
+      "line": 812,
+      "match": "#5c5c5c",
+      "priority": "P1",
+      "rule": "hardcoded-color",
+      "surfaceScope": "protected-only",
+      "weight": 4
+    },
+    {
+      "file": "components/features/integrations/ai-assistant/AIAssistantIntegrationDialog.tsx",
+      "line": 823,
+      "match": "#f4f5f6",
+      "priority": "P1",
+      "rule": "hardcoded-color",
+      "surfaceScope": "protected-only",
+      "weight": 4
+    },
+    {
+      "file": "components/features/integrations/ai-assistant/AIAssistantIntegrationDialog.tsx",
+      "line": 823,
+      "match": "#151515",
+      "priority": "P1",
+      "rule": "hardcoded-color",
+      "surfaceScope": "protected-only",
+      "weight": 4
+    },
+    {
+      "file": "components/features/integrations/ai-assistant/AIAssistantIntegrationDialog.tsx",
+      "line": 823,
+      "match": "bg-white",
+      "priority": "P2",
+      "rule": "hardcoded-surface",
+      "surfaceScope": "protected-only",
+      "weight": 2
+    },
+    {
+      "file": "components/features/integrations/ai-assistant/AIAssistantIntegrationDialog.tsx",
+      "line": 824,
+      "match": "#ff4529",
+      "priority": "P1",
+      "rule": "hardcoded-color",
+      "surfaceScope": "protected-only",
+      "weight": 4
+    },
+    {
+      "file": "components/features/integrations/ai-assistant/AIAssistantIntegrationDialog.tsx",
+      "line": 877,
+      "match": "#ff4529",
+      "priority": "P1",
+      "rule": "hardcoded-color",
+      "surfaceScope": "protected-only",
+      "weight": 4
+    },
+    {
+      "file": "components/features/integrations/ai-assistant/AIAssistantIntegrationDialog.tsx",
+      "line": 883,
+      "match": "#666",
+      "priority": "P1",
+      "rule": "hardcoded-color",
+      "surfaceScope": "protected-only",
+      "weight": 4
+    },
+    {
+      "file": "components/features/integrations/ai-assistant/AIAssistantIntegrationDialog.tsx",
+      "line": 928,
+      "match": "#ff4529",
+      "priority": "P1",
+      "rule": "hardcoded-color",
+      "surfaceScope": "protected-only",
+      "weight": 4
+    },
+    {
+      "file": "components/features/integrations/ai-assistant/AIAssistantIntegrationDialog.tsx",
+      "line": 930,
+      "match": "#c9ced4",
+      "priority": "P1",
+      "rule": "hardcoded-color",
+      "surfaceScope": "protected-only",
+      "weight": 4
+    },
+    {
+      "file": "components/features/integrations/ai-assistant/AIAssistantIntegrationDialog.tsx",
+      "line": 930,
+      "match": "bg-white/30",
+      "priority": "P2",
+      "rule": "hardcoded-surface",
+      "surfaceScope": "protected-only",
+      "weight": 2
+    },
+    {
+      "file": "components/features/integrations/ai-assistant/AIAssistantIntegrationDialog.tsx",
+      "line": 939,
+      "match": "bg-white",
+      "priority": "P2",
+      "rule": "hardcoded-surface",
+      "surfaceScope": "protected-only",
+      "weight": 2
+    },
+    {
+      "file": "components/features/integrations/ai-assistant/AIAssistantIntegrationDialog.tsx",
+      "line": 939,
+      "match": "bg-white",
+      "priority": "P2",
+      "rule": "hardcoded-surface",
+      "surfaceScope": "protected-only",
+      "weight": 2
+    },
+    {
+      "file": "components/features/integrations/ai-assistant/AIAssistantIntegrationDialog.tsx",
+      "line": 953,
+      "match": "#666",
+      "priority": "P1",
+      "rule": "hardcoded-color",
+      "surfaceScope": "protected-only",
+      "weight": 4
+    },
+    {
+      "file": "components/features/integrations/api-access/ApiAccessIntegrationDialog.tsx",
+      "line": 78,
+      "match": "#e8f6ee",
+      "priority": "P1",
+      "rule": "hardcoded-color",
+      "surfaceScope": "protected-only",
+      "weight": 4
+    },
+    {
+      "file": "components/features/integrations/api-access/ApiAccessIntegrationDialog.tsx",
+      "line": 78,
+      "match": "#166c3b",
+      "priority": "P1",
+      "rule": "hardcoded-color",
+      "surfaceScope": "protected-only",
+      "weight": 4
+    },
+    {
+      "file": "components/features/integrations/api-access/ApiAccessIntegrationDialog.tsx",
+      "line": 79,
+      "match": "#fff1ec",
+      "priority": "P1",
+      "rule": "hardcoded-color",
+      "surfaceScope": "protected-only",
+      "weight": 4
+    },
+    {
+      "file": "components/features/integrations/api-access/ApiAccessIntegrationDialog.tsx",
+      "line": 79,
+      "match": "#b3330f",
+      "priority": "P1",
+      "rule": "hardcoded-color",
+      "surfaceScope": "protected-only",
+      "weight": 4
+    },
+    {
+      "file": "components/features/integrations/api-access/ApiAccessIntegrationDialog.tsx",
+      "line": 79,
+      "match": "#ff4529",
+      "priority": "P1",
+      "rule": "hardcoded-color",
+      "surfaceScope": "protected-only",
+      "weight": 4
+    },
+    {
+      "file": "components/features/integrations/api-access/ApiAccessIntegrationDialog.tsx",
+      "line": 79,
+      "match": "#ff8a73",
+      "priority": "P1",
+      "rule": "hardcoded-color",
+      "surfaceScope": "protected-only",
+      "weight": 4
+    },
+    {
+      "file": "components/features/integrations/api-access/ApiAccessIntegrationDialog.tsx",
+      "line": 80,
+      "match": "bg-[rgba(15,23,42,.06)]",
+      "priority": "P1",
+      "rule": "hardcoded-color",
+      "surfaceScope": "protected-only",
+      "weight": 4
+    },
+    {
+      "file": "components/features/integrations/api-access/ApiAccessIntegrationDialog.tsx",
+      "line": 80,
+      "match": "#5c5c5c",
+      "priority": "P1",
+      "rule": "hardcoded-color",
+      "surfaceScope": "protected-only",
+      "weight": 4
+    },
+    {
+      "file": "components/features/integrations/api-access/ApiAccessIntegrationDialog.tsx",
+      "line": 80,
+      "match": "bg-white",
+      "priority": "P2",
+      "rule": "hardcoded-surface",
+      "surfaceScope": "protected-only",
+      "weight": 2
+    },
+    {
+      "file": "components/features/integrations/api-access/ApiAccessIntegrationDialog.tsx",
+      "line": 112,
+      "match": "#d6331a",
+      "priority": "P1",
+      "rule": "hardcoded-color",
+      "surfaceScope": "protected-only",
+      "weight": 4
+    },
+    {
+      "file": "components/features/integrations/api-access/ApiAccessIntegrationDialog.tsx",
+      "line": 172,
+      "match": "bg-[rgba(255,69,41,.5)]",
+      "priority": "P1",
+      "rule": "hardcoded-color",
+      "surfaceScope": "protected-only",
+      "weight": 4
+    },
+    {
+      "file": "components/features/integrations/api-access/ApiAccessIntegrationDialog.tsx",
+      "line": 172,
+      "match": "bg-[rgba(255,69,41,.5)]",
+      "priority": "P1",
+      "rule": "hardcoded-color",
+      "surfaceScope": "protected-only",
+      "weight": 4
+    },
+    {
+      "file": "components/features/integrations/api-access/ApiAccessIntegrationDialog.tsx",
+      "line": 338,
+      "match": "bg-white",
+      "priority": "P2",
+      "rule": "hardcoded-surface",
+      "surfaceScope": "protected-only",
+      "weight": 2
+    },
+    {
+      "file": "components/features/integrations/api-access/ApiAccessIntegrationDialog.tsx",
+      "line": 338,
+      "match": "bg-white",
+      "priority": "P2",
+      "rule": "hardcoded-surface",
+      "surfaceScope": "protected-only",
+      "weight": 2
+    },
+    {
+      "file": "components/features/integrations/api-access/ApiAccessIntegrationDialog.tsx",
+      "line": 343,
+      "match": "#f4f5f6",
+      "priority": "P1",
+      "rule": "hardcoded-color",
+      "surfaceScope": "protected-only",
+      "weight": 4
+    },
+    {
+      "file": "components/features/integrations/api-access/ApiAccessIntegrationDialog.tsx",
+      "line": 343,
+      "match": "bg-white",
+      "priority": "P2",
+      "rule": "hardcoded-surface",
+      "surfaceScope": "protected-only",
+      "weight": 2
+    },
+    {
+      "file": "components/features/integrations/api-access/ApiAccessIntegrationDialog.tsx",
+      "line": 366,
+      "match": "#fff1ec",
+      "priority": "P1",
+      "rule": "hardcoded-color",
+      "surfaceScope": "protected-only",
+      "weight": 4
+    },
+    {
+      "file": "components/features/integrations/api-access/ApiAccessIntegrationDialog.tsx",
+      "line": 366,
+      "match": "#ff4529",
+      "priority": "P1",
+      "rule": "hardcoded-color",
+      "surfaceScope": "protected-only",
+      "weight": 4
+    },
+    {
+      "file": "components/features/integrations/api-access/ApiAccessIntegrationDialog.tsx",
+      "line": 368,
+      "match": "#b3330f",
+      "priority": "P1",
+      "rule": "hardcoded-color",
+      "surfaceScope": "protected-only",
+      "weight": 4
+    },
+    {
+      "file": "components/features/integrations/api-access/ApiAccessIntegrationDialog.tsx",
+      "line": 368,
+      "match": "#ff8a73",
+      "priority": "P1",
+      "rule": "hardcoded-color",
+      "surfaceScope": "protected-only",
+      "weight": 4
+    },
+    {
+      "file": "components/features/integrations/api-access/ApiAccessIntegrationDialog.tsx",
+      "line": 383,
+      "match": "#666",
+      "priority": "P1",
+      "rule": "hardcoded-color",
+      "surfaceScope": "protected-only",
+      "weight": 4
+    },
+    {
+      "file": "components/features/integrations/api-access/ApiAccessIntegrationDialog.tsx",
+      "line": 469,
+      "match": "#666",
+      "priority": "P1",
+      "rule": "hardcoded-color",
+      "surfaceScope": "protected-only",
+      "weight": 4
+    },
+    {
       "file": "components/features/integrations/chaves-na-mao/ChavesNaMaoIntegrationDialog.tsx",
       "line": 204,
       "match": "#ff4529",
@@ -2401,6 +2893,348 @@
       "rule": "hardcoded-color",
       "surfaceScope": "protected-only",
       "weight": 4
+    },
+    {
+      "file": "components/features/integrations/google-site/GoogleSiteIntegrationDialog.tsx",
+      "line": 168,
+      "match": "#fff1ec",
+      "priority": "P1",
+      "rule": "hardcoded-color",
+      "surfaceScope": "protected-only",
+      "weight": 4
+    },
+    {
+      "file": "components/features/integrations/google-site/GoogleSiteIntegrationDialog.tsx",
+      "line": 168,
+      "match": "#ff4529",
+      "priority": "P1",
+      "rule": "hardcoded-color",
+      "surfaceScope": "protected-only",
+      "weight": 4
+    },
+    {
+      "file": "components/features/integrations/google-site/GoogleSiteIntegrationDialog.tsx",
+      "line": 170,
+      "match": "#b3330f",
+      "priority": "P1",
+      "rule": "hardcoded-color",
+      "surfaceScope": "protected-only",
+      "weight": 4
+    },
+    {
+      "file": "components/features/integrations/google-site/GoogleSiteIntegrationDialog.tsx",
+      "line": 170,
+      "match": "#ff8a73",
+      "priority": "P1",
+      "rule": "hardcoded-color",
+      "surfaceScope": "protected-only",
+      "weight": 4
+    },
+    {
+      "file": "components/features/integrations/google-site/GoogleSiteIntegrationDialog.tsx",
+      "line": 195,
+      "match": "#b3330f",
+      "priority": "P1",
+      "rule": "hardcoded-color",
+      "surfaceScope": "protected-only",
+      "weight": 4
+    },
+    {
+      "file": "components/features/integrations/google-site/GoogleSiteIntegrationDialog.tsx",
+      "line": 195,
+      "match": "#ff8a73",
+      "priority": "P1",
+      "rule": "hardcoded-color",
+      "surfaceScope": "protected-only",
+      "weight": 4
+    },
+    {
+      "file": "components/features/integrations/google-site/GoogleSiteIntegrationDialog.tsx",
+      "line": 199,
+      "match": "#fff1ec",
+      "priority": "P1",
+      "rule": "hardcoded-color",
+      "surfaceScope": "protected-only",
+      "weight": 4
+    },
+    {
+      "file": "components/features/integrations/google-site/GoogleSiteIntegrationDialog.tsx",
+      "line": 199,
+      "match": "#ff4529",
+      "priority": "P1",
+      "rule": "hardcoded-color",
+      "surfaceScope": "protected-only",
+      "weight": 4
+    },
+    {
+      "file": "components/features/integrations/google-site/GoogleSiteIntegrationDialog.tsx",
+      "line": 201,
+      "match": "#b3330f",
+      "priority": "P1",
+      "rule": "hardcoded-color",
+      "surfaceScope": "protected-only",
+      "weight": 4
+    },
+    {
+      "file": "components/features/integrations/google-site/GoogleSiteIntegrationDialog.tsx",
+      "line": 201,
+      "match": "#ff8a73",
+      "priority": "P1",
+      "rule": "hardcoded-color",
+      "surfaceScope": "protected-only",
+      "weight": 4
+    },
+    {
+      "file": "components/features/integrations/integration-dialog/IntakeDestinationSection.tsx",
+      "line": 102,
+      "match": "#5c5c5c",
+      "priority": "P1",
+      "rule": "hardcoded-color",
+      "surfaceScope": "protected-only",
+      "weight": 4
+    },
+    {
+      "file": "components/features/integrations/integration-dialog/IntegrationDialogShell.tsx",
+      "line": 110,
+      "match": "shadow-[0_24px_60px_rgba",
+      "priority": "P1",
+      "rule": "heavy-shadow",
+      "surfaceScope": "protected-only",
+      "weight": 4
+    },
+    {
+      "file": "components/features/integrations/integration-dialog/IntegrationDialogShell.tsx",
+      "line": 110,
+      "match": "#151515",
+      "priority": "P1",
+      "rule": "hardcoded-color",
+      "surfaceScope": "protected-only",
+      "weight": 4
+    },
+    {
+      "file": "components/features/integrations/integration-dialog/IntegrationDialogShell.tsx",
+      "line": 110,
+      "match": "bg-white",
+      "priority": "P2",
+      "rule": "hardcoded-surface",
+      "surfaceScope": "protected-only",
+      "weight": 2
+    },
+    {
+      "file": "components/features/integrations/integration-dialog/IntegrationDialogShell.tsx",
+      "line": 110,
+      "match": "backdrop-blur-xl",
+      "priority": "P2",
+      "rule": "panel-blur",
+      "surfaceScope": "protected-only",
+      "weight": 2
+    },
+    {
+      "file": "components/features/integrations/integration-dialog/IntegrationDialogShell.tsx",
+      "line": 139,
+      "match": "#5c5c5c",
+      "priority": "P1",
+      "rule": "hardcoded-color",
+      "surfaceScope": "protected-only",
+      "weight": 4
+    },
+    {
+      "file": "components/features/integrations/integration-dialog/IntegrationDialogShell.tsx",
+      "line": 140,
+      "match": "#fff1ec",
+      "priority": "P1",
+      "rule": "hardcoded-color",
+      "surfaceScope": "protected-only",
+      "weight": 4
+    },
+    {
+      "file": "components/features/integrations/integration-dialog/IntegrationDialogShell.tsx",
+      "line": 140,
+      "match": "#b3330f",
+      "priority": "P1",
+      "rule": "hardcoded-color",
+      "surfaceScope": "protected-only",
+      "weight": 4
+    },
+    {
+      "file": "components/features/integrations/integration-dialog/IntegrationDialogShell.tsx",
+      "line": 140,
+      "match": "#ff4529",
+      "priority": "P1",
+      "rule": "hardcoded-color",
+      "surfaceScope": "protected-only",
+      "weight": 4
+    },
+    {
+      "file": "components/features/integrations/integration-dialog/IntegrationDialogShell.tsx",
+      "line": 140,
+      "match": "#ff8a73",
+      "priority": "P1",
+      "rule": "hardcoded-color",
+      "surfaceScope": "protected-only",
+      "weight": 4
+    },
+    {
+      "file": "components/features/integrations/integration-dialog/IntegrationDialogShell.tsx",
+      "line": 155,
+      "match": "#b3330f",
+      "priority": "P1",
+      "rule": "hardcoded-color",
+      "surfaceScope": "protected-only",
+      "weight": 4
+    },
+    {
+      "file": "components/features/integrations/integration-dialog/IntegrationDialogShell.tsx",
+      "line": 155,
+      "match": "#ff8a73",
+      "priority": "P1",
+      "rule": "hardcoded-color",
+      "surfaceScope": "protected-only",
+      "weight": 4
+    },
+    {
+      "file": "components/features/integrations/integration-dialog/IntegrationDialogShell.tsx",
+      "line": 159,
+      "match": "bg-[rgba(255,69,41,.5)]",
+      "priority": "P1",
+      "rule": "hardcoded-color",
+      "surfaceScope": "protected-only",
+      "weight": 4
+    },
+    {
+      "file": "components/features/integrations/integration-dialog/IntegrationDialogShell.tsx",
+      "line": 159,
+      "match": "bg-[rgba(255,69,41,.5)]",
+      "priority": "P1",
+      "rule": "hardcoded-color",
+      "surfaceScope": "protected-only",
+      "weight": 4
+    },
+    {
+      "file": "components/features/integrations/integration-dialog/IntegrationDialogShell.tsx",
+      "line": 174,
+      "match": "bg-white",
+      "priority": "P2",
+      "rule": "hardcoded-surface",
+      "surfaceScope": "protected-only",
+      "weight": 2
+    },
+    {
+      "file": "components/features/integrations/integration-dialog/IntegrationDialogShell.tsx",
+      "line": 174,
+      "match": "bg-white",
+      "priority": "P2",
+      "rule": "hardcoded-surface",
+      "surfaceScope": "protected-only",
+      "weight": 2
+    },
+    {
+      "file": "components/features/integrations/integration-dialog/IntegrationDialogShell.tsx",
+      "line": 175,
+      "match": "bg-[rgba(15,23,42,.06)]",
+      "priority": "P1",
+      "rule": "hardcoded-color",
+      "surfaceScope": "protected-only",
+      "weight": 4
+    },
+    {
+      "file": "components/features/integrations/integration-dialog/IntegrationDialogShell.tsx",
+      "line": 175,
+      "match": "bg-white",
+      "priority": "P2",
+      "rule": "hardcoded-surface",
+      "surfaceScope": "protected-only",
+      "weight": 2
+    },
+    {
+      "file": "components/features/integrations/integration-dialog/IntegrationDialogShell.tsx",
+      "line": 178,
+      "match": "#151515",
+      "priority": "P1",
+      "rule": "hardcoded-color",
+      "surfaceScope": "protected-only",
+      "weight": 4
+    },
+    {
+      "file": "components/features/integrations/integration-dialog/IntegrationDialogShell.tsx",
+      "line": 191,
+      "match": "#e8f6ee",
+      "priority": "P1",
+      "rule": "hardcoded-color",
+      "surfaceScope": "protected-only",
+      "weight": 4
+    },
+    {
+      "file": "components/features/integrations/integration-dialog/IntegrationDialogShell.tsx",
+      "line": 191,
+      "match": "#166c3b",
+      "priority": "P1",
+      "rule": "hardcoded-color",
+      "surfaceScope": "protected-only",
+      "weight": 4
+    },
+    {
+      "file": "components/features/integrations/integration-dialog/IntegrationDialogShell.tsx",
+      "line": 192,
+      "match": "#fff1ec",
+      "priority": "P1",
+      "rule": "hardcoded-color",
+      "surfaceScope": "protected-only",
+      "weight": 4
+    },
+    {
+      "file": "components/features/integrations/integration-dialog/IntegrationDialogShell.tsx",
+      "line": 192,
+      "match": "#b3330f",
+      "priority": "P1",
+      "rule": "hardcoded-color",
+      "surfaceScope": "protected-only",
+      "weight": 4
+    },
+    {
+      "file": "components/features/integrations/integration-dialog/IntegrationDialogShell.tsx",
+      "line": 192,
+      "match": "#ff4529",
+      "priority": "P1",
+      "rule": "hardcoded-color",
+      "surfaceScope": "protected-only",
+      "weight": 4
+    },
+    {
+      "file": "components/features/integrations/integration-dialog/IntegrationDialogShell.tsx",
+      "line": 192,
+      "match": "#ff8a73",
+      "priority": "P1",
+      "rule": "hardcoded-color",
+      "surfaceScope": "protected-only",
+      "weight": 4
+    },
+    {
+      "file": "components/features/integrations/integration-dialog/IntegrationDialogShell.tsx",
+      "line": 193,
+      "match": "bg-[rgba(15,23,42,.06)]",
+      "priority": "P1",
+      "rule": "hardcoded-color",
+      "surfaceScope": "protected-only",
+      "weight": 4
+    },
+    {
+      "file": "components/features/integrations/integration-dialog/IntegrationDialogShell.tsx",
+      "line": 193,
+      "match": "#5c5c5c",
+      "priority": "P1",
+      "rule": "hardcoded-color",
+      "surfaceScope": "protected-only",
+      "weight": 4
+    },
+    {
+      "file": "components/features/integrations/integration-dialog/IntegrationDialogShell.tsx",
+      "line": 193,
+      "match": "bg-white",
+      "priority": "P2",
+      "rule": "hardcoded-surface",
+      "surfaceScope": "protected-only",
+      "weight": 2
     },
     {
       "file": "components/features/integrations/marketing-connections/MarketingConnectionsScreen.tsx",
@@ -2683,8 +3517,107 @@
     },
     {
       "file": "components/features/integrations/portal-dialog/PortalLeadDestination.tsx",
-      "line": 90,
+      "line": 73,
       "match": "#5c5c5c",
+      "priority": "P1",
+      "rule": "hardcoded-color",
+      "surfaceScope": "protected-only",
+      "weight": 4
+    },
+    {
+      "file": "components/features/integrations/webhooks/WebhookFormDialog.tsx",
+      "line": 254,
+      "match": "bg-white",
+      "priority": "P2",
+      "rule": "hardcoded-surface",
+      "surfaceScope": "protected-only",
+      "weight": 2
+    },
+    {
+      "file": "components/features/integrations/webhooks/WebhookFormDialog.tsx",
+      "line": 254,
+      "match": "bg-white",
+      "priority": "P2",
+      "rule": "hardcoded-surface",
+      "surfaceScope": "protected-only",
+      "weight": 2
+    },
+    {
+      "file": "components/features/integrations/webhooks/WebhookFormDialog.tsx",
+      "line": 304,
+      "match": "#666",
+      "priority": "P1",
+      "rule": "hardcoded-color",
+      "surfaceScope": "protected-only",
+      "weight": 4
+    },
+    {
+      "file": "components/features/integrations/webhooks/WebhooksIntegrationDialog.tsx",
+      "line": 91,
+      "match": "#d6331a",
+      "priority": "P1",
+      "rule": "hardcoded-color",
+      "surfaceScope": "protected-only",
+      "weight": 4
+    },
+    {
+      "file": "components/features/integrations/webhooks/WebhooksIntegrationDialog.tsx",
+      "line": 143,
+      "match": "bg-white",
+      "priority": "P2",
+      "rule": "hardcoded-surface",
+      "surfaceScope": "protected-only",
+      "weight": 2
+    },
+    {
+      "file": "components/features/integrations/webhooks/WebhooksIntegrationDialog.tsx",
+      "line": 143,
+      "match": "bg-white",
+      "priority": "P2",
+      "rule": "hardcoded-surface",
+      "surfaceScope": "protected-only",
+      "weight": 2
+    },
+    {
+      "file": "components/features/integrations/webhooks/WebhooksIntegrationDialog.tsx",
+      "line": 167,
+      "match": "#f4f5f6",
+      "priority": "P1",
+      "rule": "hardcoded-color",
+      "surfaceScope": "protected-only",
+      "weight": 4
+    },
+    {
+      "file": "components/features/integrations/webhooks/WebhooksIntegrationDialog.tsx",
+      "line": 167,
+      "match": "bg-white",
+      "priority": "P2",
+      "rule": "hardcoded-surface",
+      "surfaceScope": "protected-only",
+      "weight": 2
+    },
+    {
+      "file": "components/features/integrations/webhooks/WebhooksIntegrationDialog.tsx",
+      "line": 382,
+      "match": "#d6331a",
+      "priority": "P1",
+      "rule": "hardcoded-color",
+      "surfaceScope": "protected-only",
+      "weight": 4
+    },
+    {
+      "file": "components/features/integrations/webhooks/WebhooksIntegrationDialog.tsx",
+      "line": 392,
+      "match": "#d6331a",
+      "priority": "P1",
+      "rule": "hardcoded-color",
+      "surfaceScope": "protected-only",
+      "weight": 4
+    },
+    {
+      "file": "components/features/integrations/webhooks/WebhooksIntegrationDialog.tsx",
+      "line": 403,
+      "match": "#666",
       "priority": "P1",
       "rule": "hardcoded-color",
       "surfaceScope": "protected-only",
@@ -5572,7 +6505,7 @@
     },
     {
       "file": "components/features/settings/IntegrationsTab.tsx",
-      "line": 1369,
+      "line": 1340,
       "match": "font-semibold",
       "priority": "P1",
       "rule": "heavy-font",

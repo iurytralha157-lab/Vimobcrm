@@ -6,6 +6,9 @@ import (
 )
 
 var exactUserErrorMessages = map[string]string{
+	"api_key_scopes_not_ready":             "As permissões novas das chaves de API ainda não foram liberadas no servidor. Gere a chave só com “Criar leads” ou fale com o suporte.",
+	"api_scope_denied":                     "Esta chave de API não tem permissão para isso. Ligue a permissão na chave, em Integrações › API.",
+	"api_key_owner_unavailable":            "Quem criou esta chave de API não tem mais acesso à conta. Gere uma chave nova com um usuário ativo.",
 	"analytics_failed":                     "Não foi possível carregar os indicadores. Tente novamente.",
 	"ai_autoreply_disabled":                "A resposta automática da IA ainda não está configurada.",
 	"automation_execution_already_active":  "Este lead já possui uma automação em execução.",

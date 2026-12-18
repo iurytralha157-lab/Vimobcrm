@@ -16,6 +16,8 @@ import {
   assignUserRoleInputSchema,
   changePasswordInputSchema,
   createApiKeyInputSchema,
+  apiKeyDestinationInputSchema,
+  apiOrganizationApiKeyResponseSchema,
   deactivatePushTokenInputSchema,
   okResponseSchema,
   parseDomainInput,
@@ -35,7 +37,7 @@ import {
   uuidSchema,
   validateDomainResponse,
 } from "@/lib/validation";
-import type { UpdatePropertySettingsInput } from "@/lib/validation";
+import type { ApiKeyScope, UpdatePropertySettingsInput } from "@/lib/validation";
 import { getVimobAPIAccessTokenSessionId, getVimobAPIAccessTokenUserId, vimobAPIRequest, vimobPublicAPIRequest } from "./vimob-client";
 import type { VimobAPIRequestIntent } from "./vimob-client";
 
@@ -56,6 +58,9 @@ export type OrganizationApiKey = {
   expires_at: string | null;
   created_at: string;
   updated_at: string;
+  scopes?: string[];
+  /** Funnel, column and fixed broker of leads created with the key (null: default). */
+  destination?: { pipeline_id?: string | null; stage_id?: string | null; user_id?: string | null };
 };
 
 export type OrganizationModule = {
@@ -614,7 +619,7 @@ export const settingsAPI = {
     return response;
   },
 
-  async createApiKey(input: { name?: string }, organizationId?: string | null) {
+  async createApiKey(input: { name?: string; scopes?: ApiKeyScope[] }, organizationId?: string | null) {
     const body = parseDomainInput(
       createApiKeyInputSchema,
       input,
@@ -633,6 +638,21 @@ export const settingsAPI = {
       response,
       "settings.api-keys.create",
     );
+    return response.data;
+  },
+
+  async setApiKeyDestination(
+    id: string,
+    input: { pipeline_id: string; stage_id: string; user_id: string },
+    organizationId?: string | null,
+  ) {
+    const keyId = parseDomainInput(uuidSchema, id, "settings.api-keys.destination.id");
+    const body = parseDomainInput(apiKeyDestinationInputSchema, input, "settings.api-keys.destination");
+    const response = await vimobAPIRequest<Envelope<OrganizationApiKey>>(
+      `/v1/settings/api-keys/${keyId}/destination`,
+      { method: "PUT", organizationId, body },
+    );
+    validateDomainResponse(apiOrganizationApiKeyResponseSchema, response, "settings.api-keys.destination");
     return response.data;
   },
 

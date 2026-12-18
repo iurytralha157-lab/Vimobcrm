@@ -86,6 +86,8 @@ func (repo Repository) List(ctx context.Context, tenantContext tenant.Context) (
 			'target_stage_id', w.target_stage_id::text,
 			'target_tag_ids', w.target_tag_ids,
 			'target_property_id', case when pr.id is null then null else pr.id::text end,
+			'target_user_id', to_jsonb(w)->>'target_user_id',
+			'target_user', case when tu.id is null then null else jsonb_build_object('id', tu.id::text, 'name', tu.name) end,
 			'field_mapping', case
 				when pr.id is null then coalesce(w.field_mapping, '{}'::jsonb) - 'interest_property_id'
 				else w.field_mapping
@@ -123,6 +125,7 @@ func (repo Repository) List(ctx context.Context, tenantContext tenant.Context) (
 		 and $2::boolean
 		 and `+propertyscope.VisibilitySQL("pr", "$3", "$4", "$5")+`
 		left join public.users u on u.id = w.created_by
+		left join public.users tu on tu.id::text = to_jsonb(w)->>'target_user_id'
 		where w.organization_id = $1::uuid
 		order by w.created_at desc
 	`,
@@ -187,6 +190,11 @@ func (repo Repository) Create(ctx context.Context, tenantContext tenant.Context,
 	if err != nil {
 		return nil, err
 	}
+	if targetUserID := cleanString(request.TargetUserID); targetUserID != nil {
+		if err := repo.setWebhookTargetUser(ctx, tenantContext.OrganizationID, id, targetUserID); err != nil {
+			return nil, err
+		}
+	}
 	return repo.Get(ctx, tenantContext, id)
 }
 
@@ -245,9 +253,9 @@ func (repo Repository) Update(ctx context.Context, tenantContext tenant.Context,
 		set
 			name = coalesce($3, name),
 			is_active = coalesce($4, is_active),
-			target_pipeline_id = coalesce($5::uuid, target_pipeline_id),
-			target_team_id = coalesce($6::uuid, target_team_id),
-			target_stage_id = coalesce($7::uuid, target_stage_id),
+			target_pipeline_id = case when $14 then null else coalesce($5::uuid, target_pipeline_id) end,
+			target_team_id = case when $15 then null else coalesce($6::uuid, target_team_id) end,
+			target_stage_id = case when $16 then null else coalesce($7::uuid, target_stage_id) end,
 			target_tag_ids = coalesce($8, target_tag_ids),
 			target_property_id = coalesce($9::uuid, target_property_id),
 			field_mapping = coalesce($10::jsonb, field_mapping),
@@ -257,12 +265,17 @@ func (repo Repository) Update(ctx context.Context, tenantContext tenant.Context,
 		from policy
 		where organization_id = $1::uuid
 		  and id = $2::uuid
-	`, tenantContext.OrganizationID, id, cleanString(request.Name), request.IsActive, cleanString(request.TargetPipelineID), cleanString(request.TargetTeamID), cleanString(request.TargetStageID), request.TargetTagIDs, cleanString(request.TargetPropertyID), fieldMappingValue, cleanString(request.WebhookURL), request.TriggerEvents, policy)
+	`, tenantContext.OrganizationID, id, cleanString(request.Name), request.IsActive, cleanString(request.TargetPipelineID), cleanString(request.TargetTeamID), cleanString(request.TargetStageID), request.TargetTagIDs, cleanString(request.TargetPropertyID), fieldMappingValue, cleanString(request.WebhookURL), request.TriggerEvents, policy, clearsValue(request.TargetPipelineID), clearsValue(request.TargetTeamID), clearsValue(request.TargetStageID))
 	if err != nil {
 		return nil, webhookGenerationUpdateError(err)
 	}
 	if tag.RowsAffected() == 0 {
 		return nil, ErrWebhookNotFound
+	}
+	if request.TargetUserID != nil {
+		if err := repo.setWebhookTargetUser(ctx, tenantContext.OrganizationID, id, cleanString(request.TargetUserID)); err != nil {
+			return nil, err
+		}
 	}
 	return repo.Get(ctx, tenantContext, id)
 }
@@ -360,6 +373,7 @@ func (repo Repository) ReceiveAPILead(
 	apiKeyID string,
 	idempotencyKey string,
 	payload map[string]any,
+	destination APIKeyDestination,
 ) (IncomingLeadResult, error) {
 	organizationID, organizationOK := normalizeUUID(organizationID)
 	apiKeyID, apiKeyOK := normalizeUUID(apiKeyID)
@@ -374,10 +388,13 @@ func (repo Repository) ReceiveAPILead(
 	}
 
 	return repo.receiveLead(ctx, incomingWebhook{
-		ID:             apiKeyID,
-		OrganizationID: organizationID,
-		Name:           "API publica",
-		FieldMapping:   map[string]string{},
+		ID:               apiKeyID,
+		OrganizationID:   organizationID,
+		Name:             "API publica",
+		TargetPipelineID: cleanString(&destination.PipelineID),
+		TargetStageID:    cleanString(&destination.StageID),
+		TargetUserID:     cleanString(&destination.UserID),
+		FieldMapping:     map[string]string{},
 	}, payload, leadIngressOptions{
 		Source:          "api",
 		Provider:        "public_api",
@@ -437,6 +454,7 @@ func (repo Repository) receiveLeadWithIdentityMode(
 		sourceDetail = &webhook.Name
 	}
 	propertyID := resolveWebhookPropertyID(webhook, payload)
+	extras := readIntakeLeadExtras(webhook, payload)
 
 	campaignID := payloadString(payload, "campaign_id", "campaignId")
 	campaignName := payloadString(payload, "campaign_name", "campaignName")
@@ -503,6 +521,17 @@ func (repo Repository) receiveLeadWithIdentityMode(
 	}
 	if formAnswers := webhookFormAnswers(payload); len(formAnswers) > 0 {
 		metadata["form_answers"] = formAnswers
+	}
+	if extras.BusinessType != nil {
+		// Read by the "portal" condition of the distribution queues (webhook and API count as one origin there).
+		metadata["portal_business_type"] = *extras.BusinessType
+	}
+	if extras.RawBusiness != nil {
+		metadata["transaction_type"] = *extras.RawBusiness
+	}
+	if extras.CPF != nil {
+		// Same place the lead form keeps the CPF. On re-entry the SQL merges it without replacing a CPF already saved.
+		metadata["profile"] = map[string]any{"personType": "individual", "cpf": *extras.CPF}
 	}
 	occurredAt := webhookOccurredAt(payload)
 
@@ -589,9 +618,23 @@ func (repo Repository) receiveLeadWithIdentityMode(
 		UTMCampaign:          utmCampaign,
 		LeadMetaCampaignName: campaignName,
 		MetaCampaignID:       campaignID,
+		PortalBusinessType:   extras.BusinessType,
 	})
 	if err != nil {
 		return IncomingLeadResult{}, err
+	}
+	fixedAssigneeID, err := resolveFixedIntakeAssignee(ctx, tx, webhook)
+	if err != nil {
+		return IncomingLeadResult{}, err
+	}
+	if fixedAssigneeID != nil {
+		// A fixed broker skips the queues: the lead is assigned on insert and
+		// distribution only confirms it ("already_assigned").
+		intakeDestination.RoundRobinID = nil
+		intakeDestination.Resolved = true
+		metadata["fixed_assignee_id"] = *fixedAssigneeID
+	} else if webhook.TargetUserID != nil {
+		metadata["fixed_assignee_unavailable"] = true
 	}
 	intakeScopeKey := distribution.IntakeScopeKey(intakeDestination.RoundRobinID)
 	metadata["intake_scope_key"] = intakeScopeKey
@@ -656,13 +699,29 @@ func (repo Repository) receiveLeadWithIdentityMode(
 			      else now()
 			    end,
 			    board_order_at = now(),
-			    metadata = coalesce(metadata, '{}'::jsonb) || ($22::jsonb - 'intake_scope_key' - 'origin_round_robin_id'),
+			    metadata = coalesce(metadata, '{}'::jsonb)
+			      || ($22::jsonb - 'intake_scope_key' - 'origin_round_robin_id' - 'profile')
+			      || case
+			        when $22::jsonb ? 'profile'
+			          then jsonb_build_object('profile', ($22::jsonb -> 'profile') || coalesce(metadata -> 'profile', '{}'::jsonb))
+			        else '{}'::jsonb
+			      end,
+			    renda_familiar = coalesce($24, renda_familiar),
+			    valor_interesse = coalesce($25::numeric, valor_interesse),
+			    cidade = coalesce($26, cidade),
+			    uf = coalesce($27, uf),
+			    bairro = coalesce($28, bairro),
+			    assigned_at = case
+			      when assigned_user_id is null and $29::uuid is not null then now()
+			      else assigned_at
+			    end,
+			    assigned_user_id = coalesce(assigned_user_id, $29::uuid),
 			    last_entry_at = now(),
 			    reentry_count = coalesce(reentry_count, 0) + 1,
 			    updated_at = now()
 			where organization_id = $1::uuid
 			  and id = $2::uuid
-		`, webhook.OrganizationID, leadID, *name, nullableString(email), nullableString(phone), nullableString(sourceDetail), nullableString(options.SourceWebhookID), nullableString(message), nullableString(propertyCode), nullableString(propertyID), nullableString(campaignID), nullableString(adsetID), nullableString(adID), nullableString(formID), nullableString(utmSource), nullableString(utmMedium), nullableString(utmCampaign), nullableString(utmTerm), nullableString(utmContent), nullableString(pipelineID), nullableString(stageID), string(metadataJSON), options.Source)
+		`, webhook.OrganizationID, leadID, *name, nullableString(email), nullableString(phone), nullableString(sourceDetail), nullableString(options.SourceWebhookID), nullableString(message), nullableString(propertyCode), nullableString(propertyID), nullableString(campaignID), nullableString(adsetID), nullableString(adID), nullableString(formID), nullableString(utmSource), nullableString(utmMedium), nullableString(utmCampaign), nullableString(utmTerm), nullableString(utmContent), nullableString(pipelineID), nullableString(stageID), string(metadataJSON), options.Source, nullableString(extras.Income), nullableFloat(extras.InterestValue), nullableString(extras.City), nullableString(extras.State), nullableString(extras.Neighborhood), nullableString(fixedAssigneeID))
 	} else {
 		err = tx.QueryRow(ctx, `
 			insert into public.leads (
@@ -694,7 +753,14 @@ func (repo Repository) receiveLeadWithIdentityMode(
 				board_order_at,
 				last_entry_at,
 				intake_scope_key,
-				origin_round_robin_id
+				origin_round_robin_id,
+				renda_familiar,
+				valor_interesse,
+				cidade,
+				uf,
+				bairro,
+				assigned_user_id,
+				assigned_at
 			)
 			values (
 				$1::uuid,
@@ -725,10 +791,17 @@ func (repo Repository) receiveLeadWithIdentityMode(
 				case when $3::uuid is null then null else now() end,
 				now(),
 				$24,
-				$25::uuid
+				$25::uuid,
+				$26,
+				coalesce($27::numeric, 0),
+				$28,
+				$29,
+				$30,
+				$31::uuid,
+				case when $31::uuid is null then null else now() end
 			)
 			returning id::text
-		`, webhook.OrganizationID, nullableString(pipelineID), nullableString(stageID), nullableString(propertyID), *name, nullableString(email), nullableString(phone), nullableString(sourceDetail), nullableString(options.SourceWebhookID), nullableString(message), nullableString(propertyCode), nullableString(campaignID), nullableString(adsetID), nullableString(adID), nullableString(formID), nullableString(utmSource), nullableString(utmMedium), nullableString(utmCampaign), nullableString(utmTerm), nullableString(utmContent), string(metadataJSON), nullableString(webhook.TargetTeamID), options.Source, intakeScopeKey, nullableString(intakeDestination.RoundRobinID)).Scan(&leadID)
+		`, webhook.OrganizationID, nullableString(pipelineID), nullableString(stageID), nullableString(propertyID), *name, nullableString(email), nullableString(phone), nullableString(sourceDetail), nullableString(options.SourceWebhookID), nullableString(message), nullableString(propertyCode), nullableString(campaignID), nullableString(adsetID), nullableString(adID), nullableString(formID), nullableString(utmSource), nullableString(utmMedium), nullableString(utmCampaign), nullableString(utmTerm), nullableString(utmContent), string(metadataJSON), nullableString(webhook.TargetTeamID), options.Source, intakeScopeKey, nullableString(intakeDestination.RoundRobinID), nullableString(extras.Income), nullableFloat(extras.InterestValue), nullableString(extras.City), nullableString(extras.State), nullableString(extras.Neighborhood), nullableString(fixedAssigneeID)).Scan(&leadID)
 	}
 	if err != nil {
 		return IncomingLeadResult{}, err
@@ -738,6 +811,9 @@ func (repo Repository) receiveLeadWithIdentityMode(
 		return IncomingLeadResult{}, err
 	}
 	if err := repo.insertLeadTags(ctx, tx, webhook.OrganizationID, leadID, intakeDestination.TagIDs); err != nil {
+		return IncomingLeadResult{}, err
+	}
+	if err := saveIntakeCustomFields(ctx, tx, webhook.OrganizationID, leadID, extras.CustomFields); err != nil {
 		return IncomingLeadResult{}, err
 	}
 	leadEntryID, err := repo.insertWebhookLeadEntry(ctx, tx, webhook, options.Source, options.Provider, leadID, propertyID, sourceDetail, providerEventKey, campaignID, campaignName, adsetID, adsetName, adID, adName, formID, utmSource, utmMedium, utmCampaign, utmContent, utmTerm, occurredAt, payloadJSON, reentry)
@@ -801,6 +877,7 @@ func (repo Repository) findIncomingWebhookByToken(ctx context.Context, token str
 				from unnest(w.target_tag_ids) as tag_id
 			), '[]'::jsonb),
 			'target_property_id', w.target_property_id::text,
+			'target_user_id', to_jsonb(w)->>'target_user_id',
 			'field_mapping', w.field_mapping
 		)
 		from public.webhooks_integrations w

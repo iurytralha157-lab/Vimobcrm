@@ -7,7 +7,7 @@
     "overlayDefinition": "cada raiz Dialog/AlertDialog/Sheet/DropdownMenu/Popover importada da primitiva UI, fora de components/ui",
     "routeDefinition": "cada app/**/page.tsx; grupos (x) e slots @x nao compoem a URL"
   },
-  "sourceDigestSha256": "5da50a9bce24ab28afcb8cfcbab89bb3577c0bfda1062d4118e5c8f7a40fbe8a",
+  "sourceDigestSha256": "02f165a6329297e35d2069658b09d33d2e7f0f267b65bac27356f72e87175530",
   "stableIdIndex": {
     "schemaVersion": 1,
     "algorithm": "sha256/80-bit",
@@ -1734,6 +1734,17 @@
           "kind": "alertDialog"
         },
         {
+          "id": "overlay:1402433330177e2ebfe3",
+          "column": 5,
+          "file": "components/features/integrations/integration-dialog/IntegrationDialogShell.tsx",
+          "line": 105,
+          "owner": "IntegrationDialogShell",
+          "routes": [
+            "/settings"
+          ],
+          "kind": "dialog"
+        },
+        {
           "id": "overlay:6f991516601c175ba34a",
           "column": 7,
           "file": "components/features/integrations/MetaConversionFeedbackPanel.tsx",
@@ -1875,6 +1886,17 @@
             "/settings"
           ],
           "kind": "dialog"
+        },
+        {
+          "id": "overlay:a565b2afa719f1c5faee",
+          "column": 7,
+          "file": "components/features/integrations/webhooks/WebhooksIntegrationDialog.tsx",
+          "line": 429,
+          "owner": "WebhooksIntegrationDialog",
+          "routes": [
+            "/settings"
+          ],
+          "kind": "alertDialog"
         },
         {
           "id": "overlay:8c4e39a03399e592d906",
@@ -4038,10 +4060,10 @@
           "kind": "alertDialog"
         },
         {
-          "id": "overlay:bed80f2fbdc0ed5b045a",
+          "id": "overlay:d2691cede31f79bd9cfa",
           "column": 15,
           "file": "components/features/schedule/GoogleCalendarConnect.tsx",
-          "line": 306,
+          "line": 272,
           "owner": "GoogleCalendarConnect",
           "routes": [
             "/agenda",
@@ -4059,50 +4081,6 @@
             "/agenda"
           ],
           "kind": "popover"
-        },
-        {
-          "id": "overlay:730916e23c2cf8e98d56",
-          "column": 7,
-          "file": "components/features/settings/AIAssistantTab.tsx",
-          "line": 820,
-          "owner": "AIAssistantTab",
-          "routes": [
-            "/settings"
-          ],
-          "kind": "alertDialog"
-        },
-        {
-          "id": "overlay:15a506b138ea8cfe9f19",
-          "column": 7,
-          "file": "components/features/settings/AIAssistantTab.tsx",
-          "line": 852,
-          "owner": "AIAssistantTab",
-          "routes": [
-            "/settings"
-          ],
-          "kind": "alertDialog"
-        },
-        {
-          "id": "overlay:fbea982238df46bda460",
-          "column": 7,
-          "file": "components/features/settings/APITab.tsx",
-          "line": 367,
-          "owner": "APITab",
-          "routes": [
-            "/settings"
-          ],
-          "kind": "alertDialog"
-        },
-        {
-          "id": "overlay:f01493d5ac966058c2a1",
-          "column": 7,
-          "file": "components/features/settings/IntegrationsTab.tsx",
-          "line": 990,
-          "owner": "IntegrationsTab",
-          "routes": [
-            "/settings"
-          ],
-          "kind": "dialog"
         },
         {
           "id": "overlay:72f4b50c90472263ce30",
@@ -4255,28 +4233,6 @@
           "owner": "UserPermissionsEditor",
           "routes": [
             "/settings/users/[id]"
-          ],
-          "kind": "alertDialog"
-        },
-        {
-          "id": "overlay:fe2befeb4e3e22343992",
-          "column": 7,
-          "file": "components/features/settings/WebhooksTab.tsx",
-          "line": 894,
-          "owner": "WebhooksTab",
-          "routes": [
-            "/settings"
-          ],
-          "kind": "sheet"
-        },
-        {
-          "id": "overlay:650f63c4ea4be3857638",
-          "column": 7,
-          "file": "components/features/settings/WebhooksTab.tsx",
-          "line": 1131,
-          "owner": "WebhooksTab",
-          "routes": [
-            "/settings"
           ],
           "kind": "alertDialog"
         },
@@ -6638,18 +6594,6 @@
           "owner": "HomeAssistant",
           "routes": [
             "/inicio"
-          ],
-          "action": null,
-          "hasSubmitHandler": true
-        },
-        {
-          "id": "form:d217348962c5c3a26a13",
-          "column": 5,
-          "file": "components/features/integrations/google-site/GoogleSiteIntegrationForm.tsx",
-          "line": 77,
-          "owner": "GoogleSiteIntegrationForm",
-          "routes": [
-            "/settings"
           ],
           "action": null,
           "hasSubmitHandler": true
@@ -16437,6 +16381,282 @@
           "tag": "Link"
         },
         {
+          "id": "cta:8e46e4a621d6e9980ab2",
+          "column": 13,
+          "file": "components/features/integrations/ai-assistant/AIAssistantIntegrationDialog.tsx",
+          "line": 389,
+          "owner": "AIAssistantIntegrationDialog",
+          "routes": [
+            "/settings"
+          ],
+          "kind": "actionButton",
+          "tag": "button"
+        },
+        {
+          "id": "cta:c44e3b24b53f2525d2ad",
+          "column": 17,
+          "file": "components/features/integrations/ai-assistant/AIAssistantIntegrationDialog.tsx",
+          "line": 439,
+          "owner": "AIAssistantIntegrationDialog",
+          "routes": [
+            "/settings"
+          ],
+          "kind": "actionButton",
+          "tag": "button"
+        },
+        {
+          "id": "cta:2fe90895b40fae89c508",
+          "column": 19,
+          "file": "components/features/integrations/ai-assistant/AIAssistantIntegrationDialog.tsx",
+          "line": 473,
+          "owner": "AIAssistantIntegrationDialog",
+          "routes": [
+            "/settings"
+          ],
+          "kind": "actionButton",
+          "tag": "button"
+        },
+        {
+          "id": "cta:59c6fd893b89cbeaef4f",
+          "column": 23,
+          "file": "components/features/integrations/ai-assistant/AIAssistantIntegrationDialog.tsx",
+          "line": 495,
+          "owner": "AIAssistantIntegrationDialog",
+          "routes": [
+            "/settings"
+          ],
+          "kind": "actionButton",
+          "tag": "button"
+        },
+        {
+          "id": "cta:124eaca3cdac95106880",
+          "column": 17,
+          "file": "components/features/integrations/ai-assistant/AIAssistantIntegrationDialog.tsx",
+          "line": 548,
+          "owner": "AIAssistantIntegrationDialog",
+          "routes": [
+            "/settings"
+          ],
+          "kind": "actionButton",
+          "tag": "button"
+        },
+        {
+          "id": "cta:9e6c852c49db2e431853",
+          "column": 17,
+          "file": "components/features/integrations/ai-assistant/AIAssistantIntegrationDialog.tsx",
+          "line": 585,
+          "owner": "AIAssistantIntegrationDialog",
+          "routes": [
+            "/settings"
+          ],
+          "kind": "actionButton",
+          "tag": "button"
+        },
+        {
+          "id": "cta:199121d60eef029961cc",
+          "column": 17,
+          "file": "components/features/integrations/ai-assistant/AIAssistantIntegrationDialog.tsx",
+          "line": 589,
+          "owner": "AIAssistantIntegrationDialog",
+          "routes": [
+            "/settings"
+          ],
+          "kind": "actionButton",
+          "tag": "button"
+        },
+        {
+          "id": "cta:815382bd5bd45e4eaddc",
+          "column": 17,
+          "file": "components/features/integrations/ai-assistant/AIAssistantIntegrationDialog.tsx",
+          "line": 643,
+          "owner": "AIAssistantIntegrationDialog",
+          "routes": [
+            "/settings"
+          ],
+          "kind": "actionButton",
+          "tag": "button"
+        },
+        {
+          "id": "cta:a2bbffe8edc02ad33c15",
+          "column": 17,
+          "file": "components/features/integrations/ai-assistant/AIAssistantIntegrationDialog.tsx",
+          "line": 647,
+          "owner": "AIAssistantIntegrationDialog",
+          "routes": [
+            "/settings"
+          ],
+          "kind": "actionButton",
+          "tag": "button"
+        },
+        {
+          "id": "cta:1ef26c5a0332019a9fd9",
+          "column": 17,
+          "file": "components/features/integrations/ai-assistant/AIAssistantIntegrationDialog.tsx",
+          "line": 672,
+          "owner": "AIAssistantIntegrationDialog",
+          "routes": [
+            "/settings"
+          ],
+          "kind": "actionButton",
+          "tag": "button"
+        },
+        {
+          "id": "cta:12b8583f6e8236ca9a16",
+          "column": 15,
+          "file": "components/features/integrations/ai-assistant/AIAssistantIntegrationDialog.tsx",
+          "line": 710,
+          "owner": "AIAssistantIntegrationDialog",
+          "routes": [
+            "/settings"
+          ],
+          "kind": "actionButton",
+          "tag": "button"
+        },
+        {
+          "id": "cta:3d3f43393780768a2195",
+          "column": 13,
+          "file": "components/features/integrations/ai-assistant/AIAssistantIntegrationDialog.tsx",
+          "line": 816,
+          "owner": "FollowUpControls",
+          "routes": [
+            "/settings"
+          ],
+          "kind": "actionButton",
+          "tag": "button"
+        },
+        {
+          "id": "cta:6c00de51f05467e06f5a",
+          "column": 7,
+          "file": "components/features/integrations/ai-assistant/AIAssistantIntegrationDialog.tsx",
+          "line": 878,
+          "owner": "ListRow",
+          "routes": [
+            "/settings"
+          ],
+          "kind": "actionButton",
+          "tag": "button"
+        },
+        {
+          "id": "cta:fcd2120c1efd00a80695",
+          "column": 7,
+          "file": "components/features/integrations/ai-assistant/AIAssistantIntegrationDialog.tsx",
+          "line": 883,
+          "owner": "ListRow",
+          "routes": [
+            "/settings"
+          ],
+          "kind": "actionButton",
+          "tag": "button"
+        },
+        {
+          "id": "cta:c06da960cc4a4b675a13",
+          "column": 9,
+          "file": "components/features/integrations/api-access/ApiAccessIntegrationDialog.tsx",
+          "line": 169,
+          "owner": "KeyDestinationEditor",
+          "routes": [
+            "/settings"
+          ],
+          "kind": "actionButton",
+          "tag": "button"
+        },
+        {
+          "id": "cta:815713de194b24021e0b",
+          "column": 9,
+          "file": "components/features/integrations/api-access/ApiAccessIntegrationDialog.tsx",
+          "line": 170,
+          "owner": "KeyDestinationEditor",
+          "routes": [
+            "/settings"
+          ],
+          "kind": "actionButton",
+          "tag": "button"
+        },
+        {
+          "id": "cta:3abac711335412cd0778",
+          "column": 23,
+          "file": "components/features/integrations/api-access/ApiAccessIntegrationDialog.tsx",
+          "line": 318,
+          "owner": "ApiAccessIntegrationDialog",
+          "routes": [
+            "/settings"
+          ],
+          "kind": "actionButton",
+          "tag": "button"
+        },
+        {
+          "id": "cta:679584e3d636cd9cca69",
+          "column": 23,
+          "file": "components/features/integrations/api-access/ApiAccessIntegrationDialog.tsx",
+          "line": 333,
+          "owner": "ApiAccessIntegrationDialog",
+          "routes": [
+            "/settings"
+          ],
+          "kind": "actionButton",
+          "tag": "button"
+        },
+        {
+          "id": "cta:fbf588197c3990334f8a",
+          "column": 17,
+          "file": "components/features/integrations/api-access/ApiAccessIntegrationDialog.tsx",
+          "line": 360,
+          "owner": "ApiAccessIntegrationDialog",
+          "routes": [
+            "/settings"
+          ],
+          "kind": "actionButton",
+          "tag": "button"
+        },
+        {
+          "id": "cta:27ef6cbd94a11d7fd1eb",
+          "column": 19,
+          "file": "components/features/integrations/api-access/ApiAccessIntegrationDialog.tsx",
+          "line": 372,
+          "owner": "ApiAccessIntegrationDialog",
+          "routes": [
+            "/settings"
+          ],
+          "kind": "actionButton",
+          "tag": "button"
+        },
+        {
+          "id": "cta:13f56e64727c55245461",
+          "column": 21,
+          "file": "components/features/integrations/api-access/ApiAccessIntegrationDialog.tsx",
+          "line": 396,
+          "owner": "ApiAccessIntegrationDialog",
+          "routes": [
+            "/settings"
+          ],
+          "kind": "actionButton",
+          "tag": "button"
+        },
+        {
+          "id": "cta:4a6025e2811f04efa92c",
+          "column": 19,
+          "file": "components/features/integrations/api-access/ApiAccessIntegrationDialog.tsx",
+          "line": 401,
+          "owner": "ApiAccessIntegrationDialog",
+          "routes": [
+            "/settings"
+          ],
+          "kind": "actionButton",
+          "tag": "button"
+        },
+        {
+          "id": "cta:484a589bc5fefaead55c",
+          "column": 20,
+          "file": "components/features/integrations/api-access/ApiAccessIntegrationDialog.tsx",
+          "line": 450,
+          "owner": "ApiAccessIntegrationDialog",
+          "routes": [
+            "/settings"
+          ],
+          "kind": "actionButton",
+          "tag": "button"
+        },
+        {
           "id": "cta:4055c6195cc83479269f",
           "column": 7,
           "file": "components/features/integrations/chaves-na-mao/ChavesNaMaoIntegrationDialog.tsx",
@@ -16570,28 +16790,113 @@
           "tag": "Button"
         },
         {
-          "id": "cta:46266f09fab67dc95fea",
-          "column": 11,
-          "file": "components/features/integrations/google-site/GoogleSiteIntegrationForm.tsx",
-          "line": 168,
-          "owner": "GoogleSiteIntegrationForm",
+          "id": "cta:34bd984fe99cb0110a01",
+          "column": 19,
+          "file": "components/features/integrations/google-calendar/GoogleCalendarIntegrationDialog.tsx",
+          "line": 148,
+          "owner": "GoogleCalendarIntegrationDialog",
           "routes": [
             "/settings"
           ],
           "kind": "actionButton",
-          "tag": "Button"
+          "tag": "button"
         },
         {
-          "id": "cta:93d0033d17c69671fd68",
-          "column": 9,
-          "file": "components/features/integrations/google-site/GoogleSiteIntegrationForm.tsx",
-          "line": 178,
-          "owner": "GoogleSiteIntegrationForm",
+          "id": "cta:74a3b257fcbfb53e5b82",
+          "column": 15,
+          "file": "components/features/integrations/google-calendar/GoogleCalendarIntegrationDialog.tsx",
+          "line": 157,
+          "owner": "GoogleCalendarIntegrationDialog",
           "routes": [
             "/settings"
           ],
           "kind": "actionButton",
-          "tag": "Button"
+          "tag": "button"
+        },
+        {
+          "id": "cta:9bf18b6d7ce8dcfc595c",
+          "column": 21,
+          "file": "components/features/integrations/google-calendar/GoogleCalendarIntegrationDialog.tsx",
+          "line": 179,
+          "owner": "GoogleCalendarIntegrationDialog",
+          "routes": [
+            "/settings"
+          ],
+          "kind": "actionButton",
+          "tag": "button"
+        },
+        {
+          "id": "cta:b534056f2dd1ae700f3d",
+          "column": 21,
+          "file": "components/features/integrations/google-calendar/GoogleCalendarIntegrationDialog.tsx",
+          "line": 180,
+          "owner": "GoogleCalendarIntegrationDialog",
+          "routes": [
+            "/settings"
+          ],
+          "kind": "actionButton",
+          "tag": "button"
+        },
+        {
+          "id": "cta:904266963e8789b18c1d",
+          "column": 21,
+          "file": "components/features/integrations/google-calendar/GoogleCalendarIntegrationDialog.tsx",
+          "line": 191,
+          "owner": "GoogleCalendarIntegrationDialog",
+          "routes": [
+            "/settings"
+          ],
+          "href": "/politica-de-privacidade",
+          "kind": "internal",
+          "tag": "Link"
+        },
+        {
+          "id": "cta:23c0d18cba52ac1f6a59",
+          "column": 17,
+          "file": "components/features/integrations/google-calendar/GoogleCalendarIntegrationDialog.tsx",
+          "line": 196,
+          "owner": "GoogleCalendarIntegrationDialog",
+          "routes": [
+            "/settings"
+          ],
+          "kind": "actionButton",
+          "tag": "button"
+        },
+        {
+          "id": "cta:24a9b2e29d965aa48130",
+          "column": 19,
+          "file": "components/features/integrations/google-calendar/GoogleCalendarIntegrationDialog.tsx",
+          "line": 215,
+          "owner": "GoogleCalendarIntegrationDialog",
+          "routes": [
+            "/settings"
+          ],
+          "kind": "actionButton",
+          "tag": "button"
+        },
+        {
+          "id": "cta:b14be61694e8fb169fe5",
+          "column": 19,
+          "file": "components/features/integrations/google-site/GoogleSiteIntegrationDialog.tsx",
+          "line": 155,
+          "owner": "GoogleSiteIntegrationDialog",
+          "routes": [
+            "/settings"
+          ],
+          "kind": "actionButton",
+          "tag": "button"
+        },
+        {
+          "id": "cta:2ea72acd11f24ce8e31a",
+          "column": 39,
+          "file": "components/features/integrations/google-site/GoogleSiteIntegrationDialog.tsx",
+          "line": 165,
+          "owner": "GoogleSiteIntegrationDialog",
+          "routes": [
+            "/settings"
+          ],
+          "kind": "actionButton",
+          "tag": "button"
         },
         {
           "id": "cta:c2fe89c439cd054a54ff",
@@ -16713,6 +17018,79 @@
           "href": "`/properties/${property.id}`",
           "kind": "internalDynamic",
           "tag": "Link"
+        },
+        {
+          "id": "cta:16269e2fb00f6a929941",
+          "column": 13,
+          "file": "components/features/integrations/integration-dialog/IntakeDestinationSection.tsx",
+          "line": 128,
+          "owner": "IntakeDestinationSection",
+          "routes": [
+            "/settings"
+          ],
+          "href": "/crm/management?tab=distribution",
+          "kind": "internal",
+          "tag": "Link"
+        },
+        {
+          "id": "cta:c458d0c2820467a4a44b",
+          "column": 11,
+          "file": "components/features/integrations/integration-dialog/IntegrationDialogShell.tsx",
+          "line": 124,
+          "owner": "IntegrationDialogShell",
+          "routes": [
+            "/settings"
+          ],
+          "kind": "actionButton",
+          "tag": "button"
+        },
+        {
+          "id": "cta:003515101b19fb1bad30",
+          "column": 15,
+          "file": "components/features/integrations/integration-dialog/IntegrationDialogShell.tsx",
+          "line": 132,
+          "owner": "IntegrationDialogShell",
+          "routes": [
+            "/settings"
+          ],
+          "kind": "actionButton",
+          "tag": "button"
+        },
+        {
+          "id": "cta:fa14a29b1459ae82b5e7",
+          "column": 13,
+          "file": "components/features/integrations/integration-dialog/IntegrationDialogShell.tsx",
+          "line": 158,
+          "owner": "IntegrationDialogShell",
+          "routes": [
+            "/settings"
+          ],
+          "kind": "actionButton",
+          "tag": "button"
+        },
+        {
+          "id": "cta:b1be995cbd2429ca52d2",
+          "column": 13,
+          "file": "components/features/integrations/integration-dialog/IntegrationDialogShell.tsx",
+          "line": 159,
+          "owner": "IntegrationDialogShell",
+          "routes": [
+            "/settings"
+          ],
+          "kind": "actionButton",
+          "tag": "button"
+        },
+        {
+          "id": "cta:94505b6a2aaf38d86a62",
+          "column": 7,
+          "file": "components/features/integrations/integration-dialog/IntegrationDialogShell.tsx",
+          "line": 175,
+          "owner": "CodeBlock",
+          "routes": [
+            "/settings"
+          ],
+          "kind": "actionButton",
+          "tag": "button"
         },
         {
           "id": "cta:cc810a83b81ab0e3ec6f",
@@ -17284,6 +17662,151 @@
           "file": "components/features/integrations/portal-dialog/portal-dialog-ui.tsx",
           "line": 237,
           "owner": "PortalSubDialog",
+          "routes": [
+            "/settings"
+          ],
+          "kind": "actionButton",
+          "tag": "button"
+        },
+        {
+          "id": "cta:5b7392b3287d71607bd8",
+          "column": 15,
+          "file": "components/features/integrations/portal-dialog/PortalLeadDestination.tsx",
+          "line": 125,
+          "owner": "PortalLeadDestination",
+          "routes": [
+            "/settings"
+          ],
+          "href": "/crm/management?tab=distribution",
+          "kind": "internal",
+          "tag": "Link"
+        },
+        {
+          "id": "cta:c78002e19cac4b216027",
+          "column": 7,
+          "file": "components/features/integrations/webhooks/WebhooksIntegrationDialog.tsx",
+          "line": 109,
+          "owner": "SecretRow",
+          "routes": [
+            "/settings"
+          ],
+          "kind": "actionButton",
+          "tag": "button"
+        },
+        {
+          "id": "cta:917014620f73e7e4bc13",
+          "column": 7,
+          "file": "components/features/integrations/webhooks/WebhooksIntegrationDialog.tsx",
+          "line": 110,
+          "owner": "SecretRow",
+          "routes": [
+            "/settings"
+          ],
+          "kind": "actionButton",
+          "tag": "button"
+        },
+        {
+          "id": "cta:b1be8b41351dffe2c893",
+          "column": 7,
+          "file": "components/features/integrations/webhooks/WebhooksIntegrationDialog.tsx",
+          "line": 111,
+          "owner": "SecretRow",
+          "routes": [
+            "/settings"
+          ],
+          "kind": "actionButton",
+          "tag": "button"
+        },
+        {
+          "id": "cta:59f0af72bd93a16e11b6",
+          "column": 9,
+          "file": "components/features/integrations/webhooks/WebhooksIntegrationDialog.tsx",
+          "line": 161,
+          "owner": "WebhookCard",
+          "routes": [
+            "/settings"
+          ],
+          "kind": "actionButton",
+          "tag": "button"
+        },
+        {
+          "id": "cta:f261d0554c5400656479",
+          "column": 9,
+          "file": "components/features/integrations/webhooks/WebhooksIntegrationDialog.tsx",
+          "line": 162,
+          "owner": "WebhookCard",
+          "routes": [
+            "/settings"
+          ],
+          "kind": "actionButton",
+          "tag": "button"
+        },
+        {
+          "id": "cta:c9113b5eea092154f532",
+          "column": 9,
+          "file": "components/features/integrations/webhooks/WebhooksIntegrationDialog.tsx",
+          "line": 163,
+          "owner": "WebhookCard",
+          "routes": [
+            "/settings"
+          ],
+          "kind": "actionButton",
+          "tag": "button"
+        },
+        {
+          "id": "cta:6a646d25d2c571e07264",
+          "column": 21,
+          "file": "components/features/integrations/webhooks/WebhooksIntegrationDialog.tsx",
+          "line": 288,
+          "owner": "WebhooksIntegrationDialog",
+          "routes": [
+            "/settings"
+          ],
+          "kind": "actionButton",
+          "tag": "button"
+        },
+        {
+          "id": "cta:a9fe0585c9386c250644",
+          "column": 29,
+          "file": "components/features/integrations/webhooks/WebhooksIntegrationDialog.tsx",
+          "line": 297,
+          "owner": "WebhooksIntegrationDialog",
+          "routes": [
+            "/settings"
+          ],
+          "kind": "actionButton",
+          "tag": "button"
+        },
+        {
+          "id": "cta:abc71bf4da4524fac7d4",
+          "column": 26,
+          "file": "components/features/integrations/webhooks/WebhooksIntegrationDialog.tsx",
+          "line": 310,
+          "owner": "WebhooksIntegrationDialog",
+          "routes": [
+            "/settings"
+          ],
+          "kind": "actionButton",
+          "tag": "button"
+        },
+        {
+          "id": "cta:b640b74184c2b13e0426",
+          "column": 26,
+          "file": "components/features/integrations/webhooks/WebhooksIntegrationDialog.tsx",
+          "line": 336,
+          "owner": "WebhooksIntegrationDialog",
+          "routes": [
+            "/settings"
+          ],
+          "kind": "actionButton",
+          "tag": "button"
+        },
+        {
+          "id": "cta:4ee4611ca2bd5c46b5c8",
+          "column": 13,
+          "file": "components/features/integrations/webhooks/WebhooksIntegrationDialog.tsx",
+          "line": 446,
+          "owner": "WebhooksIntegrationDialog",
           "routes": [
             "/settings"
           ],
@@ -30792,10 +31315,10 @@
           "tag": "Button"
         },
         {
-          "id": "cta:59d512d8ebc5c84db750",
+          "id": "cta:2c0d56f5ee47a20a5d2e",
           "column": 13,
           "file": "components/features/round-robin/distribution-queue-editor/DistributionQueueConditionValueEditor.tsx",
-          "line": 100,
+          "line": 103,
           "owner": "DistributionQueueConditionValueEditor",
           "routes": [
             "/crm/management",
@@ -30807,10 +31330,10 @@
           "tag": "button"
         },
         {
-          "id": "cta:abb46fe327476e49f450",
+          "id": "cta:e7f8de40e24bb22d195a",
           "column": 13,
           "file": "components/features/round-robin/distribution-queue-editor/DistributionQueueConditionValueEditor.tsx",
-          "line": 128,
+          "line": 131,
           "owner": "DistributionQueueConditionValueEditor",
           "routes": [
             "/crm/management",
@@ -30822,10 +31345,10 @@
           "tag": "button"
         },
         {
-          "id": "cta:1661efaf19fe0c3da466",
+          "id": "cta:22b9d142887b0cdb80bc",
           "column": 13,
           "file": "components/features/round-robin/distribution-queue-editor/DistributionQueueConditionValueEditor.tsx",
-          "line": 160,
+          "line": 163,
           "owner": "DistributionQueueConditionValueEditor",
           "routes": [
             "/crm/management",
@@ -30837,10 +31360,10 @@
           "tag": "button"
         },
         {
-          "id": "cta:9f231e6e068fe3321a4a",
+          "id": "cta:3e1a6a6f9c5f755b2799",
           "column": 19,
           "file": "components/features/round-robin/distribution-queue-editor/DistributionQueueConditionValueEditor.tsx",
-          "line": 264,
+          "line": 267,
           "owner": "DistributionQueueConditionValueEditor",
           "routes": [
             "/crm/management",
@@ -30852,10 +31375,10 @@
           "tag": "button"
         },
         {
-          "id": "cta:71068844d7f8fdfc5dff",
+          "id": "cta:0f6b04bc4318d207f2dc",
           "column": 17,
           "file": "components/features/round-robin/distribution-queue-editor/DistributionQueueConditionValueEditor.tsx",
-          "line": 317,
+          "line": 320,
           "owner": "DistributionQueueConditionValueEditor",
           "routes": [
             "/crm/management",
@@ -30867,10 +31390,25 @@
           "tag": "button"
         },
         {
-          "id": "cta:317b31e020887e8e80f9",
+          "id": "cta:4683f35dc56b9f3c637e",
           "column": 13,
           "file": "components/features/round-robin/distribution-queue-editor/DistributionQueueConditionValueEditor.tsx",
-          "line": 351,
+          "line": 354,
+          "owner": "DistributionQueueConditionValueEditor",
+          "routes": [
+            "/crm/management",
+            "/crm/management/distribution/[id]/edit",
+            "/crm/management/distribution/new",
+            "/settings/integrations/meta"
+          ],
+          "kind": "actionButton",
+          "tag": "button"
+        },
+        {
+          "id": "cta:e69586de4e5371ea8bdd",
+          "column": 19,
+          "file": "components/features/round-robin/distribution-queue-editor/DistributionQueueConditionValueEditor.tsx",
+          "line": 394,
           "owner": "DistributionQueueConditionValueEditor",
           "routes": [
             "/crm/management",
@@ -31104,10 +31642,10 @@
           "tag": "Button"
         },
         {
-          "id": "cta:400a51eb100937f1cc22",
+          "id": "cta:9123642dce3e26b45c47",
           "column": 24,
           "file": "components/features/round-robin/DistributionQueueEditor.tsx",
-          "line": 1108,
+          "line": 1110,
           "owner": "DistributionQueueEditor",
           "routes": [
             "/crm/management",
@@ -31119,10 +31657,10 @@
           "tag": "Button"
         },
         {
-          "id": "cta:562f33883e8e6510f2aa",
+          "id": "cta:36cd05ec6bea14e8c0d7",
           "column": 11,
           "file": "components/features/round-robin/DistributionQueueEditor.tsx",
-          "line": 1114,
+          "line": 1116,
           "owner": "DistributionQueueEditor",
           "routes": [
             "/crm/management",
@@ -31134,10 +31672,10 @@
           "tag": "Button"
         },
         {
-          "id": "cta:1f742ee7f70bd9461774",
+          "id": "cta:b88a2e092ee01571d9a9",
           "column": 11,
           "file": "components/features/round-robin/DistributionQueueEditor.tsx",
-          "line": 1115,
+          "line": 1117,
           "owner": "DistributionQueueEditor",
           "routes": [
             "/crm/management",
@@ -31149,10 +31687,10 @@
           "tag": "Button"
         },
         {
-          "id": "cta:e7774767b37bf195afc0",
+          "id": "cta:346b123a4bfe353cb35f",
           "column": 11,
           "file": "components/features/round-robin/DistributionQueueEditor.tsx",
-          "line": 1121,
+          "line": 1123,
           "owner": "DistributionQueueEditor",
           "routes": [
             "/crm/management",
@@ -31164,10 +31702,10 @@
           "tag": "Button"
         },
         {
-          "id": "cta:276b9b734c053c6aea74",
+          "id": "cta:2d65954bf5ef278e6f92",
           "column": 11,
           "file": "components/features/round-robin/DistributionQueueEditor.tsx",
-          "line": 1127,
+          "line": 1129,
           "owner": "DistributionQueueEditor",
           "routes": [
             "/crm/management",
@@ -31180,10 +31718,10 @@
           "tag": "a"
         },
         {
-          "id": "cta:a41a63dd1b1e33d593f2",
+          "id": "cta:5ca81db8847b4d13229c",
           "column": 11,
           "file": "components/features/round-robin/DistributionQueueEditor.tsx",
-          "line": 1128,
+          "line": 1130,
           "owner": "DistributionQueueEditor",
           "routes": [
             "/crm/management",
@@ -31195,10 +31733,10 @@
           "tag": "Button"
         },
         {
-          "id": "cta:c95629da8c851698990d",
+          "id": "cta:9fb823b390b73003dff5",
           "column": 13,
           "file": "components/features/round-robin/DistributionQueueEditor.tsx",
-          "line": 1185,
+          "line": 1187,
           "owner": "DistributionQueueEditor",
           "routes": [
             "/crm/management",
@@ -31210,10 +31748,10 @@
           "tag": "Button"
         },
         {
-          "id": "cta:09185ae240c81bf712f7",
+          "id": "cta:f8b51c67bc354941297d",
           "column": 15,
           "file": "components/features/round-robin/DistributionQueueEditor.tsx",
-          "line": 1188,
+          "line": 1190,
           "owner": "DistributionQueueEditor",
           "routes": [
             "/crm/management",
@@ -33383,10 +33921,10 @@
           "tag": "Button"
         },
         {
-          "id": "cta:37336a1c085bf8fffbec",
+          "id": "cta:5bf2568da4fd4fb63374",
           "column": 11,
           "file": "components/features/schedule/GoogleCalendarConnect.tsx",
-          "line": 192,
+          "line": 158,
           "owner": "GoogleCalendarConnect",
           "routes": [
             "/agenda",
@@ -33396,10 +33934,10 @@
           "tag": "Button"
         },
         {
-          "id": "cta:8cd9dc179bceb3a234ec",
+          "id": "cta:0f870e9e6029acf6c616",
           "column": 13,
           "file": "components/features/schedule/GoogleCalendarConnect.tsx",
-          "line": 203,
+          "line": 169,
           "owner": "GoogleCalendarConnect",
           "routes": [
             "/agenda",
@@ -33409,10 +33947,10 @@
           "tag": "Button"
         },
         {
-          "id": "cta:08a8181e12f200363b59",
+          "id": "cta:8bdb02f4f8e849542b99",
           "column": 19,
           "file": "components/features/schedule/GoogleCalendarConnect.tsx",
-          "line": 241,
+          "line": 207,
           "owner": "GoogleCalendarConnect",
           "routes": [
             "/agenda",
@@ -33422,10 +33960,10 @@
           "tag": "Button"
         },
         {
-          "id": "cta:5df29e308c5fef37ae18",
+          "id": "cta:dc9637ee17f26f1fa74c",
           "column": 19,
           "file": "components/features/schedule/GoogleCalendarConnect.tsx",
-          "line": 247,
+          "line": 213,
           "owner": "GoogleCalendarConnect",
           "routes": [
             "/agenda",
@@ -33435,10 +33973,10 @@
           "tag": "Button"
         },
         {
-          "id": "cta:6a57fffaf0db9587f6da",
+          "id": "cta:5a374eadb8f075cbc59b",
           "column": 21,
           "file": "components/features/schedule/GoogleCalendarConnect.tsx",
-          "line": 265,
+          "line": 231,
           "owner": "GoogleCalendarConnect",
           "routes": [
             "/agenda",
@@ -33449,10 +33987,10 @@
           "tag": "Link"
         },
         {
-          "id": "cta:713ab692448b2d9c3c42",
+          "id": "cta:bcdc4b408e755e300f0e",
           "column": 17,
           "file": "components/features/schedule/GoogleCalendarConnect.tsx",
-          "line": 270,
+          "line": 236,
           "owner": "GoogleCalendarConnect",
           "routes": [
             "/agenda",
@@ -33462,10 +34000,10 @@
           "tag": "Button"
         },
         {
-          "id": "cta:fc97904d17e6e86f571e",
+          "id": "cta:33b0ae9e5cf9c3a57297",
           "column": 19,
           "file": "components/features/schedule/GoogleCalendarConnect.tsx",
-          "line": 308,
+          "line": 274,
           "owner": "GoogleCalendarConnect",
           "routes": [
             "/agenda",
@@ -33740,275 +34278,10 @@
           "tag": "Button"
         },
         {
-          "id": "cta:3e0df7e306edd44e3b4b",
-          "column": 11,
-          "file": "components/features/settings/AIAssistantTab.tsx",
-          "line": 331,
-          "owner": "AIAssistantTab",
-          "routes": [
-            "/settings"
-          ],
-          "kind": "actionButton",
-          "tag": "Button"
-        },
-        {
-          "id": "cta:66d7d22103ef31dce675",
-          "column": 17,
-          "file": "components/features/settings/AIAssistantTab.tsx",
-          "line": 417,
-          "owner": "AIAssistantTab",
-          "routes": [
-            "/settings"
-          ],
-          "kind": "actionButton",
-          "tag": "Button"
-        },
-        {
-          "id": "cta:6a9b4d8c9380880c2b2c",
-          "column": 17,
-          "file": "components/features/settings/AIAssistantTab.tsx",
-          "line": 452,
-          "owner": "AIAssistantTab",
-          "routes": [
-            "/settings"
-          ],
-          "kind": "actionButton",
-          "tag": "Button"
-        },
-        {
-          "id": "cta:b65b77b80c5c808f899f",
-          "column": 17,
-          "file": "components/features/settings/AIAssistantTab.tsx",
-          "line": 544,
-          "owner": "AIAssistantTab",
-          "routes": [
-            "/settings"
-          ],
-          "kind": "actionButton",
-          "tag": "Button"
-        },
-        {
-          "id": "cta:b7746ef85e0f5792d804",
-          "column": 17,
-          "file": "components/features/settings/AIAssistantTab.tsx",
-          "line": 620,
-          "owner": "AIAssistantTab",
-          "routes": [
-            "/settings"
-          ],
-          "kind": "actionButton",
-          "tag": "Button"
-        },
-        {
-          "id": "cta:1b87cd32d11ba2ad1d87",
-          "column": 17,
-          "file": "components/features/settings/AIAssistantTab.tsx",
-          "line": 624,
-          "owner": "AIAssistantTab",
-          "routes": [
-            "/settings"
-          ],
-          "kind": "actionButton",
-          "tag": "Button"
-        },
-        {
-          "id": "cta:25f1846a139a42776953",
-          "column": 17,
-          "file": "components/features/settings/AIAssistantTab.tsx",
-          "line": 717,
-          "owner": "AIAssistantTab",
-          "routes": [
-            "/settings"
-          ],
-          "kind": "actionButton",
-          "tag": "Button"
-        },
-        {
-          "id": "cta:8ceb3195c801f80ffeef",
-          "column": 17,
-          "file": "components/features/settings/AIAssistantTab.tsx",
-          "line": 721,
-          "owner": "AIAssistantTab",
-          "routes": [
-            "/settings"
-          ],
-          "kind": "actionButton",
-          "tag": "Button"
-        },
-        {
-          "id": "cta:d03fbe435907011b153f",
-          "column": 17,
-          "file": "components/features/settings/AIAssistantTab.tsx",
-          "line": 766,
-          "owner": "AIAssistantTab",
-          "routes": [
-            "/settings"
-          ],
-          "kind": "actionButton",
-          "tag": "Button"
-        },
-        {
-          "id": "cta:43b00e1d01e3ce04b502",
-          "column": 15,
-          "file": "components/features/settings/AIAssistantTab.tsx",
-          "line": 806,
-          "owner": "AIAssistantTab",
-          "routes": [
-            "/settings"
-          ],
-          "kind": "actionButton",
-          "tag": "Button"
-        },
-        {
-          "id": "cta:8173f8691865b723d261",
-          "column": 15,
-          "file": "components/features/settings/AIAssistantTab.tsx",
-          "line": 916,
-          "owner": "FollowUpControls",
-          "routes": [
-            "/settings"
-          ],
-          "kind": "actionButton",
-          "tag": "Button"
-        },
-        {
-          "id": "cta:fbf7bbfd04fbeb4dda42",
-          "column": 13,
-          "file": "components/features/settings/AIAssistantTab.tsx",
-          "line": 933,
-          "owner": "FollowUpControls",
-          "routes": [
-            "/settings"
-          ],
-          "kind": "actionButton",
-          "tag": "button"
-        },
-        {
-          "id": "cta:6c53b94ac5a92d8f77e3",
-          "column": 9,
-          "file": "components/features/settings/AIAssistantTab.tsx",
-          "line": 1071,
-          "owner": "AgentListItem",
-          "routes": [
-            "/settings"
-          ],
-          "kind": "actionButton",
-          "tag": "Button"
-        },
-        {
-          "id": "cta:74b0e044fac8600bddae",
-          "column": 9,
-          "file": "components/features/settings/AIAssistantTab.tsx",
-          "line": 1113,
-          "owner": "RuleListItem",
-          "routes": [
-            "/settings"
-          ],
-          "kind": "actionButton",
-          "tag": "Button"
-        },
-        {
-          "id": "cta:962ff5d80ad752542246",
-          "column": 15,
-          "file": "components/features/settings/APITab.tsx",
-          "line": 164,
-          "owner": "APITab",
-          "routes": [
-            "/settings"
-          ],
-          "kind": "actionButton",
-          "tag": "Button"
-        },
-        {
-          "id": "cta:2e30afa7bc2ad426635e",
-          "column": 13,
-          "file": "components/features/settings/APITab.tsx",
-          "line": 225,
-          "owner": "APITab",
-          "routes": [
-            "/settings"
-          ],
-          "kind": "actionButton",
-          "tag": "Button"
-        },
-        {
-          "id": "cta:c9252c691b18046c9110",
-          "column": 17,
-          "file": "components/features/settings/APITab.tsx",
-          "line": 251,
-          "owner": "APITab",
-          "routes": [
-            "/settings"
-          ],
-          "kind": "actionButton",
-          "tag": "Button"
-        },
-        {
-          "id": "cta:77b35434da5b992a158f",
-          "column": 15,
-          "file": "components/features/settings/APITab.tsx",
-          "line": 259,
-          "owner": "APITab",
-          "routes": [
-            "/settings"
-          ],
-          "kind": "actionButton",
-          "tag": "Button"
-        },
-        {
-          "id": "cta:6792f38375c7908fb7da",
-          "column": 17,
-          "file": "components/features/settings/APITab.tsx",
-          "line": 285,
-          "owner": "APITab",
-          "routes": [
-            "/settings"
-          ],
-          "kind": "actionButton",
-          "tag": "Button"
-        },
-        {
-          "id": "cta:85720309a36905db6189",
-          "column": 19,
-          "file": "components/features/settings/APITab.tsx",
-          "line": 324,
-          "owner": "APITab",
-          "routes": [
-            "/settings"
-          ],
-          "kind": "actionButton",
-          "tag": "Button"
-        },
-        {
-          "id": "cta:7890c4cc08540a306100",
-          "column": 15,
-          "file": "components/features/settings/APITab.tsx",
-          "line": 358,
-          "owner": "APITab",
-          "routes": [
-            "/settings"
-          ],
-          "href": "/suporte/como-criar-chave-de-api-e-configurar-webhooks",
-          "kind": "internal",
-          "tag": "Link"
-        },
-        {
-          "id": "cta:0d8e7981db0c46e9c3b3",
-          "column": 13,
-          "file": "components/features/settings/APITab.tsx",
-          "line": 390,
-          "owner": "APITab",
-          "routes": [
-            "/settings"
-          ],
-          "kind": "actionButton",
-          "tag": "Button"
-        },
-        {
-          "id": "cta:750dd5931d74cec26518",
+          "id": "cta:9aeed7d64b9c65fa979f",
           "column": 21,
           "file": "components/features/settings/IntegrationsTab.tsx",
-          "line": 1102,
+          "line": 1073,
           "owner": "IntegrationCard",
           "routes": [
             "/settings"
@@ -34017,10 +34290,10 @@
           "tag": "button"
         },
         {
-          "id": "cta:510796af8fb3ea207b51",
+          "id": "cta:42c3b7505cd6b8be91eb",
           "column": 13,
           "file": "components/features/settings/IntegrationsTab.tsx",
-          "line": 1140,
+          "line": 1111,
           "owner": "IntegrationCard",
           "routes": [
             "/settings"
@@ -34029,10 +34302,10 @@
           "tag": "Button"
         },
         {
-          "id": "cta:2fa6bb6666599e44eef4",
+          "id": "cta:d8ace5fa968aba391970",
           "column": 11,
           "file": "components/features/settings/IntegrationsTab.tsx",
-          "line": 1150,
+          "line": 1121,
           "owner": "IntegrationCard",
           "routes": [
             "/settings"
@@ -34591,174 +34864,6 @@
           "owner": "UserPermissionsEditor",
           "routes": [
             "/settings/users/[id]"
-          ],
-          "kind": "actionButton",
-          "tag": "Button"
-        },
-        {
-          "id": "cta:22fa29e66a3857bb02d2",
-          "column": 11,
-          "file": "components/features/settings/WebhooksTab.tsx",
-          "line": 364,
-          "owner": "WebhooksTab",
-          "routes": [
-            "/settings"
-          ],
-          "kind": "actionButton",
-          "tag": "Button"
-        },
-        {
-          "id": "cta:1d82232649f709609bc5",
-          "column": 11,
-          "file": "components/features/settings/WebhooksTab.tsx",
-          "line": 393,
-          "owner": "WebhooksTab",
-          "routes": [
-            "/settings"
-          ],
-          "kind": "actionButton",
-          "tag": "Button"
-        },
-        {
-          "id": "cta:da7456c8d575b1ef4f38",
-          "column": 15,
-          "file": "components/features/settings/WebhooksTab.tsx",
-          "line": 411,
-          "owner": "WebhooksTab",
-          "routes": [
-            "/settings"
-          ],
-          "kind": "actionButton",
-          "tag": "Button"
-        },
-        {
-          "id": "cta:94d76b2d2d78e0343235",
-          "column": 23,
-          "file": "components/features/settings/WebhooksTab.tsx",
-          "line": 516,
-          "owner": "WebhooksTab",
-          "routes": [
-            "/settings"
-          ],
-          "kind": "actionButton",
-          "tag": "Button"
-        },
-        {
-          "id": "cta:15ec7c5af9ac12b57853",
-          "column": 23,
-          "file": "components/features/settings/WebhooksTab.tsx",
-          "line": 523,
-          "owner": "WebhooksTab",
-          "routes": [
-            "/settings"
-          ],
-          "kind": "actionButton",
-          "tag": "Button"
-        },
-        {
-          "id": "cta:0f9c32a70c6944a70685",
-          "column": 35,
-          "file": "components/features/settings/WebhooksTab.tsx",
-          "line": 561,
-          "owner": "WebhooksTab",
-          "routes": [
-            "/settings"
-          ],
-          "kind": "actionButton",
-          "tag": "Button"
-        },
-        {
-          "id": "cta:9ba683a1f77181ae9f2d",
-          "column": 35,
-          "file": "components/features/settings/WebhooksTab.tsx",
-          "line": 585,
-          "owner": "WebhooksTab",
-          "routes": [
-            "/settings"
-          ],
-          "kind": "actionButton",
-          "tag": "Button"
-        },
-        {
-          "id": "cta:6eb980f4614da344396f",
-          "column": 35,
-          "file": "components/features/settings/WebhooksTab.tsx",
-          "line": 597,
-          "owner": "WebhooksTab",
-          "routes": [
-            "/settings"
-          ],
-          "kind": "actionButton",
-          "tag": "Button"
-        },
-        {
-          "id": "cta:a0e4f233e1de6944c5de",
-          "column": 35,
-          "file": "components/features/settings/WebhooksTab.tsx",
-          "line": 687,
-          "owner": "WebhooksTab",
-          "routes": [
-            "/settings"
-          ],
-          "kind": "actionButton",
-          "tag": "Button"
-        },
-        {
-          "id": "cta:a28b8ff5185c0110ac0f",
-          "column": 35,
-          "file": "components/features/settings/WebhooksTab.tsx",
-          "line": 728,
-          "owner": "WebhooksTab",
-          "routes": [
-            "/settings"
-          ],
-          "kind": "actionButton",
-          "tag": "Button"
-        },
-        {
-          "id": "cta:88d56702ed2bf29fcd35",
-          "column": 35,
-          "file": "components/features/settings/WebhooksTab.tsx",
-          "line": 740,
-          "owner": "WebhooksTab",
-          "routes": [
-            "/settings"
-          ],
-          "kind": "actionButton",
-          "tag": "Button"
-        },
-        {
-          "id": "cta:057806f0126a2b9d2bb6",
-          "column": 15,
-          "file": "components/features/settings/WebhooksTab.tsx",
-          "line": 1114,
-          "owner": "WebhooksTab",
-          "routes": [
-            "/settings"
-          ],
-          "kind": "actionButton",
-          "tag": "Button"
-        },
-        {
-          "id": "cta:759811ef34dc33c929e8",
-          "column": 15,
-          "file": "components/features/settings/WebhooksTab.tsx",
-          "line": 1117,
-          "owner": "WebhooksTab",
-          "routes": [
-            "/settings"
-          ],
-          "kind": "actionButton",
-          "tag": "Button"
-        },
-        {
-          "id": "cta:09b6ab13e59ade07e556",
-          "column": 13,
-          "file": "components/features/settings/WebhooksTab.tsx",
-          "line": 1161,
-          "owner": "WebhooksTab",
-          "routes": [
-            "/settings"
           ],
           "kind": "actionButton",
           "tag": "Button"
@@ -49253,6 +49358,18 @@
           "tag": "AlertDialogAction"
         },
         {
+          "id": "control:e530e4d6c15ff95d4209",
+          "column": 13,
+          "file": "components/features/integrations/webhooks/WebhooksIntegrationDialog.tsx",
+          "line": 445,
+          "owner": "WebhooksIntegrationDialog",
+          "routes": [
+            "/settings"
+          ],
+          "kind": "AlertDialogCancel",
+          "tag": "AlertDialogCancel"
+        },
+        {
           "id": "control:544fadcf96c390a2501d",
           "column": 32,
           "file": "components/features/leads/CreateLeadDialog.tsx",
@@ -51040,10 +51157,10 @@
           "tag": "AlertDialogAction"
         },
         {
-          "id": "control:ce69137a4874ab7a4103",
+          "id": "control:2604ac29732246b6cb7e",
           "column": 21,
           "file": "components/features/schedule/GoogleCalendarConnect.tsx",
-          "line": 327,
+          "line": 293,
           "owner": "GoogleCalendarConnect",
           "routes": [
             "/agenda",
@@ -51053,10 +51170,10 @@
           "tag": "AlertDialogCancel"
         },
         {
-          "id": "control:473542ca8a5195f919bd",
+          "id": "control:6056d7e892d6eb43f6a6",
           "column": 21,
           "file": "components/features/schedule/GoogleCalendarConnect.tsx",
-          "line": 328,
+          "line": 294,
           "owner": "GoogleCalendarConnect",
           "routes": [
             "/agenda",
@@ -51064,138 +51181,6 @@
           ],
           "kind": "AlertDialogAction",
           "tag": "AlertDialogAction"
-        },
-        {
-          "id": "control:eb1c0b615401efcebe53",
-          "column": 11,
-          "file": "components/features/settings/AIAssistantTab.tsx",
-          "line": 379,
-          "owner": "AIAssistantTab",
-          "routes": [
-            "/settings"
-          ],
-          "kind": "TabsTrigger",
-          "tag": "TabsTrigger"
-        },
-        {
-          "id": "control:b5ed36366eb9dc9bd65b",
-          "column": 11,
-          "file": "components/features/settings/AIAssistantTab.tsx",
-          "line": 380,
-          "owner": "AIAssistantTab",
-          "routes": [
-            "/settings"
-          ],
-          "kind": "TabsTrigger",
-          "tag": "TabsTrigger"
-        },
-        {
-          "id": "control:3a4cc305cea111e91d8b",
-          "column": 11,
-          "file": "components/features/settings/AIAssistantTab.tsx",
-          "line": 381,
-          "owner": "AIAssistantTab",
-          "routes": [
-            "/settings"
-          ],
-          "kind": "TabsTrigger",
-          "tag": "TabsTrigger"
-        },
-        {
-          "id": "control:41fa3d2f6404dc1b0a42",
-          "column": 11,
-          "file": "components/features/settings/AIAssistantTab.tsx",
-          "line": 382,
-          "owner": "AIAssistantTab",
-          "routes": [
-            "/settings"
-          ],
-          "kind": "TabsTrigger",
-          "tag": "TabsTrigger"
-        },
-        {
-          "id": "control:29d6cf9bbf4397f44453",
-          "column": 11,
-          "file": "components/features/settings/AIAssistantTab.tsx",
-          "line": 383,
-          "owner": "AIAssistantTab",
-          "routes": [
-            "/settings"
-          ],
-          "kind": "TabsTrigger",
-          "tag": "TabsTrigger"
-        },
-        {
-          "id": "control:91fe5b132f30ce2977c2",
-          "column": 11,
-          "file": "components/features/settings/AIAssistantTab.tsx",
-          "line": 384,
-          "owner": "AIAssistantTab",
-          "routes": [
-            "/settings"
-          ],
-          "kind": "TabsTrigger",
-          "tag": "TabsTrigger"
-        },
-        {
-          "id": "control:52bf46d885ee70b1aa0d",
-          "column": 13,
-          "file": "components/features/settings/AIAssistantTab.tsx",
-          "line": 837,
-          "owner": "AIAssistantTab",
-          "routes": [
-            "/settings"
-          ],
-          "kind": "AlertDialogCancel",
-          "tag": "AlertDialogCancel"
-        },
-        {
-          "id": "control:1f38e2bf841ec4c60cef",
-          "column": 13,
-          "file": "components/features/settings/AIAssistantTab.tsx",
-          "line": 838,
-          "owner": "AIAssistantTab",
-          "routes": [
-            "/settings"
-          ],
-          "kind": "AlertDialogAction",
-          "tag": "AlertDialogAction"
-        },
-        {
-          "id": "control:cbe4bfbfe7461801c4df",
-          "column": 13,
-          "file": "components/features/settings/AIAssistantTab.tsx",
-          "line": 867,
-          "owner": "AIAssistantTab",
-          "routes": [
-            "/settings"
-          ],
-          "kind": "AlertDialogCancel",
-          "tag": "AlertDialogCancel"
-        },
-        {
-          "id": "control:98593031a4b92b642f5e",
-          "column": 13,
-          "file": "components/features/settings/AIAssistantTab.tsx",
-          "line": 868,
-          "owner": "AIAssistantTab",
-          "routes": [
-            "/settings"
-          ],
-          "kind": "AlertDialogAction",
-          "tag": "AlertDialogAction"
-        },
-        {
-          "id": "control:834af142539f5bf0ee3e",
-          "column": 13,
-          "file": "components/features/settings/APITab.tsx",
-          "line": 384,
-          "owner": "APITab",
-          "routes": [
-            "/settings"
-          ],
-          "kind": "AlertDialogCancel",
-          "tag": "AlertDialogCancel"
         },
         {
           "id": "control:4a58d5deed2549cff320",
@@ -51388,18 +51373,6 @@
           ],
           "kind": "AlertDialogAction",
           "tag": "AlertDialogAction"
-        },
-        {
-          "id": "control:474c13a194a4d56c5a7e",
-          "column": 13,
-          "file": "components/features/settings/WebhooksTab.tsx",
-          "line": 1155,
-          "owner": "WebhooksTab",
-          "routes": [
-            "/settings"
-          ],
-          "kind": "AlertDialogCancel",
-          "tag": "AlertDialogCancel"
         },
         {
           "id": "control:6cc1557d9e6c3b97d498",
@@ -53361,7 +53334,7 @@
         }
       ]
     },
-    "digestSha256": "736424a433d9c0e92475bc8ddeb0ad75032853ff2e7308925b893013d545ea53"
+    "digestSha256": "09c9cf302e4bb922894978a8ae5e147a3d16852607696317aa4452f4df622372"
   },
   "routes": [
     {
@@ -58263,6 +58236,24 @@
       "access": [
         "protected"
       ],
+      "file": "components/features/integrations/ai-assistant/AIAssistantIntegrationDialog.tsx",
+      "routes": [
+        "/settings"
+      ]
+    },
+    {
+      "access": [
+        "protected"
+      ],
+      "file": "components/features/integrations/api-access/ApiAccessIntegrationDialog.tsx",
+      "routes": [
+        "/settings"
+      ]
+    },
+    {
+      "access": [
+        "protected"
+      ],
       "file": "components/features/integrations/chaves-na-mao/ChavesNaMaoIntegrationDialog.tsx",
       "routes": [
         "/settings"
@@ -58290,6 +58281,15 @@
       "access": [
         "protected"
       ],
+      "file": "components/features/integrations/google-calendar/GoogleCalendarIntegrationDialog.tsx",
+      "routes": [
+        "/settings"
+      ]
+    },
+    {
+      "access": [
+        "protected"
+      ],
       "file": "components/features/integrations/google-search-console/GoogleSearchConsoleIntegrationSettings.tsx",
       "routes": [
         "/settings"
@@ -58299,7 +58299,7 @@
       "access": [
         "protected"
       ],
-      "file": "components/features/integrations/google-site/GoogleSiteIntegrationForm.tsx",
+      "file": "components/features/integrations/google-site/GoogleSiteIntegrationDialog.tsx",
       "routes": [
         "/settings"
       ]
@@ -58327,6 +58327,33 @@
         "protected"
       ],
       "file": "components/features/integrations/GrupoOLXIntegrationSettings.tsx",
+      "routes": [
+        "/settings"
+      ]
+    },
+    {
+      "access": [
+        "protected"
+      ],
+      "file": "components/features/integrations/integration-dialog/IntakeDestinationSection.tsx",
+      "routes": [
+        "/settings"
+      ]
+    },
+    {
+      "access": [
+        "protected"
+      ],
+      "file": "components/features/integrations/integration-dialog/integration-icons.tsx",
+      "routes": [
+        "/settings"
+      ]
+    },
+    {
+      "access": [
+        "protected"
+      ],
+      "file": "components/features/integrations/integration-dialog/IntegrationDialogShell.tsx",
       "routes": [
         "/settings"
       ]
@@ -58399,6 +58426,24 @@
         "protected"
       ],
       "file": "components/features/integrations/portal-dialog/PortalLeadDestination.tsx",
+      "routes": [
+        "/settings"
+      ]
+    },
+    {
+      "access": [
+        "protected"
+      ],
+      "file": "components/features/integrations/webhooks/WebhookFormDialog.tsx",
+      "routes": [
+        "/settings"
+      ]
+    },
+    {
+      "access": [
+        "protected"
+      ],
+      "file": "components/features/integrations/webhooks/WebhooksIntegrationDialog.tsx",
       "routes": [
         "/settings"
       ]
@@ -64138,24 +64183,6 @@
       "access": [
         "protected"
       ],
-      "file": "components/features/settings/AIAssistantTab.tsx",
-      "routes": [
-        "/settings"
-      ]
-    },
-    {
-      "access": [
-        "protected"
-      ],
-      "file": "components/features/settings/APITab.tsx",
-      "routes": [
-        "/settings"
-      ]
-    },
-    {
-      "access": [
-        "protected"
-      ],
       "file": "components/features/settings/IntegrationsTab.tsx",
       "routes": [
         "/settings"
@@ -64321,15 +64348,6 @@
       "file": "components/features/settings/UserPermissionsScreen.tsx",
       "routes": [
         "/settings/users/[id]"
-      ]
-    },
-    {
-      "access": [
-        "protected"
-      ],
-      "file": "components/features/settings/WebhooksTab.tsx",
-      "routes": [
-        "/settings"
       ]
     },
     {
@@ -69751,42 +69769,42 @@
       "not-found.tsx": 1
     },
     "surfaces": {
-      "asChildButtonsExcluded": 33,
+      "asChildButtonsExcluded": 32,
       "asChildButtonsWithUnrecognizedChild": 0,
       "asChildPrimitiveControlsExcluded": 101,
       "asChildPrimitiveControlsWithUnrecognizedChild": 3,
-      "ctasAll": 1905,
+      "ctasAll": 1917,
       "ctasByKind": {
-        "actionButton": 1664,
+        "actionButton": 1675,
         "external": 7,
-        "internal": 48,
+        "internal": 50,
         "internalDynamic": 120,
-        "unknownDynamic": 66
+        "unknownDynamic": 65
       },
-      "forms": 57,
-      "formsRouteReachable": 57,
+      "forms": 56,
+      "formsRouteReachable": 56,
       "formsWithoutLocalSubmitContract": 0,
-      "internalCtas": 1832,
-      "internalCtasRouteReachable": 1769,
-      "overlays": 262,
+      "internalCtas": 1845,
+      "internalCtasRouteReachable": 1782,
+      "overlays": 258,
       "overlaysByKind": {
-        "alertDialog": 77,
+        "alertDialog": 74,
         "dialog": 95,
         "dropdownMenu": 33,
         "popover": 41,
-        "sheet": 16
+        "sheet": 15
       },
-      "overlaysRouteReachable": 251,
-      "supplementalControls": 306,
+      "overlaysRouteReachable": 247,
+      "supplementalControls": 295,
       "supplementalControlsByKind": {
-        "AlertDialogAction": 70,
-        "AlertDialogCancel": 74,
+        "AlertDialogAction": 68,
+        "AlertDialogCancel": 71,
         "DropdownMenuItem": 104,
         "DropdownMenuRadioItem": 1,
         "DropdownMenuSubTrigger": 1,
-        "TabsTrigger": 56
+        "TabsTrigger": 50
       },
-      "supplementalControlsRouteReachable": 298
+      "supplementalControlsRouteReachable": 287
     }
   },
   "qaDenominators": {
@@ -69794,10 +69812,10 @@
     "errorInfrastructureCtaImplementations": 2,
     "protectedAccessChecksThreePersonas": 204,
     "renderableRouteViewportChecksDesktopAndMobile": 178,
-    "routeReachableFormImplementations": 57,
-    "routeReachableInternalCtaImplementations": 1769,
-    "routeReachableOverlayImplementations": 251,
-    "routeReachableSupplementalOverlayAndTabControls": 298
+    "routeReachableFormImplementations": 56,
+    "routeReachableInternalCtaImplementations": 1782,
+    "routeReachableOverlayImplementations": 247,
+    "routeReachableSupplementalOverlayAndTabControls": 287
   },
   "diagnostics": {
     "formsWithoutLocalSubmitContract": [],

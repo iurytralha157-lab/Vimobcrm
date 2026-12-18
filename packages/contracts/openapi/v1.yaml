@@ -823,6 +823,50 @@ paths:
           $ref: "#/components/responses/APIError"
         default:
           $ref: "#/components/responses/APIError"
+  /v1/settings/api-keys/{id}/destination:
+    put:
+      summary: Choose where leads created with an API key go
+      description: >-
+        Funnel, column (stage) and fixed broker for leads created with this key.
+        Empty values go back to the default (the distribution queues decide).
+        A stage needs its funnel. Needs the API module and settings_integrations.
+        Returns 409 api_key_destination_not_ready before migration 20261218030000.
+      parameters:
+        - $ref: "#/components/parameters/OrganizationIdHeader"
+        - $ref: "#/components/parameters/PathId"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              properties:
+                pipeline_id: {type: string, nullable: true}
+                stage_id: {type: string, nullable: true}
+                user_id: {type: string, nullable: true}
+      responses:
+        "200":
+          description: Key with its new destination.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    type: object
+                    additionalProperties: true
+        "400":
+          $ref: "#/components/responses/APIError"
+        "401":
+          $ref: "#/components/responses/APIError"
+        "403":
+          $ref: "#/components/responses/APIError"
+        "404":
+          $ref: "#/components/responses/APIError"
+        "409":
+          $ref: "#/components/responses/APIError"
   /v1/settings/roles:
     get:
       summary: List system and custom roles in the current organization
@@ -5414,6 +5458,343 @@ paths:
         "402":
           $ref: "#/components/responses/APIError"
         "403":
+          $ref: "#/components/responses/APIError"
+        "409":
+          $ref: "#/components/responses/APIError"
+        "429":
+          $ref: "#/components/responses/APIError"
+    get:
+      summary: List leads with their funnel, column and broker
+      description: >-
+        Needs the leads:read scope. Ordered by updated_at then id; pass next_cursor
+        back as cursor to read the next page, and updated_since to sync only changes.
+      security:
+        - vimobAPIKeyBearer: []
+        - vimobAPIKeyHeader: []
+      parameters:
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+            default: 50
+        - name: cursor
+          in: query
+          schema:
+            type: string
+        - name: updated_since
+          in: query
+          schema:
+            type: string
+            format: date-time
+        - name: pipeline_id
+          in: query
+          schema:
+            type: string
+            format: uuid
+        - name: stage_id
+          in: query
+          schema:
+            type: string
+            format: uuid
+        - name: phone
+          in: query
+          description: Digits of the phone; matches the end of the stored number.
+          schema:
+            type: string
+        - name: email
+          in: query
+          schema:
+            type: string
+      responses:
+        "200":
+          description: One page of leads.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PublicAPILeadPage"
+        "400":
+          $ref: "#/components/responses/APIError"
+        "401":
+          $ref: "#/components/responses/APIError"
+        "402":
+          $ref: "#/components/responses/APIError"
+        "403":
+          $ref: "#/components/responses/APIError"
+        "429":
+          $ref: "#/components/responses/APIError"
+  /v1/public/api/leads/{id}:
+    get:
+      summary: Read one lead, including the funnel column it is in
+      description: Needs the leads:read scope.
+      security:
+        - vimobAPIKeyBearer: []
+        - vimobAPIKeyHeader: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: The lead.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PublicAPILeadDetailResponse"
+        "401":
+          $ref: "#/components/responses/APIError"
+        "402":
+          $ref: "#/components/responses/APIError"
+        "403":
+          $ref: "#/components/responses/APIError"
+        "404":
+          $ref: "#/components/responses/APIError"
+        "429":
+          $ref: "#/components/responses/APIError"
+  /v1/public/api/pipelines:
+    get:
+      summary: List the active funnels and their columns
+      description: Needs the leads:read scope. Use the ids to filter leads by pipeline_id or stage_id.
+      security:
+        - vimobAPIKeyBearer: []
+        - vimobAPIKeyHeader: []
+      responses:
+        "200":
+          description: Funnels in board order.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PublicAPIPipelineListResponse"
+        "401":
+          $ref: "#/components/responses/APIError"
+        "402":
+          $ref: "#/components/responses/APIError"
+        "403":
+          $ref: "#/components/responses/APIError"
+        "429":
+          $ref: "#/components/responses/APIError"
+  /v1/public/api/properties:
+    get:
+      summary: List properties through the public API
+      description: >-
+        Needs the properties:read scope. Runs with the permissions of the user who
+        created the key and accepts the same filters as GET /v1/properties.
+      security:
+        - vimobAPIKeyBearer: []
+        - vimobAPIKeyHeader: []
+      parameters:
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 1000
+            default: 50
+        - name: offset
+          in: query
+          schema:
+            type: integer
+            minimum: 0
+        - name: status
+          in: query
+          schema:
+            type: string
+        - name: search
+          in: query
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Properties of the organization.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PropertyListResponse"
+        "400":
+          $ref: "#/components/responses/APIError"
+        "401":
+          $ref: "#/components/responses/APIError"
+        "402":
+          $ref: "#/components/responses/APIError"
+        "403":
+          $ref: "#/components/responses/APIError"
+        "429":
+          $ref: "#/components/responses/APIError"
+    post:
+      summary: Create a property through the public API
+      description: >-
+        Needs the properties:write scope and a key created by a user who can manage
+        properties. Same body and rules as POST /v1/properties; Idempotency-Key is honoured.
+      security:
+        - vimobAPIKeyBearer: []
+        - vimobAPIKeyHeader: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PropertyMutationRequest"
+      responses:
+        "200":
+          description: Idempotent replay of an earlier creation.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PropertyCreateResponse"
+        "201":
+          description: Property created.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PropertyCreateResponse"
+        "400":
+          $ref: "#/components/responses/APIError"
+        "401":
+          $ref: "#/components/responses/APIError"
+        "402":
+          $ref: "#/components/responses/APIError"
+        "403":
+          $ref: "#/components/responses/APIError"
+        "409":
+          $ref: "#/components/responses/APIError"
+        "429":
+          $ref: "#/components/responses/APIError"
+  /v1/public/api/properties/{id}:
+    get:
+      summary: Read one property through the public API
+      description: Needs the properties:read scope.
+      security:
+        - vimobAPIKeyBearer: []
+        - vimobAPIKeyHeader: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: The property.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PropertyResponse"
+        "401":
+          $ref: "#/components/responses/APIError"
+        "402":
+          $ref: "#/components/responses/APIError"
+        "403":
+          $ref: "#/components/responses/APIError"
+        "404":
+          $ref: "#/components/responses/APIError"
+        "429":
+          $ref: "#/components/responses/APIError"
+    patch:
+      summary: Update a property through the public API
+      description: Needs the properties:write scope. Same body and rules as PATCH /v1/properties/{id}.
+      security:
+        - vimobAPIKeyBearer: []
+        - vimobAPIKeyHeader: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PropertyUpdateRequest"
+      responses:
+        "200":
+          description: Property updated.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PropertyResponse"
+        "400":
+          $ref: "#/components/responses/APIError"
+        "401":
+          $ref: "#/components/responses/APIError"
+        "402":
+          $ref: "#/components/responses/APIError"
+        "403":
+          $ref: "#/components/responses/APIError"
+        "404":
+          $ref: "#/components/responses/APIError"
+        "409":
+          $ref: "#/components/responses/APIError"
+        "429":
+          $ref: "#/components/responses/APIError"
+  /v1/public/api/properties/{id}/deactivate:
+    post:
+      summary: Deactivate a property (status inativo); nothing is deleted
+      description: Needs the properties:write scope.
+      security:
+        - vimobAPIKeyBearer: []
+        - vimobAPIKeyHeader: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: Property deactivated.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PropertyResponse"
+        "401":
+          $ref: "#/components/responses/APIError"
+        "402":
+          $ref: "#/components/responses/APIError"
+        "403":
+          $ref: "#/components/responses/APIError"
+        "404":
+          $ref: "#/components/responses/APIError"
+        "409":
+          $ref: "#/components/responses/APIError"
+        "429":
+          $ref: "#/components/responses/APIError"
+  /v1/public/api/properties/{id}/activate:
+    post:
+      summary: Reactivate a property (status ativo)
+      description: Needs the properties:write scope.
+      security:
+        - vimobAPIKeyBearer: []
+        - vimobAPIKeyHeader: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: Property reactivated.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PropertyResponse"
+        "401":
+          $ref: "#/components/responses/APIError"
+        "402":
+          $ref: "#/components/responses/APIError"
+        "403":
+          $ref: "#/components/responses/APIError"
+        "404":
           $ref: "#/components/responses/APIError"
         "409":
           $ref: "#/components/responses/APIError"
@@ -12724,9 +13105,119 @@ components:
         custom_fields:
           type: object
           maxProperties: 50
+          description: Only keys created in the organization's custom fields are saved.
           additionalProperties:
             type: string
             maxLength: 1000
+        cpf:
+          type: string
+          maxLength: 20
+          description: 11 digits, with or without punctuation. Another format is ignored.
+        income:
+          description: Family income. Number or text such as "8.500,00".
+          oneOf: [{type: number}, {type: string, maxLength: 40}]
+        interest_value:
+          description: Value the lead wants to spend. Number or text such as "450.000,00".
+          oneOf: [{type: number}, {type: string, maxLength: 40}]
+        business_type:
+          type: string
+          maxLength: 60
+          description: venda or locacao (also sale/rent). Feeds the "portal" condition of the distribution queues.
+        city: {type: string, maxLength: 120}
+        state: {type: string, minLength: 2, maxLength: 2}
+        neighborhood: {type: string, maxLength: 120}
+    PublicAPILead:
+      type: object
+      description: Lead as seen by the public API. Empty values are omitted.
+      required: [id, name, tags, created_at, updated_at]
+      properties:
+        id: {type: string, format: uuid}
+        name: {type: string}
+        email: {type: string}
+        phone: {type: string}
+        message: {type: string}
+        source: {type: string}
+        source_detail: {type: string}
+        deal_status: {type: string}
+        pipeline:
+          type: object
+          properties:
+            id: {type: string, format: uuid}
+            name: {type: string}
+        stage:
+          type: object
+          properties:
+            id: {type: string, format: uuid}
+            name: {type: string}
+            position: {type: integer}
+            is_won: {type: boolean}
+            is_lost: {type: boolean}
+        stage_entered_at: {type: string, format: date-time}
+        assigned_user:
+          type: object
+          properties:
+            id: {type: string, format: uuid}
+            name: {type: string}
+            email: {type: string}
+        interest_property_id: {type: string, format: uuid}
+        property_code: {type: string}
+        tags:
+          type: array
+          items:
+            type: object
+            properties:
+              id: {type: string, format: uuid}
+              name: {type: string}
+        utm_source: {type: string}
+        utm_medium: {type: string}
+        utm_campaign: {type: string}
+        utm_content: {type: string}
+        utm_term: {type: string}
+        won_at: {type: string, format: date-time}
+        lost_at: {type: string, format: date-time}
+        lost_reason: {type: string}
+        created_at: {type: string, format: date-time}
+        updated_at: {type: string, format: date-time}
+    PublicAPILeadPage:
+      type: object
+      required: [data, next_cursor]
+      properties:
+        data:
+          type: array
+          items:
+            $ref: "#/components/schemas/PublicAPILead"
+        next_cursor:
+          type: [string, "null"]
+    PublicAPILeadDetailResponse:
+      type: object
+      required: [data]
+      properties:
+        data:
+          $ref: "#/components/schemas/PublicAPILead"
+    PublicAPIPipelineListResponse:
+      type: object
+      required: [data]
+      properties:
+        data:
+          type: array
+          items:
+            type: object
+            required: [id, name, is_default, stages]
+            properties:
+              id: {type: string, format: uuid}
+              name: {type: string}
+              is_default: {type: boolean}
+              stages:
+                type: array
+                items:
+                  type: object
+                  required: [id, name, position, is_won, is_lost]
+                  properties:
+                    id: {type: string, format: uuid}
+                    name: {type: string}
+                    position: {type: integer}
+                    is_won: {type: boolean}
+                    is_lost: {type: boolean}
     PublicAPILeadResponse:
       type: object
       additionalProperties: false

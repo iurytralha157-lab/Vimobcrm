@@ -214,6 +214,8 @@ func writeWebhookError(w http.ResponseWriter, r *http.Request, err error) {
 		httpserver.WriteError(w, r, http.StatusNotFound, "webhook_not_found", "Webhook was not found.")
 	case errors.Is(err, ErrWebhookBacklogNotDrained):
 		httpserver.WriteError(w, r, http.StatusConflict, "webhook_backlog_not_drained", "Aguarde as entregas da geração atual antes de alterar o webhook.")
+	case errors.Is(err, ErrIntakeDestinationNotReady):
+		httpserver.WriteError(w, r, http.StatusConflict, "intake_destination_not_ready", "O corretor fixo ainda não está disponível: falta aplicar a atualização do banco.")
 	case errors.Is(err, ErrRateLimited):
 		w.Header().Set("Retry-After", "60")
 		httpserver.WriteError(w, r, http.StatusTooManyRequests, "webhook_rate_limited", "Webhook request rate limit exceeded.")

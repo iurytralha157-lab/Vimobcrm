@@ -6,29 +6,29 @@ Ele prioriza candidatos a revisão; não substitui inspeção renderizada. Cores
 
 ## Resumo
 
-- Arquivos analisados: 724
-- Arquivos com achados: 125
-- Achados: 830
-- Arquivos protegidos/mistos com achados: 115
-- Achados alcançáveis pelo CRM protegido: 815
-- Distribuição por superfície: protected-only 686, protected-and-public 129, public-only 14, infraestrutura 1
-- P1: 521
-- P2: 273
+- Arquivos analisados: 729
+- Arquivos com achados: 132
+- Achados: 933
+- Arquivos protegidos/mistos com achados: 122
+- Achados alcançáveis pelo CRM protegido: 918
+- Distribuição por superfície: protected-only 789, protected-and-public 129, public-only 14, infraestrutura 1
+- P1: 597
+- P2: 300
 - P3: 36
 
 ## Regras
 
 | Prioridade | Regra | Quantidade | Direção |
 | --- | --- | ---: | --- |
-| P1 | Sombra forte | 14 | Usar shadow-none ou a sombra sutil dos pop-ups globais. |
+| P1 | Sombra forte | 15 | Usar shadow-none ou a sombra sutil dos pop-ups globais. |
 | P2 | Sombra fora do padrão | 7 | Blocos Home não usam sombra; validar se a elevação é realmente necessária. |
 | P1 | Raio acima de 8px | 48 | Blocos usam 8px; controles 6px; microelementos 4px. |
 | P1 | Tipografia pesada | 4 | Texto normal usa 300; títulos usam 400. |
-| P1 | Cor hardcoded | 455 | Usar tokens --app-* ou cores semânticas do domínio. |
-| P2 | Superfície branca/preta fixa | 262 | Usar --app-surface-solid, --app-surface-soft ou --app-surface-hover. |
+| P1 | Cor hardcoded | 530 | Usar tokens --app-* ou cores semânticas do domínio. |
+| P2 | Superfície branca/preta fixa | 288 | Usar --app-surface-solid, --app-surface-soft ou --app-surface-hover. |
 | P2 | Movimento agressivo | 0 | Remover scale/translate decorativo de cards e ações operacionais. |
 | P3 | Caixa alta/tracking | 36 | Preferir texto natural em 10–12px e peso 300. |
-| P2 | Blur no painel | 4 | O overlay pode escurecer; o painel deve usar superfície sólida. |
+| P2 | Blur no painel | 5 | O overlay pode escurecer; o painel deve usar superfície sólida. |
 
 ## Arquivos prioritários
 
@@ -41,10 +41,13 @@ Ele prioriza candidatos a revisão; não substitui inspeção renderizada. Cores
 | `components/shared/settings-ui/settings-ui.tsx` | 157 | 47 | hardcoded-color: 30, uppercase-tracking: 1, hardcoded-surface: 14, heavy-shadow: 2 |
 | `components/features/schedule/event-sheet/event-form-ui.tsx` | 147 | 42 | hardcoded-color: 32, uppercase-tracking: 1, hardcoded-surface: 9 |
 | `components/features/schedule/event-sheet/EventFormSections.tsx` | 141 | 43 | hardcoded-color: 26, hardcoded-surface: 14, uppercase-tracking: 1, heavy-shadow: 2 |
+| `components/features/integrations/ai-assistant/AIAssistantIntegrationDialog.tsx` | 104 | 32 | hardcoded-color: 20, hardcoded-surface: 12 |
 | `components/features/pipelines/StageSettingsDialog.tsx` | 102 | 35 | hardcoded-color: 16, hardcoded-surface: 19 |
 | `components/features/teams/team-editor-ui.tsx` | 97 | 29 | hardcoded-color: 20, uppercase-tracking: 1, hardcoded-surface: 8 |
+| `components/features/integrations/integration-dialog/IntegrationDialogShell.tsx` | 96 | 27 | heavy-shadow: 1, hardcoded-color: 20, hardcoded-surface: 5, panel-blur: 1 |
 | `components/features/pipelines/stage-movement/ui.tsx` | 92 | 27 | hardcoded-color: 19, hardcoded-surface: 8 |
 | `components/features/site/editor/SiteEditorScreen.tsx` | 90 | 28 | hardcoded-color: 17, hardcoded-surface: 11 |
+| `components/features/integrations/api-access/ApiAccessIntegrationDialog.tsx` | 80 | 22 | hardcoded-color: 18, hardcoded-surface: 4 |
 | `components/features/integrations/portal-dialog/portal-dialog-ui.tsx` | 80 | 21 | hardcoded-color: 18, heavy-shadow: 1, hardcoded-surface: 1, panel-blur: 1 |
 | `components/features/automations/AutomationForm.tsx` | 78 | 32 | hardcoded-color: 7, hardcoded-surface: 25 |
 | `components/features/properties/property-form/PropertyFormPage.tsx` | 72 | 23 | hardcoded-color: 13, hardcoded-surface: 10 |
@@ -53,12 +56,14 @@ Ele prioriza candidatos a revisão; não substitui inspeção renderizada. Cores
 | `components/features/site/editor/SiteEditorPreview.tsx` | 58 | 15 | hardcoded-color: 14, hardcoded-surface: 1 |
 | `components/features/automations/AutomationsList.tsx` | 50 | 22 | hardcoded-surface: 19, hardcoded-color: 3 |
 | `components/shared/SearchableTagPicker.tsx` | 40 | 11 | hardcoded-color: 9, hardcoded-surface: 2 |
+| `components/features/integrations/google-site/GoogleSiteIntegrationDialog.tsx` | 40 | 10 | hardcoded-color: 10 |
 | `components/features/cadences/stage-operational-rules/AttentionSection.tsx` | 36 | 16 | hardcoded-color: 2, hardcoded-surface: 14 |
 | `components/features/marketing/MarketingScopeFilters.tsx` | 30 | 8 | oversized-radius: 2, hardcoded-color: 6 |
 | `components/features/properties/PropertyFormScreen.tsx` | 30 | 8 | hardcoded-color: 7, hardcoded-surface: 1 |
 | `components/features/schedule/EventSheet.tsx` | 29 | 10 | heavy-shadow: 1, oversized-radius: 1, hardcoded-color: 3, hardcoded-surface: 5 |
 | `components/features/cadences/stage-operational-rules/CadenceSection.tsx` | 28 | 11 | hardcoded-color: 3, hardcoded-surface: 8 |
 | `components/features/cadences/stage-operational-rules/RuleFields.tsx` | 28 | 9 | hardcoded-color: 5, hardcoded-surface: 4 |
+| `components/features/integrations/webhooks/WebhooksIntegrationDialog.tsx` | 26 | 8 | hardcoded-color: 5, hardcoded-surface: 3 |
 | `components/features/pipelines/stage-inactivity-alert.tsx` | 22 | 7 | hardcoded-surface: 3, hardcoded-color: 4 |
 | `components/features/properties/property-form/sections/PortfolioFields.tsx` | 22 | 7 | hardcoded-color: 4, hardcoded-surface: 3 |
 | `components/features/properties/PropertySettingsScreen.tsx` | 21 | 7 | oversized-radius: 7 |
@@ -81,11 +86,6 @@ Ele prioriza candidatos a revisão; não substitui inspeção renderizada. Cores
 | `components/features/schedule/dashboard/AgendaDashboard.tsx` | 9 | 3 | oversized-radius: 3 |
 | `components/features/dashboard/LeadDistributionSection.tsx` | 8 | 4 | uppercase-tracking: 2, oversized-radius: 2 |
 | `components/features/pipelines/StageColorPicker.tsx` | 8 | 4 | hardcoded-surface: 4 |
-| `components/features/site/VisitorMap.tsx` | 8 | 4 | medium-shadow: 4 |
-| `components/features/pipelines/StageInactivityScopeField.tsx` | 8 | 3 | hardcoded-color: 1, hardcoded-surface: 2 |
-| `components/features/properties/property-form/sections/StructureSection.tsx` | 8 | 3 | hardcoded-color: 1, hardcoded-surface: 2 |
-| `components/features/leads/lead-detail/LeadFeedbackComposer.tsx` | 8 | 2 | heavy-shadow: 1, hardcoded-color: 1 |
-| `components/features/pipelines/PipelineMovementSettings.tsx` | 8 | 2 | hardcoded-color: 2 |
 
 ### Todas as superfícies
 
@@ -96,10 +96,13 @@ Ele prioriza candidatos a revisão; não substitui inspeção renderizada. Cores
 | `components/shared/settings-ui/settings-ui.tsx` | 157 | 47 | hardcoded-color: 30, uppercase-tracking: 1, hardcoded-surface: 14, heavy-shadow: 2 |
 | `components/features/schedule/event-sheet/event-form-ui.tsx` | 147 | 42 | hardcoded-color: 32, uppercase-tracking: 1, hardcoded-surface: 9 |
 | `components/features/schedule/event-sheet/EventFormSections.tsx` | 141 | 43 | hardcoded-color: 26, hardcoded-surface: 14, uppercase-tracking: 1, heavy-shadow: 2 |
+| `components/features/integrations/ai-assistant/AIAssistantIntegrationDialog.tsx` | 104 | 32 | hardcoded-color: 20, hardcoded-surface: 12 |
 | `components/features/pipelines/StageSettingsDialog.tsx` | 102 | 35 | hardcoded-color: 16, hardcoded-surface: 19 |
 | `components/features/teams/team-editor-ui.tsx` | 97 | 29 | hardcoded-color: 20, uppercase-tracking: 1, hardcoded-surface: 8 |
+| `components/features/integrations/integration-dialog/IntegrationDialogShell.tsx` | 96 | 27 | heavy-shadow: 1, hardcoded-color: 20, hardcoded-surface: 5, panel-blur: 1 |
 | `components/features/pipelines/stage-movement/ui.tsx` | 92 | 27 | hardcoded-color: 19, hardcoded-surface: 8 |
 | `components/features/site/editor/SiteEditorScreen.tsx` | 90 | 28 | hardcoded-color: 17, hardcoded-surface: 11 |
+| `components/features/integrations/api-access/ApiAccessIntegrationDialog.tsx` | 80 | 22 | hardcoded-color: 18, hardcoded-surface: 4 |
 | `components/features/integrations/portal-dialog/portal-dialog-ui.tsx` | 80 | 21 | hardcoded-color: 18, heavy-shadow: 1, hardcoded-surface: 1, panel-blur: 1 |
 | `components/features/automations/AutomationForm.tsx` | 78 | 32 | hardcoded-color: 7, hardcoded-surface: 25 |
 | `components/features/properties/property-form/PropertyFormPage.tsx` | 72 | 23 | hardcoded-color: 13, hardcoded-surface: 10 |
@@ -108,12 +111,14 @@ Ele prioriza candidatos a revisão; não substitui inspeção renderizada. Cores
 | `components/features/site/editor/SiteEditorPreview.tsx` | 58 | 15 | hardcoded-color: 14, hardcoded-surface: 1 |
 | `components/features/automations/AutomationsList.tsx` | 50 | 22 | hardcoded-surface: 19, hardcoded-color: 3 |
 | `components/shared/SearchableTagPicker.tsx` | 40 | 11 | hardcoded-color: 9, hardcoded-surface: 2 |
+| `components/features/integrations/google-site/GoogleSiteIntegrationDialog.tsx` | 40 | 10 | hardcoded-color: 10 |
 | `components/features/cadences/stage-operational-rules/AttentionSection.tsx` | 36 | 16 | hardcoded-color: 2, hardcoded-surface: 14 |
 | `components/features/marketing/MarketingScopeFilters.tsx` | 30 | 8 | oversized-radius: 2, hardcoded-color: 6 |
 | `components/features/properties/PropertyFormScreen.tsx` | 30 | 8 | hardcoded-color: 7, hardcoded-surface: 1 |
 | `components/features/schedule/EventSheet.tsx` | 29 | 10 | heavy-shadow: 1, oversized-radius: 1, hardcoded-color: 3, hardcoded-surface: 5 |
 | `components/features/cadences/stage-operational-rules/CadenceSection.tsx` | 28 | 11 | hardcoded-color: 3, hardcoded-surface: 8 |
 | `components/features/cadences/stage-operational-rules/RuleFields.tsx` | 28 | 9 | hardcoded-color: 5, hardcoded-surface: 4 |
+| `components/features/integrations/webhooks/WebhooksIntegrationDialog.tsx` | 26 | 8 | hardcoded-color: 5, hardcoded-surface: 3 |
 | `components/features/pipelines/stage-inactivity-alert.tsx` | 22 | 7 | hardcoded-surface: 3, hardcoded-color: 4 |
 | `components/features/properties/property-form/sections/PortfolioFields.tsx` | 22 | 7 | hardcoded-color: 4, hardcoded-surface: 3 |
 | `components/features/properties/PropertySettingsScreen.tsx` | 21 | 7 | oversized-radius: 7 |
@@ -136,8 +141,3 @@ Ele prioriza candidatos a revisão; não substitui inspeção renderizada. Cores
 | `components/features/properties/property-locations/LocationPanels.tsx` | 9 | 3 | oversized-radius: 3 |
 | `components/features/schedule/dashboard/AgendaDashboard.tsx` | 9 | 3 | oversized-radius: 3 |
 | `components/features/dashboard/LeadDistributionSection.tsx` | 8 | 4 | uppercase-tracking: 2, oversized-radius: 2 |
-| `components/features/pipelines/StageColorPicker.tsx` | 8 | 4 | hardcoded-surface: 4 |
-| `components/features/site/VisitorMap.tsx` | 8 | 4 | medium-shadow: 4 |
-| `components/features/pipelines/StageInactivityScopeField.tsx` | 8 | 3 | hardcoded-color: 1, hardcoded-surface: 2 |
-| `components/features/properties/property-form/sections/StructureSection.tsx` | 8 | 3 | hardcoded-color: 1, hardcoded-surface: 2 |
-| `components/features/leads/lead-detail/LeadFeedbackComposer.tsx` | 8 | 2 | heavy-shadow: 1, hardcoded-color: 1 |

@@ -5,10 +5,7 @@ import {
   RefreshCw,
   Unlink,
 } from "lucide-react";
-import { useEffect, useRef } from "react";
 import Link from "next/link";
-import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import {
@@ -47,10 +44,6 @@ type GoogleCalendarConnectProps = {
 export function GoogleCalendarConnect({
   compact = false,
 }: GoogleCalendarConnectProps) {
-  const pathname = usePathname();
-  const router = useRouter();
-  const searchParams = useSearchParams();
-  const handledSettingsOAuthRef = useRef(false);
   const {
     data: statusResponse,
     error: statusError,
@@ -98,33 +91,6 @@ export function GoogleCalendarConnect({
       ? "Erro"
       : "Conectado";
 
-  useEffect(() => {
-    if (!pathname.startsWith("/settings") || handledSettingsOAuthRef.current) return;
-
-    const connected = searchParams.get("google_calendar_connected") === "1";
-    const callbackError = searchParams.get("google_calendar_error");
-    const callbackWarning = searchParams.get("google_calendar_warning");
-    if (!connected && !callbackError && !callbackWarning) return;
-
-    handledSettingsOAuthRef.current = true;
-    if (callbackError) {
-      toast.error(`Não foi possível conectar o Google Agenda: ${callbackError.slice(0, 300)}`);
-    } else if (callbackWarning) {
-      toast.warning(
-        `Google Agenda conectada, mas o envio precisa de atenção: ${callbackWarning.slice(0, 300)}`,
-      );
-    } else {
-      toast.success("Google Agenda conectada.");
-    }
-    void refetchStatus();
-
-    const cleanParams = new URLSearchParams(searchParams.toString());
-    cleanParams.delete("google_calendar_connected");
-    cleanParams.delete("google_calendar_error");
-    cleanParams.delete("google_calendar_warning");
-    const cleanSearch = cleanParams.toString();
-    router.replace(`${pathname}${cleanSearch ? `?${cleanSearch}` : ""}`, { scroll: false });
-  }, [pathname, refetchStatus, router, searchParams]);
 
   const integrationEnabled = FEATURES.ENABLE_GOOGLE_CALENDAR_INTEGRATION;
   const connectWithTasks = statusResponse?.tasks_available === true;

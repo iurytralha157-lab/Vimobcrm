@@ -248,9 +248,14 @@ export const pushTokenInputSchema = z
     syncOnly: z.boolean().optional(),
   })
   .strict();
+/** What an API key may do on /v1/public/api. Keys without scopes only create leads. */
+export const apiKeyScopeSchema = z.enum(["leads:write", "leads:read", "properties:read", "properties:write"]);
+export type ApiKeyScope = z.infer<typeof apiKeyScopeSchema>;
+
 export const createApiKeyInputSchema = z
   .object({
     name: z.string().trim().min(1).max(80).optional(),
+    scopes: z.array(apiKeyScopeSchema).min(1).max(4).optional(),
   })
   .strict();
 export const subscriptionBillingInputSchema = z
@@ -416,8 +421,26 @@ export const apiOrganizationApiKeySchema = z
     expires_at: timestampSchema.nullable(),
     created_at: timestampSchema,
     updated_at: timestampSchema,
+    scopes: z.array(z.string()).optional(),
+    destination: z
+      .object({
+        pipeline_id: uuidSchema.nullable().optional(),
+        stage_id: uuidSchema.nullable().optional(),
+        user_id: uuidSchema.nullable().optional(),
+      })
+      .passthrough()
+      .optional(),
   })
   .passthrough();
+/** Where leads created with one key go. Empty string: back to the default (queues decide). */
+export const apiKeyDestinationInputSchema = z
+  .object({
+    pipeline_id: z.union([uuidSchema, z.literal("")]),
+    stage_id: z.union([uuidSchema, z.literal("")]),
+    user_id: z.union([uuidSchema, z.literal("")]),
+  })
+  .strict();
+export const apiOrganizationApiKeyResponseSchema = apiEnvelopeSchema(apiOrganizationApiKeySchema);
 export const apiOrganizationModuleSchema = z
   .object({
     id: uuidSchema,

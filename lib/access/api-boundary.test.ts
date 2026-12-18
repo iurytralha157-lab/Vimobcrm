@@ -602,7 +602,7 @@ test("escopo de lideranca usa o contexto do tenant e expoe falhas de descoberta"
 
 test("chaves de API e webhooks isolam cache e chamadas pela organizacao ativa", () => {
   const apiTab = readFileSync(
-    resolve(process.cwd(), "components/features/settings/APITab.tsx"),
+    resolve(process.cwd(), "components/features/integrations/api-access/ApiAccessIntegrationDialog.tsx"),
     "utf8",
   );
   const webhooksHook = readFileSync(

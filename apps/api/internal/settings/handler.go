@@ -359,7 +359,8 @@ func (handler Handler) CreateAPIKey(w http.ResponseWriter, r *http.Request) {
 	}
 
 	result, err := handler.repo.CreateAPIKey(r.Context(), tenantContext, CreateAPIKeyInput{
-		Name: strings.TrimSpace(request.Name),
+		Name:   strings.TrimSpace(request.Name),
+		Scopes: request.Scopes,
 	})
 	if err != nil {
 		writeSettingsError(w, r, err)
@@ -367,6 +368,27 @@ func (handler Handler) CreateAPIKey(w http.ResponseWriter, r *http.Request) {
 	}
 
 	httpserver.WriteJSON(w, http.StatusCreated, Envelope[CreateAPIKeyResult]{Data: result})
+}
+
+func (handler Handler) SetAPIKeyDestination(w http.ResponseWriter, r *http.Request) {
+	tenantContext, ok := tenant.RequireOrganizationContext(w, r)
+	if !ok {
+		return
+	}
+
+	defer r.Body.Close()
+	var request APIKeyDestination
+	if err := httpserver.DecodeJSON(w, r, &request, 1<<16); err != nil {
+		return
+	}
+
+	item, err := handler.repo.SetAPIKeyDestination(r.Context(), tenantContext, r.PathValue("id"), request)
+	if err != nil {
+		writeSettingsError(w, r, err)
+		return
+	}
+
+	httpserver.WriteJSON(w, http.StatusOK, Envelope[APIKey]{Data: item})
 }
 
 func (handler Handler) DeleteAPIKey(w http.ResponseWriter, r *http.Request) {
@@ -790,6 +812,10 @@ func writeSettingsError(w http.ResponseWriter, r *http.Request, err error) {
 		httpserver.WriteError(w, r, http.StatusBadGateway, "billing_payment_identity_mismatch", "The payment could not be safely reconciled.")
 	case errors.Is(err, ErrInvalidInput):
 		httpserver.WriteError(w, r, http.StatusBadRequest, "invalid_settings_input", "Settings input is invalid.")
+	case errors.Is(err, ErrAPIKeyDestinationUnavailable):
+		httpserver.WriteError(w, r, http.StatusConflict, "api_key_destination_not_ready", "O destino por chave ainda não está disponível: falta aplicar a atualização do banco.")
+	case errors.Is(err, ErrAPIKeyScopesUnavailable):
+		httpserver.WriteError(w, r, http.StatusConflict, "api_key_scopes_not_ready", "API key permissions need the latest database migration.")
 	case errors.Is(err, ErrAPIKeyNotFound):
 		httpserver.WriteError(w, r, http.StatusNotFound, "api_key_not_found", "API key was not found.")
 	case errors.Is(err, ErrStorageNotConfigured):

@@ -62,6 +62,7 @@ func (intake *fakeLeadIntake) ReceiveAPILead(
 	keyID string,
 	idempotencyKey string,
 	payload map[string]any,
+	_ webhooks.APIKeyDestination,
 ) (webhooks.IncomingLeadResult, error) {
 	intake.organizationID = organizationID
 	intake.keyID = keyID
@@ -72,7 +73,7 @@ func (intake *fakeLeadIntake) ReceiveAPILead(
 
 func newTestHandler(authorizer *fakeAuthorizer, intake *fakeLeadIntake) Handler {
 	if authorizer.principal == (Principal{}) {
-		authorizer.principal = Principal{KeyID: testKeyID, OrganizationID: testOrgID}
+		authorizer.principal = Principal{KeyID: testKeyID, OrganizationID: testOrgID, Scopes: LegacyScopes}
 	}
 	return Handler{authorizer: authorizer, intake: intake}
 }

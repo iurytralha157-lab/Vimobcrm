@@ -11,6 +11,8 @@ var (
 	ErrInvalidInput                             = errors.New("invalid settings input")
 	ErrPushVAPIDMismatch                        = errors.New("push VAPID key mismatch")
 	ErrAPIKeyNotFound                           = errors.New("api key not found")
+	ErrAPIKeyScopesUnavailable                  = errors.New("api key scopes are not migrated yet")
+	ErrAPIKeyDestinationUnavailable             = errors.New("api key destination is not migrated yet")
 	ErrStorageNotConfigured                     = errors.New("settings storage is not configured")
 	ErrStorageOperation                         = errors.New("settings storage operation failed")
 	ErrAuthNotConfigured                        = errors.New("settings auth admin is not configured")
@@ -63,16 +65,25 @@ type Envelope[T any] struct {
 }
 
 type APIKey struct {
-	ID             string  `json:"id"`
-	OrganizationID string  `json:"organization_id"`
-	Name           string  `json:"name"`
-	KeyPrefix      string  `json:"key_prefix"`
-	IsActive       bool    `json:"is_active"`
-	LastUsedAt     *string `json:"last_used_at"`
-	CreatedBy      *string `json:"created_by"`
-	ExpiresAt      *string `json:"expires_at"`
-	CreatedAt      string  `json:"created_at"`
-	UpdatedAt      string  `json:"updated_at"`
+	ID             string   `json:"id"`
+	OrganizationID string   `json:"organization_id"`
+	Name           string   `json:"name"`
+	KeyPrefix      string   `json:"key_prefix"`
+	IsActive       bool     `json:"is_active"`
+	LastUsedAt     *string  `json:"last_used_at"`
+	CreatedBy      *string  `json:"created_by"`
+	ExpiresAt      *string  `json:"expires_at"`
+	CreatedAt      string   `json:"created_at"`
+	UpdatedAt      string   `json:"updated_at"`
+	Scopes         []string `json:"scopes"`
+	// Destination of leads created with the key; empty fields: the queues decide.
+	Destination APIKeyDestination `json:"destination"`
+}
+
+type APIKeyDestination struct {
+	PipelineID *string `json:"pipeline_id"`
+	StageID    *string `json:"stage_id"`
+	UserID     *string `json:"user_id"`
 }
 
 type OrganizationModule struct {
@@ -95,11 +106,13 @@ type UpdateSetupGuideProgressRequest struct {
 }
 
 type CreateAPIKeyRequest struct {
-	Name string `json:"name"`
+	Name   string   `json:"name"`
+	Scopes []string `json:"scopes"`
 }
 
 type CreateAPIKeyInput struct {
-	Name string
+	Name   string
+	Scopes []string
 }
 
 type CreateAPIKeyResult struct {

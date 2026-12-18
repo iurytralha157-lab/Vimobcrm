@@ -4,6 +4,7 @@ import (
 	"context"
 	"crypto/sha256"
 	"encoding/hex"
+	"encoding/json"
 	"errors"
 	"strings"
 	"time"
@@ -54,10 +55,21 @@ func (repo Repository) Authenticate(ctx context.Context, rawKey string) (Princip
 	var trialEndsAt pgtype.Timestamptz
 	var billingGraceUntil pgtype.Timestamptz
 	var moduleEnabled bool
+	var createdBy pgtype.Text
+	var scopes []byte
+	var destination []byte
 	err := repo.db.Pool().QueryRow(ctx, `
 		select
 			api_key.id::text,
 			api_key.organization_id::text,
+			api_key.created_by::text,
+			-- Read through to_jsonb so the API keeps working before the scopes migration.
+			coalesce(to_jsonb(api_key) -> 'scopes', '["leads:write"]'::jsonb),
+			jsonb_build_object(
+				'pipeline_id', coalesce(to_jsonb(api_key) ->> 'target_pipeline_id', ''),
+				'stage_id', coalesce(to_jsonb(api_key) ->> 'target_stage_id', ''),
+				'user_id', coalesce(to_jsonb(api_key) ->> 'target_user_id', '')
+			),
 			coalesce(nullif(trim(organization.subscription_status), ''), ''),
 			coalesce(nullif(trim(organization.subscription_type), ''), ''),
 			organization.trial_ends_at,
@@ -80,6 +92,9 @@ func (repo Repository) Authenticate(ctx context.Context, rawKey string) (Princip
 	`, hex.EncodeToString(digest[:])).Scan(
 		&principal.KeyID,
 		&principal.OrganizationID,
+		&createdBy,
+		&scopes,
+		&destination,
 		&subscriptionStatus,
 		&subscriptionType,
 		&trialEndsAt,
@@ -105,6 +120,20 @@ func (repo Repository) Authenticate(ctx context.Context, rawKey string) (Princip
 	}
 	if !moduleEnabled {
 		return Principal{}, ErrAPIUnavailable
+	}
+	if createdBy.Valid {
+		principal.CreatedBy = createdBy.String
+	}
+	principal.Scopes = parseScopesJSON(scopes)
+	var target struct {
+		PipelineID string `json:"pipeline_id"`
+		StageID    string `json:"stage_id"`
+		UserID     string `json:"user_id"`
+	}
+	if json.Unmarshal(destination, &target) == nil {
+		principal.TargetPipelineID = target.PipelineID
+		principal.TargetStageID = target.StageID
+		principal.TargetUserID = target.UserID
 	}
 	return principal, nil
 }

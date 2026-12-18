@@ -356,3 +356,14 @@ func (repo Repository) getSnapshotForUpdate(ctx context.Context, tx pgx.Tx, orga
 	snapshot.Metadata = propertyMetadataMap(metadataJSON)
 	return snapshot, nil
 }
+
+// UpdateStatus changes only the availability of a property ("ativo", "inativo",
+// "reservado"...). It goes through the same validation and authorization as a
+// regular update; the public API uses it to deactivate and reactivate properties.
+func (repo Repository) UpdateStatus(ctx context.Context, tenantContext tenant.Context, propertyID string, status string) (Property, error) {
+	input, err := propertyRequest{"status": status}.ValidateUpdate()
+	if err != nil {
+		return nil, err
+	}
+	return repo.Update(ctx, tenantContext, propertyID, input)
+}

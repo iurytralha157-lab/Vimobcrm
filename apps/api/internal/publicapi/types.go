@@ -1,6 +1,7 @@
 package publicapi
 
 import (
+	"encoding/json"
 	"errors"
 	"fmt"
 	"net/mail"
@@ -10,16 +11,26 @@ import (
 )
 
 var (
-	ErrInvalidCredentials = errors.New("invalid public API credentials")
-	ErrAPIUnavailable     = errors.New("public API module is unavailable")
-	ErrBillingRequired    = errors.New("public API billing access is required")
-	ErrRateLimited        = errors.New("public API rate limit exceeded")
-	ErrInvalidInput       = errors.New("invalid public API input")
+	ErrInvalidCredentials  = errors.New("invalid public API credentials")
+	ErrAPIUnavailable      = errors.New("public API module is unavailable")
+	ErrBillingRequired     = errors.New("public API billing access is required")
+	ErrRateLimited         = errors.New("public API rate limit exceeded")
+	ErrInvalidInput        = errors.New("invalid public API input")
+	ErrScopeDenied         = errors.New("public API key scope does not allow this route")
+	ErrKeyOwnerUnavailable = errors.New("public API key owner can no longer act in the organization")
+	ErrNotFound            = errors.New("public API resource not found")
 )
 
 type Principal struct {
 	KeyID          string
 	OrganizationID string
+	// CreatedBy is the user who generated the key. Property routes act with this user's permissions.
+	CreatedBy string
+	Scopes    ScopeSet
+	// Where leads created with this key go (empty: the queues decide).
+	TargetPipelineID string
+	TargetStageID    string
+	TargetUserID     string
 }
 
 type LeadRequest struct {
@@ -45,6 +56,47 @@ type LeadRequest struct {
 	UTMTerm      *string           `json:"utm_term"`
 	OccurredAt   *time.Time        `json:"occurred_at"`
 	CustomFields map[string]string `json:"custom_fields"`
+	// Extra lead data (all optional). Money accepts a number or a text such
+	// as "350.000,00"; business_type accepts "venda"/"locacao" (or sale/rent).
+	CPF           *string    `json:"cpf"`
+	Income        *moneyText `json:"income"`
+	InterestValue *moneyText `json:"interest_value"`
+	BusinessType  *string    `json:"business_type"`
+	City          *string    `json:"city"`
+	State         *string    `json:"state"`
+	Neighborhood  *string    `json:"neighborhood"`
+}
+
+// moneyText keeps a money field as text whether the client sent 350000 or "350.000,00".
+type moneyText string
+
+func (value *moneyText) UnmarshalJSON(raw []byte) error {
+	text := strings.TrimSpace(string(raw))
+	if text == "null" {
+		return nil
+	}
+	if strings.HasPrefix(text, `"`) {
+		var decoded string
+		if err := json.Unmarshal(raw, &decoded); err != nil {
+			return err
+		}
+		*value = moneyText(decoded)
+		return nil
+	}
+	var number json.Number
+	if err := json.Unmarshal(raw, &number); err != nil {
+		return err
+	}
+	*value = moneyText(number.String())
+	return nil
+}
+
+func (value *moneyText) text() *string {
+	if value == nil {
+		return nil
+	}
+	text := string(*value)
+	return &text
 }
 
 type LeadResult struct {
@@ -98,6 +150,13 @@ func (request LeadRequest) Payload() (map[string]any, error) {
 		{"utm_campaign", request.UTMCampaign, 500},
 		{"utm_content", request.UTMContent, 500},
 		{"utm_term", request.UTMTerm, 500},
+		{"cpf", request.CPF, 20},
+		{"renda", request.Income.text(), 40},
+		{"valor_interesse", request.InterestValue.text(), 40},
+		{"business_type", request.BusinessType, 60},
+		{"cidade", request.City, 120},
+		{"uf", request.State, 2},
+		{"bairro", request.Neighborhood, 120},
 	}
 	for _, field := range optional {
 		if field.value == nil {

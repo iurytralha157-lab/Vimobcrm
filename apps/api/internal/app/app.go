@@ -517,10 +517,12 @@ func New(ctx context.Context, cfg config.Config, logger *slog.Logger) (*App, err
 	})
 	webhooksHandler := webhooks.NewHandler(webhooksRepository, realtimeHub).
 		WithPublicClientIPResolver(publicClientIPResolver)
+	publicAPIRepository := publicapi.NewRepository(postgres)
 	publicAPIHandler := publicapi.NewHandler(
-		publicapi.NewRepository(postgres),
+		publicAPIRepository,
 		webhooksRepository,
-	).WithPublicClientIPResolver(publicClientIPResolver)
+	).WithPublicClientIPResolver(publicClientIPResolver).
+		WithReadAccess(publicAPIRepository, tenantRepository)
 	metaHandler := meta.NewHandler(meta.NewRepository(postgres, meta.Config{
 		AppSecret:                               cfg.Meta.AppSecret,
 		WebhookVerifyToken:                      cfg.Meta.WebhookVerifyToken,

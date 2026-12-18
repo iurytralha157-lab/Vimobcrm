@@ -20,13 +20,6 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
 import { Badge } from "@/components/ui/badge";
 import {
   Tooltip,
@@ -34,11 +27,11 @@ import {
   TooltipProvider,
   TooltipTrigger,
 } from "@/components/ui/tooltip";
-import { WebhooksIntegrationSettings } from "@/components/features/integrations/webhooks";
-import { APIAccessIntegrationSettings } from "@/components/features/integrations/api-access";
-import { AIAssistantTab } from "@/components/features/settings/AIAssistantTab";
+import { WebhooksIntegrationDialog } from "@/components/features/integrations/webhooks";
+import { ApiAccessIntegrationDialog } from "@/components/features/integrations/api-access";
+import { AIAssistantIntegrationDialog } from "@/components/features/integrations/ai-assistant";
 import { CanalProIntegrationDialog } from "@/components/features/integrations/grupo-olx";
-import { GoogleCalendarIntegrationSettings } from "@/components/features/integrations/google-calendar";
+import { GoogleCalendarIntegrationDialog } from "@/components/features/integrations/google-calendar";
 import { isGoogleCalendarServiceUnavailable } from "@/lib/api/google-calendar";
 import { GoogleAnalyticsIntegrationSettings } from "@/components/features/integrations/google-analytics";
 import { GoogleSearchConsoleIntegrationSettings } from "@/components/features/integrations/google-search-console";
@@ -116,8 +109,6 @@ const GOOGLE_SITE_CONFIGURATION_IDS = new Set<IntegrationKey>([
   "google-search-console",
 ]);
 
-/** Integrations that render their own pop-up instead of the shared dialog. */
-const PORTAL_DIALOG_IDS = new Set<IntegrationKey>(["grupo-olx", "chaves-na-mao"]);
 
 interface MetaOAuthPayload {
   pages?: MetaPage[];
@@ -949,9 +940,6 @@ export function IntegrationsTab({
       disabledIntegrations.has(activeIntegration))
       ? null
       : activeIntegration;
-  const activeTitle = integrations.find(
-    (item) => item.key === effectiveActiveIntegration,
-  )?.title;
 
   return (
     <div className="space-y-5">
@@ -987,50 +975,33 @@ export function IntegrationsTab({
         onClose={closeIntegration}
       />
 
-      <Dialog
-        open={!!effectiveActiveIntegration && !PORTAL_DIALOG_IDS.has(effectiveActiveIntegration)}
-        onOpenChange={(open) => !open && closeIntegration()}
-      >
-        <DialogContent
-          data-tour={
-            effectiveActiveIntegration
-              ? `${effectiveActiveIntegration}-integration-dialog`
-              : undefined
-          }
-          className={effectiveActiveIntegration === "google-calendar"
-            ? "max-h-[90dvh] w-[calc(100vw-16px)] max-w-md overflow-y-auto p-4 sm:p-5"
-            : "max-w-[96vw] lg:max-w-6xl max-h-[90vh] overflow-y-auto"}
-        >
-          <DialogHeader className={effectiveActiveIntegration === "google-calendar" ? "sr-only" : undefined}>
-            <DialogTitle>
-              {activeTitle ? `Integração com ${activeTitle}` : "Integração"}
-            </DialogTitle>
-            <DialogDescription className="sr-only">
-              Configure credenciais, destinos e opções da integração
-              selecionada.
-            </DialogDescription>
-          </DialogHeader>
-          {effectiveActiveIntegration === "ai" && <AIAssistantTab />}
-          {effectiveActiveIntegration === "google-calendar" && (
-            <GoogleCalendarIntegrationSettings />
-          )}
-          {effectiveActiveIntegration === "google-analytics" && (
-            <GoogleAnalyticsIntegrationSettings />
-          )}
-          {effectiveActiveIntegration === "google-tag-manager" && (
-            <GoogleTagManagerIntegrationSettings />
-          )}
-          {effectiveActiveIntegration === "google-search-console" && (
-            <GoogleSearchConsoleIntegrationSettings />
-          )}
-          {effectiveActiveIntegration === "webhooks" && (
-            <WebhooksIntegrationSettings />
-          )}
-          {effectiveActiveIntegration === "api" && (
-            <APIAccessIntegrationSettings />
-          )}
-        </DialogContent>
-      </Dialog>
+      {/* Integrations with their own pop-up in the settings standard (narrow for one field, wide for webhooks). */}
+      {effectiveActiveIntegration === "google-calendar" ? (
+        <GoogleCalendarIntegrationDialog open onClose={closeIntegration} />
+      ) : null}
+      {effectiveActiveIntegration === "google-analytics" ? (
+        <GoogleAnalyticsIntegrationSettings open onClose={closeIntegration} />
+      ) : null}
+      {effectiveActiveIntegration === "google-tag-manager" ? (
+        <GoogleTagManagerIntegrationSettings open onClose={closeIntegration} />
+      ) : null}
+      {effectiveActiveIntegration === "google-search-console" ? (
+        <GoogleSearchConsoleIntegrationSettings open onClose={closeIntegration} />
+      ) : null}
+      {effectiveActiveIntegration === "webhooks" ? (
+        <WebhooksIntegrationDialog open onClose={closeIntegration} />
+      ) : null}
+      {effectiveActiveIntegration === "api" ? (
+        <ApiAccessIntegrationDialog
+          open
+          onClose={closeIntegration}
+          onOpenWebhooks={() => setActiveIntegration("webhooks")}
+        />
+      ) : null}
+
+      {effectiveActiveIntegration === "ai" ? (
+        <AIAssistantIntegrationDialog open onClose={closeIntegration} />
+      ) : null}
     </div>
   );
 }

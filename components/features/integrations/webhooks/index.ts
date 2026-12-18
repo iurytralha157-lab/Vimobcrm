@@ -1,4 +1,1 @@
-export {
-  WebhooksTab,
-  WebhooksTab as WebhooksIntegrationSettings,
-} from "@/components/features/settings/WebhooksTab";
+export { WebhooksIntegrationDialog } from "./WebhooksIntegrationDialog";

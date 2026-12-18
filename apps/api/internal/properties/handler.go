@@ -319,3 +319,21 @@ func writePropertyError(w http.ResponseWriter, r *http.Request, err error) {
 		httpserver.WriteError(w, r, http.StatusInternalServerError, "property_operation_failed", "Unable to complete property operation.")
 	}
 }
+
+// SetStatus answers POST routes that only change the availability of a property
+// (public API: /properties/{id}/deactivate and /activate).
+func (handler Handler) SetStatus(status string) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		tenantContext, ok := tenant.FromContext(r.Context())
+		if !ok || tenantContext.OrganizationID == "" {
+			httpserver.WriteError(w, r, http.StatusForbidden, "organization_required", "Organization context is required.")
+			return
+		}
+		property, err := handler.repo.UpdateStatus(r.Context(), tenantContext, r.PathValue("id"), status)
+		if err != nil {
+			writePropertyError(w, r, err)
+			return
+		}
+		httpserver.WriteJSON(w, http.StatusOK, map[string]Property{"data": property})
+	})
+}

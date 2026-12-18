@@ -1002,9 +1002,9 @@ test("catalogo de integracoes exibe todos os provedores em uma grade unica", () 
   );
   assert.match(source, /<CanalProIntegrationDialog/);
   assert.match(source, /<ChavesNaMaoIntegrationDialog/);
-  assert.match(source, /<GoogleAnalyticsIntegrationSettings \/>/);
-  assert.match(source, /<GoogleTagManagerIntegrationSettings \/>/);
-  assert.match(source, /<GoogleSearchConsoleIntegrationSettings \/>/);
+  assert.match(source, /<GoogleAnalyticsIntegrationSettings open onClose=\{closeIntegration\} \/>/);
+  assert.match(source, /<GoogleTagManagerIntegrationSettings open onClose=\{closeIntegration\} \/>/);
+  assert.match(source, /<GoogleSearchConsoleIntegrationSettings open onClose=\{closeIntegration\} \/>/);
   assert.match(source, /hasPortalsModule/);
 
   const chavesSettingsSource = readFileSync(

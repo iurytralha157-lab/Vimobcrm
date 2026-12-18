@@ -18,6 +18,9 @@ export type WebhookIntegration = {
   target_stage_id: string | null;
   target_tag_ids: string[];
   target_property_id: string | null;
+  /** Fixed broker (needs the 18/12 database update; absent before it). */
+  target_user_id?: string | null;
+  target_user?: { id: string; name: string } | null;
   field_mapping: Record<string, string>;
   is_active: boolean;
   leads_received: number;
@@ -44,6 +47,8 @@ export type CreateWebhookInput = {
   target_stage_id?: string | null;
   target_tag_ids?: string[];
   target_property_id?: string | null;
+  /** Empty string clears it: the queues decide again. */
+  target_user_id?: string | null;
   field_mapping?: Record<string, string>;
   webhook_url?: string | null;
   trigger_events?: string[];
