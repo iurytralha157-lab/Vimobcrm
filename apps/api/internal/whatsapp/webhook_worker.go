@@ -290,6 +290,7 @@ func (handler Handler) StartWebhookWorker(ctx context.Context, logger *slog.Logg
 		}
 		cleanupTicker := time.NewTicker(time.Minute)
 		defer cleanupTicker.Stop()
+		var cleanupCursor webhookInboxCleanupCursor
 		liveConcurrency, backlogConcurrency := evolutionWebhookLaneConcurrency(config.WebhookWorkerConcurrency)
 		var statsMu sync.Mutex
 		windowStats := evolutionWebhookWorkerWindowStats{startedAt: time.Now()}
@@ -350,7 +351,9 @@ func (handler Handler) StartWebhookWorker(ctx context.Context, logger *slog.Logg
 				if err := handler.repo.RecoverStaleWebhookInbox(ctx); err != nil && !errors.Is(err, context.Canceled) {
 					logger.Error("whatsapp webhook inbox recovery failed", "error", err)
 				}
-				if _, err := handler.repo.CleanupExpiredWebhookInbox(ctx, 10000); err != nil && !errors.Is(err, context.Canceled) {
+				_, nextCleanupCursor, err := handler.repo.cleanupExpiredWebhookInboxAfter(ctx, cleanupCursor.forPass(time.Now()), webhookInboxCleanupBatch)
+				cleanupCursor = nextCleanupCursor
+				if err != nil && !errors.Is(err, context.Canceled) {
 					logger.Error("whatsapp webhook inbox cleanup failed", "error", err)
 				}
 			}

@@ -705,7 +705,7 @@ func (repo Repository) prepareNormalizedWhatsAppDelivery(
 	if err != nil {
 		return normalizedNotificationTransientPreflight("evolution_go", "notification_whatsapp_config_load_failed: "+trimMax(err.Error(), 900))
 	}
-	if !config.Enabled || strings.TrimSpace(repo.evolutionGoAPIURL) == "" {
+	if strings.TrimSpace(repo.evolutionGoAPIURL) == "" {
 		return normalizedNotificationBlockedPreflight("evolution_go", "whatsapp_configuration_missing", "notification_whatsapp_configuration_missing")
 	}
 	expectedMessageID := deterministicNotificationWhatsAppMessageID(delivery.IdempotencyKey)
@@ -768,7 +768,9 @@ func (repo Repository) prepareNormalizedWhatsAppDelivery(
 		}
 	}
 	if strings.TrimSpace(session.InstanceKey) == "" {
-		if !notificationConfigUsesDirectInstance(config) {
+		// The administrative switch controls only the platform's own number, so
+		// turning it off never silences an organization's selected sender.
+		if !config.Enabled || !notificationConfigUsesDirectInstance(config) {
 			if organizationFallbackDependency != "" {
 				return normalizedNotificationBlockedPreflight(
 					"evolution_go_org_session",

@@ -1935,7 +1935,7 @@ func TestWhatsAppDurableIngressAndOutbox(t *testing.T) {
 	}
 	if _, err := postgres.Pool().Exec(ctx, `
 		update public.whatsapp_webhook_inbox
-		set expires_at = now() - interval '1 second'
+		set expires_at = now() - interval '1 second', created_at = now() - interval '31 days'
 		where id = $1::uuid
 	`, firstReceipt.ID); err != nil {
 		t.Fatal(err)
@@ -1963,10 +1963,10 @@ func TestWhatsAppDurableIngressAndOutbox(t *testing.T) {
 	if err := postgres.Pool().QueryRow(ctx, `
 		insert into public.whatsapp_webhook_inbox (
 			organization_id, session_id, event_key, event_type, payload,
-			status, attempts, dead_lettered_at, expires_at
+			status, attempts, dead_lettered_at, expires_at, created_at
 		) values (
 			$1::uuid, $2::uuid, $3, 'message', '{}'::jsonb,
-			'dead', 12, now() - interval '25 hours', now() - interval '1 second'
+			'dead', 12, now() - interval '25 hours', now() - interval '1 second', now() - interval '31 days'
 		)
 		returning id::text
 	`, organizationID, sessionID, "dead-message-"+suffix).Scan(&deadMessageInboxID); err != nil {
@@ -1975,10 +1975,10 @@ func TestWhatsAppDurableIngressAndOutbox(t *testing.T) {
 	if err := postgres.Pool().QueryRow(ctx, `
 		insert into public.whatsapp_webhook_inbox (
 			organization_id, session_id, event_key, event_type, payload,
-			status, attempts, dead_lettered_at, expires_at
+			status, attempts, dead_lettered_at, expires_at, created_at
 		) values (
 			$1::uuid, $2::uuid, $3, 'receipt', '{}'::jsonb,
-			'dead', 12, now() - interval '25 hours', now() - interval '1 second'
+			'dead', 12, now() - interval '25 hours', now() - interval '1 second', now() - interval '31 days'
 		)
 		returning id::text
 	`, organizationID, sessionID, "dead-receipt-"+suffix).Scan(&deadReceiptInboxID); err != nil {
@@ -1987,10 +1987,10 @@ func TestWhatsAppDurableIngressAndOutbox(t *testing.T) {
 	if err := postgres.Pool().QueryRow(ctx, `
 		insert into public.whatsapp_webhook_inbox (
 			organization_id, session_id, event_key, event_type, payload,
-			status, attempts, dead_lettered_at, expires_at
+			status, attempts, dead_lettered_at, expires_at, created_at
 		) values (
 			$1::uuid, $2::uuid, $3, 'messages.status', '{}'::jsonb,
-			'dead', 12, now() - interval '25 hours', now() - interval '1 second'
+			'dead', 12, now() - interval '25 hours', now() - interval '1 second', now() - interval '31 days'
 		)
 		returning id::text
 	`, organizationID, sessionID, "dead-message-status-"+suffix).Scan(&deadMessageStatusInboxID); err != nil {
@@ -1999,10 +1999,10 @@ func TestWhatsAppDurableIngressAndOutbox(t *testing.T) {
 	if err := postgres.Pool().QueryRow(ctx, `
 		insert into public.whatsapp_webhook_inbox (
 			organization_id, session_id, event_key, event_type, payload,
-			status, attempts, dead_lettered_at, expires_at
+			status, attempts, dead_lettered_at, expires_at, created_at
 		) values (
 			$1::uuid, $2::uuid, $3, 'message_ack', '{}'::jsonb,
-			'dead', 12, now() - interval '25 hours', now() - interval '1 second'
+			'dead', 12, now() - interval '25 hours', now() - interval '1 second', now() - interval '31 days'
 		)
 		returning id::text
 	`, organizationID, sessionID, "dead-message-ack-"+suffix).Scan(&deadMessageAckInboxID); err != nil {
@@ -2012,8 +2012,8 @@ func TestWhatsAppDurableIngressAndOutbox(t *testing.T) {
 	if err != nil {
 		t.Fatalf("CleanupExpiredWebhookInbox() dead-letter error: %v", err)
 	}
-	if deletedInboxRows != 3 {
-		t.Fatalf("CleanupExpiredWebhookInbox() deleted %d dead rows, want receipt/status/ack", deletedInboxRows)
+	if deletedInboxRows != 0 {
+		t.Fatalf("CleanupExpiredWebhookInbox() deleted %d dead rows, want every dead row preserved", deletedInboxRows)
 	}
 	var deadMessageExists, deadReceiptExists, deadMessageStatusExists, deadMessageAckExists bool
 	if err := postgres.Pool().QueryRow(ctx, `
@@ -2030,9 +2030,9 @@ func TestWhatsAppDurableIngressAndOutbox(t *testing.T) {
 	); err != nil {
 		t.Fatal(err)
 	}
-	if !deadMessageExists || deadReceiptExists || deadMessageStatusExists || deadMessageAckExists {
+	if !deadMessageExists || !deadReceiptExists || !deadMessageStatusExists || !deadMessageAckExists {
 		t.Fatalf(
-			"dead cleanup preservation = message:%v receipt:%v message_status:%v message_ack:%v, want true/false/false/false",
+			"dead cleanup preservation = message:%v receipt:%v message_status:%v message_ack:%v, want all preserved",
 			deadMessageExists,
 			deadReceiptExists,
 			deadMessageStatusExists,

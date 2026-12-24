@@ -19,6 +19,11 @@ func TestNotificationQueueTargetGuardRejectsProductionAndImplicitWrites(t *testi
 	if !usesOrganizationNotificationWhatsAppSender(queuePoolAvailableEvent) || usesOrganizationNotificationWhatsAppSender("billing_due_today") || !usesOrganizationNotificationWhatsAppSender("new_lead_received") {
 		t.Fatal("pool sender selection changed unrelated event routing")
 	}
+	for _, event := range []string{"schedule_reminder", "appointment_reminder", "appointment_outcome_pending"} {
+		if !usesOrganizationNotificationWhatsAppSender(event) || !isPlatformTransactionalNotificationEvent(event) {
+			t.Fatalf("%s must use the organization sender and stay backend-owned", event)
+		}
+	}
 	if queueNotificationIsolationRequired(1) == nil {
 		t.Fatal("unfenced global dispatcher accepted nonempty outbox")
 	}

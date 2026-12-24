@@ -47,10 +47,6 @@ func (repo Repository) dispatchWhatsAppNotification(ctx context.Context, tenantC
 		return DispatchWhatsAppResult{}, err
 	}
 	result := DispatchWhatsAppResult{Enabled: config.Enabled}
-	if !config.Enabled {
-		result.Error = "notification_whatsapp_disabled"
-		return result, nil
-	}
 
 	to := strings.TrimSpace(recipient.WhatsApp)
 	if strings.TrimSpace(to) == "" {
@@ -84,6 +80,12 @@ func (repo Repository) dispatchWhatsAppNotification(ctx context.Context, tenantC
 		}
 	}
 
+	// The administrative switch controls only the platform's own number. An
+	// organization keeps notifying its team through the number it selected.
+	if !config.Enabled {
+		result.Error = "notification_whatsapp_disabled"
+		return result, nil
+	}
 	if notificationConfigUsesDirectInstance(config) {
 		globalResult, err := repo.dispatchWhatsAppViaEvolutionGo(ctx, notificationWhatsAppSession{
 			InstanceID:  strings.TrimSpace(config.InstanceID),
@@ -117,10 +119,15 @@ func notificationConfigUsesDirectInstance(config notificationWhatsAppConfig) boo
 }
 
 // Backend ownership controls who may enqueue an event. Pool alerts still use
-// the organization's authorized sender, like the other queue notifications.
+// the organization's authorized sender, like the other queue notifications, and
+// so do agenda reminders: both are messages from the organization to its team.
 func usesOrganizationNotificationWhatsAppSender(eventKey string) bool {
 	eventKey = strings.ToLower(strings.TrimSpace(eventKey))
-	return eventKey == queuePoolAvailableEvent || !isPlatformTransactionalNotificationEvent(eventKey)
+	switch eventKey {
+	case queuePoolAvailableEvent, "schedule_reminder", "appointment_reminder", "appointment_outcome_pending":
+		return true
+	}
+	return !isPlatformTransactionalNotificationEvent(eventKey)
 }
 
 func (repo Repository) findNotificationWhatsAppSession(ctx context.Context, organizationID string) (notificationWhatsAppSession, bool, error) {

@@ -1,8 +1,10 @@
 package whatsapp
 
 import (
+	"context"
 	"encoding/json"
 	"testing"
+	"time"
 )
 
 func TestReceiptEffectRetentionKeepsUnresolvedFamilyAndCallbackDedup(t *testing.T) {
@@ -20,7 +22,7 @@ func TestReceiptEffectRetentionKeepsUnresolvedFamilyAndCallbackDedup(t *testing.
 		update public.whatsapp_webhook_inbox
 		set status = case payload #>> '{__vimob_ingress,receipt_effect,ordinal}'
 		      when '0' then 'processed' when '1' then 'retry' else 'dead' end,
-		    attempts = 1, expires_at = now() - interval '1 second'
+		    attempts = 1, expires_at = now() - interval '1 second', created_at = created_at - interval '31 days'
 		where organization_id=$1::uuid and session_id=$2::uuid
 	`, f.organizationID, f.sessionID); err != nil {
 		t.Fatal(err)
@@ -36,8 +38,8 @@ func TestReceiptEffectRetentionKeepsUnresolvedFamilyAndCallbackDedup(t *testing.
 	var legacyID string
 	if err := db.Pool().QueryRow(ctx, `
 		insert into public.whatsapp_webhook_inbox
-		  (organization_id,session_id,event_key,event_type,payload,status,attempts,expires_at,processing_epoch)
-		values ($1::uuid,$2::uuid,$3,'receipt',$4::jsonb,'dead',12,now()-interval '1 second',1)
+		  (organization_id,session_id,event_key,event_type,payload,status,attempts,expires_at,created_at,processing_epoch)
+		values ($1::uuid,$2::uuid,$3,'receipt',$4::jsonb,'processed',1,now()-interval '1 second',now()-interval '31 days',1)
 		returning id::text
 	`, f.organizationID, f.sessionID, f.suffix+"-legacy-expired", string(legacyParts[0].Payload)).Scan(&legacyID); err != nil {
 		t.Fatal(err)
@@ -89,6 +91,107 @@ func TestReceiptEffectRetentionKeepsUnresolvedFamilyAndCallbackDedup(t *testing.
 	}
 	if err := db.Pool().QueryRow(ctx, `select count(*)::int from public.whatsapp_webhook_inbox where organization_id=$1::uuid`, f.organizationID).Scan(&count); err != nil || count != 0 {
 		t.Fatalf("completed receipt family did not expire: count=%d err=%v", count, err)
+	}
+}
+
+func TestExpiredInboxCleanupKeepsProtectedRows(t *testing.T) {
+	ctx, db := webhookDependencyDatabase(t)
+	f := newWebhookDependencyFixture(t, ctx, db, "protected-inbox-retention")
+	repo := NewRepository(db, nil, StorageConfig{})
+	insert := func(label, eventType, status, age string) string {
+		t.Helper()
+		var id string
+		if err := db.Pool().QueryRow(ctx, `
+			insert into public.whatsapp_webhook_inbox
+			  (organization_id,session_id,event_key,event_type,payload,status,attempts,expires_at,created_at,processing_epoch)
+			values ($1::uuid,$2::uuid,$3,$4,jsonb_build_object('data',jsonb_build_object('Info',jsonb_build_object('ID',$5::text))),
+			  $6,1,now()-interval '1 second',now()-$7::interval,1)
+			returning id::text
+		`, f.organizationID, f.sessionID, f.suffix+"-"+label, eventType, f.suffix+"-"+label, status, age).Scan(&id); err != nil {
+			t.Fatal(err)
+		}
+		return id
+	}
+	saveMessage := func(label, content, media, captureState string) {
+		t.Helper()
+		if _, err := db.Pool().Exec(ctx, `
+			insert into public.whatsapp_messages
+			  (organization_id,session_id,conversation_id,lead_id,message_id,from_me,message_type,content,media_storage_path,capture_state)
+			values ($1::uuid,$2::uuid,$3::uuid,$4::uuid,$5,false,'text',nullif($6,''),nullif($7,''),$8)
+		`, f.organizationID, f.sessionID, f.conversationID, f.leadID, f.suffix+"-"+label, content, media, captureState); err != nil {
+			t.Fatal(err)
+		}
+	}
+	// Protected rows are the oldest ones, as they become after the first pass.
+	frozenID := insert("frozen", "receipt", "processed", "50 days")
+	kept := map[string]string{"frozen": frozenID}
+	kept["suppressed"] = insert("suppressed", "message", "processed", "49 days")
+	kept["missing"] = insert("missing", "message", "processed", "48 days")
+	kept["empty"] = insert("empty", "sendmessage", "processed", "47 days")
+	kept["unknown"] = insert("unknown", "buttonclick", "processed", "46 days")
+	kept["dead"] = insert("dead", "receipt", "dead", "45 days")
+	kept["recent"] = insert("recent", "receipt", "processed", "29 days")
+	insert("saved-text", "message", "processed", "44 days")
+	insert("saved-media", "sendmessage", "processed", "43 days")
+	insert("receipt", "receipt", "processed", "42 days")
+	insert("connected", "connected", "processed", "41 days")
+	saveMessage("suppressed", "synthetic", "", "suppressed")
+	saveMessage("empty", "", "", "captured")
+	saveMessage("saved-text", "synthetic", "", "captured")
+	saveMessage("saved-media", "", "synthetic/path", "captured")
+	t.Cleanup(func() {
+		cleanupCtx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+		defer cancel()
+		if _, err := db.Pool().Exec(cleanupCtx, `
+			delete from private.whatsapp_webhook_legacy_routing_freeze where inbox_id=$1::uuid
+		`, frozenID); err != nil {
+			t.Errorf("cleanup frozen legacy fixture: %v", err)
+		}
+	})
+	if _, err := db.Pool().Exec(ctx, `
+		insert into private.whatsapp_webhook_legacy_routing_freeze
+		  (inbox_id,organization_id,session_id,event_key,processing_lane,original_status,prepared_release_sha)
+		select id,organization_id,session_id,event_key,processing_lane,'pending',repeat('0',40)
+		from public.whatsapp_webhook_inbox where id=$1::uuid
+	`, frozenID); err != nil {
+		t.Fatal(err)
+	}
+	// Four preserved rows precede the expired ones, twice the batch size: only a
+	// cursor that advances past them can reach the rows that must be deleted.
+	cursor := webhookInboxCleanupCursor{}.forPass(time.Now())
+	for batch, want := range []int64{0, 0, 2, 2, 0} {
+		deleted, next, err := repo.cleanupExpiredWebhookInboxAfter(ctx, cursor, 2)
+		if err != nil {
+			t.Fatalf("cleanup batch %d was aborted by a preserved row: %v", batch, err)
+		}
+		if deleted != want {
+			t.Fatalf("cleanup batch %d deleted %d rows, want %d", batch, deleted, want)
+		}
+		cursor = next
+	}
+	var total int
+	if err := db.Pool().QueryRow(ctx, `
+		select count(*)::int from public.whatsapp_webhook_inbox where organization_id=$1::uuid
+	`, f.organizationID).Scan(&total); err != nil || total != len(kept) {
+		t.Fatalf("preserved rows = %d, want %d: %v", total, len(kept), err)
+	}
+	for label, id := range kept {
+		var exists bool
+		if err := db.Pool().QueryRow(ctx, `select exists(select 1 from public.whatsapp_webhook_inbox where id=$1::uuid)`, id).Scan(&exists); err != nil || !exists {
+			t.Errorf("%s row must be preserved: exists=%v err=%v", label, exists, err)
+		}
+	}
+}
+
+func TestWebhookInboxCleanupCursorRestartsOnlyAfterPassInterval(t *testing.T) {
+	now := time.Date(2026, 12, 24, 12, 0, 0, 0, time.UTC)
+	cursor := webhookInboxCleanupCursor{}.forPass(now)
+	cursor.createdAt, cursor.id = now.AddDate(0, 0, -31), "synthetic"
+	if next := cursor.forPass(now.Add(webhookInboxCleanupPassInterval - time.Second)); next != cursor {
+		t.Fatalf("cursor restarted before the pass interval: %+v", next)
+	}
+	if next := cursor.forPass(now.Add(webhookInboxCleanupPassInterval)); next.id != "" || !next.createdAt.IsZero() {
+		t.Fatalf("cursor did not restart after the pass interval: %+v", next)
 	}
 }
 
